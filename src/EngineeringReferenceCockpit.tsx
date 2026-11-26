@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Activity, ChevronDown, ChevronRight, Maximize2, Play, Ruler, Sparkles, X, Layers3, Eye, EyeOff, Search, Undo2, Redo2, Lightbulb, Save, FolderOpen } from 'lucide-react';
 import { SPATIAL_LIBRARY } from './SpatialLibrary';
 import { resolveComponentFidelity, resolveObjectFidelity } from './cad/GeometryFidelity';
@@ -355,8 +356,16 @@ export function EngineeringReferenceCockpit({
               <ChevronDown size={14} className={showTelemetry ? 'rotate-180 transition-transform' : 'transition-transform'} />
             </button>
 
-            {showTelemetry && (
-              <div className="p-3">
+            <AnimatePresence initial={false}>
+              {showTelemetry && (
+                <motion.div
+                  key="cockpit-telemetry"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="p-3"
+                >
                 {isV12 ? (
                   <>
                     <div className="flex items-start justify-between">
@@ -384,8 +393,9 @@ export function EngineeringReferenceCockpit({
                     <div><div className="text-slate-500 uppercase">Selection</div><div className="text-lg font-semibold">{selectedComponentId ? '1' : '0'}</div></div>
                   </div>
                 )}
-              </div>
-            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {isV12 && showCharts && (

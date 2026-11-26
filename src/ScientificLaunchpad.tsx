@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Atom,
   ArrowRight,
@@ -194,8 +195,17 @@ export function ScientificLaunchpad({
             </span>
           </button>
 
-          {showQuickStarts && (
-            <div id="advis-quick-starts" className="mt-2 flex flex-wrap gap-1.5">
+          <AnimatePresence initial={false}>
+            {showQuickStarts && (
+              <motion.div
+                id="advis-quick-starts"
+                key="advis-quick-starts"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-2 flex flex-wrap gap-1.5"
+              >
               {directStarts.map((item) => (
                 <button
                   key={item.id}
@@ -214,8 +224,9 @@ export function ScientificLaunchpad({
                   <span>{item.label}</span>
                 </button>
               ))}
-            </div>
-          )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
 

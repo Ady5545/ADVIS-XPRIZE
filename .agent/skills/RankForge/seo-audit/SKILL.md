@@ -12,11 +12,11 @@ metadata:
 
 ## DevForge Runtime & Dependency Gate
 
-Read `.agent/skills/seo/references/dependency-catalog.md` before using any command, script, agent, integration, credential, or referenced file. The upstream Claude launcher is not shipped in DevForge. Verify each capability is actually available; otherwise use a safe native alternative or report the limitation. Never claim an unrun crawl, API call, PDF export, or saved artifact.
+Read `.agent/skills/RankForge/references/dependency-catalog.md` before using any command, script, agent, integration, credential, or referenced file. The upstream Claude launcher is not shipped in DevForge. Verify each capability is actually available; otherwise use a safe native alternative or report the limitation. Never claim an unrun crawl, API call, PDF export, or saved artifact.
 
 ## DevForge Lifecycle Contract
 
-This specialist produces the site-wide baseline and issue register only. It does not own the master roadmap, programme phase, or progress state; return its evidence and findings to `/seo`, which creates the single prioritized roadmap. Use only the installed specialist routes in `.agent/skills/seo/references/routing-matrix.md`. The upstream launcher and shell examples below are conditional: verify the exact runtime exists before attempting them, otherwise use available safe native tools and report what could not be measured.
+This specialist produces the site-wide baseline and issue register only. It does not own the master roadmap, programme phase, or progress state; return its evidence and findings to `/seo`, which creates the single prioritized roadmap. Use only the installed specialist routes in `.agent/skills/RankForge/references/routing-matrix.md`. The upstream launcher and shell examples below are conditional: verify the exact runtime exists before attempting them, otherwise use available safe native tools and report what could not be measured.
 
 # Full Website SEO Audit
 

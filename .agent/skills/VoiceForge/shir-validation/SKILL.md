@@ -14,7 +14,7 @@ Read [the unmodified upstream Shir Humanize skill](UPSTREAM-SKILL.md) and its re
 1. Compare the original source and Blader candidate. Check that facts, names, dates, numbers, units, quotations, citations, attribution, uncertainty, ranking, negation, chronology, and causal relationships survive unchanged.
 2. Protect code, inline code, URLs, paths, API identifiers, frontmatter, data, placeholders, and direct quotations. Do not treat a linter hit inside protected material as a rewrite request.
 3. Load relevant Shir references: `references/patterns.md`, `references/vocabulary.md`, and `references/voice.md`. Use pattern density and false-positive guidance, not a blanket ban list.
-4. Run the Shir linter on a temporary text copy or stdin: `python .agent/skills/humanization/shir-validation/scripts/ai_pattern_lint.py --json`. It reads stdin when no file is passed. Report the hits that matter; do not use a raw density threshold as the sole pass condition.
+4. Run the Shir linter on a temporary text copy or stdin: `python .agent/skills/VoiceForge/shir-validation/scripts/ai_pattern_lint.py --json`. It reads stdin when no file is passed. Report the hits that matter; do not use a raw density threshold as the sole pass condition.
 5. Run the Sloptrim detector on the same candidate using `../sloptrim-validation/scripts/detect.py`. Treat its score and samples as a second diagnostic view. Do not use `--clean`.
 6. Return **PASS**, **TARGETED_REVISION**, or **UNRESOLVED** as defined in the composite evaluation contract.
 

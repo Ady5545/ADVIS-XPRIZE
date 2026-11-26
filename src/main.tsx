@@ -1,5 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { MotionConfig } from 'framer-motion'
 import App from './App.tsx'
 import { TrackingProvider } from './TrackingProvider';
 import './index.css'
@@ -16,7 +17,9 @@ if (!rootElement) {
 }
 
 ReactDOM.createRoot(rootElement).render(
-  <TrackingProvider>
-    <App />
-  </TrackingProvider>,
+  <MotionConfig reducedMotion="user">
+    <TrackingProvider>
+      <App />
+    </TrackingProvider>
+  </MotionConfig>,
 )

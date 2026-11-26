@@ -10,7 +10,7 @@ The original Sloptrim skill is preserved in [SOURCE-SKILL.md](SOURCE-SKILL.md) f
 Run a diagnostic scan on the Blader candidate:
 
 ```bash
-python .agent/skills/humanization/sloptrim-validation/scripts/detect.py candidate.md
+python .agent/skills/VoiceForge/sloptrim-validation/scripts/detect.py candidate.md
 ```
 
 The detector emits JSON with pattern counts, samples, text metrics, and an `ai_tell_score` band. Use the report to help Shir locate possible issues. It is a heuristic, not a calibrated classifier or evidence of authorship.

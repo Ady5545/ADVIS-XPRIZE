@@ -14,7 +14,7 @@ import { ViewModal } from './ViewModal';
 import { MobileNav } from './MobileNav';
 import { Fingerprint, Lock, X, Mic, MicOff } from 'lucide-react';
 import { ParametricInnovationLab } from './cad/ParametricInnovationLab';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useHandTracking, HandTrackingData } from './useHandTracking';
 import { MediaPipeAdapter } from './MediaPipeAdapter';
 import { GestureProvider, GestureFrameUpdater, useGestureEngine } from './GestureContext';
@@ -1799,6 +1799,7 @@ function AppContent() {
 
   useSpeechRecognition(systemState, setSystemState, handleSendMessage, sessionActiveRef, setWakeWordEnergy, micEnabled, setMicEnabled, setVoiceError);
 
+  const shouldReduceMotion = useReducedMotion();
   const isSpatial = !!currentSpatialObject || !!activeLearningSession || (sessionMolecule.isSessionActive && !!sessionMolecule.molecule);
   const [environmentTransition, setEnvironmentTransition] = useState<'enter' | 'exit' | null>(null);
   const previousSpatialRef = useRef(isSpatial);
@@ -1811,7 +1812,7 @@ function AppContent() {
     if (!nextTransition) return;
 
     setEnvironmentTransition(nextTransition);
-    const timeout = window.setTimeout(() => setEnvironmentTransition(null), 1180);
+    const timeout = window.setTimeout(() => setEnvironmentTransition(null), 450);
     return () => window.clearTimeout(timeout);
   }, [isSpatial]);
 
@@ -1835,41 +1836,54 @@ function AppContent() {
       </div>
       
       {/* Low-profile environment transition: reinforces the camera hand-off without blocking input. */}
-      {environmentTransition && (
-        <motion.div
-          key={environmentTransition}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[55] overflow-hidden"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 0.46, 0] }}
-          transition={{ duration: 0.96, times: [0, 0.28, 1], ease: [0.16, 1, 0.3, 1] }}
-          style={{
-            background: environmentTransition === 'exit'
-              ? 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.08) 0%, rgba(7,7,9,0.68) 72%, rgba(7,7,9,0.1) 100%)'
-              : 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.12) 0%, rgba(7,7,9,0.58) 68%, rgba(7,7,9,0.08) 100%)',
-          }}
-        >
+      <AnimatePresence>
+        {environmentTransition && (
           <motion.div
-            className="absolute inset-0"
-            initial={{ scale: 0.88, opacity: 0 }}
-            animate={{ scale: [0.88, 1.04, 1.12], opacity: [0, 0.24, 0] }}
-            transition={{ duration: 0.96, times: [0, 0.3, 1], ease: [0.16, 1, 0.3, 1] }}
+            key={environmentTransition}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[55] overflow-hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 0.46, 0] }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.42, times: [0, 0.3, 1], ease: [0.16, 1, 0.3, 1] }}
             style={{
-              background: 'radial-gradient(circle at 50% 50%, transparent 20%, rgba(226,2,70,0.18) 48%, transparent 72%)',
+              background: environmentTransition === 'exit'
+                ? 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.08) 0%, rgba(7,7,9,0.68) 72%, rgba(7,7,9,0.1) 100%)'
+                : 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.12) 0%, rgba(7,7,9,0.58) 68%, rgba(7,7,9,0.08) 100%)',
             }}
-          />
-        </motion.div>
-      )}
+          >
+            <motion.div
+              className="absolute inset-0"
+              initial={{ scale: 0.88, opacity: 0 }}
+              animate={{ scale: [0.88, 1.04, 1.12], opacity: [0, 0.24, 0] }}
+              transition={{ duration: 0.42, times: [0, 0.3, 1], ease: [0.16, 1, 0.3, 1] }}
+              style={{
+                background: 'radial-gradient(circle at 50% 50%, transparent 20%, rgba(226,2,70,0.18) 48%, transparent 72%)',
+              }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Action Preview Overlay */}
-      {actionPreview && (
-        <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none animate-fade-in-down">
-          <div className="bg-emerald-950/90 border border-emerald-400 text-emerald-300 px-4 py-2 rounded-full font-mono text-[10px] uppercase tracking-widest shadow-[0_0_20px_rgba(16,185,129,0.3)] flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            {actionPreview}
-          </div>
-        </div>
-      )}
+      <div className="pointer-events-none absolute top-8 left-1/2 z-50 -translate-x-1/2">
+        <AnimatePresence>
+          {actionPreview && (
+            <motion.div
+              key={actionPreview}
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="bg-emerald-950/90 border border-emerald-400 text-emerald-300 px-4 py-2 rounded-full font-mono text-[10px] uppercase tracking-widest shadow-[0_0_20px_rgba(16,185,129,0.3)] flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                {actionPreview}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       <div 
         className="pointer-events-none absolute inset-0 z-0 opacity-30 transition-opacity duration-300"
@@ -2016,12 +2030,12 @@ function AppContent() {
     />
 
     {/* UI Layer */}
-    <div className="absolute inset-0 z-10 flex flex-col pointer-events-none transition-opacity duration-1000 opacity-100">
-      <div className={`transition-all duration-1000 ${isSpatial ? 'opacity-0 pointer-events-none -translate-y-full' : 'opacity-100 translate-y-0'}`}>
+    <div className="absolute inset-0 z-10 flex flex-col pointer-events-none opacity-100">
+      <div className={`transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'opacity-0 pointer-events-none -translate-y-full' : 'opacity-100 translate-y-0'}`}>
         <MobileNav currentView={currentView} setView={setCurrentView} />
       </div>
       <div className="flex-1 flex overflow-hidden p-2 md:p-6 gap-6 relative mt-16 lg:mt-0">
-        <div className={`hidden lg:block transition-all duration-1000 ${isSpatial ? 'opacity-0 pointer-events-none -translate-x-full' : 'opacity-100 translate-x-0'}`}>
+        <div className={`hidden lg:block transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'opacity-0 pointer-events-none -translate-x-full' : 'opacity-100 translate-x-0'}`}>
           <Sidebar currentView={currentView} setView={setCurrentView} />
         </div>
         
@@ -2045,7 +2059,7 @@ function AppContent() {
         </div>
       </div>
       
-      <div className={`absolute bottom-0 left-0 right-0 transition-all duration-1000 ${isSpatial ? 'transform translate-y-full opacity-0 pointer-events-none' : 'transform translate-y-0 opacity-100 pointer-events-auto'}`}>
+      <div className={`absolute bottom-0 left-0 right-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'transform translate-y-full opacity-0 pointer-events-none' : 'transform translate-y-0 opacity-100 pointer-events-auto'}`}>
         <InputArea 
           onSend={handleSendMessage} 
           systemState={systemState}
@@ -2317,17 +2331,19 @@ function AppContent() {
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-blue-50/70 via-white/20 to-indigo-50/60 pointer-events-none"></div>
           
           <motion.div 
-            animate={{ y: [0, -10, 0] }}
-            transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+            animate={shouldReduceMotion ? undefined : { y: [0, -10, 0] }}
+            transition={shouldReduceMotion ? undefined : { repeat: Infinity, duration: 4, ease: "easeInOut" }}
             className="relative mb-8 text-blue-600"
           >
             <Fingerprint size={120} strokeWidth={1} />
             
-            <motion.div 
-              animate={{ top: ['0%', '100%', '0%'] }}
-              transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
-              className="absolute left-0 right-0 h-1 bg-blue-500 shadow-[0_0_12px_rgba(40,100,232,0.45)] z-10 opacity-70"
-            />
+            {!shouldReduceMotion && (
+              <motion.div 
+                animate={{ y: [0, 116, 0] }}
+                transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
+                className="absolute top-0 left-0 right-0 h-1 bg-blue-500 shadow-[0_0_12px_rgba(40,100,232,0.45)] z-10 opacity-70"
+              />
+            )}
           </motion.div>
           
           <div className="text-center text-lg text-slate-800 tracking-[0.14em] mb-2 z-10 font-bold uppercase">

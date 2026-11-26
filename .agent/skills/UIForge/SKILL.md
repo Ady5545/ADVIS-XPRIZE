@@ -1,41 +1,38 @@
 ---
 name: uiforge
-description: Route frontend creation, visual redesign, UI audits, testing and platform-specific work to the smallest relevant shared rule or callable specialist. Creation workflows live in .agent/rules/frontend-creation-workflows.md; this skill only routes and exposes auditors and specialists.
+description: Route frontend design, UI craft, redesign, prototyping, stress testing, dark mode, mobile web, library selection, and interface audits to the smallest relevant nested specialist skill.
 ---
 
 # UIForge
 
-Frontend creation and redesign workflows are shared rules, not callable skills. Read `.agent/rules/frontend-design-defaults.md` for general quality defaults and `.agent/rules/frontend-creation-workflows.md` for the relevant landing-page, redesign, anti-generic, prototype or reference-replication workflow. Do not look for or invoke creation-based skills in this directory.
+Lightweight composite entrypoint for DevForge's frontend design and engineering skills. Twelve specialist skills are nested beneath this directory; load only the selected nested `SKILL.md` and the references it explicitly requires.
 
-## Callable specialist catalogue
+Follow `.agent/rules/frontend-design-defaults.md` and existing project constraints across all UIForge specialists.
 
-| Skill | Use when | Responsibility |
+## Specialist Skill Index
+
+| Specialist | Invoke when | Mode & boundary |
 |---|---|---|
-| `dark-mode-engineering` | Implementing, debugging or auditing dark mode, theme tokens, initialization, persistence or contrast | Dark-theme engineering |
-| `mobile-native` | Auditing or fixing phone-browser behavior, touch, viewport, safe areas, scrolling or browser chrome | Mobile web-platform behavior and real-device verification |
-| `apple-design` | An interaction needs direct-manipulation, gesture, spatial-consistency or Apple-style design principles | Interaction-design lens; not production motion implementation |
-| `emil-design-eng` | A component needs design-engineering critique, micro-interaction craft or detailed UI polish | Component craft; not production motion implementation |
-| `pick-ui-library` | The user asks for a UI-library recommendation or explicitly authorizes choosing/changing one | Evaluate libraries against project constraints |
-| `break-ui` | The user explicitly asks to stress-test a component or probe realistic worst-case data | Adversarial layout/data testing; report findings before fixes |
-| `web-design-guidelines.md` | The user asks for a UI, accessibility, UX or web best-practice audit | Read-only audit against freshly fetched Vercel Web Interface Guidelines |
-| `.agent/rules/frontend-creation/visual-redesign/references/02-type.md` | Choosing, pairing, implementing or auditing typefaces, type scales, readability, responsive typography or web-font performance | Authoritative shared typography reference |
+| [`ui-craft`](ui-craft/SKILL.md) | Designing, critiquing, auditing, polishing, hardening, removing AI slop, or applying component-level micro-interaction craft | Unified skill (`critique`, `audit`, `polish`, `unslop`, `component-craft`) |
+| [`ui-ux-pro-max`](ui-ux-pro-max/SKILL.md) | Searching design-system intelligence, palettes, typography, charts, or stack-specific UX guidance | Searchable reference; does not override user brief |
+| [`landing-page-design`](landing-page-design/SKILL.md) | Creating or refining landing pages, hero sections, or marketing visual rhythm | Page-level structure & conversion |
+| [`visual-redesign`](visual-redesign/SKILL.md) | Redesigning an existing interface while preserving features, behavior, data, and brand | Behavior-preserving incremental redesign |
+| [`prototype`](prototype/SKILL.md) | Exploring multiple genuinely different, functional UI directions in an isolated picker | Explicit opt-in only |
+| [`pixel-perfect`](pixel-perfect/SKILL.md) | Recreating a UI from supplied screenshots or visual references | Explicit opt-in only |
+| [`apple-design`](apple-design/SKILL.md) | Building or reviewing Apple-style direct manipulation, depth, typography, and restraint | Interaction & material principles |
+| [`break-ui`](break-ui/SKILL.md) | Stress-testing a component or screen with worst-case data and edge cases | Request-driven adversarial testing |
+| [`dark-mode-engineering`](dark-mode-engineering/SKILL.md) | Designing dark themes, preventing theme flash, or auditing dark-mode contrast | Dark-mode implementation & audit |
+| [`mobile-native`](mobile-native/SKILL.md) | Fixing phone-browser behavior, touch targets, safe areas, overscroll, or viewport units | Platform/hardware concerns only |
+| [`pick-ui-library`](pick-ui-library/SKILL.md) | Choosing a frontend library (charts, tables, DnD, command menus, etc.) | Only when user asks for or authorizes a library choice |
+| [`web-design-guidelines`](web-design-guidelines/SKILL.md) | Auditing frontend source files against Vercel Web Interface Guidelines | Read-only unless fixes are explicitly requested |
 
-## Routing
+## Explicit Exclusions
 
-1. Start with the requested deliverable and project constraints. Read only the relevant shared rule or specialist.
-2. For landing pages, visual redesigns, anti-generic refinement, prototypes or exact reference replication, use the relevant section in `.agent/rules/frontend-creation-workflows.md`. Load only the relevant workflow and supporting specialist.
-3. Load `.agent/rules/frontend-creation/visual-redesign/references/02-type.md` whenever typeface selection, font pairing, type hierarchy, reading comfort, responsive type or web-font delivery is material. It is the single typography authority; do not create a parallel scale or duplicate its rules.
-4. Add `dark-mode-engineering` for theme-system implementation; add `mobile-native` only for phone-browser/platform behavior.
-5. Use `apple-design` and `emil-design-eng` as supporting interaction/component lenses when relevant. AnimForge owns production motion implementation.
-6. Use `web-design-guidelines.md` only for explicit audit requests. Fetch the live Vercel rules before each audit; report findings only unless fixes are authorized.
-7. Use `break-ui` only for explicit adversarial stress-testing requests. Report failures and proposed fixes before changing code.
-8. `pick-ui-library` is opt-in. Prefer the existing stack and do not add or replace dependencies without authorization.
-9. Preserve behavior, data meaning, approved branding and content during visual changes unless the user authorizes otherwise. Keep work proportionate; do not over-engineer.
+- **Motion & animation implementation:** Route to `AnimForge` (`.agent/skills/AnimForge/SKILL.md`).
+- **Browser screenshot-inspect loops:** Route to `screenshot-driven-ui` (`.agent/skills/screenshot-driven-ui/SKILL.md`).
+- **Image & brand-kit generation:** Route to `imagegen-frontend` and `brandkit-gen`.
+- **Sonner toast troubleshooting:** Route to `ask-sonner`.
 
-## Authority
+## Direct Specialist Invocation
 
-The user's explicit brief, product requirements, brand assets, technical constraints and approvals take precedence. Shared creation rules provide default workflows, not permission to change product behavior or add features. Specialist skills own only their stated technical or review domain.
-
-## Minimal loading
-
-Read this index, then load only the one relevant specialist and its required references. For creation work, read the relevant section in `.agent/rules/frontend-creation-workflows.md`; do not load unrelated specialists.
+All nested specialist names and frontmatter are preserved so they remain independently invocable.

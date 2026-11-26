@@ -42,7 +42,7 @@ How this codebase already does it, with one exemplar the executor should
 imitate (token names, file placement, prop patterns):
 
 - Easing/duration tokens live in the project's existing token file. Reuse them; only add a token if the codebase has no suitable one and the change requires it.
-- Shared defaults and exceptions: `.agent/skills/motion-engineering/references/motion-policy.md`
+- Shared defaults and exceptions: `.agent/skills/AnimForge/references/motion-policy.md`
 - <exemplar file:line that already does this correctly>
 
 ## Steps

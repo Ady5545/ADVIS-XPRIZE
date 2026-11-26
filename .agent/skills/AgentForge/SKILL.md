@@ -11,7 +11,7 @@ Coordinate subagent work without taking ownership of the development lifecycle o
 - **AutoForge** selects the next development lifecycle action and owns lifecycle sequencing, approval gates, and branch completion.
 - **AgentForge** decides whether work should be delegated, how to decompose it, which available agent capabilities fit, how execution is coordinated, and how returned work is verified and integrated.
 - **Specialist skills** own their domain procedures. Load them only when needed; do not copy their implementation rules into this router.
-- Domain composites (DemoForge, AnimForge, UIForge, VoiceForge, RankForge, Security Audit, and others) retain their own delegation policies. Use this router only when general orchestration is actually needed.
+- Domain composites (DemoForge, AnimForge, VoiceForge, RankForge, Security Audit, and others) retain their own delegation policies. Focused frontend capabilities are standalone skills, not a frontend composite. Use this router only when general orchestration is actually needed.
 
 ## Activation
 Activate for explicit subagent/orchestration requests, multi-workstream tasks with meaningful independent work, or workflows requiring agent handoffs and coordination. Do not activate merely because a task is complex or mentions agents. For bounded work one capable agent can complete safely, work directly.

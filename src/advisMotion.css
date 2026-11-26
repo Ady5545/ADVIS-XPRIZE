@@ -2,33 +2,26 @@
  * ADVIS interaction motion language.
  * Motion communicates state, hierarchy, focus and physical response.
  */
-:root {
-  --advis-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
-  --advis-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
-  --advis-ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --advis-motion-fast: 150ms;
-  --advis-motion-normal: 240ms;
-  --advis-motion-slow: 420ms;
-}
-
 /* Shared tactile response for real controls. */
-button,
-[role="button"] {
-  -webkit-tap-highlight-color: transparent;
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform, filter;
-  transition-duration: var(--advis-motion-normal);
-  transition-timing-function: var(--advis-ease-standard);
-}
+@layer base {
+  button,
+  [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+    transition-property: color, background-color, border-color, opacity, transform;
+    transition-duration: var(--advis-motion-normal);
+    transition-timing-function: var(--advis-ease-standard);
+  }
 
-button:not(:disabled):active,
-[role="button"]:not([aria-disabled="true"]):active {
-  transform: translateY(1px) scale(0.985);
-}
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: translateY(1px) scale(0.985);
+  }
 
-button:focus-visible,
-[role="button"]:focus-visible {
-  outline: 2px solid rgba(255, 49, 95, 0.9);
-  outline-offset: 3px;
+  button:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid rgba(255, 49, 95, 0.9);
+    outline-offset: 3px;
+  }
 }
 
 /* Sidebar navigation: hover is spatial, active state is persistent. */
@@ -51,7 +44,6 @@ button:focus-visible,
               transform var(--advis-motion-normal) var(--advis-ease-standard);
 }
 
-.advis-nav-link:hover::after,
 .advis-nav-link[aria-current="page"]::after {
   opacity: 1;
   transform: translateX(0);
@@ -62,9 +54,16 @@ button:focus-visible,
               filter var(--advis-motion-normal) var(--advis-ease-standard);
 }
 
-.advis-nav-link:hover svg {
-  transform: translateX(2px) scale(1.06);
-  filter: drop-shadow(0 0 6px rgba(255, 49, 95, 0.28));
+@media (hover: hover) and (pointer: fine) {
+  .advis-nav-link:hover::after {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .advis-nav-link:hover svg {
+    transform: translateX(2px) scale(1.06);
+    filter: drop-shadow(0 0 6px rgba(255, 49, 95, 0.28));
+  }
 }
 
 .advis-nav-link[aria-current="page"] svg {
@@ -137,16 +136,4 @@ button:focus-visible,
 @keyframes advis-surface-exit {
   from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   to { opacity: 0; transform: translate3d(0, -3px, 0) scale(0.99); }
-}
-
-/* Respect reduced-motion without removing functional state changes. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 1ms !important;
-  }
 }

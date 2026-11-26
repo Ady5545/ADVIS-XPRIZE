@@ -44,14 +44,14 @@ export function AudioSpectrumBar({ audioLevel, systemState }: { audioLevel: numb
       {offsets.map((offset, i) => {
         // Base height on audioLevel, offset, and the fast jitter
         const heightMultiplier = Math.max(0.05, audioLevel * offset * jitter[i] * 2.5);
-        const heightPercent = Math.min(100, heightMultiplier * 100);
+        const scaleY = Math.max(0.08, Math.min(1, heightMultiplier));
         
         return (
           <div 
             key={i} 
-            className={`w-1 rounded-full transition-all duration-75 ${getGradientColor(i, barsCount)}`}
+            className={`h-full w-1 origin-bottom rounded-full transition-[transform,opacity] duration-75 ease-out ${getGradientColor(i, barsCount)}`}
             style={{ 
-              height: `${Math.max(8, heightPercent)}%`,
+              transform: `scaleY(${scaleY})`,
               opacity: Math.min(1, heightMultiplier + 0.2)
             }}
           />

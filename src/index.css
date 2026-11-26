@@ -34,6 +34,10 @@
     --advis-shadow: 0 22px 56px rgba(0, 0, 0, 0.48);
     --advis-motion-fast: 160ms;
     --advis-motion-normal: 240ms;
+    --advis-motion-slow: 420ms;
+    --advis-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+    --advis-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+    --advis-ease-exit: cubic-bezier(0.4, 0, 1, 1);
     color-scheme: dark;
   }
 
@@ -275,6 +279,24 @@
   10% { opacity: 1; }
   90% { opacity: 1; }
   100% { transform: translateY(150px); opacity: 0; }
+}
+
+@keyframes advis-fade-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes advis-fade-in-down {
+  from { opacity: 0; transform: translate3d(0, -6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.animate-fade-in {
+  animation: advis-fade-in 180ms var(--advis-ease-standard) both;
+}
+
+.animate-fade-in-down {
+  animation: advis-fade-in-down 180ms var(--advis-ease-standard) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,7 +7,7 @@ description: Route animation and motion tasks to the smallest relevant specialis
 
 A lightweight composite entrypoint for the DevForge motion skill family. The nine specialist skills and their supporting files are nested beneath this directory; this file routes to them without duplicating their instructions. The shared rules and cross-skill exceptions live in [motion-policy.md](references/motion-policy.md); consult it whenever a task needs shared timing, accessibility, property, or performance decisions.
 
-**Do not preload the specialist skills.** Identify the user's goal and target platform, select the smallest useful skill set, then read only the selected nested `SKILL.md` files and the references they explicitly require. Specialist entrypoints live at `motion-engineering/<specialist>/SKILL.md`.
+**Do not preload the specialist skills.** Identify the user's goal and target platform, select the smallest useful skill set, then read only the selected nested `SKILL.md` files and the references they explicitly require. Specialist entrypoints live at `AnimForge/<specialist>/SKILL.md`.
 
 ## Specialist skill index
 
