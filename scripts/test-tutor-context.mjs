@@ -3,7 +3,8 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
-const { cleanContext } = require(resolve('api/advis.js'));
+const { cleanContext, cleanRecentConversation } = require(resolve('api/advis.js'));
+const { processButlerTurn } = require(resolve('ButlerEngine.js'));
 
 const refs = Array.from({ length: 7 }, (_, index) => ({
   label: `Reference ${index + 1}`,
@@ -61,5 +62,72 @@ assert.equal(sanitized.activeModelEvidence.evidence.limitations.length, 1);
 assert.equal(cleanContext({ activeModelEvidence: 'not an object' }).activeModelEvidence, null);
 assert.equal(cleanContext({ activeModelEvidence: { modelKind: 'MADE_UP', evidence: { simulationStatus: 'PERFECT' } } }).activeModelEvidence.modelKind, null);
 assert.equal(cleanContext({ activeModelEvidence: { modelKind: 'MADE_UP', evidence: { simulationStatus: 'PERFECT' } } }).activeModelEvidence.evidence.simulationStatus, null);
+
+// CAND-07: cleanRecentConversation strips leading assistant greeting turns
+const cleanedTurns = cleanRecentConversation([
+  { role: 'assistant', content: 'Welcome to ADVIS.' },
+  { role: 'user', content: 'Explain torque.' },
+  { role: 'assistant', content: 'Torque is rotational force.' }
+]);
+assert.equal(cleanedTurns[0]?.role, 'user', 'cleanRecentConversation must not start with assistant turn');
+assert.equal(cleanedTurns.length, 2);
+
+// CAND-06 & CAND-07: processButlerTurn defaults to gemini-2.5-flash and enforces alternating user/model turns
+const prevModel = process.env.GEMINI_MODEL;
+const prevMultimodal = process.env.GEMINI_MULTIMODAL_MODEL;
+const prevApiKey = process.env.GEMINI_API_KEY;
+delete process.env.GEMINI_MODEL;
+delete process.env.GEMINI_MULTIMODAL_MODEL;
+process.env.GEMINI_API_KEY = 'test-key';
+try {
+  const capturedCalls = [];
+  const mockClient = {
+    models: {
+      generateContent: async (req) => {
+        capturedCalls.push(req);
+        if (capturedCalls.length === 1) throw new Error('Simulated transient 503');
+        return { text: 'Alternating turn reply.' };
+      }
+    }
+  };
+  const chatHistories = {
+    'test-device': [
+      { role: 'assistant', content: 'Initial greeting' },
+      { role: 'user', content: 'First question' },
+      { role: 'user', content: 'Follow-up before reply' },
+      { role: 'assistant', content: 'First answer' },
+      { role: 'user', content: 'Dangling user turn' }
+    ]
+  };
+  const turnResult = await processButlerTurn({
+    message: 'Help me plan a V8 combustion study.',
+    mode: 'normal',
+    deviceId: 'test-device',
+    butlerContext: sanitized,
+    chatHistories,
+    getGeminiClient: () => mockClient,
+    detectSpatialAction: () => null,
+    resolveScientificEntityServer: () => null,
+    handleMemoryAgent: async () => null,
+    handleExecutionAgent: () => null,
+    handleHelioMotionAgent: () => null,
+    handleLocalIntelAgent: () => null,
+    masterBrainRoute: () => 'CONVERSATION_AGENT'
+  });
+  assert.equal(turnResult.reply, 'Alternating turn reply.');
+  assert.equal(capturedCalls[0].model, 'gemini-2.5-flash');
+  assert.equal(capturedCalls[1].model, 'gemini-2.0-flash');
+  const sentContents = capturedCalls[0].contents;
+  assert.equal(sentContents[0].role, 'user', 'first content must be user');
+  assert.equal(sentContents[sentContents.length - 1].role, 'user', 'last content must be user');
+  for (let i = 1; i < sentContents.length; i++) {
+    assert.notEqual(sentContents[i].role, sentContents[i - 1].role, 'turns must strictly alternate');
+  }
+} finally {
+  if (prevModel !== undefined) process.env.GEMINI_MODEL = prevModel;
+  if (prevMultimodal !== undefined) process.env.GEMINI_MULTIMODAL_MODEL = prevMultimodal;
+  if (prevApiKey === undefined) delete process.env.GEMINI_API_KEY;
+  else process.env.GEMINI_API_KEY = prevApiKey;
+}
 
 console.log('Tutor context tests passed: bounded evidence, source URL filtering, capability allowlist, component spec limits and invalid-input handling.');

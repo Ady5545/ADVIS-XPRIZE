@@ -58,7 +58,7 @@ function cleanText(value, maxLength) {
 
 function cleanRecentConversation(value) {
   if (!Array.isArray(value)) return [];
-  return value
+  const cleaned = value
     .slice(-MAX_HISTORY_MESSAGES)
     .filter(function (item) {
       return item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string";
@@ -70,6 +70,10 @@ function cleanRecentConversation(value) {
       };
     })
     .filter(function (item) { return item.content.length > 0; });
+  while (cleaned.length > 0 && cleaned[0].role !== "user") {
+    cleaned.shift();
+  }
+  return cleaned;
 }
 
 function cleanModelEvidence(value) {
@@ -538,3 +542,4 @@ module.exports = async function advisHandler(req, res) {
 
 // Export the sanitizer for deterministic contract tests; the serverless default remains the handler.
 module.exports.cleanContext = cleanContext;
+module.exports.cleanRecentConversation = cleanRecentConversation;

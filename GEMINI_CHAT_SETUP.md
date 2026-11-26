@@ -29,8 +29,8 @@ The backend allows the official \`https://ady5545.github.io\` origin by default.
 
 ## 3. Optional server-side configuration
 
-- \`GEMINI_MODEL\`: defaults to \`gemini-3.8-flash\`.
-- \`GEMINI_MULTIMODAL_MODEL\`: defaults to \`gemini-3.8-flash\` for image and grounded-search turns too.
+- \`GEMINI_MODEL\`: defaults to \`gemini-2.5-flash\`.
+- \`GEMINI_MULTIMODAL_MODEL\`: defaults to \`gemini-2.5-flash\` for image and grounded-search turns too.
 - \`ADVIS_ALLOWED_ORIGINS\`: extra trusted browser origins, comma-separated.
 
 The API uses a low generation temperature, bounded message/history/image sizes, a best-effort per-instance request limit, and prompts the model to distinguish established science from unverified details about a particular CAD/3D asset. These reduce avoidable guessing but cannot guarantee that every generated answer is correct. Verify important claims against textbooks, datasheets, or authoritative references.

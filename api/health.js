@@ -41,7 +41,7 @@ module.exports = function advisHealthHandler(req, res) {
     gemini: geminiConfigured ? "configured" : "not_configured",
     localKnowledge: "enabled",
     webSearch: "keyless_bing_rss_with_wikipedia_fallback",
-    model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
-    multimodalModel: process.env.GEMINI_MULTIMODAL_MODEL || "gemini-3.8-flash"
+    model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    multimodalModel: process.env.GEMINI_MULTIMODAL_MODEL || "gemini-2.5-flash"
   });
 };

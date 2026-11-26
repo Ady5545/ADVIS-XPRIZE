@@ -906,10 +906,21 @@ async function processButlerTurn(params) {
   try {
     if (!chatHistories[deviceId]) chatHistories[deviceId] = [];
 
-    const contents = chatHistories[deviceId].map(msg => ({
-      role: msg.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: msg.content }]
-    }));
+    const contents = [];
+    for (const msg of chatHistories[deviceId]) {
+      if (!msg || typeof msg.content !== 'string' || !msg.content.trim()) continue;
+      const role = msg.role === 'assistant' ? 'model' : 'user';
+      if (contents.length === 0 && role !== 'user') continue;
+      const prev = contents[contents.length - 1];
+      if (prev && prev.role === role) {
+        prev.parts.push({ text: msg.content });
+      } else {
+        contents.push({ role, parts: [{ text: msg.content }] });
+      }
+    }
+    if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
+      contents.pop();
+    }
 
     const userParts = [];
     if (image && image.content) {
@@ -1009,9 +1020,9 @@ ${contextSummary}
     const systemInstruction = educationalAssistantPrompt + spatialInstruction;
     const tools = (assignedAgent === "SEARCH_AGENT") ? [{ googleSearch: {} }] : undefined;
 
-    let aiModel = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+    let aiModel = process.env.GEMINI_MODEL || "gemini-2.5-flash";
     if (image || assignedAgent === "SEARCH_AGENT" || assignedAgent === "VISION_AGENT") {
-      aiModel = process.env.GEMINI_MULTIMODAL_MODEL || "gemini-3.8-flash";
+      aiModel = process.env.GEMINI_MULTIMODAL_MODEL || "gemini-2.5-flash";
     }
 
     let response;
@@ -1028,7 +1039,7 @@ ${contextSummary}
       });
     } catch (apiErr) {
       console.warn(`[ButlerEngine] Primary model ${aiModel} failed, trying fallback:`, apiErr.message);
-      const fallbackModel = aiModel === "gemini-3.8-flash" ? "gemini-3.5-flash-lite" : "gemini-3.8-flash";
+      const fallbackModel = aiModel === "gemini-2.5-flash" ? "gemini-2.0-flash" : "gemini-2.5-flash";
       response = await client.models.generateContent({
         model: fallbackModel,
         contents: contents,
@@ -1076,7 +1087,7 @@ ${contextSummary}
     } else if (/quota|resource exhausted|rate limit|\b429\b/i.test(errorMessage)) {
       userMessage = "The Gemini service is temporarily unavailable because its request quota or rate limit was reached. Check the API project's usage limits.";
     } else if (/model.*not found|not found.*model|unsupported model|\b404\b/i.test(errorMessage)) {
-      userMessage = "The configured Gemini model is unavailable. Check GEMINI_MODEL and GEMINI_MULTIMODAL_MODEL; the default model is gemini-3.8-flash.";
+      userMessage = "The configured Gemini model is unavailable. Check GEMINI_MODEL and GEMINI_MULTIMODAL_MODEL; the default model is gemini-2.5-flash.";
     }
 
     return {

@@ -267,7 +267,7 @@ export function GestureFrameUpdater({
 
   useFrame((threeState, delta) => {
     if (!state) return;
-    const dt = Math.min(delta, 0.033);
+    const dt = Math.max(0.001, Math.min(delta, 0.033));
     const spatialCam = state.spatialCam;
 
     // Sync basic hand tracking properties to state ref

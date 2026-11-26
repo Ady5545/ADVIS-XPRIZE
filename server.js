@@ -43,31 +43,44 @@ async function startServer() {
   let advisProjects = [];
   let globalMemories = [];
 
-  try {
-    if (fs.existsSync(HISTORY_FILE)) {
-      chatHistories = JSON.parse(fs.readFileSync(HISTORY_FILE, "utf-8"));
+  function loadJsonFile(filePath, fallback) {
+    if (!fs.existsSync(filePath)) return fallback;
+    try {
+      return JSON.parse(fs.readFileSync(filePath, "utf-8"));
+    } catch (e) {
+      console.error(`Failed to parse ${path.basename(filePath)}:`, e);
+      try {
+        fs.renameSync(filePath, `${filePath}.corrupt-${Date.now()}`);
+      } catch (backupErr) {
+        console.error(`Failed to quarantine ${path.basename(filePath)}:`, backupErr);
+      }
+      return fallback;
     }
-    if (fs.existsSync(MEMORIES_FILE)) {
-      globalMemories = JSON.parse(fs.readFileSync(MEMORIES_FILE, "utf-8"));
-    }
-    if (fs.existsSync(ADVIS_MEMORIES_FILE)) {
-      advisMemories = JSON.parse(fs.readFileSync(ADVIS_MEMORIES_FILE, "utf-8"));
-    }
-    if (fs.existsSync(ADVIS_PROJECTS_FILE)) {
-      advisProjects = JSON.parse(fs.readFileSync(ADVIS_PROJECTS_FILE, "utf-8"));
-    }
-  } catch (e) {
-    console.error("Failed to load data:", e);
   }
 
+  function writeJsonAtomic(filePath, data) {
+    const tmpPath = `${filePath}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), "utf-8");
+    fs.renameSync(tmpPath, filePath);
+  }
+
+  chatHistories = loadJsonFile(HISTORY_FILE, {});
+  globalMemories = loadJsonFile(MEMORIES_FILE, []);
+  advisMemories = loadJsonFile(ADVIS_MEMORIES_FILE, []);
+  advisProjects = loadJsonFile(ADVIS_PROJECTS_FILE, []);
+
   function saveData() {
-    try {
-      fs.writeFileSync(HISTORY_FILE, JSON.stringify(chatHistories, null, 2), "utf-8");
-      fs.writeFileSync(MEMORIES_FILE, JSON.stringify(globalMemories, null, 2), "utf-8");
-      fs.writeFileSync(ADVIS_MEMORIES_FILE, JSON.stringify(advisMemories, null, 2), "utf-8");
-      fs.writeFileSync(ADVIS_PROJECTS_FILE, JSON.stringify(advisProjects, null, 2), "utf-8");
-    } catch (e) {
-      console.error("Failed to save data:", e);
+    for (const [filePath, data] of [
+      [HISTORY_FILE, chatHistories],
+      [MEMORIES_FILE, globalMemories],
+      [ADVIS_MEMORIES_FILE, advisMemories],
+      [ADVIS_PROJECTS_FILE, advisProjects]
+    ]) {
+      try {
+        writeJsonAtomic(filePath, data);
+      } catch (e) {
+        console.error(`Failed to save ${path.basename(filePath)}:`, e);
+      }
     }
   }
 

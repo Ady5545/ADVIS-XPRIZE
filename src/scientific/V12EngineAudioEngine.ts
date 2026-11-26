@@ -17,6 +17,8 @@ class V12EngineAudioEngineClass {
   private ctx: AudioContext | null = null;
   private isInitialized = false;
   private isRunning = false;
+  private unlockAttached = false;
+  private unlockHandler: (() => void) | null = null;
 
   // Master Gain & Dynamics
   private masterGain: GainNode | null = null;
@@ -202,9 +204,15 @@ class V12EngineAudioEngineClass {
       try {
         await this.ctx.resume();
       } catch {
-        // Attach user interaction fallback
-        if (typeof window !== 'undefined') {
+        // Attach user interaction fallback once while suspended
+        if (typeof window !== 'undefined' && !this.unlockAttached) {
+          this.unlockAttached = true;
           const unlock = () => {
+            this.unlockAttached = false;
+            this.unlockHandler = null;
+            window.removeEventListener('pointerdown', unlock);
+            window.removeEventListener('keydown', unlock);
+            window.removeEventListener('touchstart', unlock);
             if (this.ctx && this.ctx.state === 'suspended') {
               this.ctx.resume().then(() => {
                 if (this.isPlaying && !this.isMuted && this.currentRpm > 0) {
@@ -212,10 +220,8 @@ class V12EngineAudioEngineClass {
                 }
               }).catch(() => {});
             }
-            window.removeEventListener('pointerdown', unlock);
-            window.removeEventListener('keydown', unlock);
-            window.removeEventListener('touchstart', unlock);
           };
+          this.unlockHandler = unlock;
           window.addEventListener('pointerdown', unlock, { passive: true });
           window.addEventListener('keydown', unlock, { passive: true });
           window.addEventListener('touchstart', unlock, { passive: true });
@@ -355,6 +361,13 @@ class V12EngineAudioEngineClass {
   }
 
   public stop() {
+    if (typeof window !== 'undefined' && this.unlockHandler) {
+      window.removeEventListener('pointerdown', this.unlockHandler);
+      window.removeEventListener('keydown', this.unlockHandler);
+      window.removeEventListener('touchstart', this.unlockHandler);
+      this.unlockHandler = null;
+      this.unlockAttached = false;
+    }
     this.rampDownMaster();
   }
 
