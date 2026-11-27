@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OfflineStudioEnvironment } from './OfflineStudioEnvironment';
-import { CHEMISTRY_DATABASE } from './LearnEngine/ChemistryDatabase';
+import { CHEMISTRY_DATABASE, resolveChemicalEntity } from './LearnEngine/ChemistryDatabase';
+import { normalizeCompoundInput } from '../shared/chemistry-contract.mjs';
+import { extractChemistryDisplayTarget } from '../shared/chemistry-intent.mjs';
+import { ChemistryRequestIndicator, SpeechCaptionOverlay, type ChemistryRequestNotice } from './AssistantFeedbackOverlay';
 
 import * as THREE from 'three';
 import { HologramCore } from './HologramCore';
-import { ChatPanel } from './ChatPanel';
 import { InputArea } from './InputArea';
 import { Sidebar } from './Sidebar';
 import { Background } from './Background';
@@ -318,6 +320,8 @@ const readStoredChatHistory = (): ChatMessage[] => {
 function AppContent() {
   const [systemState, setSystemState] = useState<SystemState>('ONLINE');
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredChatHistory());
+  const [speechCaption, setSpeechCaption] = useState('');
+  const [chemistryNotice, setChemistryNotice] = useState<ChemistryRequestNotice | null>(null);
 
   useEffect(() => {
     const persistentMessages = messages
@@ -655,25 +659,59 @@ function AppContent() {
    * The chemistry molecular graph remains authoritative. The guided lesson engine is
    * retained as a teaching fallback for compounds already represented in its database.
    */
-  const openChemistryStructure = async (query: string): Promise<{ opened: boolean; mode: 'MOLECULAR' | 'GUIDED' | 'ERROR' }> => {
+  const openChemistryStructure = async (query: string): Promise<{ opened: boolean; mode: 'MOLECULAR' | 'GUIDED' | 'ERROR'; message?: string }> => {
     const requested = query.trim();
-    if (!requested) return { opened: false, mode: 'ERROR' };
+    if (!requested) {
+      const message = 'Enter a compound name or an exact structure identifier.';
+      setChemistryNotice({ query: 'Unspecified compound', status: 'ERROR', detail: message });
+      return { opened: false, mode: 'ERROR', message };
+    }
+
+    // Use the canonical local name when the request is a name/alias. Do not
+    // turn a formula into a name: formulas can identify multiple isomers.
+    const normalizedInput = normalizeCompoundInput(requested);
+    const localEntity = normalizedInput.kind === 'name' ? resolveChemicalEntity(requested) : null;
+    const resolverQuery = localEntity?.name || requested;
+
+    setChemistryNotice({
+      query: requested,
+      status: 'RESOLVING',
+      detail: 'Checking the ADVIS local chemistry library and PubChem for a validated molecular graph and 3D coordinates…'
+    });
 
     sessionMolecule.closeSession();
     setCurrentSpatialObject(null);
     setActiveLearningSession(null);
 
-    const loaded = await sessionMolecule.loadCanonical(requested);
-    if (loaded) return { opened: true, mode: 'MOLECULAR' };
+    const loaded = await sessionMolecule.loadCanonical(resolverQuery);
+    if (loaded) {
+      setChemistryNotice({
+        query: localEntity?.name || requested,
+        status: 'READY',
+        detail: 'The molecular structure is loaded in the interactive chemistry workspace. Source and coordinate provenance remain available in the Molecular Builder.'
+      });
+      return { opened: true, mode: 'MOLECULAR' };
+    }
 
-    const guidedFallback = buildChemistryLesson(requested, 'SHOW_STRUCTURE', 'SHOW_ME');
+    const guidedFallback = buildChemistryLesson(resolverQuery, 'SHOW_STRUCTURE', 'SHOW_ME');
     const fallbackState = guidedFallback.steps[0]?.visualStateId;
     if (fallbackState && fallbackState !== 'unsupported_state') {
       setActiveLearningSession(guidedFallback);
+      setChemistryNotice({
+        query: localEntity?.name || requested,
+        status: 'FALLBACK',
+        detail: 'A validated 3D structure was not available, so ADVIS opened the existing guided teaching visualization instead. It is not being presented as a verified 3D conformer.'
+      });
       return { opened: true, mode: 'GUIDED' };
     }
 
-    return { opened: false, mode: 'ERROR' };
+    const message = sessionMolecule.moleculeLoadError || 'No supported, validated 3D structure or guided teaching visualization was available for this compound.';
+    setChemistryNotice({
+      query: localEntity?.name || requested,
+      status: 'ERROR',
+      detail: message
+    });
+    return { opened: false, mode: 'ERROR', message };
   };
 
   const handleOpenLessonModel = (modelId: string) => {
@@ -1119,6 +1157,29 @@ function AppContent() {
       return;
     }
 
+    // Explicit molecule requests use the same validated local/PubChem resolver
+    // regardless of the compound name or whether ADVIS already knows a lesson for it.
+    if (!file) {
+      const chemistryTarget = extractChemistryDisplayTarget(
+        displayMessage,
+        candidate => Boolean(resolveChemicalEntity(candidate))
+      );
+      if (chemistryTarget) {
+        const knownEntity = resolveChemicalEntity(chemistryTarget);
+        const structureQuery = knownEntity?.name || chemistryTarget;
+        const result = await openChemistryStructure(structureQuery);
+        const responseText = result.mode === 'MOLECULAR'
+          ? `Loaded ${knownEntity?.name || chemistryTarget} in the interactive chemistry workspace.`
+          : result.mode === 'GUIDED'
+            ? `A validated 3D conformer was unavailable, so I opened the guided teaching view for ${knownEntity?.name || chemistryTarget}.`
+            : `I couldn't load ${knownEntity?.name || chemistryTarget}. ${result.message || 'The chemistry resolver did not return a supported structure.'}`;
+        setSpeechCaption(responseText);
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: responseText, timestamp: Date.now() }]);
+        return;
+      }
+    }
+
     // Direct local controls remain available while any spatial model is open.
     const hasActiveModel = !!currentSpatialObject || !!activeLearningSession || sessionMolecule.isSessionActive;
     if (hasActiveModel && /\b(exploded?\s+view|explode\s+(?:the\s+)?model|disassemble|spread\s+out)\b/i.test(lowerCmd)) {
@@ -1485,8 +1546,9 @@ function AppContent() {
         
         if (action.type === 'DISPLAY_SCIENTIFIC') {
           const targetFormula = action.formula || action.assetId || 'UNKNOWN';
-          pushRecentAction('DISPLAY_SCIENTIFIC', targetFormula, action.name || targetFormula);
-          void openChemistryStructure(targetFormula);
+          const targetName = action.name || targetFormula;
+          pushRecentAction('DISPLAY_SCIENTIFIC', targetFormula, targetName);
+          void openChemistryStructure(targetName);
         } else if (action.type === 'DISPLAY' || action.type === 'PRESENT') {
           sessionMolecule.closeSession();
           const idsToCheck = action.objectIds || (action.objectId ? [action.objectId] : []);
@@ -1657,6 +1719,7 @@ function AppContent() {
       const isHiddenReply = data.reply === '[LOADING_HOLOGRAM]';
       if (!isHiddenReply) {
         setMessages(prev => [...prev, { role: 'assistant', content: data.reply, timestamp: Date.now() }]);
+        setSpeechCaption(data.reply || '');
       }
       
       // Simulate speaking duration based on text length
@@ -1671,6 +1734,7 @@ function AppContent() {
         // Remove markdown, emojis, and weird chars for speech which can crash Chrome TTS
         utteranceText = utteranceText.replace(/[*_~`#]/g, "");
         utteranceText = utteranceText.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF])/g, '');
+        if (utteranceText.trim()) setSpeechCaption(utteranceText.trim());
 
         if (!utteranceText.trim() || isHiddenReply) {
            setTimeout(() => setSystemState('ONLINE'), isHiddenReply ? 500 : durationMs);
@@ -2305,6 +2369,10 @@ function AppContent() {
     )}
 
     <HolographicCursor handTracking={handTracking} isSpatial={isSpatial} />
+    <SpeechCaptionOverlay text={speechCaption} isSpeaking={systemState === 'SPEAKING'} isSpatial={isSpatial} />
+    {chemistryNotice && (
+      <ChemistryRequestIndicator notice={chemistryNotice} onDismiss={() => setChemistryNotice(null)} />
+    )}
     {currentView !== 'home' && (
       <React.Suspense fallback={null}>
         <ViewModal 
