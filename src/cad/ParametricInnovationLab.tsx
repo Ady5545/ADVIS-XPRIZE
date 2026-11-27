@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, ContactShadows, Environment } from '@react-three/drei';
+import { OrbitControls, ContactShadows } from '@react-three/drei';
+import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
 import * as THREE from 'three';
 import { DEFAULT_STUDY_PARAMS, STUDY_STORAGE_KEY, parseStudyProject, createStudyProject, type StudyParams } from './StudyProject';
 import { RotateCcw, Lightbulb, Gauge, Cog, Ruler, Download, Undo2, Redo2, Save, Upload, GitCompare } from 'lucide-react';
@@ -262,7 +263,7 @@ export function ParametricInnovationLab() {
             <ambientLight intensity={0.5} />
             <directionalLight position={[4, 6, 3]} intensity={2} />
             <directionalLight position={[-3, 2, -4]} intensity={0.8} />
-            <Environment preset="studio" />
+            <OfflineStudioEnvironment />
             <PlanetaryPreview params={params} />
             <gridHelper args={[5, 20, '#0e7490', '#164e63']} position={[0, -0.8, 0]} />
             <ContactShadows position={[0, -0.8, 0]} opacity={0.4} scale={7} blur={2.2} far={4} />

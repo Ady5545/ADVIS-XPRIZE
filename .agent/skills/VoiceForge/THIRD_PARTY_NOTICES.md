@@ -17,4 +17,4 @@ The original `LICENSE.txt` and `NOTICE` are included with the Sloptrim detector.
 
 ## DevForge's legacy Humanizer
 
-The pre-existing DevForge Humanizer source is also the Blader Humanizer project by Siqi Chen and remains under its included MIT license. Its recovered source files are kept in `.agent/skills/humanization/legacy-humanizer/`.
+The pre-existing DevForge Humanizer source is also the Blader Humanizer project by Siqi Chen and remains under its included MIT license. Its recovered source files are kept in `.agent/skills/VoiceForge/legacy-humanizer/`.

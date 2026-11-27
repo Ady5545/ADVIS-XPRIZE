@@ -7,7 +7,7 @@ Use the local `SKILL.md` and the composite's canonical rules. The unmodified ups
 The pattern, vocabulary, and voice references support semantic review. The local linter can be run from the DevForge repository root:
 
 ```bash
-python .agent/skills/humanization/shir-validation/scripts/ai_pattern_lint.py --json < candidate.txt
+python .agent/skills/VoiceForge/shir-validation/scripts/ai_pattern_lint.py --json < candidate.txt
 ```
 
 A lint score is only a pattern-density signal. It does not establish whether a person or model wrote the text.

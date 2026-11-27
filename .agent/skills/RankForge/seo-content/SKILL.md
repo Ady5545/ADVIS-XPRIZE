@@ -15,7 +15,7 @@ metadata:
 ---
 ## DevForge Runtime & Dependency Gate
 
-Read `.agent/skills/seo/references/dependency-catalog.md` before using any command, script, agent, integration, credential, or referenced file. The upstream Claude launcher and Python scripts are not shipped in DevForge. Verify each capability is actually available; otherwise use a safe native alternative or report the limitation. Never claim a check or measurement that was not run.
+Read `.agent/skills/RankForge/references/dependency-catalog.md` before using any command, script, agent, integration, credential, or referenced file. The upstream Claude launcher and Python scripts are not shipped in DevForge. Verify each capability is actually available; otherwise use a safe native alternative or report the limitation. Never claim a check or measurement that was not run.
 
 
 # Content Quality & E-E-A-T Analysis

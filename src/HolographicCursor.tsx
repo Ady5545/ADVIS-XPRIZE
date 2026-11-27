@@ -273,11 +273,9 @@ export function HolographicCursor({ handTracking, isSpatial }: { handTracking: H
       {/* 4. ACTIVE HOVER SCANNING PROGRESS GLOW HALO */}
       {isHoverState && progress > 0 && (
         <div 
-          className="absolute transition-all duration-75"
+          className="absolute left-0 top-0"
           style={{
-            left: position.x,
-            top: position.y,
-            transform: 'translate(-50%, -50%)'
+            transform: `translate3d(${position.x}px, ${position.y}px, 0) translate(-50%, -50%)`
           }}
         >
           <svg width="44" height="44" className="absolute -left-[22px] -top-[22px]" style={{ transform: 'rotate(-90deg)' }}>
@@ -304,37 +302,39 @@ export function HolographicCursor({ handTracking, isSpatial }: { handTracking: H
 
       {/* 5. SELECTION PENDING HOLD HALO (STATE 5: CLICK GESTURE PENDING) */}
       {isSelectState && (
-        <motion.div
-          animate={{ scale: [1, 0.7, 1], rotate: 360 }}
-          transition={{ duration: 0.8, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute border border-dashed border-cyan-200/60 rounded-full"
+        <div
+          className="pointer-events-none absolute left-0 top-0"
           style={{
-            left: position.x,
-            top: position.y,
-            width: 32,
-            height: 32,
-            x: '-50%',
-            y: '-50%'
+            transform: `translate3d(${position.x}px, ${position.y}px, 0) translate(-50%, -50%)`
           }}
-        />
+        >
+          <motion.div
+            animate={{ scale: [1, 0.7, 1], rotate: 360 }}
+            transition={{ duration: 0.8, repeat: Infinity, ease: "easeInOut" }}
+            className="h-8 w-8 rounded-full border border-dashed border-cyan-200/60"
+          />
+        </div>
       )}
 
       {/* 6. PRIMARY HOLOGRAPHIC CURSOR CORE */}
-      <div 
-        className={`absolute rounded-full flex items-center justify-center transition-all duration-150
-          ${isScrolling ? 'bg-indigo-400/60 scale-125 border border-indigo-200' : 'bg-cyan-300'}
-          ${isTrackingState ? 'bg-cyan-500/30 scale-75 border border-cyan-400/20' : ''}
-          ${isHoverState ? 'scale-110 shadow-[0_0_20px_5px_rgba(34,211,238,0.7)]' : ''}
-          ${isSelectState ? 'scale-75 bg-white shadow-[0_0_25px_10px_rgba(255,255,255,0.95)]' : 'shadow-[0_0_12px_3px_rgba(6,182,212,0.6)]'}
-        `}
+      <div
+        className="pointer-events-none absolute left-0 top-0"
         style={{
-          left: position.x,
-          top: position.y,
-          width: isTrackingState ? 8 : 10,
-          height: isTrackingState ? 8 : 10,
-          transform: 'translate(-50%, -50%)'
+          transform: `translate3d(${position.x}px, ${position.y}px, 0) translate(-50%, -50%)`
         }}
       >
+        <div 
+          className={`relative rounded-full flex items-center justify-center transition-[transform,background-color,box-shadow] duration-150 ease-out
+            ${isScrolling ? 'bg-indigo-400/60 scale-125 border border-indigo-200' : 'bg-cyan-300'}
+            ${isTrackingState ? 'bg-cyan-500/30 scale-75 border border-cyan-400/20' : ''}
+            ${isHoverState ? 'scale-110 shadow-[0_0_20px_5px_rgba(34,211,238,0.7)]' : ''}
+            ${isSelectState ? 'scale-75 bg-white shadow-[0_0_25px_10px_rgba(255,255,255,0.95)]' : 'shadow-[0_0_12px_3px_rgba(6,182,212,0.6)]'}
+          `}
+          style={{
+            width: isTrackingState ? 8 : 10,
+            height: isTrackingState ? 8 : 10,
+          }}
+        >
         {/* Minimal dot indicator inside scroll cursor */}
         {isScrolling && <div className="w-2 h-2 bg-white rounded-full animate-ping" />}
         
@@ -342,6 +342,7 @@ export function HolographicCursor({ handTracking, isSpatial }: { handTracking: H
         {!isScrolling && !isTrackingState && (
           <div className="absolute inset-0 bg-cyan-400 rounded-full animate-pulse opacity-40 blur-[1px]" />
         )}
+        </div>
       </div>
 
       {/* 7. TWO-HAND INTERACTION FEEDBACK */}

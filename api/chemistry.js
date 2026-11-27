@@ -398,6 +398,10 @@ async function fetchCandidates(cids) {
   });
 }
 
+const SERVER_CHEM_CACHE_TTL_MS = 60 * 60 * 1000;
+const MAX_SERVER_CHEM_CACHE = 100;
+const serverChemCache = new Map();
+
 async function resolveCompound(query) {
   const { normalizeCompoundInput, buildStructureResult, assertValidStructureResult } = await getChemistryContract();
   let input;
@@ -407,6 +411,15 @@ async function resolveCompound(query) {
     normalizationError.status = 400;
     throw normalizationError;
   }
+  const cacheKey = `${input.kind}:${String(input.identifier || '').toLowerCase()}`;
+  const currentFetch = globalThis.fetch;
+  const cachedEntry = serverChemCache.get(cacheKey);
+  if (cachedEntry && cachedEntry.fetchRef === currentFetch && cachedEntry.expiresAt > Date.now()) {
+    serverChemCache.delete(cacheKey);
+    serverChemCache.set(cacheKey, cachedEntry);
+    return cachedEntry.value;
+  }
+  if (cachedEntry) serverChemCache.delete(cacheKey);
   if ((input.kind === "smiles" || input.kind === "inchi") && !input.identifier) {
     const error = new Error("The supplied structure identifier is empty.");
     error.status = 400;
@@ -496,7 +509,17 @@ async function resolveCompound(query) {
   });
 
   try {
-    return assertValidStructureResult(result);
+    const validated = assertValidStructureResult(result);
+    if (serverChemCache.size >= MAX_SERVER_CHEM_CACHE) {
+      const oldestKey = serverChemCache.keys().next().value;
+      if (oldestKey !== undefined) serverChemCache.delete(oldestKey);
+    }
+    serverChemCache.set(cacheKey, {
+      expiresAt: Date.now() + SERVER_CHEM_CACHE_TTL_MS,
+      fetchRef: currentFetch,
+      value: validated
+    });
+    return validated;
   } catch (validationError) {
     validationError.status = 422;
     throw validationError;

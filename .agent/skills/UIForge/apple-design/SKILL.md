@@ -5,7 +5,7 @@ description: Apple's approach to interface design and fluid, physical motion, tr
 
 # Apple Design
 
-A **web interaction-design lens** for fluid, Apple-style interfaces, tactile gestures, and physical spring behavior. Use `animation-engineering` for implementation; for React Native/Expo, use its platform reference first. Apply the shared [motion policy](../../motion-engineering/references/motion-policy.md) wherever general timing, frequency, property, or accessibility rules apply.
+A **web interaction-design lens** for fluid, Apple-style interfaces, tactile gestures, and physical spring behavior. Use `animation-engineering` for implementation; for React Native/Expo, use its platform reference first. Apply the shared [motion policy](../../AnimForge/references/motion-policy.md) wherever general timing, frequency, property, or accessibility rules apply.
 
 ## When to Use & Routing
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { BookOpen, Check, ChevronLeft, ChevronRight, Lightbulb, RotateCcw, X, Download } from 'lucide-react';
 import { LEARNING_LESSONS, getLessonById } from './LessonCatalog';
 import { clearLessonProgress, loadLessonProgress, saveLessonProgress } from './LessonProgress';
@@ -221,13 +222,25 @@ export function LessonRunner({
 
         <div className="min-h-0 overflow-y-auto px-4 sm:px-6 py-5">
           {isFinished ? (
-            <div className="py-8 text-center">
-              <div className="mx-auto mb-4 w-14 h-14 rounded-full border border-emerald-400/40 bg-emerald-950/50 flex items-center justify-center text-emerald-300"><Check size={26} /></div>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="py-8 text-center"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                className="mx-auto mb-4 w-14 h-14 rounded-full border border-emerald-400/40 bg-emerald-950/50 flex items-center justify-center text-emerald-300"
+              >
+                <Check size={26} />
+              </motion.div>
               <h3 className="text-xl font-semibold">Lesson complete!</h3>
               <p className="max-w-xl mx-auto text-sm text-slate-600 leading-relaxed mt-2">You've completed the guided steps. Revisit any step, explore the model independently, or restart the lesson to practise again.</p>
               <p className="text-[10px] text-slate-500 mt-4">Progress is stored on this device when browser storage is available. It is not sent to a server.</p>
               <button type="button" onClick={restart} className="mt-5 inline-flex items-center gap-2 rounded-lg border border-blue-200/30 px-4 py-2 text-xs text-blue-800 hover:bg-blue-50/50"><RotateCcw size={13} /> Restart lesson</button>
-            </div>
+            </motion.div>
           ) : step && (
             <>
               <div className="text-[9px] uppercase tracking-[0.17em] text-blue-700">Step {progress.currentStepIndex + 1} / {lesson.steps.length}</div>

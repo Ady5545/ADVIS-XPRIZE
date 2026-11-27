@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { CHEMISTRY_DATABASE } from './LearnEngine/ChemistryDatabase';
 import { 
   Atom, 
@@ -566,8 +567,16 @@ export function ScientificHUD({
       <div className={`absolute bottom-24 right-4 md:bottom-28 md:right-6 pointer-events-auto flex flex-col gap-2 max-w-[300px] md:max-w-[340px] max-h-[35vh] overflow-y-auto overflow-x-hidden custom-scrollbar animate-fade-in z-40 ${showControlsOnMobile ? 'flex' : 'hidden md:flex'}`}>
         
         {/* COMPONENT INSPECTION CARD (When a component is selected) */}
-        {selectedComp ? (
-          <div className="bg-white/95 backdrop-blur-2xl border-2 border-blue-200/80 rounded-xl p-3.5 shadow-[0_0_35px_rgba(6,182,212,0.3),0_10px_35px_rgba(0,0,0,0.9)]">
+        <AnimatePresence mode="wait" initial={false}>
+          {selectedComp ? (
+            <motion.div
+              key={`comp-${selectedComp.id}`}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="bg-white/95 backdrop-blur-2xl border-2 border-blue-200/80 rounded-xl p-3.5 shadow-[0_0_35px_rgba(6,182,212,0.3),0_10px_35px_rgba(0,0,0,0.9)]"
+            >
             <div className="flex items-center justify-between border-b border-blue-200/30 pb-2 mb-2">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
@@ -642,10 +651,17 @@ export function ScientificHUD({
                 </div>
               </div>
             )}
-          </div>
-        ) : (
-          /* GESTURE CONTROL & TRACKING STATUS (When no component is selected) */
-          <div className="bg-white/95 backdrop-blur-2xl border-2 border-blue-200/80 rounded-xl p-3.5 shadow-[0_0_35px_rgba(6,182,212,0.25),0_10px_35px_rgba(0,0,0,0.9)]">
+            </motion.div>
+          ) : (
+            /* GESTURE CONTROL & TRACKING STATUS (When no component is selected) */
+            <motion.div
+              key="gesture-status"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="bg-white/95 backdrop-blur-2xl border-2 border-blue-200/80 rounded-xl p-3.5 shadow-[0_0_35px_rgba(6,182,212,0.25),0_10px_35px_rgba(0,0,0,0.9)]"
+            >
             <div className="flex items-center justify-between border-b border-blue-200/20 pb-2 mb-2">
               <div className="flex items-center gap-2">
                 <Hand size={13} className="text-blue-700" />
@@ -695,8 +711,9 @@ export function ScientificHUD({
                 <span className="text-blue-700">Reset Workspace</span>
               </div>
             </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* ─────────────────────────────────────────────────────────────

@@ -15,7 +15,7 @@ metadata:
 
 ## DevForge Runtime & Dependency Gate
 
-Read `.agent/skills/seo/references/dependency-catalog.md` before using any command or external prerequisite. The original FLOW prompt files and sync script are not bundled in DevForge. Do not claim to load or run them. Apply only the high-level method described below unless the source package is explicitly installed.
+Read `.agent/skills/RankForge/references/dependency-catalog.md` before using any command or external prerequisite. The original FLOW prompt files and sync script are not bundled in DevForge. Do not claim to load or run them. Apply only the high-level method described below unless the source package is explicitly installed.
 
 # FLOW: Find · Leverage · Optimize · Win
 

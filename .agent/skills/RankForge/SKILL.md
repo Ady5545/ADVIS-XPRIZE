@@ -61,7 +61,7 @@ The current phase is the earliest incomplete phase with satisfied prerequisites.
 
 ## Specialist routing
 
-Use references/routing-matrix.md. Load only the specialist skills required for the task from `seo/<specialist-name>/SKILL.md`. Specialists are selected internally; the user does not need to know their names or invoke them.
+Use references/routing-matrix.md. Load only the specialist skills required for the task from `RankForge/<specialist-name>/SKILL.md`. Specialists are selected internally; the user does not need to know their names or invoke them.
 
 The installed skills are the only valid internal routes. Never invent a specialist, agent, script, MCP, API credential, report file, or stored baseline. When a capability is absent, use a safe available alternative or state the limitation.
 

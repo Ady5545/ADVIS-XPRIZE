@@ -50,11 +50,9 @@ export function MobileNav({
               : 'text-slate-700 hover:bg-blue-50/80'
           }`}
         >
-          <motion.span
+          <span
             aria-hidden="true"
             className="h-2.5 w-2.5 rounded-full border-2 border-blue-600 shadow-[0_0_10px_rgba(40,100,232,0.28)]"
-            animate={{ scale: currentView === 'home' ? [1, 1.12, 1] : 1 }}
-            transition={{ duration: 1.8, repeat: currentView === 'home' ? Infinity : 0, ease: 'easeInOut' }}
           />
           <span className="text-[11px] font-semibold tracking-[0.12em]">ADVIS</span>
         </motion.button>

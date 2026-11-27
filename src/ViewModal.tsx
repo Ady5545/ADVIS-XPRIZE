@@ -25,10 +25,10 @@ import { CHEMISTRY_DATABASE, ChemicalEntity } from './LearnEngine/ChemistryDatab
 import { SPATIAL_LIBRARY, ObjectMetadata } from './SpatialLibrary';
 import { HandTrackingData } from './useHandTracking';
 import { LearningSession } from './LearnEngine/LearnTypes';
-import { ScientificComparator } from './ScientificComparator';
-import { DemonstrationMode } from './DemonstrationMode';
-import { CADLab } from './cad/CADLab';
-import { ParametricInnovationLab } from './cad/ParametricInnovationLab';
+const ScientificComparator = React.lazy(() => import('./ScientificComparator').then((m) => ({ default: m.ScientificComparator })));
+const DemonstrationMode = React.lazy(() => import('./DemonstrationMode').then((m) => ({ default: m.DemonstrationMode })));
+const CADLab = React.lazy(() => import('./cad/CADLab').then((m) => ({ default: m.CADLab })));
+const ParametricInnovationLab = React.lazy(() => import('./cad/ParametricInnovationLab').then((m) => ({ default: m.ParametricInnovationLab })));
 
 
 export function ViewModal({ 
@@ -864,7 +864,7 @@ export function ViewModal({
                   step="0.05"
                   value={speechRate} 
                   onChange={(e) => setSpeechRate && setSpeechRate(parseFloat(e.target.value))} 
-                  className="accent-blue-600 cursor-pointer hover:scale-110 transition-transform" 
+                  className="accent-blue-600 cursor-pointer" 
                 />
               </div>
               
@@ -928,15 +928,17 @@ export function ViewModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         className={`absolute inset-0 z-40 flex p-4 md:p-8 ${currentView === 'demonstration' || currentView === 'compare' ? 'items-end justify-center pointer-events-none' : 'items-center justify-center bg-white/58 backdrop-blur-md pointer-events-auto'}`}
       >
         <motion.div
           role="dialog"
           aria-modal="true"
           aria-labelledby="advis-module-title"
-          initial={{ scale: 0.95, y: 20 }}
-          animate={{ scale: 1, y: 0 }}
-          exit={{ scale: 0.95, y: 20 }}
+          initial={{ opacity: 0, scale: 0.97, y: 12 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.97, y: 12 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           className={`advis-surface w-full max-w-5xl pointer-events-auto border-cyan-200/20 rounded-2xl shadow-[0_20px_70px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden ${currentView === 'demonstration' || currentView === 'compare' ? 'max-h-[50vh]' : 'max-h-[90vh]'}`}
         >
           <div className="flex items-center justify-between gap-4 border-b border-sky-200/15 bg-white/35 p-4 sm:p-5">
@@ -958,12 +960,14 @@ export function ViewModal({
               {currentView !== 'home' && (
                 <motion.div
                   key={currentView}
-                  initial={{ opacity: 0, y: 8, filter: 'blur(2px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  exit={{ opacity: 0, y: -5, filter: 'blur(1px)' }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
                   transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                 >
-                  {renderContent()}
+                  <React.Suspense fallback={<div className="py-12 text-center text-xs font-mono text-slate-400">Loading module…</div>}>
+                    {renderContent()}
+                  </React.Suspense>
                 </motion.div>
               )}
             </AnimatePresence>

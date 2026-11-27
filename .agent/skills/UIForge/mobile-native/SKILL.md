@@ -1,6 +1,6 @@
 ---
 name: mobile-native
-description: Make a web app behave correctly on phone browsers and touch-capable devices. Owns platform concerns such as hover capability, tap feedback, viewport units, input zoom, overscroll, safe areas, browser chrome and real-device verification—not the overall visual design or responsive composition. Use when a mobile web issue feels wrong on hardware, or when a PWA, bottom sheet, carousel, full-screen layout or touch interaction needs platform-specific treatment. For web motion design, use the Motion Engineering composite at `.agent/skills/motion-engineering/SKILL.md` and let it route to `awwwards-motion` when appropriate. For React Native animation implementation, use `.agent/skills/motion-engineering/animation-engineering/SKILL.md`.
+description: Make a web app behave correctly on phone browsers and touch-capable devices. Owns platform concerns such as hover capability, tap feedback, viewport units, input zoom, overscroll, safe areas, browser chrome and real-device verification—not the overall visual design or responsive composition. Use when a mobile web issue feels wrong on hardware, or when a PWA, bottom sheet, carousel, full-screen layout or touch interaction needs platform-specific treatment. For web motion design, use the Motion Engineering composite at `.agent/skills/AnimForge/SKILL.md` and let it route to `awwwards-motion` when appropriate. For React Native animation implementation, use `.agent/skills/AnimForge/animation-engineering/SKILL.md`.
 ---
 
 # Feeling Native On Mobile

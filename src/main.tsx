@@ -1,5 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { MotionConfig } from 'framer-motion'
 import App from './App.tsx'
 import { TrackingProvider } from './TrackingProvider';
 import './index.css'
@@ -16,7 +17,16 @@ if (!rootElement) {
 }
 
 ReactDOM.createRoot(rootElement).render(
-  <TrackingProvider>
-    <App />
-  </TrackingProvider>,
+  <MotionConfig reducedMotion="user">
+    <TrackingProvider>
+      <App />
+    </TrackingProvider>
+  </MotionConfig>,
 )
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const swUrl = `${import.meta.env.BASE_URL}advis-learning-sw.js`;
+    navigator.serviceWorker.register(swUrl, { scope: import.meta.env.BASE_URL }).catch(() => {});
+  }, { once: true });
+}

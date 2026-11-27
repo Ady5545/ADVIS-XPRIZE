@@ -1,6 +1,6 @@
 # Apple Motion Quick Reference
 
-Apply the shared [motion policy](../../../motion-engineering/references/motion-policy.md) for frequency, timing, accessibility, and rendering constraints. This table is a gesture/interactions reference, not a second global timing standard; spring values are starting points to validate against the actual API and target device.
+Apply the shared [motion policy](../../../AnimForge/references/motion-policy.md) for frequency, timing, accessibility, and rendering constraints. This table is a gesture/interactions reference, not a second global timing standard; spring values are starting points to validate against the actual API and target device.
 
 ## Quick Reference
 
@@ -12,8 +12,7 @@ Apply the shared [motion policy](../../../motion-engineering/references/motion-p
 | Flick landing point | Project momentum | `current + (v/1000)·d/(1−d)`, `d ≈ 0.998` |
 | Interrupt cleanly | Start from presentation (live) value | read the on-screen transform |
 | Avoid reversal "brick wall" | Carry velocity through re-target | spring that blends velocity |
-| Reversible transition | Mirror the easing curve | inverse cubic-bézier |
-| Decide reverse vs. commit | Use velocity **sign**, not position | at release |
+| Decide reverse vs. commit | Snap to the point nearest the projected endpoint | at release |
 | 1:1 drag | Pointer Events + capture | respect the grab offset |
 | Feedback | On pointer-down, continuous | never only at the end |
 | Boundary | Rubber-band, don't hard-stop | progressive resistance |

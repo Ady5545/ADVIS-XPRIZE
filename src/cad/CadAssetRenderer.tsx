@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { CadModelData } from './CadTypes';
 import { importCadFile } from './CadKernelService';
 
+const MAX_CAD_CACHE_ENTRIES = 16;
 const modelCache = new Map<string, Promise<CadModelData>>();
 
 function loadCadUrl(url: string, linearDeflection: number): Promise<CadModelData> {
@@ -23,8 +24,16 @@ function loadCadUrl(url: string, linearDeflection: number): Promise<CadModelData
         linearDeflection,
         angularDeflection: 0.22,
       });
+    })
+    .catch((err) => {
+      modelCache.delete(cacheKey);
+      throw err;
     });
 
+  if (modelCache.size >= MAX_CAD_CACHE_ENTRIES) {
+    const oldestKey = modelCache.keys().next().value;
+    if (oldestKey !== undefined) modelCache.delete(oldestKey);
+  }
   modelCache.set(cacheKey, pending);
   return pending;
 }

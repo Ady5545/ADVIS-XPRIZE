@@ -149,12 +149,72 @@ const localRegistryProvider: ChemistryStructureProvider = {
   }
 };
 
+const CLIENT_CHEM_CACHE_KEY = 'advis.chem.offline.v1';
+const CLIENT_CHEM_CACHE_TTL_MS = 30 * 60 * 1000;
+const MAX_CLIENT_CHEM_CACHE = 40;
+const pubChemMemoryCache = new Map<string, { expiresAt: number; result: ChemistryStructureResult }>();
+
+function readClientChemCache(key: string): ChemistryStructureResult | null {
+  const mem = pubChemMemoryCache.get(key);
+  if (mem) {
+    if (mem.expiresAt > Date.now()) return mem.result;
+    pubChemMemoryCache.delete(key);
+  }
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(CLIENT_CHEM_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, { expiresAt: number; result: ChemistryStructureResult }>;
+    const entry = parsed?.[key];
+    if (!entry || entry.expiresAt <= Date.now()) return null;
+    const validated = assertValidStructureResult(entry.result);
+    pubChemMemoryCache.set(key, { expiresAt: entry.expiresAt, result: validated });
+    return validated;
+  } catch {
+    return null;
+  }
+}
+
+function writeClientChemCache(key: string, result: ChemistryStructureResult) {
+  const expiresAt = Date.now() + CLIENT_CHEM_CACHE_TTL_MS;
+  if (pubChemMemoryCache.size >= MAX_CLIENT_CHEM_CACHE) {
+    const oldest = pubChemMemoryCache.keys().next().value;
+    if (oldest !== undefined) pubChemMemoryCache.delete(oldest);
+  }
+  pubChemMemoryCache.set(key, { expiresAt, result });
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = window.localStorage.getItem(CLIENT_CHEM_CACHE_KEY);
+    const parsed: Record<string, { expiresAt: number; result: ChemistryStructureResult }> = raw ? JSON.parse(raw) : {};
+    const now = Date.now();
+    for (const k of Object.keys(parsed)) {
+      if (!parsed[k] || parsed[k].expiresAt <= now) delete parsed[k];
+    }
+    const keys = Object.keys(parsed);
+    if (keys.length >= MAX_CLIENT_CHEM_CACHE) delete parsed[keys[0]];
+    parsed[key] = { expiresAt, result };
+    window.localStorage.setItem(CLIENT_CHEM_CACHE_KEY, JSON.stringify(parsed));
+  } catch {
+    // Ignore localStorage quota or private-mode failures.
+  }
+}
+
 const pubChemProvider: ChemistryStructureProvider = {
   id: 'pubchem',
   priority: 20,
   coordinateKinds: ['generated_3d'],
   supports: () => true,
   async resolve(input) {
+    const cacheKey = `${input.kind}:${input.identifier.toLowerCase()}`;
+    const cached = readClientChemCache(cacheKey);
+    if (cached) return cached;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      throw new ChemistryResolutionError(
+        'Offline mode: uncached PubChem lookups require internet. Local chemistry library compounds remain available.',
+        { status: 503, inputKind: input.kind }
+      );
+    }
+
     const response = await fetch('/api/chemistry', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -185,6 +245,7 @@ const pubChemProvider: ChemistryStructureProvider = {
       if (structure.provenance.provider !== 'pubchem' || structure.coordinates.kind !== 'generated_3d') {
         throw new Error('The PubChem provider returned an unexpected provider or coordinate origin.');
       }
+      writeClientChemCache(cacheKey, structure);
       return structure;
     } catch (error) {
       throw new ChemistryResolutionError(

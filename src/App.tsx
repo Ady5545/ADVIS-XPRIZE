@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment } from '@react-three/drei';
+import { OfflineStudioEnvironment } from './OfflineStudioEnvironment';
+import { CHEMISTRY_DATABASE } from './LearnEngine/ChemistryDatabase';
 
 import * as THREE from 'three';
 import { HologramCore } from './HologramCore';
@@ -10,17 +11,17 @@ import { Sidebar } from './Sidebar';
 import { Background } from './Background';
 import { useSpeechRecognition } from './useSpeechRecognition';
 import { playStateTransitionSound } from './audioEffects';
-import { ViewModal } from './ViewModal';
+const ViewModal = React.lazy(() => import('./ViewModal').then((m) => ({ default: m.ViewModal })));
 import { MobileNav } from './MobileNav';
 import { Fingerprint, Lock, X, Mic, MicOff } from 'lucide-react';
-import { ParametricInnovationLab } from './cad/ParametricInnovationLab';
-import { motion } from 'framer-motion';
+const ParametricInnovationLab = React.lazy(() => import('./cad/ParametricInnovationLab').then((m) => ({ default: m.ParametricInnovationLab })));
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useHandTracking, HandTrackingData } from './useHandTracking';
 import { MediaPipeAdapter } from './MediaPipeAdapter';
 import { GestureProvider, GestureFrameUpdater, useGestureEngine } from './GestureContext';
 import { SpatialObjectEngine, SpatialMode } from './SpatialObjectEngine';
 import { SPATIAL_LIBRARY } from './SpatialLibrary';
-import { EngineeringReferenceCockpit } from './EngineeringReferenceCockpit';
+const EngineeringReferenceCockpit = React.lazy(() => import('./EngineeringReferenceCockpit').then((m) => ({ default: m.EngineeringReferenceCockpit })));
 import { ScientificHUD } from './ScientificHUD';
 import { ScientificLaunchpad } from './ScientificLaunchpad';
 import { ScientificModelRegistry } from './scientific/ScientificModelRegistry';
@@ -28,7 +29,7 @@ import { ScientificActionRouter } from './scientific/ScientificActionRouter';
 import { useScientificStore } from './scientific/ScientificStore';
 import { V12EngineController } from './components/v12/V12EngineController';
 import { V8EngineController } from './components/v8/V8EngineController';
-import { LessonRunner } from './learning/LessonRunner';
+const LessonRunner = React.lazy(() => import('./learning/LessonRunner').then((m) => ({ default: m.LessonRunner })));
 import type { LessonAction } from './learning/LessonSchema';
 import { useEngineTelemetry } from './scientific/EngineKinematicsBus';
 import { CameraPreset } from './scientific/V12ScientificConfig';
@@ -1789,16 +1790,77 @@ function AppContent() {
       }
     } catch (e) {
       console.warn('handleSendMessage error:', e);
-      
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Scientific workspace online. (Offline Mode Active)', timestamp: Date.now() }]);
-      setSystemState('ONLINE');
+      const q = displayMessage.toLowerCase().trim();
+      let offlineReply = 'Offline mode: AI chat requires WiFi, while all 3D models, CAD Lab, lessons, molecular library, hand gestures, and local commands work offline.';
+      if (/^(clear chat|clear console|clear history)$/i.test(q)) {
+        setMessages([]);
+        setSystemState('ONLINE');
+        return;
+      } else if (/\b(explode|disassemble|separate)\b/.test(q) && currentSpatialObject) {
+        setIsExploded(true);
+        setExplodedFactor(1);
+        setSpatialMode('EXPLODED');
+        offlineReply = 'Model exploded (offline workspace).';
+      } else if (/\b(assemble|collapse|unexplode)\b/.test(q) && currentSpatialObject) {
+        setIsExploded(false);
+        setExplodedFactor(0);
+        setSpatialMode('INSPECTION');
+        offlineReply = 'Model assembled (offline workspace).';
+      } else if (/\b(x-?ray|xray)\b/.test(q) && currentSpatialObject) {
+        setXrayEnabled((v) => !v);
+        offlineReply = 'Toggled X-Ray mode (offline workspace).';
+      } else if (/\bblueprint\b/.test(q) && currentSpatialObject) {
+        setBlueprintEnabled((v) => !v);
+        offlineReply = 'Toggled Blueprint mode (offline workspace).';
+      } else if (/\b(close|reset workspace|go home)\b/.test(q)) {
+        sessionMolecule.closeSession();
+        setActiveLearningSession(null);
+        setCurrentSpatialObject(null);
+        setCurrentView('home');
+        offlineReply = 'Workspace reset (offline).';
+      } else {
+        const viewMap: Array<[RegExp, string]> = [
+          [/\b(cad|step|brep)\b/, 'cad-lab'],
+          [/\b(innovation|parametric)\b/, 'innovation-lab'],
+          [/\b(lesson|lessons|learn)\b/, 'lessons'],
+          [/\b(compare|comparator)\b/, 'compare'],
+          [/\b(demo|demonstration)\b/, 'demonstration'],
+          [/\b(molecule|chemistry)\b/, 'molecules'],
+          [/\b(engineering|catalog)\b/, 'engineering'],
+          [/\b(gesture|hand)\b/, 'gestures'],
+          [/\b(setting|preferences)\b/, 'settings'],
+        ];
+        const matchedView = viewMap.find(([rx]) => rx.test(q));
+        const matchedModel = Object.values(SPATIAL_LIBRARY).find(
+          (m) => q.includes(m.id.toLowerCase()) || q.includes(m.name.toLowerCase())
+        );
+        const matchedMol = Object.entries(CHEMISTRY_DATABASE).find(
+          ([k, m]) => q.includes(k.toLowerCase()) || q.includes(m.name.toLowerCase()) || q.includes(m.formula.toLowerCase())
+        );
+        if (matchedModel) {
+          sessionMolecule.closeSession();
+          setActiveLearningSession(null);
+          setCurrentSpatialObject(matchedModel.id);
+          changeSpatialMode('INSPECTION');
+          offlineReply = `Loaded ${matchedModel.name} offline.`;
+        } else if (matchedMol) {
+          void openChemistryStructure(matchedMol[0]);
+          offlineReply = `Loaded ${matchedMol[1].name} (${matchedMol[1].formula}) from local library.`;
+        } else if (matchedView) {
+          setCurrentView(matchedView[1]);
+          offlineReply = `Opened ${matchedView[1]} offline.`;
+        }
+      }
 
-      setTimeout(() => { setSystemState('ONLINE'); sessionActiveRef.current = false; }, 3000);
+      setMessages(prev => [...prev, { role: 'assistant', content: offlineReply, timestamp: Date.now() }]);
+      setSystemState('ONLINE');
+      sessionActiveRef.current = false;
     }
   };
 
   useSpeechRecognition(systemState, setSystemState, handleSendMessage, sessionActiveRef, setWakeWordEnergy, micEnabled, setMicEnabled, setVoiceError);
 
+  const shouldReduceMotion = useReducedMotion();
   const isSpatial = !!currentSpatialObject || !!activeLearningSession || (sessionMolecule.isSessionActive && !!sessionMolecule.molecule);
   const [environmentTransition, setEnvironmentTransition] = useState<'enter' | 'exit' | null>(null);
   const previousSpatialRef = useRef(isSpatial);
@@ -1811,7 +1873,7 @@ function AppContent() {
     if (!nextTransition) return;
 
     setEnvironmentTransition(nextTransition);
-    const timeout = window.setTimeout(() => setEnvironmentTransition(null), 1180);
+    const timeout = window.setTimeout(() => setEnvironmentTransition(null), 450);
     return () => window.clearTimeout(timeout);
   }, [isSpatial]);
 
@@ -1835,41 +1897,54 @@ function AppContent() {
       </div>
       
       {/* Low-profile environment transition: reinforces the camera hand-off without blocking input. */}
-      {environmentTransition && (
-        <motion.div
-          key={environmentTransition}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[55] overflow-hidden"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 0.46, 0] }}
-          transition={{ duration: 0.96, times: [0, 0.28, 1], ease: [0.16, 1, 0.3, 1] }}
-          style={{
-            background: environmentTransition === 'exit'
-              ? 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.08) 0%, rgba(7,7,9,0.68) 72%, rgba(7,7,9,0.1) 100%)'
-              : 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.12) 0%, rgba(7,7,9,0.58) 68%, rgba(7,7,9,0.08) 100%)',
-          }}
-        >
+      <AnimatePresence>
+        {environmentTransition && (
           <motion.div
-            className="absolute inset-0"
-            initial={{ scale: 0.88, opacity: 0 }}
-            animate={{ scale: [0.88, 1.04, 1.12], opacity: [0, 0.24, 0] }}
-            transition={{ duration: 0.96, times: [0, 0.3, 1], ease: [0.16, 1, 0.3, 1] }}
+            key={environmentTransition}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[55] overflow-hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 0.46, 0] }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.42, times: [0, 0.3, 1], ease: [0.16, 1, 0.3, 1] }}
             style={{
-              background: 'radial-gradient(circle at 50% 50%, transparent 20%, rgba(226,2,70,0.18) 48%, transparent 72%)',
+              background: environmentTransition === 'exit'
+                ? 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.08) 0%, rgba(7,7,9,0.68) 72%, rgba(7,7,9,0.1) 100%)'
+                : 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.12) 0%, rgba(7,7,9,0.58) 68%, rgba(7,7,9,0.08) 100%)',
             }}
-          />
-        </motion.div>
-      )}
+          >
+            <motion.div
+              className="absolute inset-0"
+              initial={{ scale: 0.88, opacity: 0 }}
+              animate={{ scale: [0.88, 1.04, 1.12], opacity: [0, 0.24, 0] }}
+              transition={{ duration: 0.42, times: [0, 0.3, 1], ease: [0.16, 1, 0.3, 1] }}
+              style={{
+                background: 'radial-gradient(circle at 50% 50%, transparent 20%, rgba(226,2,70,0.18) 48%, transparent 72%)',
+              }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Action Preview Overlay */}
-      {actionPreview && (
-        <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none animate-fade-in-down">
-          <div className="bg-emerald-950/90 border border-emerald-400 text-emerald-300 px-4 py-2 rounded-full font-mono text-[10px] uppercase tracking-widest shadow-[0_0_20px_rgba(16,185,129,0.3)] flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            {actionPreview}
-          </div>
-        </div>
-      )}
+      <div className="pointer-events-none absolute top-8 left-1/2 z-50 -translate-x-1/2">
+        <AnimatePresence>
+          {actionPreview && (
+            <motion.div
+              key={actionPreview}
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="bg-emerald-950/90 border border-emerald-400 text-emerald-300 px-4 py-2 rounded-full font-mono text-[10px] uppercase tracking-widest shadow-[0_0_20px_rgba(16,185,129,0.3)] flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                {actionPreview}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       <div 
         className="pointer-events-none absolute inset-0 z-0 opacity-30 transition-opacity duration-300"
@@ -1905,7 +1980,7 @@ function AppContent() {
           {/* Neutral Studio HDR Environment: Realistic PBR reflections, metal/roughness responses & ambient IBL */}
           <EnvironmentErrorBoundary>
             <React.Suspense fallback={null}>
-              <Environment preset="studio" environmentIntensity={0.48} background={false} />
+              <OfflineStudioEnvironment intensity={0.48} />
             </React.Suspense>
           </EnvironmentErrorBoundary>
 
@@ -2016,12 +2091,12 @@ function AppContent() {
     />
 
     {/* UI Layer */}
-    <div className="absolute inset-0 z-10 flex flex-col pointer-events-none transition-opacity duration-1000 opacity-100">
-      <div className={`transition-all duration-1000 ${isSpatial ? 'opacity-0 pointer-events-none -translate-y-full' : 'opacity-100 translate-y-0'}`}>
+    <div className="absolute inset-0 z-10 flex flex-col pointer-events-none opacity-100">
+      <div className={`transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'opacity-0 pointer-events-none -translate-y-full' : 'opacity-100 translate-y-0'}`}>
         <MobileNav currentView={currentView} setView={setCurrentView} />
       </div>
       <div className="flex-1 flex overflow-hidden p-2 md:p-6 gap-6 relative mt-16 lg:mt-0">
-        <div className={`hidden lg:block transition-all duration-1000 ${isSpatial ? 'opacity-0 pointer-events-none -translate-x-full' : 'opacity-100 translate-x-0'}`}>
+        <div className={`hidden lg:block transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'opacity-0 pointer-events-none -translate-x-full' : 'opacity-100 translate-x-0'}`}>
           <Sidebar currentView={currentView} setView={setCurrentView} />
         </div>
         
@@ -2045,7 +2120,7 @@ function AppContent() {
         </div>
       </div>
       
-      <div className={`absolute bottom-0 left-0 right-0 transition-all duration-1000 ${isSpatial ? 'transform translate-y-full opacity-0 pointer-events-none' : 'transform translate-y-0 opacity-100 pointer-events-auto'}`}>
+      <div className={`absolute bottom-0 left-0 right-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'transform translate-y-full opacity-0 pointer-events-none' : 'transform translate-y-0 opacity-100 pointer-events-auto'}`}>
         <InputArea 
           onSend={handleSendMessage} 
           systemState={systemState}
@@ -2151,14 +2226,18 @@ function AppContent() {
       />
     )}
 
-    <LessonRunner
-      open={showLessonRunner}
-      onClose={() => setShowLessonRunner(false)}
-      initialLessonId={currentSpatialObject === 'hydrogen_atom' ? 'hydrogen-atom-probability-cloud' : 'v8-four-stroke-explorer'}
-      selectedComponentId={selectedComponentId}
-      onOpenModel={handleOpenLessonModel}
-      onAction={handleLessonAction}
-    />
+    {showLessonRunner && (
+      <React.Suspense fallback={null}>
+        <LessonRunner
+          open={showLessonRunner}
+          onClose={() => setShowLessonRunner(false)}
+          initialLessonId={currentSpatialObject === 'hydrogen_atom' ? 'hydrogen-atom-probability-cloud' : 'v8-four-stroke-explorer'}
+          selectedComponentId={selectedComponentId}
+          onOpenModel={handleOpenLessonModel}
+          onAction={handleLessonAction}
+        />
+      </React.Suspense>
+    )}
 
     {/* DEDICATED V12 ENGINE CONTROL & TELEMETRY SUITE */}
     {isV12Active && (
@@ -2226,57 +2305,67 @@ function AppContent() {
     )}
 
     <HolographicCursor handTracking={handTracking} isSpatial={isSpatial} />
-    <ViewModal 
-      currentView={currentView} 
-      setView={setCurrentView} 
-      messages={messages} 
-      hologramIntensity={hologramIntensity} 
-      setHologramIntensity={setHologramIntensity} 
-      soundEnabled={soundEnabled} 
-      setSoundEnabled={setSoundEnabled} 
-      themeColor={themeColor} 
-      setThemeColor={setThemeColor} 
-      speechRate={speechRate} 
-      setSpeechRate={setSpeechRate} 
-      strictSecurity={strictSecurity}
-      setStrictSecurity={setStrictSecurity}
-      triggerBarnDoor={() => requireBiometric(() => setBarnDoorActive(true))}
-      triggerCleanSlate={() => requireBiometric(handleCleanSlate)}
-      cvEnabled={cvEnabled}
-      setCvEnabled={setCvEnabled}
-      onSelectMolecule={(formulaOrKey) => {
-        sessionMolecule.closeSession();
-        setCurrentSpatialObject(null);
-        setActiveLearningSession(buildChemistryLesson(formulaOrKey, 'SHOW_STRUCTURE', 'SHOW_ME'));
-      }}
-      onLoadMoleculeBuilder={(formulaOrKey) => {
-        setActiveLearningSession(null);
-        setCurrentSpatialObject(null);
-        sessionMolecule.loadCanonical(formulaOrKey);
-      }}
-      onSelectSpatialObject={(objectId, mode) => {
-        sessionMolecule.closeSession();
-        setActiveLearningSession(null);
-        setCurrentSpatialObject(objectId);
-        changeSpatialMode(mode || 'INSPECTION');
-      }}
-      onStartLesson={(subject, intent: any) => {
-        sessionMolecule.closeSession();
-        setCurrentSpatialObject(null);
-        setActiveLearningSession(buildChemistryLesson(subject, intent || 'VSEPR', 'TEACH_ME'));
-      }}
-      handTracking={handTracking}
-      activeSpatialObject={currentSpatialObject}
-      activeLearningSession={activeLearningSession}
-      spatialMode={spatialMode}
-      isExploded={isExploded}
-      selectedComponentId={selectedComponentId}
-    />
+    {currentView !== 'home' && (
+      <React.Suspense fallback={null}>
+        <ViewModal 
+          currentView={currentView} 
+          setView={setCurrentView} 
+          messages={messages} 
+          hologramIntensity={hologramIntensity} 
+          setHologramIntensity={setHologramIntensity} 
+          soundEnabled={soundEnabled} 
+          setSoundEnabled={setSoundEnabled} 
+          themeColor={themeColor} 
+          setThemeColor={setThemeColor} 
+          speechRate={speechRate} 
+          setSpeechRate={setSpeechRate} 
+          strictSecurity={strictSecurity} 
+          setStrictSecurity={setStrictSecurity} 
+          triggerBarnDoor={() => requireBiometric(() => setBarnDoorActive(true))} 
+          triggerCleanSlate={() => requireBiometric(handleCleanSlate)} 
+          cvEnabled={cvEnabled} 
+          setCvEnabled={setCvEnabled} 
+          onSelectMolecule={(formulaOrKey) => {
+            sessionMolecule.closeSession();
+            setCurrentSpatialObject(null);
+            setActiveLearningSession(buildChemistryLesson(formulaOrKey, 'SHOW_STRUCTURE', 'SHOW_ME'));
+          }}
+          onLoadMoleculeBuilder={(formulaOrKey) => {
+            setActiveLearningSession(null);
+            setCurrentSpatialObject(null);
+            sessionMolecule.loadCanonical(formulaOrKey);
+          }}
+          onSelectSpatialObject={(objectId, mode) => {
+            sessionMolecule.closeSession();
+            setActiveLearningSession(null);
+            setCurrentSpatialObject(objectId);
+            changeSpatialMode(mode || 'INSPECTION');
+          }}
+          onStartLesson={(subject, intent: any) => {
+            sessionMolecule.closeSession();
+            setCurrentSpatialObject(null);
+            setActiveLearningSession(buildChemistryLesson(subject, intent || 'VSEPR', 'TEACH_ME'));
+          }}
+          handTracking={handTracking}
+          activeSpatialObject={currentSpatialObject}
+          activeLearningSession={activeLearningSession}
+          spatialMode={spatialMode}
+          isExploded={isExploded}
+          selectedComponentId={selectedComponentId}
+        />
+      </React.Suspense>
+    )}
     
     {/* Workspace Lockdown Overlay */}
     {barnDoorActive && (
       <div className="fixed inset-0 z-[100] bg-red-950/90 flex flex-col items-center justify-center pointer-events-auto overflow-hidden">
-        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20 mix-blend-overlay"></div>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-20 mix-blend-overlay"
+          style={{
+            backgroundImage: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.06) 0 2px, transparent 2px 6px)'
+          }}
+        />
         <motion.div 
           animate={{ opacity: [0.5, 1, 0.5] }}
           transition={{ repeat: Infinity, duration: 2 }}
@@ -2317,17 +2406,19 @@ function AppContent() {
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-blue-50/70 via-white/20 to-indigo-50/60 pointer-events-none"></div>
           
           <motion.div 
-            animate={{ y: [0, -10, 0] }}
-            transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+            animate={shouldReduceMotion ? undefined : { y: [0, -10, 0] }}
+            transition={shouldReduceMotion ? undefined : { repeat: Infinity, duration: 4, ease: "easeInOut" }}
             className="relative mb-8 text-blue-600"
           >
             <Fingerprint size={120} strokeWidth={1} />
             
-            <motion.div 
-              animate={{ top: ['0%', '100%', '0%'] }}
-              transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
-              className="absolute left-0 right-0 h-1 bg-blue-500 shadow-[0_0_12px_rgba(40,100,232,0.45)] z-10 opacity-70"
-            />
+            {!shouldReduceMotion && (
+              <motion.div 
+                animate={{ y: [0, 116, 0] }}
+                transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
+                className="absolute top-0 left-0 right-0 h-1 bg-blue-500 shadow-[0_0_12px_rgba(40,100,232,0.45)] z-10 opacity-70"
+              />
+            )}
           </motion.div>
           
           <div className="text-center text-lg text-slate-800 tracking-[0.14em] mb-2 z-10 font-bold uppercase">
@@ -2365,51 +2456,53 @@ function AppContent() {
 
     {/* Engineering Mode: reference-inspired study cockpit */}
     {isEngineeringMode && (
-      <EngineeringReferenceCockpit 
-        onClose={() => setIsEngineeringMode(false)} 
-        activeObject={currentSpatialObject} 
-        selectedComponentId={selectedComponentId}
-        onSelectComponent={setSelectedComponentId}
-        hiddenComponentIds={hiddenComponentIds}
-        onToggleComponentVisibility={toggleComponentVisibility}
-        onShowAllComponents={() => { setHiddenComponentIds([]); setIsolatedComponentId(null); }}
-        isolatedComponentId={isolatedComponentId}
-        onToggleIsolateComponent={setIsolatedComponentId}
-        onFocusComponent={(id) => window.dispatchEvent(new CustomEvent('advis-focus-component', { detail: { componentId: id } }))}
-        componentTransforms={componentTransforms}
-        onUpdateComponentTransform={handleUpdateComponentTransform}
-        canUndoTransform={transformHistory.length > 0}
-        canRedoTransform={transformFuture.length > 0}
-        onUndoTransform={undoComponentTransform}
-        onRedoTransform={redoComponentTransform}
-        onOpenInnovationLab={() => setShowInnovationLab(true)}
-        onSaveWorkspace={saveEngineeringWorkspace}
-        onLoadWorkspace={loadEngineeringWorkspace}
-        workspaceSaveNotice={workspaceSaveNotice}
-        explodedFactor={explodedFactor}
-        onUpdateExplodedFactor={(factor) => {
-          const next = Math.max(0, Math.min(1, factor));
-          setExplodedFactor(next);
-          setIsExploded(next > 0.001);
-          setSpatialMode(next > 0.001 ? 'EXPLODED' : 'INSPECTION');
-        }}
-        xrayEnabled={xrayEnabled}
-        onToggleXray={() => setXrayEnabled(!xrayEnabled)}
-        blueprintEnabled={blueprintEnabled}
-        onToggleBlueprint={() => setBlueprintEnabled(!blueprintEnabled)}
-        highlightedComponentId={highlightedComponentId}
-        onHighlightComponent={setHighlightedComponentId}
-        measurementMode={measurementMode}
-        onToggleMeasurement={() => setMeasurementMode(!measurementMode)}
-        v12Rpm={v12Rpm}
-        onUpdateV12Rpm={setV12Rpm}
-        v12Direction={v12Direction}
-        onToggleV12Direction={() => setV12Direction(prev => (prev === 1 ? -1 : 1))}
-        isMagnifierFocused={isMagnifierFocused}
-        onToggleMagnifier={() => setIsMagnifierFocused(prev => !prev)}
-        lodTier={lodTier}
-        onUpdateLodTier={setLodTier}
-      />
+      <React.Suspense fallback={null}>
+        <EngineeringReferenceCockpit 
+          onClose={() => setIsEngineeringMode(false)} 
+          activeObject={currentSpatialObject} 
+          selectedComponentId={selectedComponentId}
+          onSelectComponent={setSelectedComponentId}
+          hiddenComponentIds={hiddenComponentIds}
+          onToggleComponentVisibility={toggleComponentVisibility}
+          onShowAllComponents={() => { setHiddenComponentIds([]); setIsolatedComponentId(null); }}
+          isolatedComponentId={isolatedComponentId}
+          onToggleIsolateComponent={setIsolatedComponentId}
+          onFocusComponent={(id) => window.dispatchEvent(new CustomEvent('advis-focus-component', { detail: { componentId: id } }))}
+          componentTransforms={componentTransforms}
+          onUpdateComponentTransform={handleUpdateComponentTransform}
+          canUndoTransform={transformHistory.length > 0}
+          canRedoTransform={transformFuture.length > 0}
+          onUndoTransform={undoComponentTransform}
+          onRedoTransform={redoComponentTransform}
+          onOpenInnovationLab={() => setShowInnovationLab(true)}
+          onSaveWorkspace={saveEngineeringWorkspace}
+          onLoadWorkspace={loadEngineeringWorkspace}
+          workspaceSaveNotice={workspaceSaveNotice}
+          explodedFactor={explodedFactor}
+          onUpdateExplodedFactor={(factor) => {
+            const next = Math.max(0, Math.min(1, factor));
+            setExplodedFactor(next);
+            setIsExploded(next > 0.001);
+            setSpatialMode(next > 0.001 ? 'EXPLODED' : 'INSPECTION');
+          }}
+          xrayEnabled={xrayEnabled}
+          onToggleXray={() => setXrayEnabled(!xrayEnabled)}
+          blueprintEnabled={blueprintEnabled}
+          onToggleBlueprint={() => setBlueprintEnabled(!blueprintEnabled)}
+          highlightedComponentId={highlightedComponentId}
+          onHighlightComponent={setHighlightedComponentId}
+          measurementMode={measurementMode}
+          onToggleMeasurement={() => setMeasurementMode(!measurementMode)}
+          v12Rpm={v12Rpm}
+          onUpdateV12Rpm={setV12Rpm}
+          v12Direction={v12Direction}
+          onToggleV12Direction={() => setV12Direction(prev => (prev === 1 ? -1 : 1))}
+          isMagnifierFocused={isMagnifierFocused}
+          onToggleMagnifier={() => setIsMagnifierFocused(prev => !prev)}
+          lodTier={lodTier}
+          onUpdateLodTier={setLodTier}
+        />
+      </React.Suspense>
     )}
 
     {showInnovationLab && (
@@ -2421,7 +2514,9 @@ function AppContent() {
           </button>
         </div>
         <div className="min-h-0 flex-1">
-          <ParametricInnovationLab />
+          <React.Suspense fallback={<div className="py-12 text-center text-xs font-mono text-slate-400">Loading workshop…</div>}>
+            <ParametricInnovationLab />
+          </React.Suspense>
         </div>
       </div>
     )}

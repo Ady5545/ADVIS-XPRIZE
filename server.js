@@ -9,7 +9,7 @@ const { processButlerTurn } = require("./ButlerEngine");
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   // Health check endpoint for container lifecycle monitoring
   app.get(["/api/health", "/health"], (req, res) => {
@@ -22,7 +22,7 @@ async function startServer() {
   app.post('/api/chemistry', resolveChemistryRequest);
   app.options('/api/chemistry', resolveChemistryRequest);
   app.use('/models', express.static(path.join(process.cwd(), 'public', 'models'), { 
-    maxAge: '1d', 
+    maxAge: '7d', 
     etag: true, 
     lastModified: true,
     fallthrough: false
@@ -43,31 +43,44 @@ async function startServer() {
   let advisProjects = [];
   let globalMemories = [];
 
-  try {
-    if (fs.existsSync(HISTORY_FILE)) {
-      chatHistories = JSON.parse(fs.readFileSync(HISTORY_FILE, "utf-8"));
+  function loadJsonFile(filePath, fallback) {
+    if (!fs.existsSync(filePath)) return fallback;
+    try {
+      return JSON.parse(fs.readFileSync(filePath, "utf-8"));
+    } catch (e) {
+      console.error(`Failed to parse ${path.basename(filePath)}:`, e);
+      try {
+        fs.renameSync(filePath, `${filePath}.corrupt-${Date.now()}`);
+      } catch (backupErr) {
+        console.error(`Failed to quarantine ${path.basename(filePath)}:`, backupErr);
+      }
+      return fallback;
     }
-    if (fs.existsSync(MEMORIES_FILE)) {
-      globalMemories = JSON.parse(fs.readFileSync(MEMORIES_FILE, "utf-8"));
-    }
-    if (fs.existsSync(ADVIS_MEMORIES_FILE)) {
-      advisMemories = JSON.parse(fs.readFileSync(ADVIS_MEMORIES_FILE, "utf-8"));
-    }
-    if (fs.existsSync(ADVIS_PROJECTS_FILE)) {
-      advisProjects = JSON.parse(fs.readFileSync(ADVIS_PROJECTS_FILE, "utf-8"));
-    }
-  } catch (e) {
-    console.error("Failed to load data:", e);
   }
 
+  function writeJsonAtomic(filePath, data) {
+    const tmpPath = `${filePath}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), "utf-8");
+    fs.renameSync(tmpPath, filePath);
+  }
+
+  chatHistories = loadJsonFile(HISTORY_FILE, {});
+  globalMemories = loadJsonFile(MEMORIES_FILE, []);
+  advisMemories = loadJsonFile(ADVIS_MEMORIES_FILE, []);
+  advisProjects = loadJsonFile(ADVIS_PROJECTS_FILE, []);
+
   function saveData() {
-    try {
-      fs.writeFileSync(HISTORY_FILE, JSON.stringify(chatHistories, null, 2), "utf-8");
-      fs.writeFileSync(MEMORIES_FILE, JSON.stringify(globalMemories, null, 2), "utf-8");
-      fs.writeFileSync(ADVIS_MEMORIES_FILE, JSON.stringify(advisMemories, null, 2), "utf-8");
-      fs.writeFileSync(ADVIS_PROJECTS_FILE, JSON.stringify(advisProjects, null, 2), "utf-8");
-    } catch (e) {
-      console.error("Failed to save data:", e);
+    for (const [filePath, data] of [
+      [HISTORY_FILE, chatHistories],
+      [MEMORIES_FILE, globalMemories],
+      [ADVIS_MEMORIES_FILE, advisMemories],
+      [ADVIS_PROJECTS_FILE, advisProjects]
+    ]) {
+      try {
+        writeJsonAtomic(filePath, data);
+      } catch (e) {
+        console.error(`Failed to save ${path.basename(filePath)}:`, e);
+      }
     }
   }
 
@@ -913,8 +926,19 @@ Allowed materialType values: PBR_MATTE, PBR_METALLIC, PBR_GLASS, THERMAL_HEATMAP
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
+    app.use('/assets', express.static(path.join(distPath, 'assets'), {
+      maxAge: '365d',
+      immutable: true
+    }));
+    app.use(express.static(distPath, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html') || filePath.endsWith('advis-learning-sw.js')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      }
+    }));
     app.use((req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
