@@ -52,7 +52,7 @@ export const MediaPipeAdapter: React.FC<{ enabled: boolean }> = ({ enabled }) =>
       try {
         const MP_Hands = (Hands as any)?.Hands || (Hands as any)?.default || Hands;
         const hands = new MP_Hands({
-          locateFile: (file: string) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+          locateFile: (file: string) => `${import.meta.env.BASE_URL}mediapipe/hands/${file}`
         });
 
         hands.setOptions({

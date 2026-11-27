@@ -25,10 +25,10 @@ import { CHEMISTRY_DATABASE, ChemicalEntity } from './LearnEngine/ChemistryDatab
 import { SPATIAL_LIBRARY, ObjectMetadata } from './SpatialLibrary';
 import { HandTrackingData } from './useHandTracking';
 import { LearningSession } from './LearnEngine/LearnTypes';
-import { ScientificComparator } from './ScientificComparator';
-import { DemonstrationMode } from './DemonstrationMode';
-import { CADLab } from './cad/CADLab';
-import { ParametricInnovationLab } from './cad/ParametricInnovationLab';
+const ScientificComparator = React.lazy(() => import('./ScientificComparator').then((m) => ({ default: m.ScientificComparator })));
+const DemonstrationMode = React.lazy(() => import('./DemonstrationMode').then((m) => ({ default: m.DemonstrationMode })));
+const CADLab = React.lazy(() => import('./cad/CADLab').then((m) => ({ default: m.CADLab })));
+const ParametricInnovationLab = React.lazy(() => import('./cad/ParametricInnovationLab').then((m) => ({ default: m.ParametricInnovationLab })));
 
 
 export function ViewModal({ 
@@ -965,7 +965,9 @@ export function ViewModal({
                   exit={{ opacity: 0, y: -5 }}
                   transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                 >
-                  {renderContent()}
+                  <React.Suspense fallback={<div className="py-12 text-center text-xs font-mono text-slate-400">Loading module…</div>}>
+                    {renderContent()}
+                  </React.Suspense>
                 </motion.div>
               )}
             </AnimatePresence>

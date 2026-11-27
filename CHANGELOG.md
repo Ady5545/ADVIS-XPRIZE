@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to **ADVIS** are documented in this file.
+
+## [Unreleased]
+
+### Added
+- **Multi-layer caching system**:
+  - Added Vite `manualChunks` (`react-vendor`, `three-vendor`, `ui-vendor`) in `vite.config.ts` and `React.lazy` + `Suspense` splitting for `ViewModal`, `EngineeringReferenceCockpit`, `ParametricInnovationLab`, `LessonRunner`, `CADLab`, `ScientificComparator`, and `DemonstrationMode`.
+  - Registered `public/advis-learning-sw.js` in `src/main.tsx` and upgraded it with `advis-learning-shell-v2` (max 180 shell assets) and `advis-static-assets-v1` (max 40 3D model files).
+  - Configured HTTP `Cache-Control` headers (`immutable` for `/assets/*`, 7-day for `/models/*`, `no-cache` for `index.html` and `advis-learning-sw.js`) in `server.js` and `vercel.json`.
+  - Added bounded runtime caching in `src/cad/CadAssetRenderer.tsx` (16-entry + rejection eviction), `src/LearnEngine/ChemistryResolver.ts` (40-entry, 30m TTL + `sessionStorage`), and `api/chemistry.js` (100-entry, 1h TTL LRU).
+- **Documentation**: Added `docs/ARCHITECTURE.md` and `CHANGELOG.md`; updated `docs/IMPLEMENTATION_STATUS.md`.
+
+### Changed
+- **Motion & Accessibility (`6ed20ae`, `537ffec`)**:
+  - Wrapped root app in `<MotionConfig reducedMotion="user">`, removed idle pulse on `MobileNav`, and switched Biometric Scanner scan bar to `y`-axis compositor animation.
+  - Migrated `AudioSpectrumBar` (`scaleY`) and `HolographicCursor` (`translate3d`) off layout properties, tightened spatial HUD transitions to `300ms`, consolidated motion tokens in `src/index.css`, and added `.animate-fade-in` / `.animate-fade-in-down`.
+  - Added gated `AnimatePresence` transitions for `actionPreview` toast, `ScientificLaunchpad` Quick Starts, `LessonRunner` completion, `ScientificHUD` card swap, and `EngineeringReferenceCockpit` telemetry disclosure.
+
+### Fixed
+- **Critical Bug Hunt Remediations (`31e6e46`)**:
+  - Replaced non-existent `gemini-3.8-flash` / `gemini-3.5-flash-lite` defaults with `gemini-2.5-flash` / `gemini-2.0-flash` across `ButlerEngine.js`, `api/health.js`, `.env.example`, and `GEMINI_CHAT_SETUP.md`.
+  - Normalized Gemini `contents` in `ButlerEngine.js` and `api/advis.js` to drop leading `model` turns and enforce strict `user`/`model` alternation.
+  - Floored `dt` in `src/GestureContext.tsx` (`Math.max(0.001, ...)`) to prevent `NaN` camera targets when `delta === 0`.
+  - Isolated per-file JSON loads with `.corrupt-<timestamp>` quarantine and atomic `.tmp` + `renameSync` writes in `server.js`.
+  - Guarded `window` autoplay unlock listeners in `V12EngineAudioEngine.ts` and `V8EngineAudioEngine.ts` to prevent 180/sec listener accumulation.

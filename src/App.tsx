@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment } from '@react-three/drei';
+import { OfflineStudioEnvironment } from './OfflineStudioEnvironment';
+import { CHEMISTRY_DATABASE } from './LearnEngine/ChemistryDatabase';
 
 import * as THREE from 'three';
 import { HologramCore } from './HologramCore';
@@ -10,17 +11,17 @@ import { Sidebar } from './Sidebar';
 import { Background } from './Background';
 import { useSpeechRecognition } from './useSpeechRecognition';
 import { playStateTransitionSound } from './audioEffects';
-import { ViewModal } from './ViewModal';
+const ViewModal = React.lazy(() => import('./ViewModal').then((m) => ({ default: m.ViewModal })));
 import { MobileNav } from './MobileNav';
 import { Fingerprint, Lock, X, Mic, MicOff } from 'lucide-react';
-import { ParametricInnovationLab } from './cad/ParametricInnovationLab';
+const ParametricInnovationLab = React.lazy(() => import('./cad/ParametricInnovationLab').then((m) => ({ default: m.ParametricInnovationLab })));
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useHandTracking, HandTrackingData } from './useHandTracking';
 import { MediaPipeAdapter } from './MediaPipeAdapter';
 import { GestureProvider, GestureFrameUpdater, useGestureEngine } from './GestureContext';
 import { SpatialObjectEngine, SpatialMode } from './SpatialObjectEngine';
 import { SPATIAL_LIBRARY } from './SpatialLibrary';
-import { EngineeringReferenceCockpit } from './EngineeringReferenceCockpit';
+const EngineeringReferenceCockpit = React.lazy(() => import('./EngineeringReferenceCockpit').then((m) => ({ default: m.EngineeringReferenceCockpit })));
 import { ScientificHUD } from './ScientificHUD';
 import { ScientificLaunchpad } from './ScientificLaunchpad';
 import { ScientificModelRegistry } from './scientific/ScientificModelRegistry';
@@ -28,7 +29,7 @@ import { ScientificActionRouter } from './scientific/ScientificActionRouter';
 import { useScientificStore } from './scientific/ScientificStore';
 import { V12EngineController } from './components/v12/V12EngineController';
 import { V8EngineController } from './components/v8/V8EngineController';
-import { LessonRunner } from './learning/LessonRunner';
+const LessonRunner = React.lazy(() => import('./learning/LessonRunner').then((m) => ({ default: m.LessonRunner })));
 import type { LessonAction } from './learning/LessonSchema';
 import { useEngineTelemetry } from './scientific/EngineKinematicsBus';
 import { CameraPreset } from './scientific/V12ScientificConfig';
@@ -1789,11 +1790,71 @@ function AppContent() {
       }
     } catch (e) {
       console.warn('handleSendMessage error:', e);
-      
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Scientific workspace online. (Offline Mode Active)', timestamp: Date.now() }]);
-      setSystemState('ONLINE');
+      const q = displayMessage.toLowerCase().trim();
+      let offlineReply = 'Offline mode: AI chat requires WiFi, while all 3D models, CAD Lab, lessons, molecular library, hand gestures, and local commands work offline.';
+      if (/^(clear chat|clear console|clear history)$/i.test(q)) {
+        setMessages([]);
+        setSystemState('ONLINE');
+        return;
+      } else if (/\b(explode|disassemble|separate)\b/.test(q) && currentSpatialObject) {
+        setIsExploded(true);
+        setExplodedFactor(1);
+        setSpatialMode('EXPLODED');
+        offlineReply = 'Model exploded (offline workspace).';
+      } else if (/\b(assemble|collapse|unexplode)\b/.test(q) && currentSpatialObject) {
+        setIsExploded(false);
+        setExplodedFactor(0);
+        setSpatialMode('INSPECTION');
+        offlineReply = 'Model assembled (offline workspace).';
+      } else if (/\b(x-?ray|xray)\b/.test(q) && currentSpatialObject) {
+        setXrayEnabled((v) => !v);
+        offlineReply = 'Toggled X-Ray mode (offline workspace).';
+      } else if (/\bblueprint\b/.test(q) && currentSpatialObject) {
+        setBlueprintEnabled((v) => !v);
+        offlineReply = 'Toggled Blueprint mode (offline workspace).';
+      } else if (/\b(close|reset workspace|go home)\b/.test(q)) {
+        sessionMolecule.closeSession();
+        setActiveLearningSession(null);
+        setCurrentSpatialObject(null);
+        setCurrentView('home');
+        offlineReply = 'Workspace reset (offline).';
+      } else {
+        const viewMap: Array<[RegExp, string]> = [
+          [/\b(cad|step|brep)\b/, 'cad-lab'],
+          [/\b(innovation|parametric)\b/, 'innovation-lab'],
+          [/\b(lesson|lessons|learn)\b/, 'lessons'],
+          [/\b(compare|comparator)\b/, 'compare'],
+          [/\b(demo|demonstration)\b/, 'demonstration'],
+          [/\b(molecule|chemistry)\b/, 'molecules'],
+          [/\b(engineering|catalog)\b/, 'engineering'],
+          [/\b(gesture|hand)\b/, 'gestures'],
+          [/\b(setting|preferences)\b/, 'settings'],
+        ];
+        const matchedView = viewMap.find(([rx]) => rx.test(q));
+        const matchedModel = Object.values(SPATIAL_LIBRARY).find(
+          (m) => q.includes(m.id.toLowerCase()) || q.includes(m.name.toLowerCase())
+        );
+        const matchedMol = Object.entries(CHEMISTRY_DATABASE).find(
+          ([k, m]) => q.includes(k.toLowerCase()) || q.includes(m.name.toLowerCase()) || q.includes(m.formula.toLowerCase())
+        );
+        if (matchedModel) {
+          sessionMolecule.closeSession();
+          setActiveLearningSession(null);
+          setCurrentSpatialObject(matchedModel.id);
+          changeSpatialMode('INSPECTION');
+          offlineReply = `Loaded ${matchedModel.name} offline.`;
+        } else if (matchedMol) {
+          void openChemistryStructure(matchedMol[0]);
+          offlineReply = `Loaded ${matchedMol[1].name} (${matchedMol[1].formula}) from local library.`;
+        } else if (matchedView) {
+          setCurrentView(matchedView[1]);
+          offlineReply = `Opened ${matchedView[1]} offline.`;
+        }
+      }
 
-      setTimeout(() => { setSystemState('ONLINE'); sessionActiveRef.current = false; }, 3000);
+      setMessages(prev => [...prev, { role: 'assistant', content: offlineReply, timestamp: Date.now() }]);
+      setSystemState('ONLINE');
+      sessionActiveRef.current = false;
     }
   };
 
@@ -1919,7 +1980,7 @@ function AppContent() {
           {/* Neutral Studio HDR Environment: Realistic PBR reflections, metal/roughness responses & ambient IBL */}
           <EnvironmentErrorBoundary>
             <React.Suspense fallback={null}>
-              <Environment preset="studio" environmentIntensity={0.48} background={false} />
+              <OfflineStudioEnvironment intensity={0.48} />
             </React.Suspense>
           </EnvironmentErrorBoundary>
 
@@ -2165,14 +2226,18 @@ function AppContent() {
       />
     )}
 
-    <LessonRunner
-      open={showLessonRunner}
-      onClose={() => setShowLessonRunner(false)}
-      initialLessonId={currentSpatialObject === 'hydrogen_atom' ? 'hydrogen-atom-probability-cloud' : 'v8-four-stroke-explorer'}
-      selectedComponentId={selectedComponentId}
-      onOpenModel={handleOpenLessonModel}
-      onAction={handleLessonAction}
-    />
+    {showLessonRunner && (
+      <React.Suspense fallback={null}>
+        <LessonRunner
+          open={showLessonRunner}
+          onClose={() => setShowLessonRunner(false)}
+          initialLessonId={currentSpatialObject === 'hydrogen_atom' ? 'hydrogen-atom-probability-cloud' : 'v8-four-stroke-explorer'}
+          selectedComponentId={selectedComponentId}
+          onOpenModel={handleOpenLessonModel}
+          onAction={handleLessonAction}
+        />
+      </React.Suspense>
+    )}
 
     {/* DEDICATED V12 ENGINE CONTROL & TELEMETRY SUITE */}
     {isV12Active && (
@@ -2240,57 +2305,67 @@ function AppContent() {
     )}
 
     <HolographicCursor handTracking={handTracking} isSpatial={isSpatial} />
-    <ViewModal 
-      currentView={currentView} 
-      setView={setCurrentView} 
-      messages={messages} 
-      hologramIntensity={hologramIntensity} 
-      setHologramIntensity={setHologramIntensity} 
-      soundEnabled={soundEnabled} 
-      setSoundEnabled={setSoundEnabled} 
-      themeColor={themeColor} 
-      setThemeColor={setThemeColor} 
-      speechRate={speechRate} 
-      setSpeechRate={setSpeechRate} 
-      strictSecurity={strictSecurity}
-      setStrictSecurity={setStrictSecurity}
-      triggerBarnDoor={() => requireBiometric(() => setBarnDoorActive(true))}
-      triggerCleanSlate={() => requireBiometric(handleCleanSlate)}
-      cvEnabled={cvEnabled}
-      setCvEnabled={setCvEnabled}
-      onSelectMolecule={(formulaOrKey) => {
-        sessionMolecule.closeSession();
-        setCurrentSpatialObject(null);
-        setActiveLearningSession(buildChemistryLesson(formulaOrKey, 'SHOW_STRUCTURE', 'SHOW_ME'));
-      }}
-      onLoadMoleculeBuilder={(formulaOrKey) => {
-        setActiveLearningSession(null);
-        setCurrentSpatialObject(null);
-        sessionMolecule.loadCanonical(formulaOrKey);
-      }}
-      onSelectSpatialObject={(objectId, mode) => {
-        sessionMolecule.closeSession();
-        setActiveLearningSession(null);
-        setCurrentSpatialObject(objectId);
-        changeSpatialMode(mode || 'INSPECTION');
-      }}
-      onStartLesson={(subject, intent: any) => {
-        sessionMolecule.closeSession();
-        setCurrentSpatialObject(null);
-        setActiveLearningSession(buildChemistryLesson(subject, intent || 'VSEPR', 'TEACH_ME'));
-      }}
-      handTracking={handTracking}
-      activeSpatialObject={currentSpatialObject}
-      activeLearningSession={activeLearningSession}
-      spatialMode={spatialMode}
-      isExploded={isExploded}
-      selectedComponentId={selectedComponentId}
-    />
+    {currentView !== 'home' && (
+      <React.Suspense fallback={null}>
+        <ViewModal 
+          currentView={currentView} 
+          setView={setCurrentView} 
+          messages={messages} 
+          hologramIntensity={hologramIntensity} 
+          setHologramIntensity={setHologramIntensity} 
+          soundEnabled={soundEnabled} 
+          setSoundEnabled={setSoundEnabled} 
+          themeColor={themeColor} 
+          setThemeColor={setThemeColor} 
+          speechRate={speechRate} 
+          setSpeechRate={setSpeechRate} 
+          strictSecurity={strictSecurity} 
+          setStrictSecurity={setStrictSecurity} 
+          triggerBarnDoor={() => requireBiometric(() => setBarnDoorActive(true))} 
+          triggerCleanSlate={() => requireBiometric(handleCleanSlate)} 
+          cvEnabled={cvEnabled} 
+          setCvEnabled={setCvEnabled} 
+          onSelectMolecule={(formulaOrKey) => {
+            sessionMolecule.closeSession();
+            setCurrentSpatialObject(null);
+            setActiveLearningSession(buildChemistryLesson(formulaOrKey, 'SHOW_STRUCTURE', 'SHOW_ME'));
+          }}
+          onLoadMoleculeBuilder={(formulaOrKey) => {
+            setActiveLearningSession(null);
+            setCurrentSpatialObject(null);
+            sessionMolecule.loadCanonical(formulaOrKey);
+          }}
+          onSelectSpatialObject={(objectId, mode) => {
+            sessionMolecule.closeSession();
+            setActiveLearningSession(null);
+            setCurrentSpatialObject(objectId);
+            changeSpatialMode(mode || 'INSPECTION');
+          }}
+          onStartLesson={(subject, intent: any) => {
+            sessionMolecule.closeSession();
+            setCurrentSpatialObject(null);
+            setActiveLearningSession(buildChemistryLesson(subject, intent || 'VSEPR', 'TEACH_ME'));
+          }}
+          handTracking={handTracking}
+          activeSpatialObject={currentSpatialObject}
+          activeLearningSession={activeLearningSession}
+          spatialMode={spatialMode}
+          isExploded={isExploded}
+          selectedComponentId={selectedComponentId}
+        />
+      </React.Suspense>
+    )}
     
     {/* Workspace Lockdown Overlay */}
     {barnDoorActive && (
       <div className="fixed inset-0 z-[100] bg-red-950/90 flex flex-col items-center justify-center pointer-events-auto overflow-hidden">
-        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20 mix-blend-overlay"></div>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-20 mix-blend-overlay"
+          style={{
+            backgroundImage: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.06) 0 2px, transparent 2px 6px)'
+          }}
+        />
         <motion.div 
           animate={{ opacity: [0.5, 1, 0.5] }}
           transition={{ repeat: Infinity, duration: 2 }}
@@ -2381,51 +2456,53 @@ function AppContent() {
 
     {/* Engineering Mode: reference-inspired study cockpit */}
     {isEngineeringMode && (
-      <EngineeringReferenceCockpit 
-        onClose={() => setIsEngineeringMode(false)} 
-        activeObject={currentSpatialObject} 
-        selectedComponentId={selectedComponentId}
-        onSelectComponent={setSelectedComponentId}
-        hiddenComponentIds={hiddenComponentIds}
-        onToggleComponentVisibility={toggleComponentVisibility}
-        onShowAllComponents={() => { setHiddenComponentIds([]); setIsolatedComponentId(null); }}
-        isolatedComponentId={isolatedComponentId}
-        onToggleIsolateComponent={setIsolatedComponentId}
-        onFocusComponent={(id) => window.dispatchEvent(new CustomEvent('advis-focus-component', { detail: { componentId: id } }))}
-        componentTransforms={componentTransforms}
-        onUpdateComponentTransform={handleUpdateComponentTransform}
-        canUndoTransform={transformHistory.length > 0}
-        canRedoTransform={transformFuture.length > 0}
-        onUndoTransform={undoComponentTransform}
-        onRedoTransform={redoComponentTransform}
-        onOpenInnovationLab={() => setShowInnovationLab(true)}
-        onSaveWorkspace={saveEngineeringWorkspace}
-        onLoadWorkspace={loadEngineeringWorkspace}
-        workspaceSaveNotice={workspaceSaveNotice}
-        explodedFactor={explodedFactor}
-        onUpdateExplodedFactor={(factor) => {
-          const next = Math.max(0, Math.min(1, factor));
-          setExplodedFactor(next);
-          setIsExploded(next > 0.001);
-          setSpatialMode(next > 0.001 ? 'EXPLODED' : 'INSPECTION');
-        }}
-        xrayEnabled={xrayEnabled}
-        onToggleXray={() => setXrayEnabled(!xrayEnabled)}
-        blueprintEnabled={blueprintEnabled}
-        onToggleBlueprint={() => setBlueprintEnabled(!blueprintEnabled)}
-        highlightedComponentId={highlightedComponentId}
-        onHighlightComponent={setHighlightedComponentId}
-        measurementMode={measurementMode}
-        onToggleMeasurement={() => setMeasurementMode(!measurementMode)}
-        v12Rpm={v12Rpm}
-        onUpdateV12Rpm={setV12Rpm}
-        v12Direction={v12Direction}
-        onToggleV12Direction={() => setV12Direction(prev => (prev === 1 ? -1 : 1))}
-        isMagnifierFocused={isMagnifierFocused}
-        onToggleMagnifier={() => setIsMagnifierFocused(prev => !prev)}
-        lodTier={lodTier}
-        onUpdateLodTier={setLodTier}
-      />
+      <React.Suspense fallback={null}>
+        <EngineeringReferenceCockpit 
+          onClose={() => setIsEngineeringMode(false)} 
+          activeObject={currentSpatialObject} 
+          selectedComponentId={selectedComponentId}
+          onSelectComponent={setSelectedComponentId}
+          hiddenComponentIds={hiddenComponentIds}
+          onToggleComponentVisibility={toggleComponentVisibility}
+          onShowAllComponents={() => { setHiddenComponentIds([]); setIsolatedComponentId(null); }}
+          isolatedComponentId={isolatedComponentId}
+          onToggleIsolateComponent={setIsolatedComponentId}
+          onFocusComponent={(id) => window.dispatchEvent(new CustomEvent('advis-focus-component', { detail: { componentId: id } }))}
+          componentTransforms={componentTransforms}
+          onUpdateComponentTransform={handleUpdateComponentTransform}
+          canUndoTransform={transformHistory.length > 0}
+          canRedoTransform={transformFuture.length > 0}
+          onUndoTransform={undoComponentTransform}
+          onRedoTransform={redoComponentTransform}
+          onOpenInnovationLab={() => setShowInnovationLab(true)}
+          onSaveWorkspace={saveEngineeringWorkspace}
+          onLoadWorkspace={loadEngineeringWorkspace}
+          workspaceSaveNotice={workspaceSaveNotice}
+          explodedFactor={explodedFactor}
+          onUpdateExplodedFactor={(factor) => {
+            const next = Math.max(0, Math.min(1, factor));
+            setExplodedFactor(next);
+            setIsExploded(next > 0.001);
+            setSpatialMode(next > 0.001 ? 'EXPLODED' : 'INSPECTION');
+          }}
+          xrayEnabled={xrayEnabled}
+          onToggleXray={() => setXrayEnabled(!xrayEnabled)}
+          blueprintEnabled={blueprintEnabled}
+          onToggleBlueprint={() => setBlueprintEnabled(!blueprintEnabled)}
+          highlightedComponentId={highlightedComponentId}
+          onHighlightComponent={setHighlightedComponentId}
+          measurementMode={measurementMode}
+          onToggleMeasurement={() => setMeasurementMode(!measurementMode)}
+          v12Rpm={v12Rpm}
+          onUpdateV12Rpm={setV12Rpm}
+          v12Direction={v12Direction}
+          onToggleV12Direction={() => setV12Direction(prev => (prev === 1 ? -1 : 1))}
+          isMagnifierFocused={isMagnifierFocused}
+          onToggleMagnifier={() => setIsMagnifierFocused(prev => !prev)}
+          lodTier={lodTier}
+          onUpdateLodTier={setLodTier}
+        />
+      </React.Suspense>
     )}
 
     {showInnovationLab && (
@@ -2437,7 +2514,9 @@ function AppContent() {
           </button>
         </div>
         <div className="min-h-0 flex-1">
-          <ParametricInnovationLab />
+          <React.Suspense fallback={<div className="py-12 text-center text-xs font-mono text-slate-400">Loading workshop…</div>}>
+            <ParametricInnovationLab />
+          </React.Suspense>
         </div>
       </div>
     )}

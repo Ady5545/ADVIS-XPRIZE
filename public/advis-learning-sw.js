@@ -2,23 +2,30 @@
 'use strict';
 
 const CACHE_PREFIX = 'advis-learning-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v1';
-const MAX_CACHED_ASSETS = 180;
+const CACHE_NAME = CACHE_PREFIX + 'v3';
+const ASSET_CACHE_NAME = 'advis-static-assets-v1';
+const MAX_CACHED_ASSETS = 300;
+const MAX_3D_ASSETS = 40;
 const NO_CACHE_PATHS = [
   /\/api\//i,
   /\/health\/?$/i,
-  /\.(?:glb|gltf|step|stp|brep|brp|mp4|webm|mp3|wav|ogg)$/i,
+  /\.(?:mp4|webm|mp3|wav|ogg)$/i,
 ];
 
-function isCacheableAsset(url) {
+function isShellAsset(url) {
   if (NO_CACHE_PATHS.some((pattern) => pattern.test(url.pathname))) return false;
-  return /\.(?:js|mjs|css|html|json|svg|png|jpe?g|webp|ico|woff2?|ttf|wasm)$/i.test(url.pathname);
+  return /\.(?:js|mjs|css|html|json|svg|png|jpe?g|webp|ico|woff2?|ttf|wasm|data|binarypb|tflite)$/i.test(url.pathname);
 }
 
-async function trimCache(cache) {
+function isStaticModelAsset(url) {
+  if (NO_CACHE_PATHS.some((pattern) => pattern.test(url.pathname))) return false;
+  return /\.(?:glb|gltf|step|stp|brep|brp)$/i.test(url.pathname);
+}
+
+async function trimCache(cache, maxEntries = MAX_CACHED_ASSETS) {
   const keys = await cache.keys();
-  if (keys.length <= MAX_CACHED_ASSETS) return;
-  const excess = keys.length - MAX_CACHED_ASSETS;
+  if (keys.length <= maxEntries) return;
+  const excess = keys.length - maxEntries;
   await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)));
 }
 
@@ -40,9 +47,33 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
     await Promise.all(names
-      .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+      .filter((name) => (name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME) || (name.startsWith('advis-static-assets-') && name !== ASSET_CACHE_NAME))
       .map((name) => caches.delete(name)));
     await self.clients.claim();
+    try {
+      const res = await fetch(self.registration.scope + 'precache-manifest.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const urls = await res.json();
+      if (!Array.isArray(urls)) return;
+      const shellCache = await caches.open(CACHE_NAME);
+      const assetCache = await caches.open(ASSET_CACHE_NAME);
+      for (let i = 0; i < urls.length; i += 4) {
+        await Promise.all(urls.slice(i, i + 4).map(async (rawUrl) => {
+          try {
+            const url = new URL(rawUrl, self.location.origin);
+            const targetCache = isStaticModelAsset(url) ? assetCache : shellCache;
+            if (await targetCache.match(url.href)) return;
+            const assetRes = await fetch(url.href);
+            if (assetRes.ok && assetRes.type === 'basic') await targetCache.put(url.href, assetRes);
+          } catch {
+            // Skip individual offline precache failures without blocking activation.
+          }
+        }));
+      }
+      await Promise.all([trimCache(shellCache, MAX_CACHED_ASSETS), trimCache(assetCache, MAX_3D_ASSETS)]);
+    } catch {
+      // Precache manifest is optional (e.g. dev mode).
+    }
   })());
 });
 
@@ -72,7 +103,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (!isCacheableAsset(url)) return;
+  if (isStaticModelAsset(url)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(ASSET_CACHE_NAME);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === 'basic') {
+          try {
+            await cache.put(request, response.clone());
+            await trimCache(cache, MAX_3D_ASSETS);
+          } catch {
+            // Quota failures do not block returning the fetched model.
+          }
+        }
+        return response;
+      } catch {
+        return new Response('3D model asset unavailable offline.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
+    })());
+    return;
+  }
+
+  if (!isShellAsset(url)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
@@ -80,7 +134,7 @@ self.addEventListener('fetch', (event) => {
       if (response.ok && response.type === 'basic') {
         try {
           await cache.put(request, response.clone());
-          await trimCache(cache);
+          await trimCache(cache, MAX_CACHED_ASSETS);
         } catch {
           // Quota/storage failures do not prevent the network response.
         }

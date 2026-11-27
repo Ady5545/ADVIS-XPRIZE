@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, ContactShadows, Environment } from '@react-three/drei';
+import { OrbitControls, ContactShadows } from '@react-three/drei';
+import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
 import * as THREE from 'three';
 import type { CadModelData } from './CadTypes';
 
@@ -69,7 +70,7 @@ export function CadModelCanvas({
         <ambientLight intensity={0.55} />
         <directionalLight position={[4, 6, 4]} intensity={2.2} castShadow />
         <directionalLight position={[-4, 2, -2]} intensity={0.65} />
-        <Environment preset="studio" />
+        <OfflineStudioEnvironment />
         <CadMesh model={model} sectionEnabled={sectionEnabled} sectionOffset={sectionOffset} />
         <gridHelper args={[6, 24, '#0e7490', '#164e63']} position={[0, -1.0, 0]} />
         <ContactShadows position={[0, -1.0, 0]} opacity={0.42} scale={8} blur={2.2} far={4} />

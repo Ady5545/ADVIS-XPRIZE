@@ -23,3 +23,10 @@ ReactDOM.createRoot(rootElement).render(
     </TrackingProvider>
   </MotionConfig>,
 )
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const swUrl = `${import.meta.env.BASE_URL}advis-learning-sw.js`;
+    navigator.serviceWorker.register(swUrl, { scope: import.meta.env.BASE_URL }).catch(() => {});
+  }, { once: true });
+}

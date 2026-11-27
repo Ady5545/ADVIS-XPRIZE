@@ -22,7 +22,7 @@ async function startServer() {
   app.post('/api/chemistry', resolveChemistryRequest);
   app.options('/api/chemistry', resolveChemistryRequest);
   app.use('/models', express.static(path.join(process.cwd(), 'public', 'models'), { 
-    maxAge: '1d', 
+    maxAge: '7d', 
     etag: true, 
     lastModified: true,
     fallthrough: false
@@ -926,8 +926,19 @@ Allowed materialType values: PBR_MATTE, PBR_METALLIC, PBR_GLASS, THERMAL_HEATMAP
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
+    app.use('/assets', express.static(path.join(distPath, 'assets'), {
+      maxAge: '365d',
+      immutable: true
+    }));
+    app.use(express.static(distPath, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html') || filePath.endsWith('advis-learning-sw.js')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      }
+    }));
     app.use((req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
