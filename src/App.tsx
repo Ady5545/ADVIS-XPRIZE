@@ -801,6 +801,7 @@ function AppContent() {
         body: JSON.stringify({ message: "clear chat", mode: "normal", deviceId: safeGetStorage('advis_device_id') })
       });
       if (soundEnabled && window.speechSynthesis) {
+        setSpeechCaption("Workspace reset. Active session cleared.");
         const u = new SpeechSynthesisUtterance("Workspace reset. Active session cleared.");
         u.rate = speechRate;
         u.pitch = 1.0;
@@ -836,6 +837,7 @@ function AppContent() {
         
         if (soundEnabled && window.speechSynthesis) {
           window.speechSynthesis.cancel();
+          setSpeechCaption("Spatial environment reset initiated.");
           const u = new SpeechSynthesisUtterance("Spatial environment reset initiated.");
           u.rate = speechRate;
           u.pitch = 1.0;
@@ -1405,7 +1407,9 @@ function AppContent() {
 
         if (soundEnabled && window.speechSynthesis) {
           window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(isMutation ? `Updated ${buildRes.plan.displayName}.` : `Constructed ${buildRes.plan.displayName}. Mathematical validation complete.`);
+          const spokenModelResponse = isMutation ? `Updated ${buildRes.plan.displayName}.` : `Constructed ${buildRes.plan.displayName}. Mathematical validation complete.`;
+          setSpeechCaption(spokenModelResponse);
+          const u = new SpeechSynthesisUtterance(spokenModelResponse);
           u.rate = speechRate;
           u.pitch = 1.0;
           window.speechSynthesis.speak(u);
