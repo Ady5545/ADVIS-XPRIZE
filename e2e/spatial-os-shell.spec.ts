@@ -57,7 +57,7 @@ test('command dock exposes meaningful names for its primary controls', async ({ 
 
   await expect(page.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Attach a file' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Turn on ADVIS wake word/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn on ADVIS wake word', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send command' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open settings' })).toBeVisible();
 });
@@ -108,7 +108,7 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
     return { background: style.backgroundColor, text: style.color };
   });
   expect(explorerSurface.background).not.toContain('255, 255, 255');
-  const explorerTextChannels = explorerSurface.text.match(/\\d+/g)?.map(Number) ?? [];
+  const explorerTextChannels = explorerSurface.text.match(/\d+/g)?.map(Number) ?? [];
   expect(explorerTextChannels).toHaveLength(3);
   expect(Math.min(...explorerTextChannels)).toBeGreaterThan(160);
 
