@@ -20,13 +20,15 @@
     "validate:capabilities": "node scripts/validate-capabilities.mjs",
     "test:workshop": "node scripts/test-workshop-store.mjs",
     "test:domains": "node scripts/test-domain-models.mjs",
-    "test:kinematics": "node scripts/test-kinematics-reference.mjs",
+    "test:kinematics": "node scripts/test-kinematics-reference.mjs && npm run test:v8-motion && npm run test:v8-audio",
     "test:turbocharger": "node scripts/test-turbocharger-model.mjs",
     "test:e2e": "playwright test",
     "test:chat-backend": "node scripts/test-chat-backend.mjs",
     "test:knowledge-engine": "node scripts/test-knowledge-engine.mjs",
     "test:chemistry": "node scripts/test-chemistry-resolver.mjs",
-    "test:chemistry-intent": "node scripts/test-chemistry-intent.mjs"
+    "test:chemistry-intent": "node scripts/test-chemistry-intent.mjs",
+    "test:v8-motion": "node scripts/test-v8-kinematics-contract.mjs",
+    "test:v8-audio": "node scripts/test-v8-audio-contract.mjs"
   },
   "keywords": [
     "browser",

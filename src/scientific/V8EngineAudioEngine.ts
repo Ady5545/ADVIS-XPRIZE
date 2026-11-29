@@ -5,6 +5,7 @@
 // This is a parameterized educational synthesis, not a recording of a particular OEM engine.
 
 import { useEffect } from 'react';
+import { normalizeV8AudioVolume, resolveV8AudioSynthesisProfile, shouldRunV8Audio } from './V8AudioMath';
 
 export interface V8AudioParams {
   rpm: number;
@@ -239,18 +240,16 @@ class V8EngineAudioEngineClass {
    */
   public update(params: V8AudioParams) {
     const { rpm, isPlaying, speed = 1.0, soundEnabled, masterVolume } = params;
-    this.currentRpm = Math.max(0, rpm);
-    this.currentSpeed = Math.max(0.1, speed);
+    this.currentRpm = Number.isFinite(rpm) ? Math.max(0, Math.min(7000, rpm)) : 0;
+    this.currentSpeed = Number.isFinite(speed) ? Math.max(0.1, Math.min(2, speed)) : 1;
     this.isPlaying = isPlaying;
     this.isMuted = !soundEnabled;
     if (typeof masterVolume === 'number') {
-      this.volumeLevel = Math.max(0, Math.min(1.0, masterVolume));
+      this.volumeLevel = normalizeV8AudioVolume(masterVolume, this.volumeLevel);
     }
 
-    // If sound is disabled or engine is fully stopped, ramp down gain
-    const shouldSound = soundEnabled && isPlaying && this.currentRpm > 0;
-
-    if (!shouldSound) {
+    // Paused, muted, zero-RPM or invalid requests must ramp down without initializing audio.
+    if (!shouldRunV8Audio({ rpm: this.currentRpm, isPlaying, soundEnabled })) {
       this.rampDownMaster();
       return;
     }
@@ -261,7 +260,8 @@ class V8EngineAudioEngineClass {
     }
 
     this.ensureContextActive().then(isActive => {
-      if (!isActive || !this.ctx || !this.masterGain) return;
+      // A pending autoplay unlock must not restart sound after stop/mute or an RPM reset.
+      if (!isActive || !this.isPlaying || this.isMuted || this.currentRpm <= 0 || !this.ctx || !this.masterGain) return;
       this.applySynthesisParameters();
     });
   }
@@ -282,86 +282,46 @@ class V8EngineAudioEngineClass {
 
     try {
       const now = this.ctx.currentTime;
-      const rpm = this.currentRpm;
-      const speed = this.currentSpeed;
+      const profile = resolveV8AudioSynthesisProfile(
+        this.currentRpm,
+        this.currentSpeed,
+        this.volumeLevel,
+      );
 
-      // In a 4-stroke V8:
-      // Crankshaft rotational frequency f0 = (RPM / 60) * speed (Hz)
-      // At 600 RPM idle: f0 = 10 Hz
-      // At 3000 RPM: f0 = 50 Hz
-      // At 7000 RPM: f0 = 116.67 Hz
-      const f0 = Math.max(1, (rpm / 60) * speed);
+      // These harmonic layers are an educational sound texture, not measured engine acoustics.
+      if (this.oscPrimary) this.oscPrimary.frequency.setTargetAtTime(profile.primaryFiringHz, now, 0.035);
+      if (this.oscSub) this.oscSub.frequency.setTargetAtTime(profile.lowOrderHz, now, 0.035);
+      if (this.oscHarmonic) this.oscHarmonic.frequency.setTargetAtTime(profile.secondFiringHarmonicHz, now, 0.035);
+      if (this.oscScream) this.oscScream.frequency.setTargetAtTime(profile.upperFiringHarmonicHz, now, 0.035);
+      if (this.oscMechanical) this.oscMechanical.frequency.setTargetAtTime(profile.mechanicalHz, now, 0.035);
 
-      // Four-stroke V8: 8 events per 720-degree cycle = 4 firing pulses per crank revolution.
-      // At 600 RPM: 40 Hz (low-order V8 exhaust pulse texture)
-      // At 3000 RPM: 200 Hz (throaty V8 exhaust order)
-      // At 7000 RPM: about 467 Hz (upper exhaust harmonic; the V8 remains lower in character than a high-revving V12).
-      const fPrimary = f0 * 4;
-      const fSub = f0 * 2;          // 2E low-order collector texture
-      const fHarmonic = f0 * 8;     // 8E second harmonic
-      const fScream = f0 * 12;      // 12E restrained upper harmonic
-      const fMechanical = f0 * 16;   // High-speed camshaft/timing chain friction whine
+      if (this.gainPrimary) this.gainPrimary.gain.setTargetAtTime(profile.primaryGain, now, 0.04);
+      if (this.gainSub) this.gainSub.gain.setTargetAtTime(profile.lowOrderGain, now, 0.04);
+      if (this.gainHarmonic) this.gainHarmonic.gain.setTargetAtTime(profile.secondHarmonicGain, now, 0.04);
+      if (this.gainScream) this.gainScream.gain.setTargetAtTime(profile.upperHarmonicGain, now, 0.04);
+      if (this.gainMechanical) this.gainMechanical.gain.setTargetAtTime(profile.mechanicalGain, now, 0.04);
 
-      // Smoothly update oscillator frequencies using setTargetAtTime
-      if (this.oscPrimary) this.oscPrimary.frequency.setTargetAtTime(fPrimary, now, 0.035);
-      if (this.oscSub) this.oscSub.frequency.setTargetAtTime(fSub, now, 0.035);
-      if (this.oscHarmonic) this.oscHarmonic.frequency.setTargetAtTime(fHarmonic, now, 0.035);
-      if (this.oscScream) this.oscScream.frequency.setTargetAtTime(fScream, now, 0.035);
-      if (this.oscMechanical) this.oscMechanical.frequency.setTargetAtTime(fMechanical, now, 0.035);
-
-      // Calculate RPM ratio over an illustrative 600–7000 RPM control range; this is not an OEM redline.
-      const rpmNormalized = Math.max(0, Math.min(1.0, (rpm - 600) / (7000 - 600)));
-
-      // Dynamic Harmonic Balancing:
-      // At idle: Sub and Primary dominate; High overtones are nearly silent
-      // At high revs: High overtones and intake roar swell dramatically
-      const primaryGainVal = 0.50 - 0.14 * rpmNormalized;
-      const subGainVal = 0.42 - 0.20 * rpmNormalized;
-      const harmonicGainVal = 0.06 + 0.30 * Math.pow(rpmNormalized, 1.35);
-      const screamGainVal = 0.015 + 0.25 * Math.pow(rpmNormalized, 1.8);
-      const mechanicalGainVal = 0.04 + 0.10 * rpmNormalized;
-
-      if (this.gainPrimary) this.gainPrimary.gain.setTargetAtTime(primaryGainVal, now, 0.04);
-      if (this.gainSub) this.gainSub.gain.setTargetAtTime(subGainVal, now, 0.04);
-      if (this.gainHarmonic) this.gainHarmonic.gain.setTargetAtTime(harmonicGainVal, now, 0.04);
-      if (this.gainScream) this.gainScream.gain.setTargetAtTime(screamGainVal, now, 0.04);
-      if (this.gainMechanical) this.gainMechanical.gain.setTargetAtTime(mechanicalGainVal, now, 0.04);
-
-      // Exhaust Resonator Cutoff Filter sweeps with RPM:
-      // At idle: 280 Hz (muffled, bass-heavy chamber)
-      // At redline: 3,800 Hz (unrestricted open-header brass scream)
-      const exhaustCutoff = 240 + Math.pow(rpmNormalized, 1.25) * 3000;
+      // Frequency bounds are explicit in V8AudioMath and covered by the pure audio contract.
       if (this.exhaustFilter) {
-        this.exhaustFilter.frequency.setTargetAtTime(exhaustCutoff, now, 0.04);
+        this.exhaustFilter.frequency.setTargetAtTime(profile.exhaustFilterHz, now, 0.04);
       }
-
-      // Intake Helmholtz Resonator sweeps with intake airflow:
-      // Centers between 350 Hz and 1,800 Hz
-      const intakeFreq = 320 + rpmNormalized * 1250;
-      const intakeGain = 4.0 + rpmNormalized * 6.0;
       if (this.intakeResonator) {
-        this.intakeResonator.frequency.setTargetAtTime(intakeFreq, now, 0.04);
-        this.intakeResonator.gain.setTargetAtTime(intakeGain, now, 0.04);
+        this.intakeResonator.frequency.setTargetAtTime(profile.intakeResonatorHz, now, 0.04);
+        this.intakeResonator.gain.setTargetAtTime(profile.intakeResonatorGainDb, now, 0.04);
       }
-
-      // Mechanical Whine Filter tracks timing chain meshing
       if (this.filterMechanical) {
-        this.filterMechanical.frequency.setTargetAtTime(Math.min(4500, fMechanical), now, 0.04);
+        this.filterMechanical.frequency.setTargetAtTime(profile.mechanicalFilterHz, now, 0.04);
       }
-
-      // Master Volume Curve:
-      // Naturally quieter at idle, increasing in intensity and acoustic pressure as RPM climbs
-      const baseVol = 0.16 + 0.22 * Math.pow(rpmNormalized, 1.2);
-      const finalMasterGain = baseVol * this.volumeLevel;
 
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(finalMasterGain, now, 0.04);
+      this.masterGain.gain.setTargetAtTime(profile.masterGain, now, 0.04);
     } catch (e) {
       console.warn('[V8Audio] Error applying synthesis parameters:', e);
     }
   }
 
   public stop() {
+    this.isPlaying = false;
     if (typeof window !== 'undefined' && this.unlockHandler) {
       window.removeEventListener('pointerdown', this.unlockHandler);
       window.removeEventListener('keydown', this.unlockHandler);
@@ -384,7 +344,7 @@ class V8EngineAudioEngineClass {
   }
 
   public setVolume(vol: number) {
-    this.volumeLevel = Math.max(0, Math.min(1.0, vol));
+    this.volumeLevel = normalizeV8AudioVolume(vol, this.volumeLevel);
     this.update({
       rpm: this.currentRpm,
       isPlaying: this.isPlaying,
@@ -397,7 +357,7 @@ class V8EngineAudioEngineClass {
   public getStatus() {
     return {
       isInitialized: this.isInitialized,
-      isPlaying: this.isPlaying && !this.isMuted && this.currentRpm > 0,
+      isPlaying: this.isPlaying && !this.isMuted && this.currentRpm > 0 && this.ctx?.state === 'running',
       rpm: this.currentRpm,
       speed: this.currentSpeed,
       volume: this.volumeLevel,
