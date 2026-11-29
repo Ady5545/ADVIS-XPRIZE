@@ -762,14 +762,27 @@ function AppContent() {
         setExplodedFactor(0);
         setSpatialMode('INSPECTION');
         setSelectedComponentId(null);
+        setHoveredComponentId(null);
         setHighlightedComponentId(null);
         setIsolatedComponentId(null);
         setHiddenComponentIds([]);
         setXrayEnabled(false);
         setBlueprintEnabled(false);
+
+        // Reset the V8 lesson's motion state but preserve the learner's sound preference.
         setV8Rpm(600);
+        setIsV8KinematicPlaying(true);
+        setV8KinematicSpeed(1);
         setV8KinematicTimeOffset(0);
         setV8CrankAngleDeg(0);
+
+        // Reuse this action safely for later V12 lessons without leaving stale controls.
+        if (isV12Active) {
+          setV12Rpm(600);
+          setIsKinematicPlaying(true);
+          setKinematicSpeed(1);
+          setKinematicTimeOffset(0);
+        }
         break;
       default: {
         const exhaustive: never = action;
