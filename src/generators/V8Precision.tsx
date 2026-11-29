@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Box, Cylinder, RoundedBox, Sphere, Torus, Tube } from '@react-three/drei';
 import type { AdvancedEngineeringModelProps } from './AdvancedEngineeringModels';
-import { V8_CYLINDER_Z as Z, V8_THROW_PHASES as THROW_PHASES, resolveV8PistonKinematics, resolveV8ValveLift } from '../scientific/V8Kinematics';
+import { V8_BANK_ANGLE as BANK, V8_CYLINDER_Z as Z, V8_THROW_PHASES as THROW_PHASES, resolveV8PistonKinematics, resolveV8ValveLift } from '../scientific/V8Kinematics';
 
 type State = AdvancedEngineeringModelProps & {
   crankAngleRef?: React.MutableRefObject<number> | null;
