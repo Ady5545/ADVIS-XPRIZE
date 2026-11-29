@@ -58,6 +58,44 @@ function getExtension(path = ''): string {
   return match?.[0] || '';
 }
 
+function hasNonEmptyText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+/** CAD paths can be authored on Windows or POSIX; normalize separators before comparison. */
+function normalizeSourcePath(path: string): string {
+  return path.replace(/\\/g, '/');
+}
+
+function hasPassedValidationChecks(
+  checks: CadValidationRecord['checks'] | null | undefined
+): boolean {
+  return Boolean(
+    checks &&
+    checks.sourceParsed === true &&
+    checks.topologyPassed === true &&
+    checks.metricsPassed === true &&
+    checks.assemblyStructurePassed === true &&
+    checks.dimensionalDefinitionPresent === true
+  );
+}
+
+function isValidCadValidationRecord(record: CadValidationRecord | undefined): boolean {
+  if (!record) return false;
+  const validatedAt = record.validatedAt;
+  return Boolean(
+    hasNonEmptyText(record.sourceHash) &&
+    hasNonEmptyText(record.sourceRevision) &&
+    hasNonEmptyText(record.toolName) &&
+    hasNonEmptyText(record.toolVersion) &&
+    hasNonEmptyText(validatedAt) &&
+    !Number.isNaN(Date.parse(validatedAt)) &&
+    hasNonEmptyText(record.validator) &&
+    hasNonEmptyText(record.reportPath) &&
+    hasPassedValidationChecks(record.checks)
+  );
+}
+
 function isScientificConcept(id: string, category: string): boolean {
   const value = id + ' ' + category;
   return /(dna|quantum|electron|atom|nucleus|magnetic|earth|moon|solar_system|iss|satellite|anatomy|brain|heart|lungs|eye|skeleton)/i.test(value);
@@ -70,27 +108,27 @@ export function assessCadEvidence(obj: ObjectMetadata): CadCertificationEvidence
   const hasGltfSource = extension === '.glb' || extension === '.gltf';
   const recorded = obj.cadCertification;
   const validationRecord = recorded?.validationRecord;
-  const hasValidRecord = Boolean(
+  const hasValidRecord = isValidCadValidationRecord(validationRecord);
+  const evidenceSourceHash = obj.evidence?.sourceHash;
+  const evidenceRevision = obj.evidence?.revision;
+  const sourceHashMatchesEvidence = Boolean(
     validationRecord &&
-    validationRecord.sourceHash.trim() &&
-    validationRecord.sourceRevision.trim() &&
-    validationRecord.toolName.trim() &&
-    validationRecord.toolVersion.trim() &&
-    validationRecord.validator.trim() &&
-    validationRecord.reportPath.trim() &&
-    !Number.isNaN(Date.parse(validationRecord.validatedAt)) &&
-    validationRecord.checks.sourceParsed &&
-    validationRecord.checks.topologyPassed &&
-    validationRecord.checks.metricsPassed &&
-    validationRecord.checks.assemblyStructurePassed &&
-    validationRecord.checks.dimensionalDefinitionPresent
+    (evidenceSourceHash === undefined ||
+      (hasNonEmptyText(evidenceSourceHash) && evidenceSourceHash === validationRecord.sourceHash))
   );
+  const sourceRevisionMatchesEvidence = Boolean(
+    validationRecord &&
+    (evidenceRevision === undefined ||
+      (hasNonEmptyText(evidenceRevision) && evidenceRevision === validationRecord.sourceRevision))
+  );
+  const recordedSourcePath = recorded?.sourcePath;
   const sameSource = Boolean(
-    sourcePath &&
-    recorded?.sourcePath &&
-    sourcePath.replace(/\\\\/g, '/') === recorded.sourcePath.replace(/\\\\/g, '/') &&
-    recorded.validationRecord?.sourceHash &&
-    hasValidRecord
+    hasNonEmptyText(sourcePath) &&
+    hasNonEmptyText(recordedSourcePath) &&
+    normalizeSourcePath(sourcePath) === normalizeSourcePath(recordedSourcePath) &&
+    hasValidRecord &&
+    sourceHashMatchesEvidence &&
+    sourceRevisionMatchesEvidence
   );
   const fullyVerified = Boolean(
     hasCadSource &&
@@ -214,25 +252,14 @@ export function auditCadCatalog(catalog: Record<string, ObjectMetadata>): CadCat
 export function isSourceCadVerified(evidence: CadCertificationEvidence): boolean {
   return (
     evidence.status === 'SOURCE_CAD_VERIFIED' &&
-    Boolean(evidence.validationRecord) &&
-    Boolean(evidence.validationRecord?.sourceHash) &&
-    Boolean(evidence.validationRecord?.sourceRevision) &&
-    Boolean(evidence.validationRecord?.toolName) &&
-    Boolean(evidence.validationRecord?.toolVersion) &&
-    Boolean(evidence.validationRecord?.validator) &&
-    Boolean(evidence.validationRecord?.reportPath) &&
-    Boolean(evidence.validationRecord?.checks.sourceParsed) &&
-    Boolean(evidence.validationRecord?.checks.topologyPassed) &&
-    Boolean(evidence.validationRecord?.checks.metricsPassed) &&
-    Boolean(evidence.validationRecord?.checks.assemblyStructurePassed) &&
-    Boolean(evidence.validationRecord?.checks.dimensionalDefinitionPresent) &&
-    evidence.revisionControlled &&
-    evidence.exactBRepEvidence &&
-    evidence.occtValidated &&
-    evidence.topologyValidated &&
-    evidence.metricsValidated &&
-    evidence.assemblyStructureValidated &&
-    evidence.dimensionalDefinitionPresent
+    isValidCadValidationRecord(evidence.validationRecord) &&
+    evidence.revisionControlled === true &&
+    evidence.exactBRepEvidence === true &&
+    evidence.occtValidated === true &&
+    evidence.topologyValidated === true &&
+    evidence.metricsValidated === true &&
+    evidence.assemblyStructureValidated === true &&
+    evidence.dimensionalDefinitionPresent === true
   );
 }
 
