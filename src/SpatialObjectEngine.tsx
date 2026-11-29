@@ -2075,82 +2075,51 @@ export function SpatialObjectEngine({
   }, []);
 
 
-  // Transition and Level Of Detail States
+  // Level-of-detail and material transition animation state.
   const transitionRef = useRef(0);
-  const [lod, setLod] = useState<'FAR' | 'MEDIUM' | 'CLOSE'>('MEDIUM');
-  const [matPhase, setMatPhase] = useState<'PULSE' | 'SCAN' | 'WIREFRAME' | 'FINAL'>('FINAL');
-  const [matProgress, setMatProgress] = useState(1);
-  
+
+  // Preserve the delayed speech confirmation without driving React state at 60 FPS.
+  // The old matPhase/matProgress values had no consumers, but setState ran every frame
+  // for 3.3 seconds, repeatedly reconciling the full WebGL scene during model activation.
   useEffect(() => {
-    if (currentSpatialObject) {
-      setMatPhase('PULSE');
-      setMatProgress(0);
-      
-      const tl = [
-        { phase: 'PULSE', duration: 600 },
-        { phase: 'SCAN', duration: 1000 },
-        { phase: 'WIREFRAME', duration: 1200 },
-        { phase: 'FINAL', duration: 500 }
-      ] as const;
-      
-      let currentIdx = 0;
-      let startTime = Date.now();
-      let raf: number;
-      
-      const animate = () => {
-        const now = Date.now();
-        const step = tl[currentIdx];
-        const elapsed = now - startTime;
-        
-        if (elapsed > step.duration) {
-          currentIdx++;
-          if (currentIdx >= tl.length) {
-             setMatPhase('FINAL');
-             setMatProgress(1);
-             
-              // Speech Confirmation after render
-              if (!isPresentationMode && soundEnabled && typeof window !== 'undefined' && window.speechSynthesis && currentSpatialObject) {
-                  const rawIds = Array.isArray(currentSpatialObject) ? currentSpatialObject : [currentSpatialObject];
-                  const validIds = rawIds.filter(id => Boolean(SPATIAL_LIBRARY[id] || ModelRegistry.getSpatialObject(id)));
-                  if (validIds.length > 0) {
-                    const firstObj = SPATIAL_LIBRARY[validIds[0]] || ModelRegistry.getSpatialObject(validIds[0]);
-                    const speakText = validIds.length > 1 
-                      ? `Displaying showcase with ${validIds.map(id => (SPATIAL_LIBRARY[id] || ModelRegistry.getSpatialObject(id))?.name || id).join(', ')}.`
-                      : (firstObj ? `Displaying ${firstObj.name}.` : 'Displaying models.');
-                    // Check if there is already a speech happening
-                    if (!window.speechSynthesis.speaking) {
-                       try {
-                         const utterance = new SpeechSynthesisUtterance(speakText);
-                         utterance.rate = 1.05;
-                         utterance.pitch = 0.95;
-                         const voices = window.speechSynthesis.getVoices();
-                         let bestVoice = voices.find(v => v.name.includes("Daniel"));
-                         if (!bestVoice) bestVoice = voices.find(v => v.name.includes("UK English Male"));
-                         if (!bestVoice) bestVoice = voices.find(v => v.lang.startsWith("en"));
-                         if (bestVoice) utterance.voice = bestVoice;
-                         window.speechSynthesis.speak(utterance);
-                       } catch (speechErr) {
-                         console.warn("Speech synthesis notice:", speechErr);
-                       }
-                    }
-                  }
-              }
-             
-             return;
-          }
-          startTime = now;
-          setMatPhase(tl[currentIdx].phase);
-          setMatProgress(0);
-          raf = requestAnimationFrame(animate);
-        } else {
-          setMatProgress(elapsed / step.duration);
-          raf = requestAnimationFrame(animate);
-        }
-      };
-      raf = requestAnimationFrame(animate);
-      return () => cancelAnimationFrame(raf);
-    }
+    if (!currentSpatialObject) return;
+
+    const confirmationTimer = window.setTimeout(() => {
+      if (isPresentationMode || !soundEnabled || !window.speechSynthesis) return;
+
+      const rawIds = Array.isArray(currentSpatialObject)
+        ? currentSpatialObject
+        : [currentSpatialObject];
+      const validIds = rawIds.filter((id) =>
+        Boolean(SPATIAL_LIBRARY[id] || ModelRegistry.getSpatialObject(id))
+      );
+      if (validIds.length === 0 || window.speechSynthesis.speaking) return;
+
+      const firstObj = SPATIAL_LIBRARY[validIds[0]] || ModelRegistry.getSpatialObject(validIds[0]);
+      const speakText = validIds.length > 1
+        ? `Displaying showcase with ${validIds.map((id) =>
+            (SPATIAL_LIBRARY[id] || ModelRegistry.getSpatialObject(id))?.name || id
+          ).join(', ')}.`
+        : (firstObj ? `Displaying ${firstObj.name}.` : 'Displaying models.');
+
+      try {
+        const utterance = new SpeechSynthesisUtterance(speakText);
+        utterance.rate = 1.05;
+        utterance.pitch = 0.95;
+        const voices = window.speechSynthesis.getVoices();
+        let bestVoice = voices.find((voice) => voice.name.includes('Daniel'));
+        if (!bestVoice) bestVoice = voices.find((voice) => voice.name.includes('UK English Male'));
+        if (!bestVoice) bestVoice = voices.find((voice) => voice.lang.startsWith('en'));
+        if (bestVoice) utterance.voice = bestVoice;
+        window.speechSynthesis.speak(utterance);
+      } catch (speechErr) {
+        console.warn('Speech synthesis notice:', speechErr);
+      }
+    }, 3_300);
+
+    return () => window.clearTimeout(confirmationTimer);
   }, [currentSpatialObject, isPresentationMode, soundEnabled]);
+
   const currentLod = useRef<'FAR' | 'MEDIUM' | 'CLOSE'>('MEDIUM');
   const velocityRot = useRef<[number, number, number]>([0, 0, 0]);
   
