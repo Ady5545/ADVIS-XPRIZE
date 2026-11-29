@@ -48,7 +48,7 @@ test('V8 guided lesson enforces correct answers, teaches the cycle, and restores
   });
 
   await page.goto('/');
-  await expect(page).toHaveTitle(/A\.D\.V\.I\.S\./i);
+  await expect(page).toHaveTitle(/ADVIS/i);
   await expect(page.getByRole('button', { name: /Quick starts/i })).toBeVisible();
   await page.getByRole('button', { name: /Quick starts/i }).click();
   await page.getByRole('button', { name: 'V8 Engine', exact: true }).click();
