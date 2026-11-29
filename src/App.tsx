@@ -1948,7 +1948,7 @@ function AppContent() {
   return (
     <GestureProvider handTracking={handTracking} isSpatial={isSpatial}>
       <div ref={containerRef} className={`relative w-screen h-screen overflow-hidden font-sans transition-colors duration-500 ${isEngineeringMode ? 'bg-[#101013] text-slate-900 selection:bg-red-500/20' : 'bg-[#080809] text-slate-800 selection:bg-red-500/20'}`}>
-      <div className="fixed right-4 top-4 z-[120] flex flex-col items-end gap-1.5 pointer-events-auto">
+      <div className="hidden lg:flex fixed right-4 top-4 z-[120] flex-col items-end gap-1.5 pointer-events-auto">
         <button
           type="button"
           onClick={toggleWakeWord}
