@@ -260,7 +260,8 @@ class V8EngineAudioEngineClass {
     }
 
     this.ensureContextActive().then(isActive => {
-      if (!isActive || !this.ctx || !this.masterGain) return;
+      // A pending autoplay unlock must not restart sound after stop/mute or an RPM reset.
+      if (!isActive || !this.isPlaying || this.isMuted || this.currentRpm <= 0 || !this.ctx || !this.masterGain) return;
       this.applySynthesisParameters();
     });
   }
