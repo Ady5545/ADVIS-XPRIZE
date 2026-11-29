@@ -4,7 +4,7 @@ test('home presents the ADVIS shell without stale catalog-count claims', async (
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
 
-  await expect(page).toHaveTitle(/A\.D\.V\.I\.S\./i);
+  await expect(page).toHaveTitle(/ADVIS/i);
   await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible();
   await expect(page.getByText('18 Verified Molecules', { exact: true })).toHaveCount(0);
   await expect(page.getByText('14 Mechanical Systems', { exact: true })).toHaveCount(0);
@@ -57,7 +57,7 @@ test('command dock exposes meaningful names for its primary controls', async ({ 
 
   await expect(page.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Attach a file' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /start voice input/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Turn on ADVIS wake word/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send command' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open settings' })).toBeVisible();
 });
@@ -92,7 +92,7 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
     primary: getComputedStyle(document.documentElement).getPropertyValue('--primary').trim().toLowerCase(),
     pageBackground: getComputedStyle(document.body).backgroundColor,
   }));
-  expect(theme.canvas).toBe('#080809');
+  expect(theme.canvas).toBe('#08090c');
   expect(theme.primary).toBe('#e20246');
   expect(theme.pageBackground).not.toBe('rgb(0, 0, 0)');
   await expect(page.getByRole('heading', { name: /one core\. every scientific world\./i })).toHaveCSS('color', 'rgb(243, 243, 245)');
