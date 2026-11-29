@@ -964,9 +964,7 @@ function EngineeringComponentRenderer({
     isHovered,
     isSelected,
     xrayEnabled,
-    blueprintEnabled,
-    isKinematicPlaying,
-    kinematicSpeed
+    blueprintEnabled
   });
   if (turboPrecision) return turboPrecision;
 

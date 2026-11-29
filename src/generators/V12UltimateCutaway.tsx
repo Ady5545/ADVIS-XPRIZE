@@ -1137,14 +1137,21 @@ export function V12UltimateCutawayPart({ partId, ...state }: V12UltimatePartProp
 // Keep the cohesive composition export available for callers that need a
 // single scene node; the spatial engine itself uses the modular part export.
 export function V12UltimateCutaway(state: V12UltimateProps) {
+  const cylinderNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+  const pistonPartIds: V12AssemblyPartId[] = cylinderNumbers.map(
+    (cylinder): V12AssemblyPartId => `v12.piston_${cylinder}`
+  );
+  const conrodPartIds: V12AssemblyPartId[] = cylinderNumbers.map(
+    (cylinder): V12AssemblyPartId => `v12.conrod_${cylinder}`
+  );
   const partIds: V12AssemblyPartId[] = [
     'v12.engine_block',
     'v12.cylinder_bank_left',
     'v12.cylinder_bank_right',
     'v12.cylinder_head_left',
     'v12.cylinder_head_right',
-    ...Array.from({ length: 12 }, (_, index) => `v12.piston_${index + 1}`),
-    ...Array.from({ length: 12 }, (_, index) => `v12.conrod_${index + 1}`),
+    ...pistonPartIds,
+    ...conrodPartIds,
     'v12.crankshaft',
     'v12.intake_plenum',
     'v12.exhaust_left',
