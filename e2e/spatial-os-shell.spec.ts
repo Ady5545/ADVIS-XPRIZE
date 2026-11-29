@@ -124,6 +124,6 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
   const quickStarts = page.getByRole('button', { name: /quick starts/i });
   await expect(quickStarts).toBeVisible();
   await quickStarts.click();
-  await expect(page.getByRole('button', { name: 'Four-stroke engine' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'V8 Engine', exact: true })).toBeVisible();
   await expect(page.locator('canvas').first()).toBeVisible();
 });
