@@ -7,7 +7,7 @@ test('workspace boots and provides a usable canvas or a clear WebGL fallback', a
   const response = await page.goto('/');
   expect(response, 'The application route should respond').not.toBeNull();
   expect(response!.ok(), 'The application route should return an OK status').toBeTruthy();
-  await expect(page).toHaveTitle(/A\.D\.V\.I\.S\./i);
+  await expect(page).toHaveTitle(/ADVIS/i);
   await expect(page.locator('#root')).not.toBeEmpty();
 
   // The app can continue with textual inspection/lessons when WebGL is unavailable.
@@ -22,7 +22,7 @@ test('workspace boots and provides a usable canvas or a clear WebGL fallback', a
 test('narrow viewport retains the application shell without a startup error', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await expect(page).toHaveTitle(/A\.D\.V\.I\.S\./i);
+  await expect(page).toHaveTitle(/ADVIS/i);
   await expect(page.locator('#root')).not.toBeEmpty();
   await expect(page.getByRole('alert', { name: /3D rendering unavailable/i })).toHaveCount(0).catch(async () => {
     // No WebGL error alert is also an acceptable narrow-screen outcome.
