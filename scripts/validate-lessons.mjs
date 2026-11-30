@@ -49,7 +49,9 @@ try {
     lessonIds.add(lesson.id);
 
     if (!Number.isInteger(lesson.version) || lesson.version < 1) fail(`[${label}] Version must be a positive integer.`);
-    if (!lesson.modelId || !SPATIAL_LIBRARY[lesson.modelId]) fail(`[${label}] References missing spatial model "${lesson.modelId}".`);
+    // Physics explainer lessons use a 2D explainer instead of a catalog 3D model.
+    const explainerModels = ['physics-simply-supported-beam', 'physics-cone-tank'];
+    if (!lesson.modelId || (!SPATIAL_LIBRARY[lesson.modelId] && !explainerModels.includes(lesson.modelId))) fail(`[${label}] References missing spatial model "${lesson.modelId}".`);
     if (!Array.isArray(lesson.learningObjectives) || lesson.learningObjectives.length === 0) fail(`[${label}] Must declare learning objectives.`);
     if (!Array.isArray(lesson.steps) || lesson.steps.length === 0) fail(`[${label}] Must contain steps.`);
     if (!Array.isArray(lesson.limitations) || lesson.limitations.length === 0) warn(`[${label}] No explicit limitations are documented.`);

@@ -1,7 +1,7 @@
 # Five reference reels: plan and status
 
 Date: 2026-11-30
-Status as of 2026-11-30: **all five reels have a simplified version in the app. Nothing is committed.** "Done and left" is the current state. The sections after it are the original plan, kept for reference.
+Status as of 2026-11-30: **all five reels have a working version in the app.** Round 1 is on `main` (`f5a20ed`). Round 2 (Arduino sketches, PDF reading, narration, video download, cloth drape, physics lessons, AVR emulation, scanned-PDF reading, CI fix) is not committed yet. "Done and left" is the current state. The sections after it are the original plan, kept for reference.
 
 ## Done and left
 
@@ -9,59 +9,73 @@ Status as of 2026-11-30: **all five reels have a simplified version in the app. 
 
 | Reel | In the app (sidebar name) | Main code |
 |---|---|---|
-| 1. Electronics lab | **Electronics Bench:** half breadboard, source, resistor, LED, button, wires, DC solve, diagnostics, three examples, JSON export and import, saved in the browser. Pin step programs and a 4 s current trace. **Robot Templates:** car, drone, arm | `src/electronics/` |
+| 1. Electronics lab | **Arduino C++ subset** (own interpreter, no `eval`) in the bench and robot templates, with a serial monitor. A compiled `.hex` runs on an emulated ATmega328P (`avr8js`). **Electronics Bench:** half breadboard, source, resistor, LED, button, wires, DC solve, diagnostics, three examples, JSON export and import, saved in the browser. Pin step programs and a 4 s current trace. **Robot Templates:** car, drone, arm | `src/electronics/` |
 | 2. System design | **Flow Explainer:** 8 scenarios (publish/subscribe, work queue, replication, unique IDs, sharding, media upload, observability, hydraulic pump) | `src/explainers/flow/` |
 | 3. Maths revision | **Practice Index:** lesson table, progress, question links, worked solutions, search, subject filter, worksheet `.txt` download | `src/practice/` |
-| 4. Physics study | **Physics Explainers:** beam with a moving load, filling cone tank. **Study to Visual:** pasted text, `.txt` or `.md`, matched on the device, values confirmed before opening | `src/explainers/physics/`, `src/study/` |
-| 5. Fashion design | **Pattern Studio:** A-line skirt, sleeveless dress, basic top; measurements; 2D pieces; geometric 3D preview; SVG download | `src/pattern/` |
+| 4. Physics study | **Physics Explainers:** beam with a moving load, filling cone tank. **Study to Visual:** pasted text, `.txt`, `.md` or PDF (scanned pages: English, first 5 pages), matched on the device, values confirmed before opening. **Narrate explanation** speaks each step as the visual plays. **Download video** saves a captioned video file without sound. Two physics lessons are in the lesson list and practice index | `src/explainers/physics/`, `src/study/` |
+| 5. Fashion design | **Pattern Studio:** A-line skirt, sleeveless dress, basic top; measurements; 2D pieces; 3D preview with simplified cloth drape below the waist; SVG download | `src/pattern/` |
 
 Also changed: removed the `LessonRunner.tsx` effect that, from reading the code, would switch a dropdown choice back to the starting lesson.
 
 ### Checks run
 
-- `npm run build` passed after the last code change.
-- Nine new test scripts passed and are part of `npm run lint`.
-- `npm run lint` still exits with an error at `test:turbocharger`, the last step. It failed before this work and has not been diagnosed.
-- `npx tsc --noEmit` reports 11 errors, the same count as before this work, in `ChemistryResolver.ts`, `SpatialObjectEngine.tsx` and `V12UltimateCutaway.tsx`.
-- Circuit results matched separate hand calculations (a bridge circuit and an LED circuit). In the browser, a programmed LED read 13.6 mA when on and 0 mA when off.
-- Browser, keyboard: in the seven new full-screen windows, 30 Tab presses never left the window for another page control, the controls reached showed focus styling, and Escape closed it. A resistor was placed on the bench by keyboard only.
-- Browser, 375 px: no horizontal page overflow in the bench, robot, pattern and study windows. Screenshots of the physics, flow and practice screens were reviewed.
-- Browser, reduced motion: physics and the first four flow scenarios only.
-- Study text with "12 m" and "5 kN" filled the beam inputs as 12 and 5000. A practice worksheet downloaded.
+- `npm run build` and `npx tsc --noEmit` pass; the type check has no errors.
+- Browser tests, final run in CI mode: 12 passed and 1 (desktop navigation) was flaky, passing on retry. It then passed 3 of 3 runs with retries off.
+- Emulation: a hand-assembled blink program switched the bench LED on and off. No Arduino IDE build has been tried yet.
+- Scanned PDF: a generated image-only page was read correctly in about 25 s and filled the beam inputs. No requests to outside hosts were seen. No real scan has been tried.
+- Both explainer videos recorded and played back at 960x640.
+- `npm audit --omit=dev` reports 7 vulnerabilities (3 critical, 3 high, 1 moderate), none in the four packages added here.
+- `npm run lint` passes every step except the last, `test:turbocharger`. That test predates this work and expects a turbocharger with at least 16 parts and new blade geometry; the catalog has 7, so it needs a modelling task.
+- CI on `f5a20ed` failed one browser test (Molecular Library, methane). It reached the right screen but ran past the 45 s limit while rendering 3D. The previous commit was no faster locally, so the test is now marked `test.slow()`.
+- Browser (headless Chromium): a sketch drove the bench LED at 13.6 mA on and 0 mA off, matching (5 − 2) / 220. A compressed PDF filled the beam inputs as 12 and 5000, and narration sent step text to the speech API (stubbed, so no audio was heard). Practice links opened the beam explainer and the cone lesson. All three garments rendered with drape on. The four newer flow scenarios stepped through. Bench, robot, pattern, study and physics windows had no horizontal overflow at 375 px. No page errors.
+- Looked at screenshots of the drone, arm, draped skirt, observability flow and 375 px bench.
+- Earlier: keyboard Tab and Escape checks on the seven windows, keyboard part placement, and circuit answers against hand calculations.
+
+### Left to build or improve
+
+| Item | Why it is not done |
+|---|---|
+| Compiling Arduino C++ inside ADVIS | No compiler service is connected. Compile in the Arduino IDE and load the `.hex`. Emulation covers CPU, timers, digital outputs and serial output, not inputs, ADC, I2C, SPI or EEPROM |
+| Scanned PDFs beyond English or 5 pages | Needs more language data and a longer-running job. PDFs with readable-looking but wrong font text are not sent to recognition |
+| AI-chosen visuals, AI-written explanations, video with sound | Kept local on purpose: study text never leaves the device. Videos come from the built-in explainers, and browsers cannot capture speech synthesis |
+| Fabric-accurate drape, darts, closures, seam allowance, tiled printing | The solver has no stiffness, friction or self-collision |
+| LED over-current and resistor power warnings, identical parallel LEDs, undo | Not shown in the sampled frames |
+| Robot templates driven by the breadboard circuit | Movement is illustrative |
+| Turbocharger model and its test | Separate 3D modelling task |
 
 ### Left to check
 
-- Review the drone, arm and latest 375 px screenshots (saved in the ignored `.playwright-mcp/` folder, which can be deleted afterwards).
-- View in the browser: the four newer flow scenarios, the skirt and top patterns, bench import/export and confirm dialogs, and the pattern SVG download.
-- Reduced motion for Pattern Studio, Study to Visual, the bench program panel and Robot Templates. The program panel's Run button stays available under reduced motion.
-- Screen readers, offline use, touch input and 3D memory cleanup.
-- Subject-expert review of explainer, scenario and pattern content. No test garment has been sewn.
-
-### Left to build
-
-Needs your approval first, because each adds a dependency or service:
-
-| Item | Likely needs |
-|---|---|
-| Real Arduino C++ | A compiler service and an AVR emulator library; start with a feasibility spike |
-| PDF study uploads | A PDF reading library |
-| AI choosing visuals, or generated video | An AI call for study text (changes the "stays on your device" promise); video would likely need a paid service. The original plan rules out generated video and equations |
-
-No new service needed:
-
-- Add the physics explainers to the lesson list and practice index. `validate-lessons.mjs` requires each lesson to point to an existing 3D model, so that rule or the lesson schema must change (`SET_VARIABLE` action).
-- Cloth drape in Pattern Studio, plus darts, closures, seam allowance and tiled printing.
-- Bench: LED over-current and resistor power warnings; a way to solve identical parallel LEDs (currently refused); undo.
-- Link Robot Templates to the breadboard circuit (movement is currently illustrative).
-- Fix the turbocharger test and the 11 type errors (older work, not part of the reels).
+- Real audio output, screen readers, offline use, touch input and 3D memory cleanup.
+- Reduced motion on the newer screens. The bench program panel's Run button stays available under reduced motion.
+- Bench import/export and confirm dialogs, and the pattern SVG download.
+- The cloth solver takes under a second at preview size and runs on the main thread, so slower devices will pause on each change.
+- Subject-expert review of lessons, scenarios and pattern drafting. No test garment has been sewn.
 
 ### Known limits
 
 - The reels were sampled at 12 frames each without audio, so features may be missing.
 - No content, branding or exam papers were copied from the shown sites.
-- Pin programs only set pins and wait. They do not run Arduino C++.
 - Study matching uses keyword rules and does not understand negation, so check the extracted values.
-- The 3D garment is a geometric preview, not cloth simulation. Patterns are for learning, not production sewing.
+- Patterns are for learning, not production sewing.
+
+### Libraries added (approved 2026-11-30)
+
+| Package | Licence | Use |
+|---|---|---|
+| `avr8js` 0.21.1 | MIT | ATmega328P emulation |
+| `tesseract.js` 7.0.0 | Apache-2.0 | Text recognition |
+| `pdfjs-dist` 6.5.438 | Apache-2.0 | Drawing scanned PDF pages |
+| `@tesseract.js-data/eng` 1.0.0 | MIT | English recognition data |
+
+`scripts/sync-ocr-assets.mjs` copies the recognition files into the ignored `public/ocr/` folder (about 16 MB) during `dev` and `build`, so nothing is fetched from a CDN. They load only when recognition is used and are not guaranteed to work offline.
+
+### Compiler options (not decided)
+
+| Option | Code leaves the device | Trade-off |
+|---|---|---|
+| **Keep `.hex` loading (recommended)** | No | The user needs the Arduino IDE |
+| Self-hosted `arduino-cli` service | Yes, to your server | Hosting cost; compiling untrusted code needs isolation and limits |
+| Third-party compile API | Yes, to that company | Terms, availability and privacy depend on them |
 
 ## Original plan
 

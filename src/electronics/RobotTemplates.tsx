@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useReducedMotion } from 'framer-motion';
-import { parseProgramText } from './Sequencer';
+import { compileProgram } from './sketch';
+import { HexLoader, type LoadedHex } from './HexLoader';
 import { MAX_ROBOT_MS, ROBOT_TEMPLATES, poseAt, type Pose, type RobotTemplate } from './robot';
 
 const color = (on: boolean) => (on ? '#ff426f' : '#4b4d5a');
@@ -60,8 +61,9 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
   const [code, setCode] = useState(template.program);
   const [timeMs, setTimeMs] = useState(0);
   const [running, setRunning] = useState(false);
-  const parsed = useMemo(() => parseProgramText(code), [code]);
-  const pose = useMemo(() => (parsed.program ? poseAt(parsed.program, timeMs) : null), [parsed, timeMs]);
+  const [hex, setHex] = useState<LoadedHex | null>(null);
+  const compiled = useMemo(() => hex?.program ?? compileProgram(code), [hex, code]);
+  const pose = useMemo(() => (compiled.error === null ? poseAt(compiled.pinsAt, timeMs) : null), [compiled, timeMs]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -86,11 +88,11 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
           <h2 id="robot-templates-title" className="text-xl font-semibold">Robot templates</h2>
           <button type="button" className="advis-button min-h-11" onClick={onClose}>Close</button>
         </header>
-        <p className="text-xs">Illustrative: pin states move the model. No Arduino C++, motor electronics, flight or physics is simulated.</p>
+        <p className="text-xs">Illustrative: pin states move the model. Runs a subset of Arduino C++; no motor electronics, flight or physics is simulated.</p>
         <div role="group" aria-label="Template" className="flex flex-wrap gap-2">
           {ROBOT_TEMPLATES.map((t) => (
             <button key={t.id} type="button" aria-pressed={t.id === template.id} className={`advis-button min-h-11 ${t.id === template.id ? 'advis-button-primary' : ''}`}
-              onClick={() => { setTemplate(t); setCode(t.program); restart(); }}>{t.title}</button>
+              onClick={() => { setTemplate(t); setCode(t.program); setHex(null); restart(); }}>{t.title}</button>
           ))}
         </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -104,10 +106,11 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
             </Canvas>
           </div>
           <div className="space-y-2">
-            <label className="block">Program
-              <textarea rows={9} className="advis-field mt-1 w-full p-2 font-mono" value={code} onChange={(e) => { setCode(e.target.value); restart(); }} />
+            <label className="block">Arduino sketch (subset)
+              <textarea rows={14} spellCheck={false} className="advis-field mt-1 w-full p-2 font-mono" value={code} onChange={(e) => { setCode(e.target.value); restart(); }} />
             </label>
-            {parsed.error && <p role="alert">{parsed.error}</p>}
+            {compiled.error !== null && <p role="alert">{compiled.error}</p>}
+            <HexLoader loaded={hex} onChange={(next) => { setHex(next); restart(); }} />
             <ul className="font-mono text-xs">
               {template.pinMap.map(([pin, role]) => <li key={pin}>{pin} {role}: {pose?.pins[pin] ? 'HIGH' : 'LOW'}</li>)}
             </ul>

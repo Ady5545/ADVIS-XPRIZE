@@ -748,6 +748,8 @@ function AppContent() {
   };
 
   const handleOpenLessonModel = (modelId: string) => {
+    // Physics lessons are illustrated by the explainer workspace, not a 3D model.
+    if (modelId.startsWith('physics-')) return;
     closeMolecularWorkspace();
     setActiveLearningSession(null);
     setCurrentSpatialObject(modelId);
@@ -2438,6 +2440,8 @@ function AppContent() {
           onClose={() => setCurrentView('home')}
           onOpenLesson={(lessonId) => { setRequestedLessonId(lessonId); setCurrentView('home'); setShowLessonRunner(true); }}
           explainers={{
+            'beam-moving-load': { label: 'Beam explainer', onOpen: () => { setPhysicsInitial({ modelId: 'physics-simply-supported-beam', parameters: {} }); setCurrentView('physics-explainers'); } },
+            'cone-tank-filling': { label: 'Tank explainer', onOpen: () => { setPhysicsInitial({ modelId: 'physics-cone-tank', parameters: {} }); setCurrentView('physics-explainers'); } },
             'hydraulic-pump-flow-path': { label: 'Flow path', onOpen: () => { setFlowScenarioId('hydraulic-pump-flow'); setCurrentView('flow-explainer'); } },
           }}
         />

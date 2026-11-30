@@ -3,6 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import { calculateConeTankFill, calculateSimplySupportedBeam } from '../../domains/AnalyticalModels';
 import type { ScientificSystemModel, SimulationParameterDefinition } from '../../scientific/ScientificSchema';
 import { SimulationEngine } from '../../scientific/SimulationEngine';
+import { canRecordVideo, recordVideo } from './recordVideo';
 import { BeamDiagram, ConeDiagram, format } from './PhysicsDiagrams';
 import { CONE_TANK_MODEL, SIMPLY_SUPPORTED_BEAM_MODEL, clockLimit } from './models';
 
@@ -145,6 +146,15 @@ function Explainer({ model, describe, active, initial }: { model: ScientificSyst
     if (!active || reducedMotion) engineRef.current?.pause();
   }, [active, reducedMotion]);
 
+  // With narration on, playing the visual works as a spoken video explanation.
+  const [narrate, setNarrate] = useState(false);
+  const spoken = narrate && active ? describe(state.clock, state.parameters).step : '';
+  useEffect(() => {
+    if (!spoken || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(spoken));
+    return () => window.speechSynthesis.cancel();
+  }, [spoken]);
+
   const limit = clockLimit[model.id](state.parameters);
   const view = describe(state.clock, state.parameters);
   const seek = (value: number) => {
@@ -157,6 +167,26 @@ function Explainer({ model, describe, active, initial }: { model: ScientificSyst
     if (!engine.getIsRunning() && state.clock >= limit) engine.setVariable(clock.id, 0);
     engine.togglePlay();
   };
+  const stageRef = useRef<HTMLElement>(null);
+  const [video, setVideo] = useState<'idle' | 'recording' | 'failed'>('idle');
+  const downloadVideo = async () => {
+    if (!stageRef.current) return;
+    const resumeAt = state.clock;
+    setVideo('recording');
+    try {
+      const blob = await recordVideo(stageRef.current, (fraction) => seek(fraction * limit));
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${model.id}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setVideo('idle');
+    } catch {
+      setVideo('failed');
+    }
+    seek(resumeAt);
+  };
   const setInput = (key: string, value: number) => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -167,10 +197,10 @@ function Explainer({ model, describe, active, initial }: { model: ScientificSyst
 
   return (
     <div hidden={!active} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <section aria-label={`${model.name}: diagram and values`} className="min-w-0 space-y-3">
+      <section ref={stageRef} inert={video === 'recording'} aria-label={`${model.name}: diagram and values`} className="min-w-0 space-y-3">
         {view.diagram}
         {/* Not announced while playing, which would flood a screen reader. */}
-        <p aria-live={state.running ? 'off' : 'polite'} className="border-l-2 pl-3 text-sm" style={{ borderColor: 'var(--advis-red)' }}>
+        <p data-caption aria-live={state.running || video === 'recording' ? 'off' : 'polite'} className="border-l-2 pl-3 text-sm" style={{ borderColor: 'var(--advis-red)' }}>
           {view.step}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -186,7 +216,17 @@ function Explainer({ model, describe, active, initial }: { model: ScientificSyst
             Step forward
           </button>
           <button type="button" className="advis-button min-h-11" onClick={() => seek(0)}>Reset</button>
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={narrate} onChange={(event) => setNarrate(event.target.checked)} />
+            Narrate explanation
+          </label>
+          {!reducedMotion && canRecordVideo() && (
+            <button type="button" className="advis-button min-h-11" onClick={downloadVideo}>Download video</button>
+          )}
         </div>
+        <p role="status" className="text-sm">
+          {video === 'recording' ? 'Recording a captioned video without sound. This takes from 10 seconds to about a minute, depending on the device.' : video === 'failed' ? 'The video could not be recorded in this browser.' : ''}
+        </p>
         {reducedMotion && (
           <p className="text-xs" style={{ color: 'var(--advis-text-muted)' }}>
             Reduced motion is on, so automatic playback is off. Use the step buttons or the slider.

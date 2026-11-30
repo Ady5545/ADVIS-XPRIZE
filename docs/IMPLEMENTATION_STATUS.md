@@ -8,7 +8,7 @@ This file tracks the "A.D.V.I.S.-NCSC — Deep Implementation Plan". Statuses me
 - **Not implemented**: no deliverable satisfying the plan requirement has been completed yet.
 - **Needs browser/scientific review**: compilation is not enough; live interaction or domain validation is still required.
 
-## Reference-reel workspaces (2026-11-30, uncommitted)
+## Reference-reel workspaces (2026-11-30)
 
 **Implemented (partial scope), needs further browser and scientific review:** Electronics Bench, Robot Templates, Flow Explainer, Practice Index, Physics Explainers, Study to Visual and Pattern Studio. This is separate from the NCSC phases below, whose statuses were not re-reviewed. Done, left and verification details: [`plans/reel-features-implementation-plan.md`](plans/reel-features-implementation-plan.md).
 

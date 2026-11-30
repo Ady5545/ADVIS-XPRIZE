@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Circuit } from './CircuitModel';
 import { solveCircuit } from './CircuitSolver';
-import { connectPins, parseProgramText, sampleTrace, stateAt, pinComponentId, type PinConnection } from './Sequencer';
+import { connectPins, sampleTrace, pinComponentId, type PinConnection } from './Sequencer';
+import { compileProgram } from './sketch';
+import { HexLoader, type LoadedHex } from './HexLoader';
 import { formatQuantity } from './benchModel';
 
 const TRACE_MS = 4000;
@@ -15,12 +17,13 @@ function parseConnections(text: string): PinConnection[] | null {
 }
 
 export function ProgramPanel({ circuit }: { circuit: Circuit }) {
-  const [code, setCode] = useState('LOOP FOREVER\nHIGH D13\nWAIT 500\nLOW D13\nWAIT 500');
+  const [code, setCode] = useState('void setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(500);\n  digitalWrite(13, LOW);\n  delay(500);\n}');
   const [wiring, setWiring] = useState('D13 a1 a20');
   const [probe, setProbe] = useState(pinComponentId('D13'));
   const [timeMs, setTimeMs] = useState(0);
   const [running, setRunning] = useState(false);
-  const parsed = useMemo(() => parseProgramText(code), [code]);
+  const [hex, setHex] = useState<LoadedHex | null>(null);
+  const compiled = useMemo(() => hex?.program ?? compileProgram(code), [hex, code]);
   const connections = useMemo(() => parseConnections(wiring), [wiring]);
 
   useEffect(() => {
@@ -30,17 +33,17 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
   }, [running]);
 
   const view = useMemo(() => {
-    if (!parsed.program) return { ok: false as const, error: parsed.error ?? 'Invalid program.' };
+    if (compiled.error !== null) return { ok: false as const, error: compiled.error };
     if (!connections) return { ok: false as const, error: 'Each connection line needs: pin, output hole, ground hole.' };
-    const { pins, finished } = stateAt(parsed.program, timeMs);
+    const pins = compiled.pinsAt(timeMs);
     const coupled = connectPins(circuit, connections, pins);
     if (!coupled.circuit) return { ok: false as const, error: coupled.errors[0].message };
-    return { ok: true as const, pins, finished, result: solveCircuit(coupled.circuit) };
-  }, [parsed, connections, circuit, timeMs]);
+    return { ok: true as const, pins, serial: compiled.serialAt(timeMs).slice(-6), limit: compiled.limitMs, result: solveCircuit(coupled.circuit) };
+  }, [compiled, connections, circuit, timeMs]);
 
-  const trace = useMemo(() => (parsed.program && connections
-    ? sampleTrace({ circuit, connections, program: parsed.program, probe: { componentId: probe }, durationMs: TRACE_MS, stepMs: 20 })
-    : null), [parsed, connections, circuit, probe]);
+  const trace = useMemo(() => (compiled.error === null && connections
+    ? sampleTrace({ circuit, connections, program: compiled.pinsAt, probe: { componentId: probe }, durationMs: TRACE_MS, stepMs: 20 })
+    : null), [compiled, connections, circuit, probe]);
   const samples = trace && trace.ok ? trace.samples : [];
   const values = samples.flatMap((s) => (s.value === null ? [] : [Math.abs(s.value)]));
   const peak = Math.max(1e-6, ...values);
@@ -60,7 +63,8 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
     const { result } = view;
     readings = (
       <div className="mt-2 font-mono text-xs">
-        <p>Pins HIGH: {Object.keys(view.pins).filter((pin) => view.pins[pin]).join(', ') || 'none'}{view.finished ? ' (program finished)' : ''}</p>
+        <p>Pins HIGH: {Object.keys(view.pins).filter((pin) => view.pins[pin]).join(', ') || 'none'}{view.limit !== null && timeMs > view.limit ? ` (simulation stops at ${view.limit / 1000} s)` : ''}</p>
+        {view.serial.length > 0 && <pre className="whitespace-pre-wrap" aria-label="Serial monitor">{view.serial.join('\n')}</pre>}
         {result.solved !== true ? <p>Not solved: {result.diagnostics[0]?.message}</p> : circuit.components.filter((c) => c.type === 'LED').map((led) => {
           const current: number | undefined = result.componentCurrentsA[led.id];
           return <p key={led.id}>{led.id}: {current === undefined ? 'unknown' : current > 1e-9 ? 'lit' : 'off'}, {formatQuantity(current, 'A')}</p>;
@@ -72,11 +76,12 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
   return (
     <details className="advis-panel-subtle p-3 text-sm">
       <summary className="min-h-11 cursor-pointer font-semibold">Program the pins and trace signals</summary>
-      <p className="text-xs">A small step language (HIGH, LOW, WAIT, REPEAT … END, LOOP FOREVER). It does not run Arduino C++.</p>
+      <p className="text-xs">Runs a safe subset of Arduino C++ (integers, arrays, if, for, while, functions, pinMode, digitalWrite, digitalRead, delay, millis, Serial) or the step language. It is not a compiler or chip emulator: no floats, libraries, analog pins or interrupts.</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         <label>Program<textarea rows={6} className="advis-field mt-1 w-full p-2 font-mono" value={code} onChange={(e) => { setCode(e.target.value); setTimeMs(0); }} /></label>
         <label>Pin wiring: pin, hole, ground hole (use empty holes)<textarea rows={6} className="advis-field mt-1 w-full p-2 font-mono" value={wiring} onChange={(e) => setWiring(e.target.value)} /></label>
       </div>
+      <HexLoader loaded={hex} onChange={(next) => { setHex(next); setTimeMs(0); setRunning(false); }} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" className="advis-button min-h-11" onClick={() => setRunning(!running)}>{running ? 'Pause program' : 'Run program'}</button>
         <button type="button" className="advis-button min-h-11" onClick={() => { setRunning(false); setTimeMs((t) => t + 100); }}>Step 100 ms</button>

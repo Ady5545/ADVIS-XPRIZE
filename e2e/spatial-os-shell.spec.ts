@@ -145,6 +145,8 @@ test('the home methane quick start resolves through its canonical compound name 
 });
 
 test('Molecular Library includes methane and routes its 3D action through the shared resolver', async ({ page }) => {
+  // Opening the builder renders a 3D scene, which can exceed the default limit on headless CI.
+  test.slow();
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Molecular library' }).click();

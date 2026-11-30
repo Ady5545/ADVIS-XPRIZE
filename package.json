@@ -5,10 +5,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node dist/server.cjs",
-    "sync:mediapipe": "node scripts/sync-mediapipe-assets.mjs",
+    "sync:mediapipe": "node scripts/sync-mediapipe-assets.mjs && node scripts/sync-ocr-assets.mjs",
     "dev": "npm run sync:mediapipe && node server.js",
     "build": "npm run sync:mediapipe && npm run test:chemistry && npm run test:chemistry-intent && vite build && esbuild server.js --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
-    "lint": "npm run validate:catalog && npm run validate:science && npm run validate:capabilities && npm run validate:lessons && npm run test:simulation && npm run test:explosion && npm run test:study-project && npm run test:tutor-context && npm run test:lesson-progress && npm run test:workshop && npm run test:domains && npm run test:kinematics && npm run test:physics-explainers && npm run test:flow && npm run test:practice-index && npm run test:circuit && npm run test:study-matcher && npm run test:pattern-drafting && npm run test:sequencer && npm run test:bench-examples && npm run test:robot && npm run test:turbocharger",
+    "lint": "npm run validate:catalog && npm run validate:science && npm run validate:capabilities && npm run validate:lessons && npm run test:simulation && npm run test:explosion && npm run test:study-project && npm run test:tutor-context && npm run test:lesson-progress && npm run test:workshop && npm run test:domains && npm run test:kinematics && npm run test:physics-explainers && npm run test:flow && npm run test:practice-index && npm run test:circuit && npm run test:study-matcher && npm run test:pattern-drafting && npm run test:sequencer && npm run test:bench-examples && npm run test:robot && npm run test:sketch && npm run test:study-pdf && npm run test:drape && npm run test:avr && npm run test:turbocharger",
     "validate:catalog": "node scripts/validate-model-catalog.mjs && node scripts/test-cad-certification-evidence.mjs",
     "validate:lessons": "node scripts/validate-lessons.mjs",
     "test:simulation": "node scripts/test-simulation-engine.mjs",
@@ -30,10 +30,14 @@
     "test:scientific-catalog": "node scripts/test-scientific-catalog.mjs",
     "test:v8-motion": "node scripts/test-v8-kinematics-contract.mjs",
     "test:v8-audio": "node scripts/test-v8-audio-contract.mjs",
+    "test:study-pdf": "node scripts/test-study-pdf.mjs",
     "test:study-matcher": "node scripts/test-study-matcher.mjs",
     "test:pattern-drafting": "node scripts/test-pattern-drafting.mjs",
+    "test:avr": "node scripts/test-avr.mjs",
+    "test:drape": "node scripts/test-drape.mjs",
     "test:sequencer": "node scripts/test-sequencer.mjs",
     "test:bench-examples": "node scripts/test-bench-examples.mjs",
+    "test:sketch": "node scripts/test-sketch.mjs",
     "test:robot": "node scripts/test-robot.mjs",
     "test:physics-explainers": "node scripts/test-physics-explainers.mjs",
     "test:flow": "node scripts/test-flow-scenarios.mjs",
@@ -55,8 +59,10 @@
     "@react-three/fiber": "^9.6.1",
     "@react-three/postprocessing": "^3.0.4",
     "@tailwindcss/vite": "^4.3.3",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
+    "avr8js": "^0.21.1",
     "clsx": "^2.1.1",
     "concurrently": "^10.0.3",
     "dotenv": "^17.2.3",
@@ -65,18 +71,20 @@
     "framer-motion": "^12.42.2",
     "lucide-react": "^1.25.0",
     "maath": "^0.10.8",
+    "occt-wasm": "^4.3.2",
+    "pdfjs-dist": "^6.5.438",
     "postprocessing": "^6.39.5",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.3",
+    "tesseract.js": "^7.0.0",
     "three": "^0.185.1",
     "typescript": "^7.0.2",
-    "vite": "^6.4.3",
-    "occt-wasm": "^4.3.2"
+    "vite": "^6.4.3"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.2.1",
-    "@playwright/test": "^1.64.0"
+    "@playwright/test": "^1.64.0",
+    "@vitejs/plugin-react": "^4.2.1"
   }
 }

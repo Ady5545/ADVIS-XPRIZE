@@ -5,6 +5,12 @@ All notable changes to **ADVIS** are documented in this file.
 ## [Unreleased]
 
 ### Added
+- Compiled Arduino sketches (`.hex`) run on an emulated ATmega328P using `avr8js`.
+- Scanned PDFs can be read on the device with `pdfjs-dist` and `tesseract.js` (English, first 5 pages), with self-hosted engine files.
+- Arduino C++ subset interpreter for the Electronics Bench and Robot Templates, with a serial monitor. It is not a compiler or chip emulator.
+- Study to Visual reads text-based PDFs on the device. Physics explainers can narrate their steps and download a captioned video (no sound).
+- Simplified cloth drape in Pattern Studio. Two physics lessons (beam, cone tank).
+- Fixed: gave the 3D molecular-library browser test a longer time limit, after it timed out in CI.
 - **Five learning workspaces** (simplified versions of five reference reels; status and limits in `docs/plans/reel-features-implementation-plan.md`):
   - Electronics Bench with DC circuit solving, pin step programs and a current trace, plus Robot Templates. Does not run Arduino C++.
   - Flow Explainer with 8 step-by-step scenarios.

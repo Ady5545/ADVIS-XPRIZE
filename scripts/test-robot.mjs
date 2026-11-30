@@ -12,9 +12,9 @@ try {
     return createRequire(import.meta.url)(outfile);
   };
   const { ROBOT_TEMPLATES, poseAt } = await load('robot');
-  const { parseProgramText } = await load('Sequencer');
-  for (const t of ROBOT_TEMPLATES) assert.equal(parseProgramText(t.program).error, null, t.id);
-  const run = (text, ms) => poseAt(parseProgramText(text).program, ms);
+  const { compileProgram } = await load('sketch');
+  for (const t of ROBOT_TEMPLATES) assert.equal(compileProgram(t.program).error, null, t.id);
+  const run = (text, ms) => poseAt(compileProgram(text).pinsAt, ms);
   // Both motors for 1 s at 1 unit/s: straight ahead.
   const straight = run('HIGH D5\nHIGH D6\nWAIT 5000', 1000);
   assert.ok(Math.abs(straight.x - 1) < 1e-9 && Math.abs(straight.z) < 1e-9);

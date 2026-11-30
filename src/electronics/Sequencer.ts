@@ -239,7 +239,8 @@ export interface TraceSample { timeMs: number; value: number | null }
 export interface TraceRequest {
   circuit: Circuit;
   connections: readonly PinConnection[];
-  program: SequenceProgram;
+  /** A step program, or the pin states at a time (used for sketches). */
+  program: SequenceProgram | ((timeMs: number) => PinStates);
   probe: TraceProbe;
   durationMs: number;
   stepMs: number;
@@ -269,8 +270,14 @@ function readProbe(circuit: Circuit, probe: TraceProbe): number | null {
 export function sampleTrace(request: TraceRequest):
   { ok: true; samples: TraceSample[] } | { ok: false; error: string } {
   const { circuit, connections, probe, durationMs, stepMs } = request;
-  const checked = validateProgram(request.program);
-  if (!checked.program) return { ok: false, error: checked.error! };
+  let pinsAt: (timeMs: number) => PinStates;
+  if (typeof request.program === 'function') pinsAt = request.program;
+  else {
+    const checked = validateProgram(request.program);
+    if (!checked.program) return { ok: false, error: checked.error! };
+    const program = checked.program;
+    pinsAt = (timeMs) => stateAt(program, timeMs).pins;
+  }
   const count = Math.floor(durationMs / stepMs) + 1;
   if (!(durationMs >= 0) || !(stepMs > 0) || !(count <= SEQUENCER_LIMITS.maxSamples)) {
     return { ok: false, error: `Use a positive step and at most ${SEQUENCER_LIMITS.maxSamples} samples.` };
@@ -282,7 +289,7 @@ export function sampleTrace(request: TraceRequest):
   const samples: TraceSample[] = [];
   for (let i = 0; i < count; i++) {
     const timeMs = i * stepMs;
-    const { pins } = stateAt(checked.program, timeMs);
+    const pins = pinsAt(timeMs);
     const key = SEQUENCER_PINS.map((pin) => (pins[pin] ? '1' : '0')).join('');
     let value = solvedStates.get(key);
     if (value === undefined) {

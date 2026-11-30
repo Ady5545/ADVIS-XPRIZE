@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { MAX_OCR_PAGES, recognisePdf } from './ocr';
+import { extractPdfText } from './pdf';
 import { MAX_STUDY_BYTES, checkStudyFile, matchStudyText, type StudyField, type StudyMatch } from './matcher';
 
 interface Props {
@@ -54,6 +56,23 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
   const [text, setText] = useState('');
   const [matches, setMatches] = useState<StudyMatch[] | null>(null);
   const [fileMessage, setFileMessage] = useState('');
+  const [scanned, setScanned] = useState<File | null>(null);
+  const [recognising, setRecognising] = useState(false);
+
+  const recognise = async (file: File) => {
+    setRecognising(true);
+    try {
+      const result = await recognisePdf(new Uint8Array(await file.arrayBuffer()), setFileMessage);
+      if (!result.text) throw new Error('empty');
+      changeText(result.text.slice(0, MAX_STUDY_BYTES));
+      const skipped = result.totalPages > result.pages ? ` Only the first ${result.pages} of ${result.totalPages} pages were read.` : '';
+      setFileMessage(`Recognised text from ${file.name}.${skipped} Recognition makes mistakes: check every number.`);
+      setScanned(null);
+    } catch {
+      setFileMessage('Text recognition could not read this PDF. Paste the text instead.');
+    }
+    setRecognising(false);
+  };
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -68,9 +87,23 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
   };
 
   const loadFile = async (file: File) => {
+    setScanned(null);
     const rejection = checkStudyFile(file);
     if (rejection) {
       setFileMessage(rejection);
+      return;
+    }
+    if (/\.pdf$/i.test(file.name)) {
+      try {
+        setFileMessage('Reading the PDF on this device…');
+        const extracted = await extractPdfText(new Uint8Array(await file.arrayBuffer()));
+        changeText(extracted.slice(0, MAX_STUDY_BYTES));
+        setFileMessage(`Read the text of ${file.name} into the box. Check it: layout and symbols can be lost.`);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'The PDF could not be read.';
+        setFileMessage(message);
+        if (/No readable text/.test(message)) setScanned(file);
+      }
       return;
     }
     try {
@@ -108,11 +141,11 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
         </p>
 
         <div>
-          <label htmlFor="study-file" className="mb-1 block text-sm">Choose a .txt or .md file (up to {MAX_STUDY_BYTES / 1000} kB)</label>
+          <label htmlFor="study-file" className="mb-1 block text-sm">Choose a .txt or .md file (up to {MAX_STUDY_BYTES / 1000} kB) or a text-based PDF (up to 5 MB)</label>
           <input
             id="study-file"
             type="file"
-            accept=".txt,.md"
+            accept=".txt,.md,.pdf"
             className="block min-h-11 w-full text-sm"
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -122,6 +155,11 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
             }}
           />
           <p role="status" className="text-sm" style={muted}>{fileMessage}</p>
+          {scanned && (
+            <button type="button" className="advis-button mt-2 min-h-11" disabled={recognising} onClick={() => void recognise(scanned)}>
+              {recognising ? 'Recognising…' : `Recognise scanned pages (English, up to ${MAX_OCR_PAGES} pages)`}
+            </button>
+          )}
         </div>
 
         <form

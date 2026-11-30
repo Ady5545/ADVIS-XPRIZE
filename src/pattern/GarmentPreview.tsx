@@ -1,9 +1,10 @@
-// Geometric preview only: the drafted outlines wrapped onto elliptical body rings. No cloth simulation.
+// The drafted outlines are wrapped onto elliptical body rings, then optionally draped (see drape.ts).
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { HIP_DEPTH, spanAt, type Pattern } from './drafting';
+import { drape } from './drape';
 
 const DEPTH = 0.72;
 /** Ellipse perimeter (Ramanujan) for half-axes 1 and DEPTH. */
@@ -60,6 +61,22 @@ function garmentSurfaces({ pieces, underarmY, waistY, measurements }: Pattern) {
   }));
 }
 
+/** Lets everything below the waist hang under gravity; the fitted bodice stays in place. */
+function drapeSurfaces(surfaces: THREE.BufferGeometry[], { measurements: m }: Pattern) {
+  const hip = radiusFor(m.hip) * 0.97;
+  const waist = radiusFor(m.waist) * 0.97;
+  const bodyAt = (y: number): [number, number] => {
+    const radius = THREE.MathUtils.lerp(waist, hip, THREE.MathUtils.clamp(-y / HIP_DEPTH, 0, 1));
+    return [radius, DEPTH * radius];
+  };
+  drape(surfaces.map((s) => ({ positions: s.getAttribute('position').array, indices: s.getIndex()!.array })), { pinnedAbove: -2, bodyAt })
+    .forEach((positions, i) => {
+      surfaces[i].setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      surfaces[i].computeVertexNormals();
+    });
+  return surfaces;
+}
+
 function mannequinTorso({ measurements: m }: Pattern) {
   const bust = radiusFor(m.bust);
   // [distance below the neck-shoulder point, half width, half depth]
@@ -91,8 +108,11 @@ function Limb({ side, shoulderX, shoulderY, length, top, bottom, color, open }: 
   );
 }
 
-function Figure({ pattern, fabric }: { pattern: Pattern; fabric: string }) {
-  const geometries = useMemo(() => ({ garment: garmentSurfaces(pattern), torso: mannequinTorso(pattern) }), [pattern]);
+function Figure({ pattern, fabric, draped }: { pattern: Pattern; fabric: string; draped: boolean }) {
+  const geometries = useMemo(() => ({
+    garment: draped ? drapeSurfaces(garmentSurfaces(pattern), pattern) : garmentSurfaces(pattern),
+    torso: mannequinTorso(pattern),
+  }), [pattern, draped]);
   useEffect(() => () => [...geometries.garment, geometries.torso].forEach((geometry) => geometry.dispose()), [geometries]);
 
   const { measurements: m, waistY } = pattern;
@@ -127,7 +147,7 @@ function Figure({ pattern, fabric }: { pattern: Pattern; fabric: string }) {
         </group>
       ))}
       {geometries.garment.map((geometry, i) => (
-        <mesh key={`${waistY}-${i}`} geometry={geometry}>
+        <mesh key={`${waistY}-${draped}-${i}`} geometry={geometry}>
           <meshStandardMaterial color={fabric} roughness={0.85} side={THREE.DoubleSide} />
         </mesh>
       ))}
@@ -137,17 +157,18 @@ function Figure({ pattern, fabric }: { pattern: Pattern; fabric: string }) {
 
 export function GarmentPreview({ pattern, fabric }: { pattern: Pattern; fabric: string }) {
   const [turn, setTurn] = useState(0);
+  const [draped, setDraped] = useState(true);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   return (
     <div className="space-y-2">
-      <div role="img" aria-label="3D geometric preview of the garment on a mannequin. Use the rotate buttons or drag." className="h-96 w-full" style={{ background: 'var(--advis-canvas-raised)' }}>
+      <div role="img" aria-label={`3D preview of the garment on a mannequin, ${draped ? 'with simulated cloth drape' : 'without drape'}. Use the rotate buttons or drag.`} className="h-96 w-full" style={{ background: 'var(--advis-canvas-raised)' }}>
         {/* Renders only on change, so there is no idle animation. */}
         <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: [0, 0, 2.9], fov: 35 }} fallback={<p>3D preview needs WebGL.</p>}>
           <hemisphereLight args={['#ffffff', '#333344', 1.6]} />
           <directionalLight position={[2, 2, 3]} intensity={1.4} />
           <group rotation={[0, turn, 0]}>
             <group scale={0.01} position={[0, 0.22, 0]}>
-              <Figure pattern={pattern} fabric={fabric} />
+              <Figure pattern={pattern} fabric={fabric} draped={draped} />
             </group>
           </group>
           <OrbitControls ref={controls} enableDamping={false} enablePan={false} enableZoom={false} />
@@ -157,6 +178,10 @@ export function GarmentPreview({ pattern, fabric }: { pattern: Pattern; fabric: 
         <button type="button" className="advis-button min-h-11" onClick={() => setTurn((value) => value - Math.PI / 4)}>Rotate left</button>
         <button type="button" className="advis-button min-h-11" onClick={() => setTurn((value) => value + Math.PI / 4)}>Rotate right</button>
         <button type="button" className="advis-button min-h-11" onClick={() => { setTurn(0); controls.current?.reset(); }}>Front view</button>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" checked={draped} onChange={(event) => setDraped(event.target.checked)} />
+          Cloth drape
+        </label>
       </div>
     </div>
   );

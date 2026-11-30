@@ -206,7 +206,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
               </div>
             </fieldset>
             <p className="text-sm" style={muted}>
-              Geometric preview from the same drafted outlines, not a cloth drape simulation. It does not show fit, stretch or fabric behaviour. Sleeve joins are approximate.
+              Preview from the same drafted outlines. Cloth drape is a simplified gravity simulation below the waist: it does not show fit, stretch or how a particular fabric behaves. Sleeve joins are approximate.
             </p>
           </section>
         </div>

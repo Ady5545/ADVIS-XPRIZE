@@ -90,7 +90,8 @@ try {
   // File gate: checked from name and size only, before any read.
   assert.equal(checkStudyFile({ name: 'notes.TXT', size: 10 }), null);
   assert.equal(checkStudyFile({ name: 'notes.md', size: MAX_STUDY_BYTES }), null);
-  for (const file of [{ name: 'a.pdf', size: 10 }, { name: 'a.txt.exe', size: 10 }, { name: 'a.docx', size: 10 }, { name: 'a.txt', size: MAX_STUDY_BYTES + 1 }, { name: 'a.txt', size: 0 }]) {
+  assert.equal(checkStudyFile({ name: 'a.pdf', size: 10 }), null);
+  for (const file of [{ name: 'a.pdf', size: 5_000_001 }, { name: 'a.txt.exe', size: 10 }, { name: 'a.docx', size: 10 }, { name: 'a.txt', size: MAX_STUDY_BYTES + 1 }, { name: 'a.txt', size: 0 }]) {
     assert.equal(typeof checkStudyFile(file), 'string', file.name);
   }
 

@@ -5,12 +5,14 @@ import { CONE_TANK_MODEL, SIMPLY_SUPPORTED_BEAM_MODEL } from '../explainers/phys
 // The text is untrusted data. Only fixed ids and range-checked numbers leave as parameters.
 
 export const MAX_STUDY_BYTES = 100_000;
+export const MAX_PDF_FILE_BYTES = 5_000_000;
 
 /** Decides from name and size alone, so a rejected file is never read. */
 export function checkStudyFile({ name, size }: { name: string; size: number }): string | null {
-  if (!/\.(txt|md)$/i.test(name)) return 'Only .txt and .md files are supported. PDF, Word and other formats are not read.';
+  if (!/\.(txt|md|pdf)$/i.test(name)) return 'Only .txt, .md and .pdf files are supported. Word and other formats are not read.';
   if (size === 0) return 'This file is empty.';
-  if (size > MAX_STUDY_BYTES) return `This file is too large. The limit is ${MAX_STUDY_BYTES / 1000} kB.`;
+  const limit = /\.pdf$/i.test(name) ? MAX_PDF_FILE_BYTES : MAX_STUDY_BYTES;
+  if (size > limit) return `This file is too large. The limit is ${limit / 1000} kB.`;
   return null;
 }
 

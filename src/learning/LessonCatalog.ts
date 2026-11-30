@@ -596,7 +596,105 @@ export const LEARNING_LESSONS: LearningLesson[] = [
         estimatedMinutes: 2
       }
     ]
-  }
+  },
+  {
+    id: 'beam-moving-load',
+    version: 1,
+    title: 'A Load Crossing a Beam',
+    domain: 'PHYSICS',
+    learnerLevel: 'HIGH_SCHOOL',
+    summary: 'See how the support reactions and the bending moment change as a point load crosses a simply supported beam.',
+    modelId: 'physics-simply-supported-beam',
+    prerequisites: ['Forces and turning moments'],
+    learningObjectives: ['Find both support reactions for a point load.', 'Say where the moment under a moving load is greatest.'],
+    estimatedMinutes: 5,
+    authoringStatus: 'EDUCATIONAL_DRAFT',
+    sourceReferences: [],
+    limitations: ['Static equilibrium only; no moving-load dynamics or self-weight.', 'Not a structural design or safety check.'],
+    steps: [
+      {
+        id: 'reactions',
+        title: 'Share the load between supports',
+        objective: 'Relate each reaction to the load position.',
+        explanation: 'Taking moments about one support gives R1 = P(L − a)/L and R2 = Pa/L. They always add up to P.',
+        learnerTask: 'Open the beam explainer and move the load, watching both reactions.',
+        completionRule: { type: 'ACKNOWLEDGE' },
+        question: {
+          id: 'beam-quarter',
+          prompt: 'A 1000 N load stands a quarter of the way along the span from the left. What is the left reaction R1?',
+          choices: [{ id: 'a', text: '750 N' }, { id: 'b', text: '250 N' }, { id: 'c', text: '500 N' }],
+          correctChoiceId: 'a',
+          explanation: 'R1 = P(L − a)/L = 1000 × 3/4 = 750 N.'
+        },
+        estimatedMinutes: 2
+      },
+      {
+        id: 'moment',
+        title: 'Follow the bending moment',
+        objective: 'Find the position of the largest moment under the load.',
+        explanation: 'The moment under the load is Pa(L − a)/L. It is zero at either support and largest at midspan, where it equals PL/4.',
+        learnerTask: 'Play the explainer and watch the marker on the moment graph.',
+        completionRule: { type: 'ACKNOWLEDGE' },
+        question: {
+          id: 'beam-peak',
+          prompt: 'Where is the moment under the moving load greatest?',
+          choices: [{ id: 'a', text: 'At midspan' }, { id: 'b', text: 'At the left support' }, { id: 'c', text: 'A quarter of the way along' }],
+          correctChoiceId: 'a',
+          explanation: 'The product a(L − a) is largest when a = L/2.'
+        },
+        estimatedMinutes: 2
+      },
+    ]
+  },
+  {
+    id: 'cone-tank-filling',
+    version: 1,
+    title: 'Filling a Cone-Shaped Tank',
+    domain: 'FLUID_MECHANICS',
+    learnerLevel: 'HIGH_SCHOOL',
+    summary: 'See why the water level in a cone with its point down rises quickly at first and then more slowly.',
+    modelId: 'physics-cone-tank',
+    prerequisites: ['Volume of a cone'],
+    learningObjectives: ['Link volume, depth and surface area.', 'Explain why the rise rate falls at constant inflow.'],
+    estimatedMinutes: 5,
+    authoringStatus: 'EDUCATIONAL_DRAFT',
+    sourceReferences: [],
+    limitations: ['Geometry and constant inflow only; no fluid dynamics are simulated.'],
+    steps: [
+      {
+        id: 'volume',
+        title: 'Connect volume and depth',
+        objective: 'Express the water volume using only the depth.',
+        explanation: 'The water forms a smaller cone with radius Rh/H, so V = πR²h³/(3H²). At constant inflow Q, V = Qt.',
+        learnerTask: 'Open the cone explainer and compare time, volume and depth.',
+        completionRule: { type: 'ACKNOWLEDGE' },
+        question: {
+          id: 'cone-double',
+          prompt: 'If the water depth doubles, by what factor does the water volume grow?',
+          choices: [{ id: 'a', text: '8' }, { id: 'b', text: '2' }, { id: 'c', text: '4' }],
+          correctChoiceId: 'a',
+          explanation: 'Volume is proportional to depth cubed, and 2³ = 8.'
+        },
+        estimatedMinutes: 2
+      },
+      {
+        id: 'rate',
+        title: 'Watch the rise rate',
+        objective: 'Relate the rise rate to the surface area.',
+        explanation: 'dh/dt = Q divided by the surface area π(Rh/H)². As the surface widens, the same inflow raises the level more slowly.',
+        learnerTask: 'Play the explainer and watch the slope of the depth graph.',
+        completionRule: { type: 'ACKNOWLEDGE' },
+        question: {
+          id: 'cone-slower',
+          prompt: 'With constant inflow, why does the level rise more slowly later?',
+          choices: [{ id: 'a', text: 'The water surface gets wider' }, { id: 'b', text: 'The inflow gets weaker' }, { id: 'c', text: 'The water is compressed' }],
+          correctChoiceId: 'a',
+          explanation: 'The same volume spread over a larger surface gives a smaller rise in depth.'
+        },
+        estimatedMinutes: 2
+      },
+    ]
+  },
 ];
 
 export function getLessonById(lessonId: string): LearningLesson | undefined {

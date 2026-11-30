@@ -17,12 +17,12 @@ Each opens from the sidebar as a lazy-loaded full-screen window. `STANDALONE_VIE
 
 | Folder | Pure logic | UI |
 |---|---|---|
-| `src/electronics/` | `CircuitModel`, `CircuitSolver` (nodal analysis), `Sequencer`, `robot`, `benchModel` | `ElectronicsBench`, `BreadboardView`, `ProgramPanel`, `RobotTemplates` |
-| `src/explainers/physics/` | `models` (on `SimulationEngine`), `domains/AnalyticalModels` | `PhysicsExplainerWorkspace` |
+| `src/electronics/` | `CircuitModel`, `CircuitSolver` (nodal analysis), `Sequencer`, `sketch` (Arduino C++ subset), `avr` (`.hex` emulation), `robot`, `benchModel` | `ElectronicsBench`, `BreadboardView`, `ProgramPanel`, `RobotTemplates` |
+| `src/explainers/physics/` | `models` (on `SimulationEngine`), `domains/AnalyticalModels`, `recordVideo` | `PhysicsExplainerWorkspace` |
 | `src/explainers/flow/` | `scenarios` (data and validator) | `FlowExplainerWorkspace`, `FlowScene` |
 | `src/practice/` | `practiceRows` (reads the lesson catalog and progress) | `PracticeIndex` |
-| `src/study/` | `matcher` (local keyword and unit rules) | `StudyVisualizer` |
-| `src/pattern/` | `drafting` | `PatternStudio`, `GarmentPreview` |
+| `src/study/` | `matcher` (local keyword and unit rules), `pdf` (text extraction), `ocr` (scanned pages; assets from `scripts/sync-ocr-assets.mjs`) | `StudyVisualizer` |
+| `src/pattern/` | `drafting`, `drape` (cloth solver) | `PatternStudio`, `GarmentPreview` |
 
 ## Multi-Layer Caching Architecture
 
