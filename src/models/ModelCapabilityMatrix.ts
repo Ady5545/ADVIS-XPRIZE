@@ -85,6 +85,7 @@ export interface CapabilityMatrixCompatibilityRow {
   domain: string;
   geometrySource: string;
   simulationStatus: string;
+  dimensionsStatus: string;
   componentCount: number;
   hasLesson: boolean;
   capabilities: Record<string, CapabilityStatus>;
@@ -92,7 +93,7 @@ export interface CapabilityMatrixCompatibilityRow {
 }
 
 export interface CapabilityMatrixCompatibilityIssue {
-  severity: 'WARNING';
+  severity: 'WARNING' | 'ERROR';
   modelId: string;
   message: string;
 }
@@ -115,6 +116,7 @@ export function buildModelCapabilityMatrix(
       domain: row.modelKind,
       geometrySource: source.evidence?.geometryAuthority || 'NOT_DECLARED',
       simulationStatus: row.simulationStatus,
+      dimensionsStatus: row.dimensionsStatus,
       componentCount: source.components?.length || 0,
       hasLesson: lessons.some((lesson) => lesson.modelId === row.modelId),
       capabilities,
