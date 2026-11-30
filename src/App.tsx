@@ -477,7 +477,6 @@ function AppContent() {
     setLodTier(QUALITY_PROFILES[loaded.quality].detailLevel);
     setSoundEnabled(loaded.audioEnabled);
     setV8SoundEnabled(loaded.audioEnabled);
-    setCvEnabled(loaded.cameraFeaturesEnabled);
     setAccessibilityPreferencesLoaded(true);
   }, []);
 
@@ -2448,7 +2447,7 @@ function AppContent() {
     )}
 
     <HolographicCursor handTracking={handTracking} isSpatial={isSpatial} />
-    <SpeechCaptionOverlay text={speechCaption} isSpeaking={systemState === 'SPEAKING'} isSpatial={isSpatial} />
+    {accessibilityPreferences.captionsEnabled && <SpeechCaptionOverlay text={speechCaption} isSpeaking={systemState === 'SPEAKING'} isSpatial={isSpatial} />}
     {chemistryNotice && (
       <ChemistryRequestIndicator notice={chemistryNotice} onDismiss={() => setChemistryNotice(null)} />
     )}
@@ -2631,6 +2630,8 @@ function AppContent() {
           onReducedMotionChange={(enabled) => updateAccessibilityPreferences({ reducedMotion: enabled })}
           audioPreferenceEnabled={accessibilityPreferences.audioEnabled}
           onAudioPreferenceChange={(enabled) => updateAccessibilityPreferences({ audioEnabled: enabled })}
+          captionsEnabled={accessibilityPreferences.captionsEnabled}
+          onCaptionsEnabledChange={(enabled) => updateAccessibilityPreferences({ captionsEnabled: enabled })}
           onSaveWorkspace={saveEngineeringWorkspace}
           onLoadWorkspace={loadEngineeringWorkspace}
           workspaceSaveNotice={workspaceSaveNotice}
@@ -2687,6 +2688,7 @@ function AppContent() {
             setAccessibilityPreferences({ ...DEFAULT_ACCESSIBILITY_PREFERENCES });
             setSoundEnabled(DEFAULT_ACCESSIBILITY_PREFERENCES.audioEnabled);
             setV8SoundEnabled(DEFAULT_ACCESSIBILITY_PREFERENCES.audioEnabled);
+            setCvEnabled(false);
             document.documentElement.removeAttribute('data-advis-reduced-motion');
           }
         }}
