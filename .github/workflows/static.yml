@@ -38,6 +38,9 @@ jobs:
       - name: Test natural-language chemistry display requests
         run: npm run test:chemistry-intent
 
+      - name: Test complete chemistry and engineering catalog coverage
+        run: npm run test:scientific-catalog
+
       - name: Validate model catalog and CAD evidence
         run: npm run validate:catalog
 

@@ -27,6 +27,7 @@
     "test:knowledge-engine": "node scripts/test-knowledge-engine.mjs",
     "test:chemistry": "node scripts/test-chemistry-resolver.mjs",
     "test:chemistry-intent": "node scripts/test-chemistry-intent.mjs",
+    "test:scientific-catalog": "node scripts/test-scientific-catalog.mjs",
     "test:v8-motion": "node scripts/test-v8-kinematics-contract.mjs",
     "test:v8-audio": "node scripts/test-v8-audio-contract.mjs"
   },
