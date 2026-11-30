@@ -74,6 +74,9 @@ jobs:
       - name: Test engine kinematics reference vectors
         run: npm run test:kinematics
 
+      - name: Test accessibility, authoring and offline-learning contracts
+        run: npm run test:accessibility-authoring
+
       - name: TypeScript validation
         run: npx tsc --noEmit --pretty false
 
