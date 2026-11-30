@@ -208,10 +208,6 @@ function cleanModelTutorContext(value) {
   };
 }
 
- function cleanContext(value) {
-   const input = value && typeof value === "object" ? value : {};
-   const allowedWorkspaces = ["HUD", "SPATIAL", "CHEMISTRY", "ENGINEERING"];
-
 function cleanContext(value) {
   const input = value && typeof value === "object" ? value : {};
   const allowedWorkspaces = ["HUD", "SPATIAL", "CHEMISTRY", "ENGINEERING"];
