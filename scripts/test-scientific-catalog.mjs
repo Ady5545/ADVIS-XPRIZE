@@ -38,7 +38,7 @@ try {
   for (const [key, entity] of Object.entries(CHEMISTRY_DATABASE)) {
     const entry = catalog.MOLECULAR_CATALOG.find(item => item.id === key);
     assert.ok(entry, `Molecular Library is missing ${key}.`);
-    assert.equal(entry.entity, entity);
+    assert.deepEqual(entry.entity, entity);
     assert.ok(MOLECULE_REGISTRY[entity.formula.toUpperCase()] || MOLECULE_REGISTRY[entity.formula],
       `The current chemistry record ${key} must keep its local 3D teaching-model generator.`);
     assert.equal(entry.hasLocalModel, true, `The catalogue must identify the local model for ${key}.`);

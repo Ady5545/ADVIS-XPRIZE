@@ -222,6 +222,8 @@ export function ViewModal({
                     {/* Action Bar */}
                     <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-200">
                       <button
+                        type="button"
+                        aria-label={`Inspect ${item.name} 3D model`}
                         onClick={() => {
                           if (onSelectMolecule) onSelectMolecule(item.name);
                           setView('home');

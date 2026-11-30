@@ -68,7 +68,18 @@ export function MolecularBuilderHUD({ measurementMode, onToggleMeasurement, visi
       <aside className={`absolute top-20 right-6 z-30 w-80 max-w-[calc(100vw-3rem)] ${CHEMISTRY_UI.panel} p-4 pointer-events-auto`}>
         <div className="flex items-center justify-between gap-2">
           <div className={`flex items-center gap-2 ${CHEMISTRY_UI.eyebrow}`}><AlertTriangle className="h-4 w-4" /> Structure status</div>
-          <ChemistryStatusPill status="ERROR" label="NOT VERIFIED" />
+          <div className="flex items-center gap-2">
+            <ChemistryStatusPill status="ERROR" label="NOT VERIFIED" />
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="Close builder"
+              title="Dismiss structure notice"
+              className="rounded-lg p-1 text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
         <p className="mt-2 text-xs leading-relaxed text-slate-600">{moleculeLoadError || 'No verified 3D structure is currently available for this input.'}</p>
         <p className="mt-2 text-[10px] text-slate-500">Try a more specific compound name, an exact SMILES string prefixed with SMILES:, or a returned CID.</p>
