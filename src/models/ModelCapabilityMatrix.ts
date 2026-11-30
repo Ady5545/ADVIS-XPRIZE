@@ -73,3 +73,65 @@ export function resolveModelCapabilityMatrix(
     };
   }).sort((a, b) => a.modelName.localeCompare(b.modelName));
 }
+
+
+// Compatibility adapter for the accessibility/authoring panel reconstructed from
+// the earlier capability UI. The canonical matrix remains resolveModelCapabilityMatrix.
+export type CapabilityStatus = 'SUPPORTED' | 'UNSUPPORTED' | 'UNKNOWN';
+
+export interface CapabilityMatrixCompatibilityRow {
+  id: string;
+  name: string;
+  domain: string;
+  geometrySource: string;
+  simulationStatus: string;
+  componentCount: number;
+  hasLesson: boolean;
+  capabilities: Record<string, CapabilityStatus>;
+  limitations: string[];
+}
+
+export interface CapabilityMatrixCompatibilityIssue {
+  severity: 'WARNING';
+  modelId: string;
+  message: string;
+}
+
+export function buildModelCapabilityMatrix(
+  catalog: Record<string, ObjectMetadata>,
+  lessons: Array<{ modelId?: string | null }>,
+): CapabilityMatrixCompatibilityRow[] {
+  return resolveModelCapabilityMatrix(catalog).map((row) => {
+    const source = catalog[row.modelId];
+    const capabilities = Object.fromEntries(
+      Object.entries(row.capabilities).map(([key, state]) => [
+        key,
+        state === 'SUPPORTED' ? 'SUPPORTED' : state === 'NOT_SUPPORTED' ? 'UNSUPPORTED' : 'UNKNOWN',
+      ]),
+    ) as Record<string, CapabilityStatus>;
+    return {
+      id: row.modelId,
+      name: row.modelName,
+      domain: row.modelKind,
+      geometrySource: source.evidence?.geometryAuthority || 'NOT_DECLARED',
+      simulationStatus: row.simulationStatus,
+      componentCount: source.components?.length || 0,
+      hasLesson: lessons.some((lesson) => lesson.modelId === row.modelId),
+      capabilities,
+      limitations: [...row.warnings],
+    };
+  });
+}
+
+export function validateModelCapabilityMatrix(
+  catalog: Record<string, ObjectMetadata>,
+  lessons: Array<{ modelId?: string | null }>,
+): CapabilityMatrixCompatibilityIssue[] {
+  return buildModelCapabilityMatrix(catalog, lessons).flatMap((row) =>
+    row.limitations.map((message) => ({
+      severity: 'WARNING' as const,
+      modelId: row.id,
+      message,
+    })),
+  );
+}
