@@ -20,9 +20,10 @@ export interface MolecularBuilderHUDProps {
   measurementMode?: boolean;
   onToggleMeasurement?: () => void;
   visible?: boolean;
+  onClose?: () => void;
 }
 
-export function MolecularBuilderHUD({ measurementMode, onToggleMeasurement, visible = true }: MolecularBuilderHUDProps) {
+export function MolecularBuilderHUD({ measurementMode, onToggleMeasurement, visible = true, onClose }: MolecularBuilderHUDProps) {
   const {
     molecule,
     selectedAtomId,
@@ -41,6 +42,11 @@ export function MolecularBuilderHUD({ measurementMode, onToggleMeasurement, visi
     clearBuilder,
     selectAtom
   } = useSessionMolecule();
+
+  const handleClose = () => {
+    clearBuilder();
+    onClose?.();
+  };
 
   if (!visible) return null;
 
@@ -122,7 +128,7 @@ export function MolecularBuilderHUD({ measurementMode, onToggleMeasurement, visi
 
         <button
           id="close-molecular-builder-btn"
-          onClick={() => clearBuilder()}
+          onClick={handleClose}
           aria-label="Close builder"
           className="rounded-lg p-1 text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors"
           title="Reset / Close Workspace"

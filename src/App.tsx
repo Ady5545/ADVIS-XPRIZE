@@ -5,6 +5,7 @@ import { CHEMISTRY_DATABASE, resolveChemicalEntity } from './LearnEngine/Chemist
 import { normalizeCompoundInput } from '../shared/chemistry-contract.mjs';
 import { extractChemistryDisplayTarget } from '../shared/chemistry-intent.mjs';
 import { ChemistryRequestIndicator, SpeechCaptionOverlay, type ChemistryRequestNotice } from './AssistantFeedbackOverlay';
+import { getCanonicalMoleculeName } from './scientific/ScientificCatalog';
 
 import * as THREE from 'three';
 import { HologramCore } from './HologramCore';
@@ -2152,10 +2153,11 @@ function AppContent() {
       </div>
 
     {/* Molecular Builder HUD Layer */}
-    <MolecularBuilderHUD 
+    <MolecularBuilderHUD
       measurementMode={measurementMode}
       onToggleMeasurement={() => setMeasurementMode(!measurementMode)}
       visible={!activeLearningSession}
+      onClose={() => setChemistryNotice(null)}
     />
 
     {/* UI Layer */}
@@ -2252,6 +2254,7 @@ function AppContent() {
           setCurrentSpatialObject(null);
           setSelectedComponentId(null);
           setHoveredComponentId(null);
+          setChemistryNotice(null);
           changeSpatialMode('INSPECTION');
         }}
         selectedComponentId={selectedComponentId}
@@ -2263,9 +2266,7 @@ function AppContent() {
           setCvEnabled(!cvEnabled);
         }}
         onSelectMolecule={(formulaOrKey) => {
-          sessionMolecule.closeSession();
-          setCurrentSpatialObject(null);
-          setActiveLearningSession(buildChemistryLesson(formulaOrKey, 'SHOW_STRUCTURE', 'SHOW_ME'));
+          void openChemistryStructure(getCanonicalMoleculeName(formulaOrKey));
         }}
         onSelectSpatialObject={(objectId, mode) => {
           sessionMolecule.closeSession();
@@ -2398,14 +2399,10 @@ function AppContent() {
           cvEnabled={cvEnabled} 
           setCvEnabled={setCvEnabled} 
           onSelectMolecule={(formulaOrKey) => {
-            sessionMolecule.closeSession();
-            setCurrentSpatialObject(null);
-            setActiveLearningSession(buildChemistryLesson(formulaOrKey, 'SHOW_STRUCTURE', 'SHOW_ME'));
+            void openChemistryStructure(getCanonicalMoleculeName(formulaOrKey));
           }}
           onLoadMoleculeBuilder={(formulaOrKey) => {
-            setActiveLearningSession(null);
-            setCurrentSpatialObject(null);
-            sessionMolecule.loadCanonical(formulaOrKey);
+            void openChemistryStructure(getCanonicalMoleculeName(formulaOrKey));
           }}
           onSelectSpatialObject={(objectId, mode) => {
             sessionMolecule.closeSession();

@@ -21,8 +21,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChatMessage } from './App';
-import { CHEMISTRY_DATABASE, ChemicalEntity } from './LearnEngine/ChemistryDatabase';
-import { SPATIAL_LIBRARY, ObjectMetadata } from './SpatialLibrary';
+import { ENGINEERING_CATALOG, ENGINEERING_CATEGORIES, MOLECULAR_CATALOG, MOLECULAR_CATEGORIES, filterEngineeringCatalog, filterMolecularCatalog } from './scientific/ScientificCatalog';
+import { SPATIAL_LIBRARY } from './SpatialLibrary';
 import { HandTrackingData } from './useHandTracking';
 import { LearningSession } from './LearnEngine/LearnTypes';
 const ScientificComparator = React.lazy(() => import('./ScientificComparator').then((m) => ({ default: m.ScientificComparator })));
@@ -95,6 +95,12 @@ export function ViewModal({
   const [activeTabPerCard, setActiveTabPerCard] = useState<Record<string, 'structure' | 'operation' | 'analysis'>>({});
 
   useEffect(() => {
+    setSelectedCategory('ALL');
+    setSelectedGeometry('ALL');
+    setSearchQuery('');
+  }, [currentView]);
+
+  useEffect(() => {
     const interval = setInterval(() => {
       setPerfTime(performance.now());
     }, 1000);
@@ -104,37 +110,10 @@ export function ViewModal({
   const renderContent = () => {
     switch (currentView) {
       case 'molecules': {
-        const categories = [
-          'ALL', 
-          'VSEPR Reference', 
-          'Inorganic Hydrides', 
-          'Organic / Aliphatic', 
-          'Aromatic', 
-          'Biomolecules', 
-          'Polyatomic Ions', 
-          'Expanded Octet', 
-          'Diatomic Elements'
-        ];
-        
-        const molecules = Object.entries(CHEMISTRY_DATABASE).filter(([key, item]) => {
-          if (selectedCategory !== 'ALL') {
-            if (selectedCategory === 'VSEPR Reference' && !['H2O', 'CO2', 'CH4', 'BF3', 'NH3', 'SF6', 'PCl5'].includes(key)) return false;
-            if (selectedCategory === 'Inorganic Hydrides' && !['H2O', 'NH3', 'H2S'].includes(key)) return false;
-            if (selectedCategory === 'Organic / Aliphatic' && !['CH4', 'C2H4', 'C2H2', 'C2H5OH'].includes(key)) return false;
-            if (selectedCategory === 'Aromatic' && key !== 'C6H6') return false;
-            if (selectedCategory === 'Biomolecules' && key !== 'C6H12O6') return false;
-            if (selectedCategory === 'Polyatomic Ions' && !['NH4+', 'H3O+'].includes(key)) return false;
-            if (selectedCategory === 'Expanded Octet' && !['SF6', 'PCl5'].includes(key)) return false;
-            if (selectedCategory === 'Diatomic Elements' && !['O2', 'N2'].includes(key)) return false;
-          }
-          if (selectedGeometry !== 'ALL' && item.geometry !== selectedGeometry) return false;
-          const matchQuery = searchQuery === '' || 
-            item.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-            item.formula.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            item.geometry.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (item.hybridization && item.hybridization.toLowerCase().includes(searchQuery.toLowerCase()));
-          return matchQuery;
-        });
+        const categories = MOLECULAR_CATEGORIES;
+        const molecules = filterMolecularCatalog(selectedCategory, searchQuery).filter(
+          ({ entity }) => selectedGeometry === 'ALL' || entity.geometry === selectedGeometry,
+        );
 
         return (
           <div className="flex flex-col gap-4">
@@ -145,7 +124,7 @@ export function ViewModal({
                   INTERACTIVE MOLECULAR REFERENCE SYSTEM
                 </h3>
                 <p className="text-xs text-blue-700 font-mono">
-                  Verified chemical specifications, 3D VSEPR configurations, Lewis structures, and hybridization.
+                  {MOLECULAR_CATALOG.length} chemistry records · {MOLECULAR_CATALOG.filter((entry) => entry.hasLocalModel).length} ADVIS local 3D teaching models.
                 </p>
               </div>
               <input
@@ -175,7 +154,7 @@ export function ViewModal({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 overflow-y-auto max-h-[60vh] pr-1 custom-scrollbar">
-              {molecules.map(([key, item]) => {
+              {molecules.map(({ id: key, entity: item, hasLocalModel }) => {
                 return (
                   <div 
                     key={key} 
@@ -190,6 +169,10 @@ export function ViewModal({
                           </div>
                           <div className="text-xs font-mono text-blue-700 font-bold tracking-wider">
                             {item.formula}
+                          </div>
+                          <div className="mt-1 flex flex-wrap gap-1.5 text-[9px] font-mono">
+                            <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-slate-600">{item.category}</span>
+                            <span className="rounded border border-blue-100 bg-blue-50/70 px-1.5 py-0.5 text-blue-700">{hasLocalModel ? 'ADVIS LOCAL 3D MODEL' : 'STRUCTURE LOOKUP ON OPEN'}</span>
                           </div>
                         </div>
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 border border-slate-200 text-blue-700 font-bold">
@@ -240,7 +223,7 @@ export function ViewModal({
                     <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-200">
                       <button
                         onClick={() => {
-                          if (onSelectMolecule) onSelectMolecule(item.formula || key);
+                          if (onSelectMolecule) onSelectMolecule(item.name);
                           setView('home');
                         }}
                         className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-cyan-500/20 hover:bg-cyan-500/40 text-slate-800 text-xs font-mono rounded border border-blue-200 hover:border-cyan-300 transition-all font-bold cursor-pointer"
@@ -250,7 +233,7 @@ export function ViewModal({
                       </button>
                       <button
                         onClick={() => {
-                          if (onLoadMoleculeBuilder) onLoadMoleculeBuilder(item.formula || key);
+                          if (onLoadMoleculeBuilder) onLoadMoleculeBuilder(item.name);
                           setView('home');
                         }}
                         className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white hover:bg-blue-50 text-blue-700 text-xs font-mono rounded border border-slate-200 hover:border-blue-300 transition-all font-medium cursor-pointer"
@@ -262,19 +245,19 @@ export function ViewModal({
                   </div>
                 );
               })}
+              {molecules.length === 0 && (
+                <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white/70 px-4 py-8 text-center text-xs font-mono text-slate-500">
+                  No chemistry records match this search. Try another name, formula, property, or category.
+                </div>
+              )}
             </div>
           </div>
         );
       }
 
       case 'engineering': {
-        const models = Object.entries(SPATIAL_LIBRARY).filter(([id, model]) => {
-          if (selectedCategory !== 'ALL' && model.category !== selectedCategory) return false;
-          if (searchQuery && !model.name.toLowerCase().includes(searchQuery.toLowerCase()) && !model.description.toLowerCase().includes(searchQuery.toLowerCase())) return false;
-          return true;
-        });
-
-        const categories = ['ALL', 'Robotics & Control', 'Mechanical Engineering', 'Electronics & IoT', 'Sensors & Automation', 'Aeronautics', 'Biological Systems'];
+        const models = filterEngineeringCatalog(selectedCategory, searchQuery);
+        const categories = ENGINEERING_CATEGORIES;
 
         return (
           <div className="flex flex-col gap-4">
@@ -285,12 +268,12 @@ export function ViewModal({
                   ENGINEERING INSPECTION SYSTEM
                 </h3>
                 <p className="text-xs text-blue-700 font-mono">
-                  Kinematic mechanical assemblies, robotics, and embedded systems with exploded structural hierarchy.
+                  {ENGINEERING_CATALOG.length} spatial models across {ENGINEERING_CATEGORIES.length - 1} categories, including every discipline registered in the spatial library.
                 </p>
               </div>
               <input
                 type="text"
-                placeholder="Search models (e.g. V12 Engine, Arduino, Servo)..."
+                placeholder="Search models, disciplines, components, or specifications..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="px-3 py-1.5 bg-white/88 border border-slate-200 rounded text-xs font-mono text-blue-800 placeholder:text-blue-900 focus:outline-none focus:border-blue-300 w-full md:w-72"
@@ -314,10 +297,12 @@ export function ViewModal({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 overflow-y-auto max-h-[60vh] pr-1 custom-scrollbar">
-              {models.map(([id, model]) => {
+              {models.map(({ id, model }) => {
                 const cardTab = activeTabPerCard[id] || 'structure';
                 const specs = model.educationalInformation?.specifications || {};
                 const specEntries = Object.entries(specs);
+                const modelCanOpen = model.modelStatus === 'AVAILABLE' || model.modelStatus === 'FALLBACK';
+                const modelStatusLabel = model.modelStatus.replace(/_/g, ' ');
 
                 return (
                   <div 
@@ -333,10 +318,11 @@ export function ViewModal({
                           </div>
                           <div className="text-[10px] font-mono text-blue-700 uppercase tracking-wider font-bold">
                             {model.category}
+                          <div className="mt-1 text-[9px] font-mono font-semibold tracking-wider text-slate-500">{modelStatusLabel}</div>
                           </div>
                         </div>
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 border border-slate-200 text-blue-700 font-bold">
-                          {model.components?.length || 1} Parts
+                          {model.components?.length ?? 0} Parts
                         </span>
                       </div>
 
@@ -413,21 +399,29 @@ export function ViewModal({
                     {/* Action Bar */}
                     <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-200">
                       <button
+                        type="button"
+                        disabled={!modelCanOpen}
+                        aria-label={`Inspect ${model.name} 3D model`}
+                        title={modelCanOpen ? `Inspect ${model.name}` : `This model is ${modelStatusLabel.toLowerCase()} and cannot be opened yet.`}
                         onClick={() => {
                           if (onSelectSpatialObject) onSelectSpatialObject(id, 'INSPECTION');
                           setView('home');
                         }}
-                        className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-cyan-500/20 hover:bg-cyan-500/40 text-slate-800 text-xs font-mono rounded border border-blue-200 hover:border-cyan-300 transition-all font-bold cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-cyan-500/20 hover:bg-cyan-500/40 text-slate-800 text-xs font-mono rounded border border-blue-200 hover:border-cyan-300 transition-all font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Eye size={13} />
                         <span>Inspect 3D</span>
                       </button>
                       <button
+                        type="button"
+                        disabled={!modelCanOpen}
+                        aria-label={`Explode ${model.name} model`}
+                        title={modelCanOpen ? `Explode ${model.name}` : `This model is ${modelStatusLabel.toLowerCase()} and cannot be opened yet.`}
                         onClick={() => {
                           if (onSelectSpatialObject) onSelectSpatialObject(id, 'EXPLODED');
                           setView('home');
                         }}
-                        className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white hover:bg-blue-50 text-blue-700 text-xs font-mono rounded border border-slate-200 hover:border-blue-300 transition-all font-medium cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white hover:bg-blue-50 text-blue-700 text-xs font-mono rounded border border-slate-200 hover:border-blue-300 transition-all font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Layers size={13} />
                         <span>Explode</span>
@@ -436,6 +430,11 @@ export function ViewModal({
                   </div>
                 );
               })}
+              {models.length === 0 && (
+                <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white/70 px-4 py-8 text-center text-xs font-mono text-slate-500">
+                  No engineering models match this search. Try another component, system name, discipline, or specification.
+                </div>
+              )}
             </div>
           </div>
         );

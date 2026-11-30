@@ -127,3 +127,36 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
   await expect(page.getByRole('button', { name: 'V8 Engine', exact: true })).toBeVisible();
   await expect(page.locator('canvas').first()).toBeVisible();
 });
+
+
+test('the home methane quick start resolves through its canonical compound name and closes cleanly', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /quick starts/i }).click();
+  await page.getByRole('button', { name: 'Methane · CH₄', exact: true }).click();
+
+  await expect(page.getByRole('heading', { name: 'Molecular Builder' })).toBeVisible();
+  await expect(page.getByText(/matches multiple compounds/i)).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Close builder' }).click();
+  await expect(page.getByRole('heading', { name: 'Molecular Builder' })).toHaveCount(0);
+  await expect(page.getByText(/matches multiple compounds/i)).toHaveCount(0);
+});
+
+test('Molecular Library includes methane and routes its 3D action through the shared resolver', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Molecular library' }).click();
+
+  const dialog = page.getByRole('dialog', { name: /molecular library/i });
+  await expect(dialog.getByText('Methane', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Common compounds', exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Common compounds', exact: true }).click();
+  await expect(dialog.getByText('NaCl', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'ALL', exact: true }).click();
+
+  await dialog.getByRole('button', { name: 'Inspect Methane 3D model' }).click();
+  await expect(page.getByRole('heading', { name: 'Molecular Builder' })).toBeVisible();
+  await expect(page.getByText(/matches multiple compounds/i)).toHaveCount(0);
+});

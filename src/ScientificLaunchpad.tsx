@@ -12,8 +12,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { SPATIAL_LIBRARY } from './SpatialLibrary';
-import { CHEMISTRY_DATABASE } from './LearnEngine/ChemistryDatabase';
+import { ENGINEERING_CATALOG, MOLECULAR_CATALOG, getCanonicalMoleculeName } from './scientific/ScientificCatalog';
 
 interface ScientificLaunchpadProps {
   onOpenView: (view: 'molecules' | 'engineering' | 'lessons' | 'compare' | 'demonstration') => void;
@@ -75,12 +74,16 @@ const directStartDefinitions = [
 
 const directStarts = directStartDefinitions.filter((item) => {
   if (item.type === 'molecule') {
-    return Object.values(CHEMISTRY_DATABASE).some(
-      (entity) => entity.formula.toLowerCase() === item.id.toLowerCase(),
+    return MOLECULAR_CATALOG.some(
+      ({ id, entity, hasLocalModel }) =>
+        hasLocalModel &&
+        (id.toLowerCase() === item.id.toLowerCase() ||
+          entity.formula.toLowerCase() === item.id.toLowerCase()),
     );
   }
 
-  const object = SPATIAL_LIBRARY[item.id];
+  const entry = ENGINEERING_CATALOG.find(({ id }) => id === item.id);
+  const object = entry?.model;
   return Boolean(
     object &&
       object.modelStatus !== 'UNAVAILABLE' &&
@@ -211,7 +214,7 @@ export function ScientificLaunchpad({
                   key={item.id}
                   type="button"
                   onClick={() => {
-                    if (item.type === 'molecule') onSelectMolecule(item.id);
+                    if (item.type === 'molecule') onSelectMolecule(getCanonicalMoleculeName(item.id));
                     else onSelectSpatialObject(item.id);
                   }}
                   className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-white/12 bg-[#1b1b21] px-2.5 py-1.5 text-left text-[11px] font-medium text-slate-100 transition-[color,border-color,background-color,box-shadow] hover:border-[#e20246]/55 hover:bg-[#2a1119] hover:text-rose-100 hover:shadow-sm focus-visible:outline-offset-2"
