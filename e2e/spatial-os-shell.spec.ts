@@ -160,3 +160,43 @@ test('Molecular Library includes methane and routes its 3D action through the sh
   await expect(page.getByRole('heading', { name: 'Molecular Builder' })).toBeVisible();
   await expect(page.getByText(/matches multiple compounds/i)).toHaveCount(0);
 });
+
+
+test('closing an in-flight chemistry lookup suppresses late resolver errors', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+
+  let releaseResponse!: () => void;
+  const responseReleased = new Promise<void>((resolve) => {
+    releaseResponse = resolve;
+  });
+  let requestStarted = false;
+
+  await page.route('**/api/chemistry', async (route) => {
+    requestStarted = true;
+    await responseReleased;
+    await route.fulfill({
+      status: 409,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: 'This molecular formula matches multiple compounds. Choose a specific candidate or enter its CID; ADVIS will not guess which isomer you intended.',
+        candidates: [
+          { name: 'methane', formula: 'CH4', cid: 297 },
+          { name: 'tetradeuteriomethane', formula: 'CH4', cid: 123070 },
+        ],
+      }),
+    });
+  });
+
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('show me the molecular structure of caffeine');
+  await page.getByRole('button', { name: 'Send command' }).click();
+
+  await expect.poll(() => requestStarted).toBe(true);
+  await expect(page.getByText('Resolving molecule')).toBeVisible();
+  await page.getByRole('button', { name: 'Close builder' }).click();
+
+  releaseResponse();
+
+  await expect(page.getByText(/matches multiple compounds/i)).toHaveCount(0);
+  await expect(page.getByText('Resolving molecule')).toHaveCount(0);
+});
