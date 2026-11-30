@@ -32,6 +32,8 @@ export interface EngineeringReferenceCockpitProps {
   onReducedMotionChange?: (enabled: boolean) => void;
   audioPreferenceEnabled?: boolean;
   onAudioPreferenceChange?: (enabled: boolean) => void;
+  captionsEnabled?: boolean;
+  onCaptionsEnabledChange?: (enabled: boolean) => void;
   onSaveWorkspace?: () => void;
   onLoadWorkspace?: () => void;
   workspaceSaveNotice?: string;
@@ -85,6 +87,8 @@ export function EngineeringReferenceCockpit({
   onReducedMotionChange,
   audioPreferenceEnabled = false,
   onAudioPreferenceChange,
+  captionsEnabled = true,
+  onCaptionsEnabledChange,
   onSaveWorkspace,
   onLoadWorkspace,
   workspaceSaveNotice = '',
@@ -609,7 +613,7 @@ export function EngineeringReferenceCockpit({
                 </select>
               </label>
               <div className="text-[8px] leading-relaxed text-slate-500">{QUALITY_PROFILES[qualityPreset].note}</div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <label className="flex items-center gap-1.5 text-[9px] text-slate-600">
                   <input type="checkbox" checked={reducedMotion} onChange={(event) => onReducedMotionChange?.(event.currentTarget.checked)} className="accent-cyan-700" />
                   Reduced motion
@@ -617,6 +621,10 @@ export function EngineeringReferenceCockpit({
                 <label className="flex items-center gap-1.5 text-[9px] text-slate-600">
                   <input type="checkbox" checked={audioPreferenceEnabled} onChange={(event) => onAudioPreferenceChange?.(event.currentTarget.checked)} className="accent-cyan-700" />
                   Audio
+                </label>
+                <label className="flex items-center gap-1.5 text-[9px] text-slate-600">
+                  <input type="checkbox" checked={captionsEnabled} onChange={(event) => onCaptionsEnabledChange?.(event.currentTarget.checked)} className="accent-cyan-700" />
+                  Captions
                 </label>
               </div>
               <p className="text-[8px] leading-relaxed text-slate-500">Camera/hand tracking remains opt-in and is never enabled by these saved preferences.</p>
