@@ -77,6 +77,14 @@ try {
   assert.equal(b.formatQuantity(0.003, 'A'), '3 mA');
   assert.equal(b.formatQuantity(-1e-15, 'V'), '0 V');
 
+  // Rating warnings: 5 V across 10 ohm is 2.5 W; an LED behind 100 ohm draws 30 mA; 220 ohm is fine.
+  const withCurrents = (currents) => ({ solved: true, componentCurrentsA: currents });
+  const parts = { components: [{ id: 'R1', type: 'RESISTOR', resistanceOhm: 10 }, { id: 'D1', type: 'LED' }], wires: [] };
+  const { ratingWarnings } = b;
+  assert.equal(ratingWarnings(parts, withCurrents({ R1: 0.5, D1: 0.03 })).length, 2);
+  assert.deepEqual(ratingWarnings(parts, withCurrents({ R1: 0.0136, D1: 0.0136 })), []);
+  assert.deepEqual(ratingWarnings(parts, { solved: false }), []);
+
   console.log('Bench examples and helpers: all checks passed.');
 } finally {
   await rm(temporaryDirectory, { recursive: true, force: true });

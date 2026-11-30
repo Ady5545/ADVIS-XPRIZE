@@ -1,4 +1,5 @@
 /** Pure helpers for the bench UI: hole geometry, keyboard movement, naming and example circuits. */
+import type { CircuitResult } from './CircuitSolver';
 import { BREADBOARD_COLUMNS, stripOfHole } from './CircuitModel';
 import type { Circuit, CircuitComponent, HoleId } from './CircuitModel';
 
@@ -131,3 +132,24 @@ export const EXAMPLE_CIRCUITS: ReadonlyArray<{ name: string; circuit: Circuit }>
     },
   },
 ];
+
+// Typical beginner-kit ratings. A real part's datasheet may allow more or less.
+export const TYPICAL_LED_MAX_A = 0.02;
+export const TYPICAL_RESISTOR_MAX_W = 0.25;
+
+/** Warns when solved currents exceed typical ratings. An empty list does not mean the parts are safe. */
+export function ratingWarnings(circuit: Circuit, result: CircuitResult): string[] {
+  if (result.solved !== true) return [];
+  return circuit.components.flatMap((part) => {
+    const current: number | undefined = result.componentCurrentsA[part.id];
+    if (current === undefined) return [];
+    if (part.type === 'LED' && current > TYPICAL_LED_MAX_A + 1e-9) {
+      return [`${part.id}: ${formatQuantity(current, 'A')} is above the typical 20 mA LED limit. Use a larger resistor.`];
+    }
+    if (part.type === 'RESISTOR') {
+      const watts = current * current * part.resistanceOhm;
+      if (watts > TYPICAL_RESISTOR_MAX_W + 1e-9) return [`${part.id}: ${Number(watts.toPrecision(3))} W is above a typical 1/4 W resistor rating.`];
+    }
+    return [];
+  });
+}

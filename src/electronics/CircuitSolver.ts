@@ -6,8 +6,8 @@ export const CIRCUIT_ASSUMPTIONS: readonly string[] = [
   'DC steady state only; no timing, capacitance, inductance or temperature effects.',
   'Wires, breadboard contacts and closed buttons have zero resistance; open buttons and blocking LEDs pass no current.',
   'Sources are ideal: no internal resistance or current limit.',
-  'An LED conducts only forward, with a fixed forward voltage; current ratings and reverse breakdown are not checked.',
-  'Resistor power ratings are not checked.',
+  'An LED conducts only forward, with a fixed forward voltage; the solver ignores current ratings and reverse breakdown.',
+  'The solver ignores resistor power ratings.',
   'The push button is modelled with two pins; each power rail is continuous with 30 holes.',
   'This ideal model does not confirm that real hardware is safe to build.',
 ];

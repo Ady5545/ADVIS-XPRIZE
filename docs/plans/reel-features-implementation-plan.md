@@ -1,7 +1,7 @@
 # Five reference reels: plan and status
 
 Date: 2026-11-30
-Status as of 2026-11-30: **all five reels have a working version in the app.** Round 1 is on `main` (`f5a20ed`). Round 2 (Arduino sketches, PDF reading, narration, video download, cloth drape, physics lessons, AVR emulation, scanned-PDF reading, CI fix) is not committed yet. "Done and left" is the current state. The sections after it are the original plan, kept for reference.
+Status as of 2026-11-30: **all five reels have a working version in the app.** Round 1 is `f5a20ed` and round 2 is `013c7ae` on `main`; CI passed on `013c7ae`. The last cleanup (audit fixes, bench warnings and undo, turbocharger test) follows it. "Done and left" is the current state. The sections after it are the original plan, kept for reference.
 
 ## Done and left
 
@@ -21,12 +21,13 @@ Also changed: removed the `LessonRunner.tsx` effect that, from reading the code,
 
 - `npm run build` and `npx tsc --noEmit` pass; the type check has no errors.
 - Browser tests, final run in CI mode: 12 passed and 1 (desktop navigation) was flaky, passing on retry. It then passed 3 of 3 runs with retries off.
-- Emulation: a hand-assembled blink program switched the bench LED on and off. No Arduino IDE build has been tried yet.
+- Emulation: a hand-assembled blink program, and a real Arduino CLI build for the Uno (digital output, `delay`, `float` maths, `Serial`), ran correctly. In the browser the real build drove the bench LED and its trace took about 6 to 7 s.
 - Scanned PDF: a generated image-only page was read correctly in about 25 s and filled the beam inputs. No requests to outside hosts were seen. No real scan has been tried.
 - Both explainer videos recorded and played back at 960x640.
-- `npm audit --omit=dev` reports 7 vulnerabilities (3 critical, 3 high, 1 moderate), none in the four packages added here.
-- `npm run lint` passes every step except the last, `test:turbocharger`. That test predates this work and expects a turbocharger with at least 16 parts and new blade geometry; the catalog has 7, so it needs a modelling task.
-- CI on `f5a20ed` failed one browser test (Molecular Library, methane). It reached the right screen but ran past the 45 s limit while rendering 3D. The previous commit was no faster locally, so the test is now marked `test.slow()`.
+- `npm audit` reports 0 vulnerabilities after `npm audit fix` (lockfile only).
+- Bench rating warnings, undo, JSON export and import, the pattern SVG download and hidden Run buttons under reduced motion worked in the browser. The test page crashed once during a combined run; the same sequence then passed twice.
+- `npm run lint` passes every step. The turbocharger test now matches the 7-part model that commit `3ea45d6` ported in place of the earlier 16-part one (the old version is in `cb7bec9`). It no longer checks the removed swept blades or playback wiring. The model's missing limitation labels were restored.
+- CI on `f5a20ed` failed one 3D browser test on its time limit. It was marked `test.slow()`, and CI passed on `013c7ae`.
 - Browser (headless Chromium): a sketch drove the bench LED at 13.6 mA on and 0 mA off, matching (5 − 2) / 220. A compressed PDF filled the beam inputs as 12 and 5000, and narration sent step text to the speech API (stubbed, so no audio was heard). Practice links opened the beam explainer and the cone lesson. All three garments rendered with drape on. The four newer flow scenarios stepped through. Bench, robot, pattern, study and physics windows had no horizontal overflow at 375 px. No page errors.
 - Looked at screenshots of the drone, arm, draped skirt, observability flow and 375 px bench.
 - Earlier: keyboard Tab and Escape checks on the seven windows, keyboard part placement, and circuit answers against hand calculations.
@@ -39,15 +40,14 @@ Also changed: removed the `LessonRunner.tsx` effect that, from reading the code,
 | Scanned PDFs beyond English or 5 pages | Needs more language data and a longer-running job. PDFs with readable-looking but wrong font text are not sent to recognition |
 | AI-chosen visuals, AI-written explanations, video with sound | Kept local on purpose: study text never leaves the device. Videos come from the built-in explainers, and browsers cannot capture speech synthesis |
 | Fabric-accurate drape, darts, closures, seam allowance, tiled printing | The solver has no stiffness, friction or self-collision |
-| LED over-current and resistor power warnings, identical parallel LEDs, undo | Not shown in the sampled frames |
+| Identical parallel LEDs on one resistor | The ideal model has no single answer, so the bench explains this and shows no numbers |
 | Robot templates driven by the breadboard circuit | Movement is illustrative |
-| Turbocharger model and its test | Separate 3D modelling task |
+| 16-part turbocharger | It was deliberately replaced on `main`; restore from `cb7bec9` only if wanted |
 
 ### Left to check
 
 - Real audio output, screen readers, offline use, touch input and 3D memory cleanup.
-- Reduced motion on the newer screens. The bench program panel's Run button stays available under reduced motion.
-- Bench import/export and confirm dialogs, and the pattern SVG download.
+- A real scanned document (only a generated page was tried).
 - The cloth solver takes under a second at preview size and runs on the main thread, so slower devices will pause on each change.
 - Subject-expert review of lessons, scenarios and pattern drafting. No test garment has been sewn.
 

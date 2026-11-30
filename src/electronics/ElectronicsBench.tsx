@@ -7,8 +7,7 @@ import { ProgramPanel } from './ProgramPanel';
 import { CIRCUIT_ASSUMPTIONS, solveCircuit } from './CircuitSolver';
 import { BreadboardView, diagnosticsFor, ledState } from './BreadboardView';
 import {
-  EXAMPLE_CIRCUITS, PART_INFO, describeStrip, formatQuantity, newPart, nextId, occupantOf,
-} from './benchModel';
+  EXAMPLE_CIRCUITS, PART_INFO, describeStrip, formatQuantity, newPart, nextId, occupantOf, ratingWarnings } from './benchModel';
 import type { PartType } from './benchModel';
 
 const STORAGE_KEY = 'advis.electronics-bench.v1';
@@ -111,7 +110,9 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
     return `Hole ${hole}, ${describeStrip(hole)}. ${occupantOf(circuit, hole)?.label ?? 'Empty'}. Voltage ${voltage === '—' ? 'unknown' : voltage}.`;
   };
 
-  const commit = (next: Circuit) => {
+  const [history, setHistory] = useState<Circuit[]>([]);
+  const commit = (next: Circuit, record = true) => {
+    if (record) setHistory((past) => [...past.slice(-49), circuit]);
     remembered = next;
     setCircuit(next);
     try {
@@ -120,6 +121,17 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
     } catch {
       setError('Could not save in this browser. Export the circuit to keep it after a reload.');
     }
+  };
+
+  const undo = () => {
+    const previous = history[history.length - 1];
+    if (!previous) return;
+    commit(previous, false);
+    setHistory(history.slice(0, -1));
+    setPending(null);
+    setSelectedId(null);
+    setRevision((n) => n + 1);
+    setAnnouncement('Undid the last change.');
   };
 
   const cancelPending = () => {
@@ -247,7 +259,7 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
           <div className="min-w-0">
             <h2 id="electronics-bench-title" className="text-xl font-semibold">Electronics bench</h2>
             <p className="text-xs" style={{ color: '#f6d28a' }}>
-              Ideal model only: it does not confirm that real hardware is safe to build. LED over-current and resistor power are not checked.
+              Ideal model only: it does not confirm that real hardware is safe to build. LED current and resistor power are compared only with typical ratings, not your parts’ datasheets.
             </p>
           </div>
           <button type="button" className="advis-button min-h-11" onClick={onClose}>Close</button>
@@ -284,11 +296,12 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
                   Example: {example.name}
                 </button>
               ))}
+              <button type="button" className="advis-button min-h-11 text-sm" disabled={!history.length} onClick={undo}>Undo</button>
               <button type="button" className="advis-button min-h-11 text-sm" onClick={exportFile}>Export JSON</button>
               <button type="button" className="advis-button min-h-11 text-sm" onClick={() => fileRef.current?.click()}>Import file</button>
               <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={importFile} />
               <button type="button" className="advis-button min-h-11 text-sm" disabled={isEmpty(circuit)}
-                onClick={() => replace(empty(), 'Circuit cleared.', 'Clear the whole circuit? This cannot be undone.')}>
+                onClick={() => replace(empty(), 'Circuit cleared.', 'Clear the whole circuit? You can undo this while the bench stays open.')}>
                 Clear circuit
               </button>
             </div>
@@ -306,6 +319,11 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
                       {diagnostic.componentIds.length ? ` (${diagnostic.componentIds.join(', ')})` : ''}:</strong>{' '}
                     {diagnostic.message}
                     {diagnostic.code === 'SINGULAR_SYSTEM' && <span className="block">{SINGULAR_HELP}</span>}
+                  </li>
+                ))}
+                {ratingWarnings(circuit, result).map((warning) => (
+                  <li key={warning} className="border-l-2 pl-2" style={{ borderColor: severityColor('WARNING') }}>
+                    <strong>Rating warning:</strong> {warning}
                   </li>
                 ))}
               </ul>
@@ -376,7 +394,7 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
               <p className="mt-1 font-mono text-xs">Analytical educational approximation</p>
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 {CIRCUIT_ASSUMPTIONS.map((item) => <li key={item}>{item}</li>)}
-                <li>LED over-current and resistor power are not checked.</li>
+                <li>Rating warnings assume a 20 mA LED and a 1/4 W resistor. No warning does not mean the parts are safe.</li>
                 <li>{SINGULAR_HELP}</li>
               </ul>
             </section>

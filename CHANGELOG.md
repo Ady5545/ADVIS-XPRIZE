@@ -5,6 +5,8 @@ All notable changes to **ADVIS** are documented in this file.
 ## [Unreleased]
 
 ### Added
+- Electronics Bench: typical LED current and resistor power warnings, and undo. The program Run button is hidden under reduced motion; a `.hex` trace is drawn on request.
+- Fixed: `npm audit` findings (lockfile only), and the turbocharger contract test, which now matches the current 7-part model with its limitation labels.
 - Compiled Arduino sketches (`.hex`) run on an emulated ATmega328P using `avr8js`.
 - Scanned PDFs can be read on the device with `pdfjs-dist` and `tesseract.js` (English, first 5 pages), with self-hosted engine files.
 - Arduino C++ subset interpreter for the Electronics Bench and Robot Templates, with a serial monitor. It is not a compiler or chip emulator.

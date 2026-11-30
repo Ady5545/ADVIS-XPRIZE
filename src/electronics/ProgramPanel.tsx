@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import type { Circuit } from './CircuitModel';
 import { solveCircuit } from './CircuitSolver';
 import { connectPins, sampleTrace, pinComponentId, type PinConnection } from './Sequencer';
@@ -22,15 +23,16 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
   const [probe, setProbe] = useState(pinComponentId('D13'));
   const [timeMs, setTimeMs] = useState(0);
   const [running, setRunning] = useState(false);
+  const reducedMotion = useReducedMotion();
   const [hex, setHex] = useState<LoadedHex | null>(null);
   const compiled = useMemo(() => hex?.program ?? compileProgram(code), [hex, code]);
   const connections = useMemo(() => parseConnections(wiring), [wiring]);
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || reducedMotion) return;
     const timer = window.setInterval(() => setTimeMs((t) => t + 100), 100);
     return () => window.clearInterval(timer);
-  }, [running]);
+  }, [running, reducedMotion]);
 
   const view = useMemo(() => {
     if (compiled.error !== null) return { ok: false as const, error: compiled.error };
@@ -41,9 +43,12 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
     return { ok: true as const, pins, serial: compiled.serialAt(timeMs).slice(-6), limit: compiled.limitMs, result: solveCircuit(coupled.circuit) };
   }, [compiled, connections, circuit, timeMs]);
 
-  const trace = useMemo(() => (compiled.error === null && connections
+  // Emulating a .hex takes about as long as the time it covers, so its trace is drawn only on request.
+  const [tracedHex, setTracedHex] = useState<LoadedHex | null>(null);
+  const traceWaiting = hex !== null && tracedHex !== hex;
+  const trace = useMemo(() => (!traceWaiting && compiled.error === null && connections
     ? sampleTrace({ circuit, connections, program: compiled.pinsAt, probe: { componentId: probe }, durationMs: TRACE_MS, stepMs: 20 })
-    : null), [compiled, connections, circuit, probe]);
+    : null), [traceWaiting, compiled, connections, circuit, probe]);
   const samples = trace && trace.ok ? trace.samples : [];
   const values = samples.flatMap((s) => (s.value === null ? [] : [Math.abs(s.value)]));
   const peak = Math.max(1e-6, ...values);
@@ -83,7 +88,7 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
       </div>
       <HexLoader loaded={hex} onChange={(next) => { setHex(next); setTimeMs(0); setRunning(false); }} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" className="advis-button min-h-11" onClick={() => setRunning(!running)}>{running ? 'Pause program' : 'Run program'}</button>
+        {!reducedMotion && <button type="button" className="advis-button min-h-11" onClick={() => setRunning(!running)}>{running ? 'Pause program' : 'Run program'}</button>}
         <button type="button" className="advis-button min-h-11" onClick={() => { setRunning(false); setTimeMs((t) => t + 100); }}>Step 100 ms</button>
         <button type="button" className="advis-button min-h-11" onClick={() => { setRunning(false); setTimeMs(0); }}>Reset time</button>
         <span className="font-mono">t = {(timeMs / 1000).toFixed(1)} s</span>
@@ -94,13 +99,14 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
           {[...new Set([probe, ...probes])].map((id) => <option key={id}>{id}</option>)}
         </select>
       </label>
-      {trace && trace.ok === false ? <p role="alert">{trace.error}</p> : (
+      {traceWaiting && <button type="button" className="advis-button mt-1 min-h-11" onClick={() => setTracedHex(hex)}>Draw .hex trace (pauses the screen for a few seconds)</button>}
+      {!traceWaiting && (trace && trace.ok === false ? <p role="alert">{trace.error}</p> : (
         <svg viewBox="0 -2 400 124" className="mt-1 block w-full max-w-2xl" role="img" aria-label={`Current of ${probe} over ${TRACE_MS / 1000} seconds, peak ${values.length ? formatQuantity(peak, 'A') : 'unknown'}`}>
           <line x1="0" x2="400" y1="60" y2="60" stroke="var(--advis-text-muted)" />
           <path d={path} fill="none" stroke="var(--advis-red-bright)" strokeWidth="2" />
           <line x1={marker} x2={marker} y1="0" y2="120" stroke="var(--advis-text)" strokeDasharray="3 3" />
         </svg>
-      )}
+      ))}
       <p className="text-xs">First {TRACE_MS / 1000} s of the program; peak {values.length ? formatQuantity(peak, 'A') : '—'}. Each point is a separate DC solve.</p>
     </details>
   );

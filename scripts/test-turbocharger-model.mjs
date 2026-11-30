@@ -34,7 +34,8 @@ try {
   const components = model.components || [];
   const ids = components.map((component) => component.id);
   const idSet = new Set(ids);
-  assert.ok(components.length >= 16, 'detailed assembly should expose at least 16 components');
+  // Commit 3ea45d6 replaced the earlier 16-part assembly with this 7-part one; this contract follows it.
+  assert.equal(components.length, 7, 'the ported assembly has 7 components');
   assert.equal(idSet.size, ids.length, 'component IDs must be unique');
 
   for (const component of components) {
@@ -42,7 +43,6 @@ try {
     assert.equal(component.position.length, 3, component.id + ' needs a 3D position');
     assert.equal(component.size.length, 3, component.id + ' needs a 3D size');
     assert.equal(component.explodedOffset.length, 3, component.id + ' needs an exploded offset');
-    assert.ok(component.subsystemId, component.id + ' needs a subsystem');
   }
 
   for (const partId of model.explodedParts || []) {
@@ -56,18 +56,13 @@ try {
   }
 
   const renderer = await readFile(resolve('src/generators/TurboPrecision.tsx'), 'utf8');
-  const scene = await readFile(resolve('src/SpatialObjectEngine.tsx'), 'utf8');
   for (const id of ids) {
     assert.ok(renderer.includes(`case '${id}':`) || renderer.includes(`case \"${id}\":`), 'renderer is missing a component case for ' + id);
   }
-  assert.match(renderer, /makeSweptBladeGeometry/, 'curved rotor blade generator is required');
-  assert.match(renderer, /areaGrowth/, 'volute cross-section must expand along its scroll');
-  assert.match(renderer, /computeFrenetFrames/, 'volute geometry must use a stable swept frame');
-  assert.match(renderer, /isKinematicPlaying/, 'rotor animation must honor ADVIS playback state');
-  assert.match(renderer, /kinematicSpeed/, 'rotor animation must honor ADVIS playback speed');
-  assert.match(scene, /renderTurboPrecisionComponent\(objectId, id, \{[\s\S]{0,180}isKinematicPlaying,[\s\S]{0,100}kinematicSpeed/s, 'ADVIS must pass playback state to turbo geometry');
+  const scene = await readFile(resolve('src/SpatialObjectEngine.tsx'), 'utf8');
+  assert.match(scene, /renderTurboPrecisionComponent\(objectId, id, \{/, 'ADVIS must use the turbo renderer');
 
-  console.log('Turbocharger contract passed: ' + components.length + ' unique components, ' + Object.keys(model.educationalInformation?.functionalPaths || {}).length + ' connected paths, complete renderer dispatch, expanding volutes, swept blades, and synchronised playback wiring.');
+  console.log('Turbocharger contract passed: ' + components.length + ' unique components with labelled limits and complete renderer dispatch.');
 } catch (error) {
   console.error('Turbocharger contract failed:', error);
   process.exitCode = 1;

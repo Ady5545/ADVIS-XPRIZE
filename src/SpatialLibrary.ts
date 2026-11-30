@@ -1448,6 +1448,26 @@ export const SPATIAL_LIBRARY: Record<string, ObjectMetadata> = {
     path: '/models/procedural/turbo',
     assetPath: 'procedural/automotive/turbo',
     modelStatus: 'AVAILABLE',
+    modelVersion: '1.0.0-educational',
+    modelKind: 'PROCEDURAL_EDUCATIONAL_MODEL',
+    unitSystem: 'UNSPECIFIED',
+    evidence: {
+      geometryAuthority: 'PROCEDURAL',
+      dimensionsStatus: 'UNSPECIFIED',
+      simulationStatus: 'PRESENTATION_ANIMATION',
+      educationalLevel: 'HIGH_SCHOOL',
+      references: [],
+      limitations: [
+        'Representative twin-scroll visual assembly; not matched to a source-identified manufacturer part.',
+        'Dimensions, materials, tolerances and performance figures are not source-verified.',
+        'Geometry and motion are illustrative, not a gas-dynamics or rotor-dynamics simulation.'
+      ]
+    },
+    capabilities: {
+      inspect: true, componentHierarchy: true, hideShow: true, isolate: true, explode: true,
+      validatedSimulation: false, parameterEditing: false, guidedLessons: false, saveProject: false,
+      exportGlb: false, exportStep: false, measure: false, deepZoom: false, interiorGeometry: false
+    },
     category: 'Automotive',
     description: 'A forced-induction turbine device that compresses intake air using waste exhaust gas kinetic energy.',
     defaultScale: 1.5,
