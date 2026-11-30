@@ -11,6 +11,19 @@
 | **Chemistry & Learning** | `src/LearnEngine/ChemistryResolver.ts`, `src/learning/LessonRunner.tsx`, `src/learning/LessonProgress.ts` | Local chemistry library + PubChem 3D conformer resolution (`assertValidStructureResult`), guided lessons, and local progress persistence. |
 | **AI & API Backend** | `server.js`, `ButlerEngine.js`, `api/advis.js`, `api/chemistry.js`, `api/health.js`, `api/history.js` | Gemini (`gemini-2.5-flash` / `gemini-2.0-flash`) conversational core with alternating `user`/`model` turn normalization, PubChem SDF parser, and atomic `.data/*.json` persistence. |
 
+## Learning Workspaces
+
+Each opens from the sidebar as a lazy-loaded full-screen window. `STANDALONE_VIEWS` in `src/App.tsx` keeps `ViewModal` closed for them.
+
+| Folder | Pure logic | UI |
+|---|---|---|
+| `src/electronics/` | `CircuitModel`, `CircuitSolver` (nodal analysis), `Sequencer`, `robot`, `benchModel` | `ElectronicsBench`, `BreadboardView`, `ProgramPanel`, `RobotTemplates` |
+| `src/explainers/physics/` | `models` (on `SimulationEngine`), `domains/AnalyticalModels` | `PhysicsExplainerWorkspace` |
+| `src/explainers/flow/` | `scenarios` (data and validator) | `FlowExplainerWorkspace`, `FlowScene` |
+| `src/practice/` | `practiceRows` (reads the lesson catalog and progress) | `PracticeIndex` |
+| `src/study/` | `matcher` (local keyword and unit rules) | `StudyVisualizer` |
+| `src/pattern/` | `drafting` | `PatternStudio`, `GarmentPreview` |
+
 ## Multi-Layer Caching Architecture
 
 1. **Build Chunking (`vite.config.ts`, `src/App.tsx`, `src/ViewModal.tsx`)**:

@@ -8,7 +8,7 @@
     "sync:mediapipe": "node scripts/sync-mediapipe-assets.mjs",
     "dev": "npm run sync:mediapipe && node server.js",
     "build": "npm run sync:mediapipe && npm run test:chemistry && npm run test:chemistry-intent && vite build && esbuild server.js --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
-    "lint": "npm run validate:catalog && npm run validate:science && npm run validate:capabilities && npm run validate:lessons && npm run test:simulation && npm run test:explosion && npm run test:study-project && npm run test:tutor-context && npm run test:lesson-progress && npm run test:workshop && npm run test:domains && npm run test:kinematics && npm run test:turbocharger",
+    "lint": "npm run validate:catalog && npm run validate:science && npm run validate:capabilities && npm run validate:lessons && npm run test:simulation && npm run test:explosion && npm run test:study-project && npm run test:tutor-context && npm run test:lesson-progress && npm run test:workshop && npm run test:domains && npm run test:kinematics && npm run test:physics-explainers && npm run test:flow && npm run test:practice-index && npm run test:circuit && npm run test:study-matcher && npm run test:pattern-drafting && npm run test:sequencer && npm run test:bench-examples && npm run test:robot && npm run test:turbocharger",
     "validate:catalog": "node scripts/validate-model-catalog.mjs && node scripts/test-cad-certification-evidence.mjs",
     "validate:lessons": "node scripts/validate-lessons.mjs",
     "test:simulation": "node scripts/test-simulation-engine.mjs",
@@ -29,7 +29,16 @@
     "test:chemistry-intent": "node scripts/test-chemistry-intent.mjs",
     "test:scientific-catalog": "node scripts/test-scientific-catalog.mjs",
     "test:v8-motion": "node scripts/test-v8-kinematics-contract.mjs",
-    "test:v8-audio": "node scripts/test-v8-audio-contract.mjs"
+    "test:v8-audio": "node scripts/test-v8-audio-contract.mjs",
+    "test:study-matcher": "node scripts/test-study-matcher.mjs",
+    "test:pattern-drafting": "node scripts/test-pattern-drafting.mjs",
+    "test:sequencer": "node scripts/test-sequencer.mjs",
+    "test:bench-examples": "node scripts/test-bench-examples.mjs",
+    "test:robot": "node scripts/test-robot.mjs",
+    "test:physics-explainers": "node scripts/test-physics-explainers.mjs",
+    "test:flow": "node scripts/test-flow-scenarios.mjs",
+    "test:practice-index": "node scripts/test-practice-index.mjs",
+    "test:circuit": "node scripts/test-circuit-solver.mjs"
   },
   "keywords": [
     "browser",

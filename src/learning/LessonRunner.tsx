@@ -45,12 +45,6 @@ export function LessonRunner({
   const lastOpenedLesson = useRef('');
 
   useEffect(() => {
-    if (open && initialLessonId && getLessonById(initialLessonId) && initialLessonId !== lessonId) {
-      setLessonId(initialLessonId);
-    }
-  }, [open, initialLessonId, lessonId]);
-
-  useEffect(() => {
     if (!lesson) return;
     const saved = loadLessonProgress(lesson.id, lesson.version);
     setProgress(saved || makeInitialProgress(lesson));

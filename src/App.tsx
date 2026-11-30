@@ -34,6 +34,16 @@ import { V12EngineController } from './components/v12/V12EngineController';
 import { V8EngineController } from './components/v8/V8EngineController';
 const LessonRunner = React.lazy(() => import('./learning/LessonRunner').then((m) => ({ default: m.LessonRunner })));
 import type { LessonAction } from './learning/LessonSchema';
+const PhysicsExplainerWorkspace = React.lazy(() => import('./explainers/physics/PhysicsExplainerWorkspace').then((m) => ({ default: m.PhysicsExplainerWorkspace })));
+const FlowExplainerWorkspace = React.lazy(() => import('./explainers/flow/FlowExplainerWorkspace').then((m) => ({ default: m.FlowExplainerWorkspace })));
+const PracticeIndex = React.lazy(() => import('./practice/PracticeIndex').then((m) => ({ default: m.PracticeIndex })));
+const PatternStudio = React.lazy(() => import('./pattern/PatternStudio').then((m) => ({ default: m.PatternStudio })));
+const StudyVisualizer = React.lazy(() => import('./study/StudyVisualizer').then((m) => ({ default: m.StudyVisualizer })));
+const ElectronicsBench = React.lazy(() => import('./electronics/ElectronicsBench').then((m) => ({ default: m.ElectronicsBench })));
+const RobotTemplates = React.lazy(() => import('./electronics/RobotTemplates').then((m) => ({ default: m.RobotTemplates })));
+
+// These views are full-screen workspaces of their own, so ViewModal must not open for them.
+const STANDALONE_VIEWS = ['home', 'physics-explainers', 'flow-explainer', 'practice', 'pattern-studio', 'study', 'electronics-bench', 'robot-templates'];
 import { useEngineTelemetry } from './scientific/EngineKinematicsBus';
 import { CameraPreset } from './scientific/V12ScientificConfig';
 import { useV12EngineAudio } from './scientific/V12EngineAudioEngine';
@@ -416,6 +426,9 @@ function AppContent() {
   const [spatialMode, setSpatialMode] = useState<SpatialMode>('INSPECTION');
   const [isUserInteracting, setIsUserInteracting] = useState<boolean>(false);
   const [showLessonRunner, setShowLessonRunner] = useState<boolean>(false);
+  const [requestedLessonId, setRequestedLessonId] = useState<string | null>(null);
+  const [physicsInitial, setPhysicsInitial] = useState<{ modelId: string; parameters: Record<string, number> } | undefined>(undefined);
+  const [flowScenarioId, setFlowScenarioId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     setHiddenComponentIds([]);
@@ -2324,9 +2337,10 @@ function AppContent() {
     {showLessonRunner && (
       <React.Suspense fallback={null}>
         <LessonRunner
+          key={requestedLessonId ?? 'default'}
           open={showLessonRunner}
-          onClose={() => setShowLessonRunner(false)}
-          initialLessonId={currentSpatialObject === 'hydrogen_atom' ? 'hydrogen-atom-probability-cloud' : 'v8-four-stroke-explorer'}
+          onClose={() => { setShowLessonRunner(false); setRequestedLessonId(null); }}
+          initialLessonId={requestedLessonId ?? (currentSpatialObject === 'hydrogen_atom' ? 'hydrogen-atom-probability-cloud' : 'v8-four-stroke-explorer')}
           selectedComponentId={selectedComponentId}
           onOpenModel={handleOpenLessonModel}
           onAction={handleLessonAction}
@@ -2404,7 +2418,32 @@ function AppContent() {
     {chemistryNotice && (
       <ChemistryRequestIndicator notice={chemistryNotice} onDismiss={dismissChemistryNotice} />
     )}
-    {currentView !== 'home' && (
+    <React.Suspense fallback={null}>
+      {currentView === 'physics-explainers' && <PhysicsExplainerWorkspace initial={physicsInitial} onClose={() => { setPhysicsInitial(undefined); setCurrentView('home'); }} />}
+      {currentView === 'pattern-studio' && <PatternStudio onClose={() => setCurrentView('home')} />}
+      {currentView === 'electronics-bench' && <ElectronicsBench onClose={() => setCurrentView('home')} />}
+      {currentView === 'robot-templates' && <RobotTemplates onClose={() => setCurrentView('home')} />}
+      {currentView === 'study' && (
+        <StudyVisualizer
+          onClose={() => setCurrentView('home')}
+          onOpenPhysics={(initial) => { setPhysicsInitial(initial); setCurrentView('physics-explainers'); }}
+          onOpenFlow={(scenarioId) => { setFlowScenarioId(scenarioId); setCurrentView('flow-explainer'); }}
+        />
+      )}
+      {currentView === 'flow-explainer' && (
+        <FlowExplainerWorkspace initialScenarioId={flowScenarioId} onClose={() => { setFlowScenarioId(undefined); setCurrentView('home'); }} />
+      )}
+      {currentView === 'practice' && (
+        <PracticeIndex
+          onClose={() => setCurrentView('home')}
+          onOpenLesson={(lessonId) => { setRequestedLessonId(lessonId); setCurrentView('home'); setShowLessonRunner(true); }}
+          explainers={{
+            'hydraulic-pump-flow-path': { label: 'Flow path', onOpen: () => { setFlowScenarioId('hydraulic-pump-flow'); setCurrentView('flow-explainer'); } },
+          }}
+        />
+      )}
+    </React.Suspense>
+    {!STANDALONE_VIEWS.includes(currentView) && (
       <React.Suspense fallback={null}>
         <ViewModal 
           currentView={currentView} 

@@ -184,3 +184,102 @@ export function calculatePlanarTwoLinkKinematics(
     ],
   };
 }
+
+export interface SimplySupportedBeamInput {
+  spanM: number;
+  loadN: number;
+  /** Distance of the point load from the left support. */
+  positionM: number;
+}
+
+export interface SimplySupportedBeamResult {
+  reaction1N: number;
+  reaction2N: number;
+  momentUnderLoadNm: number;
+  status: 'ANALYTICAL_EDUCATIONAL_APPROXIMATION';
+  assumptions: string[];
+}
+
+export function calculateSimplySupportedBeam(input: SimplySupportedBeamInput): SimplySupportedBeamResult {
+  const { spanM, loadN, positionM } = input;
+  if (![spanM, loadN, positionM].every(Number.isFinite) ||
+      spanM <= 0 || spanM > 100 ||
+      loadN < 0 || loadN > 1e9 ||
+      positionM < 0 || positionM > spanM) {
+    throw new RangeError('Span must be above 0 up to 100 m, load 0 to 1e9 N, and load position within the span.');
+  }
+  const reaction1N = loadN * (spanM - positionM) / spanM;
+  return {
+    reaction1N,
+    reaction2N: loadN * positionM / spanM,
+    momentUnderLoadNm: reaction1N * positionM,
+    status: 'ANALYTICAL_EDUCATIONAL_APPROXIMATION',
+    assumptions: [
+      'Straight beam on a pin and a roller support, with one vertical point load.',
+      'Static equilibrium at each load position; moving-load dynamics, impact and vibration are ignored.',
+      'Self-weight is neglected; sagging bending moment is positive.',
+      'No deflection, stress, shear capacity, buckling or design-code check is performed.',
+    ],
+  };
+}
+
+/** Bending moment at distance xM from the left support (sagging positive). */
+export function beamBendingMomentNm(input: SimplySupportedBeamInput, xM: number): number {
+  const { reaction1N } = calculateSimplySupportedBeam(input);
+  if (!Number.isFinite(xM) || xM < 0 || xM > input.spanM) {
+    throw new RangeError('Section position must be within the span.');
+  }
+  return reaction1N * xM - (xM > input.positionM ? input.loadN * (xM - input.positionM) : 0);
+}
+
+export interface ConeTankInput {
+  /** Radius of the open top of the cone (apex down). */
+  radiusM: number;
+  tankHeightM: number;
+  flowM3ps: number;
+  timeS: number;
+}
+
+export interface ConeTankResult {
+  volumeM3: number;
+  depthM: number;
+  surfaceRadiusM: number;
+  /** null at zero depth, where Q / area is undefined; 0 once full because inflow has stopped. */
+  riseRateMps: number | null;
+  fillTimeS: number;
+  isFull: boolean;
+  status: 'ANALYTICAL_EDUCATIONAL_APPROXIMATION';
+  assumptions: string[];
+}
+
+export function calculateConeTankFill(input: ConeTankInput): ConeTankResult {
+  const { radiusM, tankHeightM, flowM3ps, timeS } = input;
+  if (![radiusM, tankHeightM, flowM3ps, timeS].every(Number.isFinite) ||
+      radiusM <= 0 || radiusM > 100 ||
+      tankHeightM <= 0 || tankHeightM > 100 ||
+      flowM3ps <= 0 || flowM3ps > 10000 ||
+      timeS < 0) {
+    throw new RangeError('Tank dimensions must be above 0 up to 100 m, flow above 0 up to 10,000 m³/s, and time 0 or later.');
+  }
+  const capacityM3 = Math.PI * radiusM ** 2 * tankHeightM / 3;
+  const fillTimeS = capacityM3 / flowM3ps;
+  const isFull = timeS >= fillTimeS;
+  const volumeM3 = isFull ? capacityM3 : flowM3ps * timeS;
+  // Height from volume avoids integrating dh/dt through its singularity at h = 0.
+  const depthM = isFull ? tankHeightM : Math.cbrt(3 * volumeM3 * tankHeightM ** 2 / (Math.PI * radiusM ** 2));
+  const surfaceRadiusM = radiusM * depthM / tankHeightM;
+  return {
+    volumeM3,
+    depthM,
+    surfaceRadiusM,
+    riseRateMps: isFull ? 0 : depthM > 0 ? flowM3ps / (Math.PI * surfaceRadiusM ** 2) : null,
+    fillTimeS,
+    isFull,
+    status: 'ANALYTICAL_EDUCATIONAL_APPROXIMATION',
+    assumptions: [
+      'Rigid right circular cone with its apex down, empty at t = 0.',
+      'Constant volumetric inflow of an incompressible liquid with a flat, level surface.',
+      'Inflow stops when the tank is full; no leaks, overflow, splashing or evaporation.',
+    ],
+  };
+}

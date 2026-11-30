@@ -5,6 +5,14 @@ All notable changes to **ADVIS** are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Five learning workspaces** (simplified versions of five reference reels; status and limits in `docs/plans/reel-features-implementation-plan.md`):
+  - Electronics Bench with DC circuit solving, pin step programs and a current trace, plus Robot Templates. Does not run Arduino C++.
+  - Flow Explainer with 8 step-by-step scenarios.
+  - Practice Index with progress, worked solutions, filters and worksheet download.
+  - Physics Explainers (beam, cone tank) and Study to Visual (local text matching, no AI or PDF).
+  - Pattern Studio with parametric 2D patterns, a geometric 3D preview and SVG export.
+  - Nine test scripts for the above, added to `npm run lint`.
+  - Removed a `LessonRunner` effect that would reset the lesson chosen in its dropdown.
 - **Multi-layer caching system**:
   - Added Vite `manualChunks` (`react-vendor`, `three-vendor`, `ui-vendor`) in `vite.config.ts` and `React.lazy` + `Suspense` splitting for `ViewModal`, `EngineeringReferenceCockpit`, `ParametricInnovationLab`, `LessonRunner`, `CADLab`, `ScientificComparator`, and `DemonstrationMode`.
   - Registered `public/advis-learning-sw.js` in `src/main.tsx` and upgraded it with `advis-learning-shell-v2` (max 180 shell assets) and `advis-static-assets-v1` (max 40 3D model files).

@@ -1,0 +1,173 @@
+import { useEffect, useRef, useState } from 'react';
+import { MAX_STUDY_BYTES, checkStudyFile, matchStudyText, type StudyField, type StudyMatch } from './matcher';
+
+interface Props {
+  onClose: () => void;
+  onOpenPhysics: (initial: { modelId: string; parameters: Record<string, number> }) => void;
+  onOpenFlow: (scenarioId: string) => void;
+}
+
+const muted = { color: 'var(--advis-text-muted)' };
+
+const describeField = ({ status, evidence, defaultValue, min, max, unit }: StudyField) => {
+  const fallback = `Using the default, ${defaultValue} ${unit}.`;
+  if (status === 'found') return `Found: ${evidence[0].value} ${unit}`;
+  if (status === 'ambiguous') return `The text gives different values. ${fallback}`;
+  if (status === 'out-of-range') return `Outside the supported range ${min} to ${max} ${unit}. ${fallback}`;
+  return `No labelled value found. ${fallback}`;
+};
+
+// Everything taken from the user's text is rendered as React text nodes only.
+function Match({ match, onOpen }: { match: StudyMatch; onOpen: () => void }) {
+  return (
+    <li className="advis-panel-subtle space-y-3 p-4">
+      <h3 className="font-semibold" style={{ color: 'var(--advis-text)' }}>{match.title}</h3>
+      <p className="text-sm break-words">Suggested because of: <q>{match.topicSentence}</q></p>
+      {match.kind === 'physics' ? (
+        <dl className="space-y-3 text-sm">
+          {match.fields.map((field) => (
+            <div key={field.key} className="min-w-0 break-words">
+              <dt className="font-semibold">{field.label}</dt>
+              <dd>
+                <p>{describeField(field)}</p>
+                {field.evidence.map((item, index) => (
+                  <p key={index} className="mt-1 border-l-2 pl-3" style={{ borderColor: 'var(--advis-border-strong)' }}>
+                    <span className="font-mono">{item.raw}</span> in <q>{item.sentence}</q>
+                  </p>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-sm">An authored step-by-step diagram. No values from your text are used in it.</p>
+      )}
+      <button type="button" className="advis-button advis-button-primary min-h-11" onClick={onOpen} aria-label={`Open visual: ${match.title}`}>
+        {match.kind === 'physics' ? 'Confirm values and open' : 'Open this visual'}
+      </button>
+    </li>
+  );
+}
+
+export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [text, setText] = useState('');
+  const [matches, setMatches] = useState<StudyMatch[] | null>(null);
+  const [fileMessage, setFileMessage] = useState('');
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  // Results always describe the current text.
+  const changeText = (next: string) => {
+    setText(next);
+    setMatches(null);
+  };
+
+  const loadFile = async (file: File) => {
+    const rejection = checkStudyFile(file);
+    if (rejection) {
+      setFileMessage(rejection);
+      return;
+    }
+    try {
+      const content = await file.text();
+      // NUL or undecodable bytes mean this is not UTF-8 text, whatever its name says.
+      if (/[\u0000�]/.test(content)) {
+        setFileMessage('This file is not readable UTF-8 text, so it was not loaded.');
+        return;
+      }
+      changeText(content);
+      setFileMessage(`Loaded ${file.name} into the text box.`);
+    } catch {
+      setFileMessage('The file could not be read.');
+    }
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="study-visualizer-title"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      // Keeps the app's window-level shortcuts from acting behind the dialog.
+      onKeyDown={(event) => event.stopPropagation()}
+      className="fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none overflow-y-auto border-0 p-4 sm:p-6"
+      style={{ background: 'var(--advis-canvas)', color: 'var(--advis-text)' }}
+    >
+      <div className="mx-auto max-w-3xl space-y-4">
+        <header className="flex items-start justify-between gap-3">
+          <h2 id="study-visualizer-title" className="text-xl font-semibold">Study material to visual</h2>
+          <button type="button" className="advis-button min-h-11" onClick={onClose}>Close</button>
+        </header>
+        <p className="text-sm" style={{ color: 'var(--advis-text-secondary)' }}>
+          Your text is checked on this device with fixed keyword and unit rules. It is not uploaded or sent to an AI.
+          It can only suggest a built-in visual and fill in its numbers.
+        </p>
+
+        <div>
+          <label htmlFor="study-file" className="mb-1 block text-sm">Choose a .txt or .md file (up to {MAX_STUDY_BYTES / 1000} kB)</label>
+          <input
+            id="study-file"
+            type="file"
+            accept=".txt,.md"
+            className="block min-h-11 w-full text-sm"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              // Cleared so that choosing the same file again still fires.
+              event.target.value = '';
+              if (file) void loadFile(file);
+            }}
+          />
+          <p role="status" className="text-sm" style={muted}>{fileMessage}</p>
+        </div>
+
+        <form
+          className="space-y-3"
+          onSubmit={(event) => { event.preventDefault(); setMatches(matchStudyText(text)); }}
+        >
+          <label htmlFor="study-text" className="block text-sm">Or paste your text</label>
+          <textarea
+            id="study-text"
+            rows={8}
+            maxLength={MAX_STUDY_BYTES}
+            value={text}
+            className="advis-field p-3"
+            onChange={(event) => changeText(event.target.value)}
+          />
+          <button type="submit" className="advis-button min-h-11" disabled={!text.trim()}>Find a visual</button>
+        </form>
+
+        <section aria-label="Results" aria-live="polite" className="space-y-3">
+          {matches?.length === 0 && (
+            <p>
+              There is no visual for this yet. Built-in visuals cover a simply supported beam with a moving point load,
+              filling a cone-shaped tank, and a few step-by-step flow diagrams.
+            </p>
+          )}
+          {!!matches?.length && (
+            <>
+              <p className="text-sm" style={muted}>
+                {matches.length > 1 ? 'More than one visual fits. Choose one.' : 'Check the match before opening it.'}
+                {' '}Keyword rules can misread text, so compare each value with its sentence.
+              </p>
+              <ul className="space-y-3">
+                {matches.map((match) => (
+                  <Match
+                    key={match.kind === 'physics' ? match.modelId : match.scenarioId}
+                    match={match}
+                    onOpen={() => (match.kind === 'physics'
+                      ? onOpenPhysics({ modelId: match.modelId, parameters: match.parameters })
+                      : onOpenFlow(match.scenarioId))}
+                  />
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      </div>
+    </dialog>
+  );
+}
