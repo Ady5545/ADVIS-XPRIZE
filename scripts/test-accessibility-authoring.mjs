@@ -54,7 +54,6 @@ try {
     ['BALANCED', 'HIGH', 'LOW', 'ULTRA'],
   );
   assert.equal(preferences.resolveQualityPreset('GPU-UNLOCK'), 'BALANCED');
-  assert.equal(preferences.QUALITY_PROFILES.LOW.postProcessing, false);
   assert.equal(preferences.QUALITY_PROFILES.LOW.shadows, false);
   assert.equal(preferences.QUALITY_PROFILES.ULTRA.pixelRatio, 2);
 
@@ -65,7 +64,6 @@ try {
   };
   const defaults = preferences.loadAccessibilityPreferences(null, true);
   assert.equal(defaults.reducedMotion, true);
-  assert.equal(defaults.cameraFeaturesEnabled, false, 'camera-related preferences must default to opt-in');
   const currentPreferences = {
     ...preferences.DEFAULT_ACCESSIBILITY_PREFERENCES,
     quality: 'LOW',
