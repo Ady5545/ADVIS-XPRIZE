@@ -193,10 +193,29 @@ test('closing an in-flight chemistry lookup suppresses late resolver errors', as
 
   await expect.poll(() => requestStarted).toBe(true);
   await expect(page.getByText('Resolving molecule')).toBeVisible();
-  await page.getByRole('button', { name: 'Close builder' }).click();
 
-  releaseResponse();
+  try {
+    await expect(page.getByRole('button', { name: 'Close builder' })).toBeVisible({ timeout: 1500 });
+    await page.getByRole('button', { name: 'Close builder' }).click();
+  } finally {
+    releaseResponse();
+  }
 
   await expect(page.getByText(/matches multiple compounds/i)).toHaveCount(0);
   await expect(page.getByText('Resolving molecule')).toHaveCount(0);
+});
+
+
+
+test('Engineering catalog displays every spatial model and its derived disciplines', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+
+  const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
+  await navigation.getByRole('button', { name: 'Engineering', exact: true }).click();
+
+  const dialog = page.getByRole('dialog', { name: /engineering catalog/i });
+  await expect(dialog.getByRole('heading', { name: 'ENGINEERING CATALOG', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /Inspect .* 3D model/ })).toHaveCount(53);
+  await expect(dialog.getByRole('button', { name: 'Astronomy', exact: true })).toBeVisible();
 });
