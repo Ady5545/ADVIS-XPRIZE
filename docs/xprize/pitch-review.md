@@ -1,6 +1,7 @@
 # ADVIS × XPRIZE Pitch — Review, Claim Audit and Readiness Report
 
-**Reviewed:** `pitch-script.md` v1 (Nov 30). The revised version, v2, now replaces it in the same file.
+**Current script version: `pitch-script.md` v3** (the file itself is always the current version).
+**History:** §A–§E reviewed v1 and produced v2; §F–§G cover the follow-up audit that produced v3; §H records the final consistency pass. References below to v1 and v2 are kept as a historical record of what was changed and why.
 **Sources checked:**
 - `pitch-strategy.md`
 - XPRIZE Accelerate Learning Guidelines v1.0: full text extracted locally from the official PDF
@@ -105,7 +106,7 @@ The video cannot fix either gap. Both need real progress before the 15 Mar 2027 
 
 ## C. Revised script
 
-The full revised script is in **[`pitch-script.md`](pitch-script.md)** (v2).
+The full revised script is in **[`pitch-script.md`](pitch-script.md)**: v2 at the time of this section, now **v3** (see §F–§H).
 
 It keeps the 12-segment structure, with times, speaker, CAM/VO, dialogue, visuals and recording notes for every segment.
 
@@ -164,7 +165,7 @@ It keeps the 12-segment structure, with times, speaker, CAM/VO, dialogue, visual
 
 ---
 
-## F. Timing report (updated for script v3)
+## F. Timing report (current: script v3 after the final consistency pass)
 
 Words were counted from the spoken dialogue only. Headings, visuals, recording notes, ⟳ SWAP lines and the speaker labels were excluded.
 
@@ -173,21 +174,23 @@ Words were counted from the spoken dialogue only. Headings, visuals, recording n
 | 1 | 65 | 30 s | 28 s | 0:31 |
 | 2 | 102 | 47 s | 44 s | 0:52 (incl. 4 s stat-card hold) |
 | 3 | 105 | 48 s | 45 s | 0:49 |
-| 4 | 138 | 64 s | 59 s | 1:07 |
+| 4 | 146 | 67 s | 63 s | 1:10 |
 | 5 | 215 | 99 s | 92 s | 1:45 (incl. 2 s hold on the leftover mangoes) |
-| 6 | 110 | 51 s | 47 s | 0:53 |
-| 7 | 82 | 38 s | 35 s | 0:39 |
-| 8 | 104 | 48 s | 45 s | 0:50 |
+| 6 | 115 | 53 s | 49 s | 0:54 |
+| 7 | 85 | 39 s | 36 s | 0:40 |
+| 8 | 111 | 51 s | 48 s | 0:53 |
 | 9 | 81 | 37 s | 35 s | 0:38 |
 | 10 | 83 | 38 s | 36 s | 0:39 |
-| 11 | 43 | 20 s | 18 s | 0:21 |
+| 11 | 42 | 19 s | 18 s | 0:20 |
 | 12 | 38 | 18 s | 16 s | 0:20 |
-| **Total** | **1,166** | **8:58** | **8:20** | **9:24** |
+| **Total** | **1,188** | **9:08** | **8:29** | **9:31** |
 
 - **Correction:** v2 claimed "about 9:40 / 9:00". Its own figures (1,248 words + ~25 s of pauses) actually gave about 10:01 at 130 wpm, so the audit was right. v3 cuts 82 words. The cuts come from repeated phrasing in Segments 1, 2, 3, 5, 7, 8 and 9. The protected lines are all kept word for word.
 - **Pauses:** about 25 s in total: 4 s stat card, 2 s mango hold, about 1 s at each of the 11 cuts, about 8 s of breaths and handovers.
 - **DemoForge clip:** narrated over (it sits under Seg 5's first two lines), so it adds 0 s. If played silent, add 20 s (9:44 at 130 wpm, still under 10:00).
-- **Expected final runtime:** about **9:24 at 130 wpm** and about **8:45 at 140 wpm**.
+- **Final pass:** after the follow-up audit, v3 was 1,166 words (9:24 at 130 wpm). The final consistency pass added 22 words: the cost-wording fix in Seg 4, the parallel-strands line in Seg 6, "proposed teacher view" in Seg 8, and the partner wording in Seg 7.
+- **If the DemoForge clip is played silent:** add 20 s (9:51 at 130 wpm, still under 10:00 but with little headroom).
+- **Expected final runtime:** about **9:31 at 130 wpm** and about **8:54 at 140 wpm**.
 
 ---
 
@@ -197,7 +200,7 @@ Each audit finding was checked against the primary sources before acting on it: 
 
 | Audit finding | Verified? | Primary-source evidence | Change made |
 |---|---|---|---|
-| A. Post-qualifying dates presented as firm | **Verified.** | §2: *"All dates are preliminary and subject to change."* §3: deployment windows are *"team-specific… rolling, staggered timelines rather than a single shared calendar."* | Strategy §1: only 15 Mar 2027 (registration *and* qualifying submission) is treated as firm; everything after it is marked indicative |
+| A. Post-qualifying dates presented as firm | **Verified.** | §2: *"All dates are preliminary and subject to change."* §3: deployment windows are *"team-specific… rolling, staggered timelines rather than a single shared calendar."* | Strategy §1: 15 Mar 2027 (registration *and* qualifying submission) is the current published deadline, subject to change; everything after it is marked indicative |
 | B. District partner treated as fatal at the qualifying stage | **Verified, with nuance.** | §3: *"XPRIZE provides access to eligible schools… through regional partners"*; *"Once a site is assigned, teams are responsible for the working agreements."* But Framework 1A asks for a *"named customer/adopter"* and whether partnerships are *"secured, or aspirational"* | Risk 1 is now "High, not fatal" at qualifying, and essential at deployment. Strategy §1b explains why |
 | C. Literacy underdeveloped | **Verified.** | Appendix B lists 19 literacy items; v2 used 2 | Strategy §5: a two-strand progression (A1–A5 oral language and comprehension; B1–B3 sound–symbol and word reading), each stage tied to quoted competencies and an observation; out-of-scope items stated; Strand B gated on language. Script Seg 6 adds one sentence on the sequence |
 | D. Mastery measurement not rigorous | **Verified.** | XPRIZE mastery: *"fluent, independent, consistent application"* | New strategy §5b: definitions, a working rule (3 independent successes, 3 days, 3 different items, within 2 weeks), transfer, fluency, reteaching trigger, workload, and how classroom data relates to the RCT. Rule marked UNVERIFIED pending pilot validation. Storyboard "Mastery check" renamed "Individual observation" |
@@ -213,13 +216,60 @@ Each audit finding was checked against the primary sources before acting on it: 
 
 **External research.** The strategy now names GEEAP "Smart Buys", which the guideline itself cites as the Framework 1A benchmark, and Teaching at the Right Level as a possible grouping model. **I have not read either source in full in this session.** Both are marked [TO CONFIRM citations], and no effect size is claimed. The literacy ordering rationale (oral language alongside decoding) is likewise flagged as needing a specific citation.
 
-**Remaining contradictions between the three files:** none known. Spot checks:
-- "Built" in Seg 11 vs strategy §6: consistent.
-- Seg 5's mastery wording vs strategy §5b: consistent (the spoken line is a simplification; "different days, different examples" matches the rule).
-- Offline wording across Seg 9, strategy §9 and review §B: consistent.
-
-One deliberate simplification: the script doesn't state the "3 / 3 / 2 weeks" rule, because it isn't validated.
-
 **Still unresolved:** everything in §D, plus the two additions below.
 - **11.** Minimum-age / minors rule for team members. Affects the team page and eligibility, not the video.
 - **12.** Specific research citations for the theory-of-change assumptions and the literacy ordering. Affects strategy §4 and §5, and Appendix A Section 2.
+
+---
+
+## H. Final consistency pass (30 Nov 2026)
+
+### H1. Inconsistencies found and fixed
+
+| # | Issue | Where | Fix |
+|---|---|---|---|
+| 1 | 15 Mar 2027 described as a "firm" date | Strategy §1; review §G | Now "current published deadline, subject to change" |
+| 2 | Wrong section reference: retelling checklist and observation rules pointed to "§7b", which doesn't exist | Strategy §7 Lesson 2; §8 | Now §5 (checklist) and §5b (rules) |
+| 3 | Review didn't name the current script version | Review header, §C, §F | v3 named as current; v1/v2 history kept |
+| 4 | "our district partner" implied a confirmed partner | Script Seg 7; strategy §8 | Now "the district we eventually work with"; strategy support options marked PROPOSED / TO CONFIRM |
+| 5 | Seg 8 implied the teacher reteaching view exists | Script Seg 8 | Now "We're planning a simple teacher view" |
+| 6 | Seg 6 described literacy as one sequence (listening, then stories, then sounds) | Script Seg 6 | Now two strands running side by side, with Strand B gated on the language (matches strategy §5) |
+| 7 | Cost wording: "ten dollars or less" vs guideline headline "less than $10" | Script Seg 4, Seg 11 card; strategy §1, §10 | Ambiguity flagged in strategy §1. The script says "about ten dollars… designing to stay comfortably below it" and "comfortably under ten dollars"; the LCOP target is now "comfortably below $10" |
+| 8 | Theory of change still said "mastery check per child" | Strategy §4 | Now "individual observations (§5b)" |
+| 9 | Review §G claimed "no contradictions remain" before this pass | Review §G | Claim removed; replaced by this section |
+
+### H2. Additions (strategy only)
+- **§5b.1, workload feasibility of the provisional rule.** Worked as an inequality, 3·N·c ≤ k·S, with no class size invented. It reconciles k = 5–8 (numeracy) with k = 3–4 (literacy retelling) and shows that the rule fits only small classes or one competency at a time unless the design changes. It lists five things to test before adopting the rule.
+- **§10a, hardware options:**
+  - A: teacher phone (BYOD) + supplied display;
+  - B: supplied shared tablet;
+  - C: existing school equipment.
+  Computing and display are separated, and capex vs opex is shown. No option is chosen.
+- **§10b, LCOP assumptions:** cost basis year and currency, scale and active learners, amortisation, utilisation, connectivity, power, support, training, cards, formative data collection, RCT costs (TO CONFIRM), and an internal margin target.
+- **§10c**, mapping each assumption to its Framework 1 / Framework 2 / Core criterion.
+- **§12b, application preparation:** request the full Foundational Skills Framework (v1.0: *"For access to the full Foundational Skills Framework, please email acceleratelearning@xprize.org"*); co-design research plan; accessibility and inclusion; TRL / readiness documentation; assumption-to-criterion map. The roadmap is renumbered §12c.
+
+### H3. Cross-file check results
+
+| Check | Result |
+|---|---|
+| Implementation status of each feature identical across files | **Pass.** Lesson 1 PROPOSED / mock-up; Lesson 2 concept; teacher view PROPOSED; offline UNVERIFIED; child-session safeguards PROPOSED; AI not used with children = commitment. No file marks any of these as existing |
+| Script claims match strategy | **Pass**, with one deliberate simplification: the script doesn't speak the 3 / 3 / 3 / 2-week rule because it is provisional and, per §5b.1, unproven as workable |
+| Every referenced section exists | **Pass** after fixes (§1b, §4, §5, §5b, §5b.1, §6, §7, §8, §9, §10, §10a–c, §12b, §12c exist). Review §A–§E cite segments of earlier versions on purpose |
+| Dates qualified | **Pass.** Only 15 Mar 2027 is stated as a deadline, labelled "current published, subject to change" |
+| Cost wording consistent | **Pass.** "Comfortably below $10" in the strategy and script; the ambiguity is flagged once, in strategy §1 |
+| Literacy progression and mastery explanation agree | **Pass.** Script Seg 6 now matches the two strands; Seg 5 and Seg 8 match §5b's distinction between observation and mastery |
+| Version references accurate | **Pass.** Script header v3; review names v3 as current |
+
+### H4. Known remaining inconsistencies (not hidden)
+1. **Mastery rule vs workload.** §5b keeps the 3 / 3 / 3 / 2-week rule, but §5b.1 shows it may not fit real classes. This is a genuine open design question, not a wording fix. It can only be resolved with real class sizes and timed observations.
+2. **"Will be prototyped" heading** (strategy §7, Lesson 1) states intent, while the script presents the lesson as a mock-up. They're consistent today, but it becomes stale if the prototype plan changes.
+3. **Review §B's "Revision in v2" column** reflects v2 wording. Some v2 phrases were refined again in v3 (e.g. cost wording). The current wording is in the script; §B is kept as history.
+
+### H5. Could not verify
+- Whether teams bear any baseline/endline/RCT cost (guideline: IDinsight runs the RCT; team cost not stated).
+- Minimum age / minors as team members.
+- Which reading of the cost ceiling ("less than" vs "$10") XPRIZE applies.
+- Research citations (GEEAP Smart Buys, Teaching at the Right Level, literacy ordering): named, not read.
+- Device availability, class sizes and school days in any target district.
+- Licence status of ADVIS assets.

@@ -3,7 +3,7 @@
 **Speakers:** Affan (**AF**) and Aadyant (**AA**)
 **Audience:** XPRIZE-style judges
 **Format:** Recorded video — on camera (**CAM**) and voice-over (**VO**)
-**Runtime:** 1,166 spoken words. About **9:24 at 130 wpm** and **8:45 at 140 wpm**, including ~25 s of pauses and cuts. Sub-10:00 at either pace, with about 35 s of headroom for retakes and natural variation.
+**Runtime:** 1,188 spoken words. About **9:31 at 130 wpm** and **8:54 at 140 wpm**, including ~25 s of pauses and cuts. Under 10:00 at either pace, with about 30 s of headroom.
 **Source of facts:** `docs/xprize/pitch-strategy.md`. The audit behind this version is in `docs/xprize/pitch-review.md`.
 
 > **Recording rule.** This version is written so that every spoken line is true today: 30 Nov 2026, with no first-grade prototype built. Lines marked **⟳ SWAP** have a replacement to use *only* once the stated condition is verified. No spoken line contains a placeholder.
@@ -17,17 +17,17 @@
 | 1 | 0:00 | 0:31 | Cold open | AF + AA | CAM |
 | 2 | 0:31 | 0:52 | The problem | AF | CAM → VO |
 | 3 | 1:23 | 0:49 | What ADVIS is today — and what carries over | AF | VO → CAM |
-| 4 | 2:12 | 1:07 | Our proposal: one shared screen | AA | CAM |
-| 5 | 3:19 | 1:45 | Lesson 1: "Which group has more?" | AF | VO |
-| 6 | 5:04 | 0:53 | Lesson 2: "Story in pictures" | AA | VO |
-| 7 | 5:57 | 0:39 | Teachers and caregivers | AA | CAM |
-| 8 | 6:36 | 0:50 | From practice to mastery | AF | CAM → VO → CAM |
-| 9 | 7:26 | 0:38 | Offline, shared devices, privacy | AF | VO |
-| 10 | 8:04 | 0:39 | Cost and scale | AA | CAM |
-| 11 | 8:43 | 0:21 | Where we stand | AA | CAM |
-| 12 | 9:04 | 0:20 | Close | AF + AA | CAM |
+| 4 | 2:12 | 1:10 | Our proposal: one shared screen | AA | CAM |
+| 5 | 3:22 | 1:45 | Lesson 1: "Which group has more?" | AF | VO |
+| 6 | 5:07 | 0:54 | Lesson 2: "Story in pictures" | AA | VO |
+| 7 | 6:01 | 0:40 | Teachers and caregivers | AA | CAM |
+| 8 | 6:41 | 0:53 | From practice to mastery | AF | CAM → VO → CAM |
+| 9 | 7:34 | 0:38 | Offline, shared devices, privacy | AF | VO |
+| 10 | 8:12 | 0:39 | Cost and scale | AA | CAM |
+| 11 | 8:51 | 0:20 | Where we stand | AA | CAM |
+| 12 | 9:11 | 0:20 | Close | AF + AA | CAM |
 
-Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:45. Keep the pauses; don't add words to fill time.
+Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:54. Keep the pauses; don't add words to fill time.
 
 ---
 
@@ -86,7 +86,7 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:45. K
 
 ---
 
-## 4 · Our proposal: one shared screen — 2:12–3:19 (1:07) · AA · CAM
+## 4 · Our proposal: one shared screen — 2:12–3:22 (1:10) · AA · CAM
 
 **Visual:** AA on camera. Optional simple diagram, labelled *"Proposed model"*: one screen at the front of a classroom, with lines to the teacher, a group of children, and a home picture card.
 
@@ -94,7 +94,7 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:45. K
 
 **AA:** Here's the key decision. We are not proposing a tablet for every child.
 
-**AA:** The Core track sets a cost limit of ten dollars or less per child per year, and asks teams to minimise how much children interact directly with technology. Both point us the same way: one shared screen per classroom, with the teacher in charge.
+**AA:** The Core track sets a cost limit of about ten dollars per child per year, and we're designing to stay comfortably below it. It also asks teams to minimise how much children interact directly with technology. Both point us the same way: one shared screen per classroom, with the teacher in charge.
 
 **AA:** In our proposed model, the teacher runs a fifteen-to-twenty-minute session each day on one named skill. ADVIS makes the idea visible: objects children can count, line up and compare. The children count out loud, predict, disagree and explain.
 
@@ -104,7 +104,7 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:45. K
 
 ---
 
-## 5 · Lesson 1: "Which group has more?" — 3:19–5:04 (1:45) · AF · VO
+## 5 · Lesson 1: "Which group has more?" — 3:22–5:07 (1:45) · AF · VO
 
 **Visual (today):** animated storyboard or mock-up of the lesson, labelled on screen *"Design mock-up — in development"*. Beats:
 1. mangoes appearing one at a time;
@@ -143,7 +143,7 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:45. K
 
 ---
 
-## 6 · Lesson 2: "Story in pictures" — 5:04–5:57 (0:53) · AA · VO
+## 6 · Lesson 2: "Story in pictures" — 5:07–6:01 (0:54) · AA · VO
 
 **Visual:** storyboard frames from `pitch-strategy.md` §7 (Lesson 2), labelled *"Concept — not built"*: four story cards, one highlighted; cards shuffled; children pointing; cards in order.
 
@@ -153,17 +153,17 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:45. K
 
 **AA (VO):** Then the cards are shuffled. The children help put the story back in order, and retell it to a partner, using the pictures to tell it in their own words.
 
-**AA (VO):** It's one step in a sequence: first listening and words, then stories, then sounds and letters in the children's own language. And the voice is always the teacher's own.
+**AA (VO):** It's part of one of two literacy strands that run side by side: listening and stories, and, once the children's language is confirmed, sounds and letters. And the voice is always the teacher's own.
 
 ---
 
-## 7 · Teachers and caregivers — 5:57–6:36 (0:39) · AA · CAM
+## 7 · Teachers and caregivers — 6:01–6:41 (0:40) · AA · CAM
 
 **Visual:** AA on camera. Optional cutaway: a mock-up of a printed home card, labelled *"Proposed"*.
 
 **AA:** Two groups decide whether this works: teachers and families.
 
-**AA:** For teachers, we plan to script every session, so it needs no preparation. Training and support would be designed with our district partner.
+**AA:** For teachers, we plan to script every session, so it needs no preparation. Training and support would be designed with the district we eventually work with.
 
 **AA:** For families, we're proposing a printed picture card with each lesson, like "Ask your child: which pile has more?", designed for caregivers with low literacy and no smartphone. Whether that really works is one of the first things we need to test.
 
@@ -171,7 +171,7 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:45. K
 
 ---
 
-## 8 · From practice to mastery — 6:36–7:26 (0:50) · AF · CAM → VO → CAM
+## 8 · From practice to mastery — 6:41–7:34 (0:53) · AF · CAM → VO → CAM
 
 **Visual:**
 - AF on camera.
@@ -182,13 +182,13 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:45. K
 
 **AF (VO):** So we separate four things. Did the child see it? Did they practise it? Did they get it right with help? And can they do it on their own, again and again? Only the last one is mastery.
 
-**AF (VO):** ADVIS won't move a child on by itself. The teacher sees who needs reteaching, and makes that call.
+**AF (VO):** ADVIS won't move a child on by itself. We're planning a simple teacher view that shows who needs reteaching, and the teacher makes that call.
 
 **AF (CAM):** And we don't mark our own work. IDinsight, the XPRIZE testing partner, runs a randomised trial against a control group. Our job is to make that easy, and never deliver the programme to the control group.
 
 ---
 
-## 9 · Offline, shared devices, privacy — 7:26–8:04 (0:38) · AF · VO
+## 9 · Offline, shared devices, privacy — 7:34–8:12 (0:38) · AF · VO
 
 **Visual:** a simple text card titled *"Planned safeguards"*, with each line appearing as it's spoken:
 - offline lessons: **not yet tested** (shown in a muted colour, with the words "not yet tested" on screen);
@@ -212,7 +212,7 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:45. K
 
 ---
 
-## 10 · Cost and scale — 8:04–8:43 (0:39) · AA · CAM
+## 10 · Cost and scale — 8:12–8:51 (0:39) · AA · CAM
 
 **AA:** XPRIZE counts the full cost per child per year: devices, training, content, support, data protection, everything.
 
@@ -222,17 +222,17 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:45. K
 
 ---
 
-## 11 · Where we stand — 8:43–9:04 (0:21) · AA · CAM
+## 11 · Where we stand — 8:51–9:11 (0:20) · AA · CAM
 
-**Visual:** a two-column card. **Built:** ADVIS platform · lesson system. **Next to prove:** first-grade lessons · classroom use · local language · low-cost device · cost ≤ $10 · district partner.
+**Visual:** a two-column card. **Built:** ADVIS platform · lesson system. **Next to prove:** first-grade lessons · classroom use · local language · low-cost device · cost under $10 · district partner.
 
-**AA:** So, exactly where we stand. Built: the ADVIS platform and its lesson system. Next to prove: the first-grade lessons, in a real classroom, in the children's own language, on a low-cost device, at ten dollars or less per child, with a district partner.
+**AA:** So, exactly where we stand. Built: the ADVIS platform and its lesson system. Next to prove: the first-grade lessons, in a real classroom, in the children's own language, on a low-cost device, comfortably under ten dollars per child, with a district partner.
 
 > **⟳ SWAP:** if the prototype runs, move "the first numeracy lesson, as a prototype" into **Built**. If a partner signs, name them.
 
 ---
 
-## 12 · Close — 9:04–9:24 (0:20) · AF + AA · CAM
+## 12 · Close — 9:11–9:31 (0:20) · AF + AA · CAM
 
 **Visual:** the two-shot from the opening. End on the ADVIS Core.
 

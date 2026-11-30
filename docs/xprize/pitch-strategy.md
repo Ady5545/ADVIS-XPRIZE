@@ -23,7 +23,7 @@
 | Outcome | ≥ 25 percentage-point gain in foundational literacy **and** numeracy mastery across first-grade learners |
 | Scale | School-district scale, sized to show nationwide potential |
 | Eligible district | ≥ 50% of schools low-performing or at-risk |
-| Cost | ≤ $10 per child per year, reported as Levelized Cost of Product (LCOP) |
+| Cost | Around $10 per child per year, reported as Levelized Cost of Product (LCOP). **Wording is ambiguous in v1.0:** the headline track statement says *"less than $10 per child per year"*, while the judging criteria and phase tables say *"$10 per child"* / *"$10/child/year"*. We design for a figure comfortably **below** $10, so that both readings are met. **[TO CONFIRM with XPRIZE]** |
 | Technology exposure | Minimise direct learner interaction with technology |
 | Ecosystem | Integrate formal and informal learning across school, home and community |
 | Evaluation | In-situ RCT run by IDinsight (baseline, randomisation, IRB, endline) |
@@ -39,7 +39,7 @@ Community-specific / child-ecosystem centred · Personalised / learner-centred �
 | Date | Status |
 |---|---|
 | 11 Dec 2026: public comment on the guidelines closes | Stated in v1.0 |
-| **15 Mar 2027, 19:00 UTC: Core registration *and* qualifying submission deadline** | Stated in v1.0 (body text and fee table). The only date we plan around as firm. Recheck the latest guideline version before submitting. |
+| **15 Mar 2027, 19:00 UTC: Core registration *and* qualifying submission deadline** | Stated in v1.0 (body text and fee table). **Current published deadline, subject to change.** We plan around it, but must recheck the latest guideline version and the competition page before submitting. |
 | Apr 2027 qualifying judging; Jun 2027 India deployment start; Oct 2028 deployment-window deadline; Nov–Dec 2028 final testing; Jan 2029 winners | **Indicative only.** Taken from the v1.0 timeline graphic. The text says *"Deployment windows are team-specific, triggered upon Qualification for Deployment, so teams move through the journey on rolling, staggered timelines rather than a single shared calendar."* Do not quote these as our deadlines. |
 
 > Facts in §1 and §1b were checked against the v1.0 PDF text (10 Nov 2026). Before submitting, recheck against the latest version on the competition page.
@@ -119,8 +119,8 @@ One shared device      Daily 15–20 min teacher-led    Children practise one   
 per classroom          ADVIS session on one named     named skill every day       fluently, independently and    FLN mastery across
                        skill (see §5)                 with visual + oral support  consistently (XPRIZE mastery)  first-grade learners
 ADVIS lesson packs                                                                                               in the district
-(offline, local        Teacher records a quick        Teacher sees which          Teacher regroups / reteaches
-language)              mastery check per child        children need reteaching    based on evidence, not pace
+(offline, local        Teacher records individual     Teacher sees which          Teacher regroups / reteaches
+language)              observations (§5b)             children need reteaching    based on evidence, not pace
 
 Teacher training       Caregiver home activity        Practice continues at       Learning continues through
 + facilitator prompts  (no smartphone required:       home and in community       absence and disruption
@@ -203,6 +203,50 @@ XPRIZE defines mastery as *"fluent, independent, consistent application of a ski
   - The **independent RCT run by IDinsight is the only measure of the 25 percentage-point outcome**. We never report our own classroom data as the learning gain.
   - In the pilot, we will compare classroom mastery judgements with IDinsight-style assessments, to check whether our rule predicts real mastery.
 
+### 5b.1 Is the provisional rule workable? (feasibility check, no class size assumed)
+
+The **3 / 3 / 3 / 2-week rule stays provisional.** This check shows the conditions under which it fits into real teacher time.
+
+**Variables:**
+- **N** = children in the class **[TO CONFIRM from the target district]**
+- **c** = competencies being tracked at the same time
+- **S** = sessions in a 2-week window **[TO CONFIRM: school days and timetable]**
+- **k** = independent observations a teacher can make in one session
+
+**Observation rates in this document:**
+- Numeracy checks are quick (one comparison), so the planned rate is **k ≈ 5–8** per session.
+- The literacy retelling check takes longer (the child retells a whole story against a 4-point checklist), so the planned rate is **k ≈ 3–4**.
+
+These figures are planning estimates, not measurements. **[test]**
+
+**Minimum demand.** Even if every child succeeds first time, each child needs 3 successful observations per competency, so the window needs **3 × N × c** observations. Failures and re-checks only add to this.
+
+**Capacity.** The window allows **k × S** observations.
+
+**Feasible only if 3 × N × c ≤ k × S.** For example, with one session per school day, S = 10 in two weeks (an assumption):
+
+| Tracking | k | Capacity (k × S) | Largest class that fits (N ≤ k·S / 3c), best case |
+|---|---|---|---|
+| 1 numeracy competency | 5–8 | 50–80 | 16–26 children |
+| 1 literacy retelling competency | 3–4 | 30–40 | 10–13 children |
+| 1 numeracy + 1 literacy competency, observed in separate sessions | split capacity | — | Roughly half of each row above |
+
+**What this means:**
+- As currently written, the rule only fits small classes, or a single competency at a time.
+- For larger classes, at least one of these must change, and each needs testing rather than assuming:
+  - lengthen the window;
+  - observe on a staggered cycle (each child checked once a week across rotating competencies);
+  - use short group-format checks for some competencies, keeping individual checks for borderline children;
+  - involve a second adult (assistant teacher, community volunteer).
+- **Observation time also eats instruction time.** With 5–8 one-minute checks, a 15–20-minute session may lose a third to half of its teaching time. That must be measured. **[test]**
+
+**Before adopting the rule, test:**
+1. real time per observation for each competency type;
+2. real class sizes and school days in the target district;
+3. how many competencies a teacher can track at once without errors;
+4. whether teacher judgements agree with an independent assessor on the same children;
+5. whether the rule predicts IDinsight-style mastery results.
+
 ---
 
 ## 6. What exists, what to adapt, what to build
@@ -235,7 +279,7 @@ XPRIZE defines mastery as *"fluent, independent, consistent application of a ski
 | 3. Reveal | Counters line up in pairs (one-to-one matching); B's extras glow | "Look, two are left over. So which has more?" | Explain: "B has more, two more" | Comparing, with a reason |
 | 4. Numeral link | Numerals 4 and 6 appear under the groups | "Which number is bigger?" | Read the numerals | Read whole numbers |
 | 5. Practice | 3 new pairs; groups arranged to break the "spread out looks bigger" misconception | Calls on different children | Answer | Practice |
-| 6. Individual observation | Off-screen: teacher shows two groups of objects (new items, new quantities) to individual children | Records ✓ / ✗ for each child observed | Answer independently | One observation toward mastery (see §7b), not mastery itself |
+| 6. Individual observation | Off-screen: teacher shows two groups of objects (new items, new quantities) to individual children | Records ✓ / ✗ for each child observed | Answer independently | One observation toward mastery (see §5b), not mastery itself |
 | 7. Home card | Printable card: "Ask your child: which pile has more?" | Sends the card home | — | School → home link |
 
 **Misconception handled:** children often judge "more" by how much space a group takes up. Beat 5 deliberately spreads out the smaller group.
@@ -248,15 +292,15 @@ XPRIZE defines mastery as *"fluent, independent, consistent application of a ski
 | 2. Ask | One card highlighted | "Who went to the market?" | Answer | Retrieve explicit information |
 | 3. Shuffle | Cards are scrambled | "Help me fix the story" | Children direct the order | Sequencing |
 | 4. Retell | Cards in order, with a gentle highlight moving across them | "Tell your partner the story" | Pair retelling | Retell using sequenced visual aids |
-| 5. Individual observation | — | Listens to 3–4 children, records ✓ / ✗ against the retelling checklist (§7b) | Retell independently | One observation toward mastery |
+| 5. Individual observation | — | Listens to 3–4 children, records ✓ / ✗ against the retelling checklist (§5) | Retell independently | One observation toward mastery |
 
 ---
 
 ## 8. Teacher and caregiver deployment model **[PROPOSED]**
 
-- **Classroom:** one device per classroom (teacher's phone with a low-cost TV or projector, or one shared tablet **[TO CONFIRM device]**). The 15–20 minute daily session sits inside the existing FLN period, aligned with NIPUN Bharat goals **[TO CONFIRM curriculum alignment]**.
-- **Teacher support:** a scripted session ("say this, show this, ask this"), a 1-day training plus monthly refresher, and peer cluster support through the district's existing CRP/BRP structure **[TO CONFIRM district structures]**.
-- **Mastery data:** the teacher records individual observations (✓ / ✗) against the rules in §7b. A proposed class view would show who needs reteaching. There is no automatic progression without the teacher's decision. **[PROPOSED; no teacher interface exists]**
+- **Classroom:** one device per classroom. The arrangement is **undecided** (see §10a). The leading options are a teacher-owned phone with a supplied classroom display, or a supplied shared tablet. **[TO CONFIRM device]** The 15–20 minute daily session sits inside the existing FLN period, aligned with NIPUN Bharat goals **[TO CONFIRM curriculum alignment]**.
+- **Teacher support:** a scripted session ("say this, show this, ask this"). Training and ongoing support are to be designed with whichever district or partner we work with. Candidate options include a 1-day training plus monthly refresher, and peer support through existing CRP/BRP cluster structures. **[PROPOSED; TO CONFIRM with partner]**
+- **Mastery data:** the teacher records individual observations (✓ / ✗) against the rules in §5b. A proposed class view would show who needs reteaching. There is no automatic progression without the teacher's decision. **[PROPOSED; no teacher interface exists]**
 - **Home and community:** printable picture cards with one activity each, written for low-literacy caregivers. Optionally, a weekly voice message or IVR prompt in the local language **[PROPOSED; cost TBD]**.
 - **Human oversight:** the AI assistant is not used with children. Any AI-generated content is reviewed by a person before it enters a lesson pack.
 
@@ -282,11 +326,35 @@ XPRIZE defines mastery as *"fluent, independent, consistent application of a ski
 
 All values are blank until we have real quotes. **Do not claim "≤ $10" until this table is filled in from real numbers.**
 
-**Assumptions to fill in:**
-- Children per classroom = [ ]
-- Classrooms in the district = [ ]
-- Device lifetime (years) = [ ]
-- Sessions per year = [ ]
+### 10a. Hardware options (choose before costing) **[TO CONFIRM]**
+
+| Option | Computing device | Display | Who supplies | Capex vs opex | Notes |
+|---|---|---|---|---|---|
+| **A. Teacher's phone + classroom display** | Teacher's own smartphone (BYOD) | TV, projector or monitor, supplied | Display and cable supplied; phone owned by the teacher | Capex: display, cable or adapter. Opex: possible data allowance or phone stipend | Lowest supplied hardware. Depends on teachers owning a compatible phone and being willing to use it; a privacy concern for teacher-owned data; uneven performance across phones |
+| **B. Dedicated shared tablet** | Supplied tablet per classroom | Tablet screen, optionally cast to a display | All supplied | Capex: tablet, case, charger (± display). Opex: replacement, repair | Uniform performance and easier offline packaging. A tablet screen alone may be too small for a whole class to see |
+| **C. Other** (e.g. existing school ICT lab or smart-class equipment) | Existing school device | Existing display | School / state | Marginal cost may be near zero, but there is an access and scheduling cost | Depends on what target schools already have **[TO CONFIRM]** |
+
+Keep **computing device** and **display** as separate line items, and **BYOD** separate from **supplied** equipment, so the LCOP shows what is a real cost to the programme.
+
+### 10b. LCOP assumptions (fill before calculating)
+
+| Assumption | Value | Source |
+|---|---|---|
+| Cost basis year and currency | [ ] (e.g. INR, converted to USD at [rate] on [date]) | [ ] |
+| Deployment scale: schools, classrooms, enrolled first-grade learners | [ ] / [ ] / [ ] | District data **[TO CONFIRM]** |
+| Active learners (enrolled × attendance rate) | [ ] | [ ] |
+| Children per classroom | [ ] | [ ] |
+| Hardware option (A / B / C) and unit costs, device and display separately | [ ] | Quotes |
+| Hardware lifetime (amortisation years) and replacement / breakage rate | [ ] | [ ] |
+| Utilisation: sessions per week, weeks per year, share of classrooms actually running sessions | [ ] | Pilot |
+| Connectivity: offline-first; data needed for content updates and sync | [ ] | [ ] |
+| Power: charging cost; any backup (power bank, solar) | [ ] | [ ] |
+| Technical support: field technician time, helpline | [ ] | [ ] |
+| Teacher training and refreshers (trainer days, travel, materials) | [ ] | [ ] |
+| Printed caregiver cards (per child per year) | [ ] | Quotes |
+| Formative assessment and data collection (teacher time, monitoring visits) | [ ] | [ ] |
+| Baseline / endline / RCT costs borne by the team, if any | [ ] | **[TO CONFIRM: IDinsight runs the RCT; whether any measurement cost falls on teams is not stated]** |
+| Internal cost target (margin below $10) | [ ] | Team decision |
 
 | LCOP category (XPRIZE) | Line items | Cost per year (₹ / $) | Per child |
 |---|---|---|---|
@@ -298,7 +366,23 @@ All values are blank until we have real quotes. **Do not claim "≤ $10" until t
 | Implementation & adoption | Teacher training, refreshers, field support staff | [ ] | [ ] |
 | Assessment & measurement (M&E) | Mastery-check tooling, monitoring visits | [ ] | [ ] |
 | Payment & financial infrastructure | Procurement, payment processing | [ ] | [ ] |
-| **Total LCOP** | | [ ] | **[ ] (target ≤ $10)** |
+| **Total LCOP** | | [ ] | **[ ] (target: comfortably below $10)** |
+
+---
+
+### 10c. Mapping assumptions to XPRIZE criteria
+
+| Assumption / plan element | Framework criterion it supports |
+|---|---|
+| Hardware option, unit costs, amortisation, utilisation | Framework 1C Cost Model (TEA); Core criterion "Equitable Cost" |
+| Who pays, procurement route, named adopter | Framework 1A Business + Deployment Model |
+| Scale across districts, languages, connectivity | Framework 1B Scaling Plan; Core criterion "Sustainably Scalable" |
+| Offline operation, power, support | Framework 2 criterion 7, Deployment model |
+| Teacher-led, shared-screen session; caregiver cards | Framework 2 criterion 4, Augmenting real-world learning; Core criteria "Community-Specific / Child-Ecosystem Centered" and "Resilient" |
+| Observation rule and teacher view (§5b) | Framework 2 criterion 6, Personalized progress tracking & analysis |
+| Language and literacy Strand B | Framework 2 criterion 5, Personalization (language & representation) |
+| Co-design research plan (§12b) | Framework 2 criterion 1, Community context & responsive design |
+| Competency map (§5) | Framework 2 criterion 2, Learning-outcomes alignment; Core criterion "Effective" |
 
 ---
 
@@ -336,13 +420,32 @@ All values are blank until we have real quotes. **Do not claim "≤ $10" until t
 
 ---
 
-## 12b. Priority roadmap
+## 12b. Application-preparation requirements (prioritised)
+
+1. **Request the full Foundational Skills Framework.** Appendix B lists only the skills; the full framework (domains, constructs, sub-constructs) is available by emailing acceleratelearning@xprize.org (per v1.0). Our competency map should be checked against it.
+2. **Co-design research plan.** Plan structured sessions with first-grade teachers, caregivers and community members in the target area, and record which design decisions changed as a result. Framework 2 criterion 1 asks for a *"research plan + specific design decisions traced to context findings"* at qualification. No such research has been done yet. **[PROPOSED]**
+3. **Accessibility and inclusion.** Show how the shared-screen model works for:
+   - girls (equal turns, equal observation);
+   - children with disabilities (large visuals, high contrast, oral and gesture response options, seating near the screen);
+   - children whose home language differs from the school's;
+   - remote schools (offline-first, power).
+   The guideline names CAST UDL 3.0 as an anchor. **[PROPOSED; nothing tested]**
+4. **Readiness documentation for Appendix A.** Appendix A asks for Technology Readiness Level (TRL), build readiness and lessons learned. Record honestly:
+   - the current TRL: the platform exists; the first-grade lessons are concept only;
+   - the team's build capacity;
+   - that there are **no prior pilots or learner evidence**.
+5. **Assumption-to-criterion map:** keep §10c current as assumptions change, so every cost and deployment claim in the submission points to the criterion it answers.
+
+---
+
+## 12c. Priority roadmap
 
 **1 · Before the qualifying submission (15 Mar 2027, 19:00 UTC)**
 - Resolve eligibility: a registered legal entity; Team Leader and Administrative Point of Contact; questions about minors sent to XPRIZE. Register on POP and sign the Competitor Agreement.
 - Name a designated safeguarding lead; write the safeguarding policy and the data protection policy.
+- Request the full Foundational Skills Framework; write the co-design research plan, the accessibility plan and the readiness statement (§12b).
 - Draft Appendix A sections 1–5, plus Deployment Package Framework 1 (1A, 1B, 1C) and Framework 2 at "Version A — plan / design intent".
-- Fill the cost model (§10) with real quotes, or present it as a method with assumptions. No ≤ $10 claim without numbers.
+- Fill the cost model (§10) with real quotes, or present it as a method with assumptions. No cost-compliance claim without numbers.
 - Begin adopter / partner conversations and record their status honestly.
 - Confirm the deployment language; review Strand A and the numeracy lessons with first-grade educators.
 - Licence audit of ADVIS assets that will be shown or shipped.
