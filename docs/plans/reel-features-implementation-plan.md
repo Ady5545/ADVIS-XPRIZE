@@ -77,6 +77,17 @@ Also changed: removed the `LessonRunner.tsx` effect that, from reading the code,
 | Self-hosted `arduino-cli` service | Yes, to your server | Hosting cost; compiling untrusted code needs isolation and limits |
 | Third-party compile API | Yes, to that company | Terms, availability and privacy depend on them |
 
+## Remaining work (as of 2026-11-30)
+
+The cleanup is on `main` as `21275cc`. In order:
+
+1. **Check CI on `21275cc`.** Its result had not been read when this was written.
+2. **Local-only commits:** `docs/xprize` (`d73c2e3` before syncing) and this section are not pushed. Local `main` has different commit IDs from GitHub until synced: `git push` returns 403, so pushes went through Composio, one commit on top of live `main`.
+3. **Flaky browser tests:** the final local run had 11 passed and 2 passed on retry. With retries off, mobile navigation passed 3 of 3; `command dock exposes meaningful names` passed 2 of 3, with one 45 s timeout. If CI fails on it, check page load time first.
+4. **Test a real scanned PDF.** Only a generated page was tried.
+5. **Checks not done:** audio output, screen readers, offline use, touch, 3D memory cleanup, slow devices, expert review of teaching and pattern content.
+6. **Optional builds:** a compiler service (not approved); emulator inputs, ADC, I2C, SPI and EEPROM; more scan languages and pages; video with sound; fabric-accurate drape, darts, closures, seam allowance and tiled printing; robots driven by the breadboard.
+
 ## Original plan
 
 Source: 12 still frames sampled from each reel. Audio was not reviewed, and anything shown only between frames may be missing.
