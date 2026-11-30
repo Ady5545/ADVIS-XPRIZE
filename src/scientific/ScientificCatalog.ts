@@ -32,13 +32,24 @@ export const MOLECULAR_CATEGORIES = buildCategoryOptions(
   MOLECULAR_CATALOG.map(({ entity }) => entity.category),
 );
 
-export const ENGINEERING_CATALOG: EngineeringCatalogEntry[] = Object.entries(SPATIAL_LIBRARY).map(
-  ([id, model]) => ({ id, model }),
-);
+/**
+ * Read the spatial registry when requested, not just when this module is first
+ * imported. ModelRegistry.registerModel() adds generated models to this same
+ * object during a session.
+ */
+export function getEngineeringCatalog(): EngineeringCatalogEntry[] {
+  return Object.entries(SPATIAL_LIBRARY).map(([id, model]) => ({ id, model }));
+}
 
-export const ENGINEERING_CATEGORIES = buildCategoryOptions(
-  ENGINEERING_CATALOG.map(({ model }) => model.category),
-);
+export const ENGINEERING_CATALOG: EngineeringCatalogEntry[] = getEngineeringCatalog();
+
+export function getEngineeringCategories(
+  catalog: EngineeringCatalogEntry[] = getEngineeringCatalog(),
+): string[] {
+  return buildCategoryOptions(catalog.map(({ model }) => model.category));
+}
+
+export const ENGINEERING_CATEGORIES = getEngineeringCategories(ENGINEERING_CATALOG);
 
 /**
  * UI shortcuts may use a known local formula/key. Convert exact local identities only;
@@ -86,9 +97,13 @@ export function filterMolecularCatalog(category: string = 'ALL', searchQuery: st
   });
 }
 
-export function filterEngineeringCatalog(category: string = 'ALL', searchQuery: string = ''): EngineeringCatalogEntry[] {
+export function filterEngineeringCatalog(
+  category: string = 'ALL',
+  searchQuery: string = '',
+  catalog: EngineeringCatalogEntry[] = getEngineeringCatalog(),
+): EngineeringCatalogEntry[] {
   const query = searchQuery.trim().toLowerCase();
-  return ENGINEERING_CATALOG.filter(({ id, model }) => {
+  return catalog.filter(({ id, model }) => {
     if (category !== 'ALL' && model.category !== category) return false;
     if (!query) return true;
 

@@ -150,6 +150,7 @@ test('Molecular Library includes methane and routes its 3D action through the sh
   await page.getByRole('button', { name: 'Molecular library' }).click();
 
   const dialog = page.getByRole('dialog', { name: /molecular library/i });
+  await expect(dialog.getByRole('button', { name: /Inspect .* 3D model/ })).toHaveCount(18);
   await expect(dialog.getByText('Methane', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Common compounds', exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Common compounds', exact: true }).click();

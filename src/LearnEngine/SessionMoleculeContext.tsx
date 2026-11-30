@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useMemo, useCallback, useRef } from 'react';
 import * as THREE from 'three';
 import {
   MoleculeData,
@@ -90,6 +90,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
   const [moleculeLoadStatus, setMoleculeLoadStatus] = useState<MoleculeLoadStatus>('IDLE');
   const [moleculeLoadError, setMoleculeLoadError] = useState<string | null>(null);
   const [actionHistory, setActionHistory] = useState<Array<{ action: string; snapshot: MoleculeData; timestamp: number }>>([]);
+  const moleculeLoadRequestRef = useRef(0);
 
   // Compute live real-time analysis whenever molecule changes
   const analysis = useMemo<MolecularAnalysisResult | null>(() => {
@@ -105,6 +106,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
    * Initializes a single-atom custom builder session.
    */
   const initializeBuilder = useCallback((element: string = 'C') => {
+    moleculeLoadRequestRef.current += 1;
     const initial = createSingleAtomMolecule(element);
     setMolecule(initial);
     setSelectedAtomId('atom_0');
@@ -124,6 +126,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
    * Local registry and PubChem results are validated before they enter the session.
    */
   const loadCanonical = useCallback(async (query: string): Promise<boolean> => {
+    const requestId = ++moleculeLoadRequestRef.current;
     const requested = query.trim();
     if (!requested) {
       setMoleculeLoadStatus('ERROR');
@@ -136,6 +139,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
     setMoleculeLoadError(null);
     try {
       const structure = await resolveChemistryStructure(requested);
+      if (requestId !== moleculeLoadRequestRef.current) return false;
       if (structure.coordinates.dimension !== 3) {
         throw new Error('The resolved structure has 2D coordinates. A verified or explicitly generated 3D conformer is required for this molecular canvas.');
       }
@@ -215,6 +219,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
       }]);
       return true;
     } catch (error: any) {
+      if (requestId !== moleculeLoadRequestRef.current) return false;
       const baseMessage = error?.message || 'Unable to resolve a validated 3D molecular structure.';
       const candidates = error instanceof ChemistryResolutionError && error.candidates?.length
         ? ' Candidates: ' + error.candidates
@@ -349,6 +354,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
    * Clear the active builder.
    */
   const clearBuilder = useCallback(() => {
+    moleculeLoadRequestRef.current += 1;
     setMolecule(null);
     setSelectedAtomId(null);
     setSelectedBondId(null);

@@ -55,7 +55,18 @@ export function MolecularBuilderHUD({ measurementMode, onToggleMeasurement, visi
       <aside className={`absolute top-20 right-6 z-30 w-80 max-w-[calc(100vw-3rem)] ${CHEMISTRY_UI.panel} p-4 pointer-events-auto`}>
         <div className="flex items-center justify-between gap-2">
           <div className={`flex items-center gap-2 ${CHEMISTRY_UI.eyebrow}`}><FlaskConical className="h-4 w-4" /> Resolving molecule</div>
-          <ChemistryStatusPill status="LOADING" />
+          <div className="flex items-center gap-2">
+            <ChemistryStatusPill status="LOADING" />
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="Close builder"
+              title="Cancel structure lookup"
+              className="rounded-lg p-1 text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
         <p className="mt-2 text-xs text-slate-600">Checking the ADVIS local chemistry library and PubChem for compound identity, molecular graph, and available coordinates…</p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-blue-100"><div className="h-full w-2/3 rounded-full bg-blue-600 animate-pulse" /></div>

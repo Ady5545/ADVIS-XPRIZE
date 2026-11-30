@@ -343,6 +343,21 @@ function AppContent() {
   const [speechRate, setSpeechRate] = useState(1.05);
 
   const sessionMolecule = useSessionMolecule();
+  const chemistryRequestSequenceRef = useRef(0);
+
+  const dismissChemistryNotice = () => {
+    chemistryRequestSequenceRef.current += 1;
+    if (sessionMolecule.moleculeLoadStatus === 'LOADING') {
+      sessionMolecule.closeSession();
+    }
+    setChemistryNotice(null);
+  };
+
+  const closeMolecularWorkspace = () => {
+    chemistryRequestSequenceRef.current += 1;
+    sessionMolecule.closeSession();
+    setChemistryNotice(null);
+  };
 
   useEffect(() => {
     document.documentElement.style.setProperty('--primary', themeColor);
@@ -660,8 +675,9 @@ function AppContent() {
    * The chemistry molecular graph remains authoritative. The guided lesson engine is
    * retained as a teaching fallback for compounds already represented in its database.
    */
-  const openChemistryStructure = async (query: string): Promise<{ opened: boolean; mode: 'MOLECULAR' | 'GUIDED' | 'ERROR'; message?: string }> => {
+  const openChemistryStructure = async (query: string): Promise<{ opened: boolean; mode: 'MOLECULAR' | 'GUIDED' | 'ERROR' | 'CANCELLED'; message?: string }> => {
     const requested = query.trim();
+    const requestId = ++chemistryRequestSequenceRef.current;
     if (!requested) {
       const message = 'Enter a compound name or an exact structure identifier.';
       setChemistryNotice({ query: 'Unspecified compound', status: 'ERROR', detail: message });
@@ -685,6 +701,9 @@ function AppContent() {
     setActiveLearningSession(null);
 
     const loaded = await sessionMolecule.loadCanonical(resolverQuery);
+    if (requestId !== chemistryRequestSequenceRef.current) {
+      return { opened: false, mode: 'CANCELLED' };
+    }
     if (loaded) {
       setChemistryNotice({
         query: localEntity?.name || requested,
@@ -716,7 +735,7 @@ function AppContent() {
   };
 
   const handleOpenLessonModel = (modelId: string) => {
-    sessionMolecule.closeSession();
+    closeMolecularWorkspace();
     setActiveLearningSession(null);
     setCurrentSpatialObject(modelId);
     setSelectedComponentId(null);
@@ -1171,6 +1190,10 @@ function AppContent() {
         const knownEntity = resolveChemicalEntity(chemistryTarget);
         const structureQuery = knownEntity?.name || chemistryTarget;
         const result = await openChemistryStructure(structureQuery);
+        if (result.mode === 'CANCELLED') {
+          setSystemState('ONLINE');
+          return;
+        }
         const responseText = result.mode === 'MOLECULAR'
           ? `Loaded ${knownEntity?.name || chemistryTarget} in the interactive chemistry workspace.`
           : result.mode === 'GUIDED'
@@ -1227,6 +1250,10 @@ function AppContent() {
       if (structureMatch && structureMatch[1]) {
         const requestedCompound = structureMatch[1].trim().replace(/[?.!]+$/, '');
         const result = await openChemistryStructure(requestedCompound);
+        if (result.mode === 'CANCELLED') {
+          setSystemState('ONLINE');
+          return;
+        }
         setSystemState('ONLINE');
         setMessages(prev => [...prev, {
           role: 'assistant',
@@ -1243,7 +1270,7 @@ function AppContent() {
 
     // Direct V12 model launch from a wake-word command.
     if (!hasActiveModel && /\b(v12|twelve[- ]cylinder)\b/i.test(lowerCmd) && /\b(engine|model)\b/i.test(lowerCmd)) {
-      sessionMolecule.closeSession();
+      closeMolecularWorkspace();
       setActiveLearningSession(null);
       setCurrentSpatialObject('v12_engine');
       setSelectedComponentId(null);
@@ -1376,7 +1403,7 @@ function AppContent() {
         const isMutation = ModelBuilder.isMutationQuery(displayMessage);
         
         if (!isMutation) {
-          sessionMolecule.closeSession();
+          closeMolecularWorkspace();
           setActiveLearningSession(null);
         }
         
@@ -1537,7 +1564,7 @@ function AppContent() {
             }]);
           }
         } else {
-          sessionMolecule.closeSession();
+          closeMolecularWorkspace();
           setActiveLearningSession(buildChemistryLesson(subject || 'UNKNOWN', intent || 'UNKNOWN', learnMode || 'TEACH_ME'));
         }
       }
@@ -1555,7 +1582,7 @@ function AppContent() {
           pushRecentAction('DISPLAY_SCIENTIFIC', targetFormula, targetName);
           void openChemistryStructure(targetName);
         } else if (action.type === 'DISPLAY' || action.type === 'PRESENT') {
-          sessionMolecule.closeSession();
+          closeMolecularWorkspace();
           const idsToCheck = action.objectIds || (action.objectId ? [action.objectId] : []);
           pushRecentAction('DISPLAY', idsToCheck[0] || 'MODEL', action.name || idsToCheck[0]);
           for (const oid of idsToCheck) {
@@ -1573,7 +1600,7 @@ function AppContent() {
         }
 
         if (action.type === 'DISPLAY') {
-          sessionMolecule.closeSession();
+          closeMolecularWorkspace();
           const targetId = action.objectId || (action.objectIds ? action.objectIds[0] : null);
           if (targetId && !SPATIAL_LIBRARY[targetId] && !ModelRegistry.getModel(targetId)) {
             try {
@@ -1611,7 +1638,7 @@ function AppContent() {
         } else if (action.type === 'LABEL') {
           setShowLabels(action.value);
         } else if (action.type === 'PRESENT') {
-          sessionMolecule.closeSession();
+          closeMolecularWorkspace();
           if (action.objectIds) {
             setCurrentSpatialObject(action.objectIds);
           } else if (action.objectId) {
@@ -1654,7 +1681,7 @@ function AppContent() {
             setKinematicSpeed(action.speed);
           }
         } else if (action.type === 'CLOSE') {
-          sessionMolecule.closeSession();
+          closeMolecularWorkspace();
           pushRecentAction('CLOSE', null, null);
           setCurrentSpatialObject(null);
           setSelectedComponentId(null);
@@ -1882,7 +1909,7 @@ function AppContent() {
         setBlueprintEnabled((v) => !v);
         offlineReply = 'Toggled Blueprint mode (offline workspace).';
       } else if (/\b(close|reset workspace|go home)\b/.test(q)) {
-        sessionMolecule.closeSession();
+        closeMolecularWorkspace();
         setActiveLearningSession(null);
         setCurrentSpatialObject(null);
         setCurrentView('home');
@@ -1907,7 +1934,7 @@ function AppContent() {
           ([k, m]) => q.includes(k.toLowerCase()) || q.includes(m.name.toLowerCase()) || q.includes(m.formula.toLowerCase())
         );
         if (matchedModel) {
-          sessionMolecule.closeSession();
+          closeMolecularWorkspace();
           setActiveLearningSession(null);
           setCurrentSpatialObject(matchedModel.id);
           changeSpatialMode('INSPECTION');
@@ -2157,7 +2184,7 @@ function AppContent() {
       measurementMode={measurementMode}
       onToggleMeasurement={() => setMeasurementMode(!measurementMode)}
       visible={!activeLearningSession}
-      onClose={() => setChemistryNotice(null)}
+      onClose={dismissChemistryNotice}
     />
 
     {/* UI Layer */}
@@ -2179,7 +2206,7 @@ function AppContent() {
                   void openChemistryStructure(formulaOrKey);
                 }}
                 onSelectSpatialObject={(objectId) => {
-                  sessionMolecule.closeSession();
+                  closeMolecularWorkspace();
                   setActiveLearningSession(null);
                   setCurrentSpatialObject(objectId);
                   changeSpatialMode('INSPECTION');
@@ -2250,11 +2277,10 @@ function AppContent() {
         onOpenEngineeringMode={() => setIsEngineeringMode(true)}
         onOpenLessonRunner={() => setShowLessonRunner(true)}
         onExitSpatial={() => {
-          sessionMolecule.closeSession();
+          closeMolecularWorkspace();
           setCurrentSpatialObject(null);
           setSelectedComponentId(null);
           setHoveredComponentId(null);
-          setChemistryNotice(null);
           changeSpatialMode('INSPECTION');
         }}
         selectedComponentId={selectedComponentId}
@@ -2269,13 +2295,13 @@ function AppContent() {
           void openChemistryStructure(getCanonicalMoleculeName(formulaOrKey));
         }}
         onSelectSpatialObject={(objectId, mode) => {
-          sessionMolecule.closeSession();
+          closeMolecularWorkspace();
           setActiveLearningSession(null);
           setCurrentSpatialObject(objectId);
           changeSpatialMode(mode || 'INSPECTION');
         }}
         onStartLesson={(subject, intent: any) => {
-          sessionMolecule.closeSession();
+          closeMolecularWorkspace();
           setCurrentSpatialObject(null);
           setActiveLearningSession(buildChemistryLesson(subject, intent || 'VSEPR', 'TEACH_ME'));
         }}
@@ -2376,7 +2402,7 @@ function AppContent() {
     <HolographicCursor handTracking={handTracking} isSpatial={isSpatial} />
     <SpeechCaptionOverlay text={speechCaption} isSpeaking={systemState === 'SPEAKING'} isSpatial={isSpatial} />
     {chemistryNotice && (
-      <ChemistryRequestIndicator notice={chemistryNotice} onDismiss={() => setChemistryNotice(null)} />
+      <ChemistryRequestIndicator notice={chemistryNotice} onDismiss={dismissChemistryNotice} />
     )}
     {currentView !== 'home' && (
       <React.Suspense fallback={null}>
@@ -2405,13 +2431,13 @@ function AppContent() {
             void openChemistryStructure(getCanonicalMoleculeName(formulaOrKey));
           }}
           onSelectSpatialObject={(objectId, mode) => {
-            sessionMolecule.closeSession();
+            closeMolecularWorkspace();
             setActiveLearningSession(null);
             setCurrentSpatialObject(objectId);
             changeSpatialMode(mode || 'INSPECTION');
           }}
           onStartLesson={(subject, intent: any) => {
-            sessionMolecule.closeSession();
+            closeMolecularWorkspace();
             setCurrentSpatialObject(null);
             setActiveLearningSession(buildChemistryLesson(subject, intent || 'VSEPR', 'TEACH_ME'));
           }}

@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChatMessage } from './App';
-import { ENGINEERING_CATALOG, ENGINEERING_CATEGORIES, MOLECULAR_CATALOG, MOLECULAR_CATEGORIES, filterEngineeringCatalog, filterMolecularCatalog } from './scientific/ScientificCatalog';
+import { getEngineeringCatalog, getEngineeringCategories, MOLECULAR_CATALOG, MOLECULAR_CATEGORIES, filterEngineeringCatalog, filterMolecularCatalog } from './scientific/ScientificCatalog';
 import { SPATIAL_LIBRARY } from './SpatialLibrary';
 import { HandTrackingData } from './useHandTracking';
 import { LearningSession } from './LearnEngine/LearnTypes';
@@ -258,8 +258,12 @@ export function ViewModal({
       }
 
       case 'engineering': {
-        const models = filterEngineeringCatalog(selectedCategory, searchQuery);
-        const categories = ENGINEERING_CATEGORIES;
+        const engineeringCatalog = getEngineeringCatalog();
+        const categories = getEngineeringCategories(engineeringCatalog);
+        const models = filterEngineeringCatalog(selectedCategory, searchQuery, engineeringCatalog);
+        const inspectableCount = engineeringCatalog.filter(
+          ({ model }) => model.modelStatus === 'AVAILABLE' || model.modelStatus === 'FALLBACK',
+        ).length;
 
         return (
           <div className="flex flex-col gap-4">
@@ -270,7 +274,7 @@ export function ViewModal({
                   ENGINEERING INSPECTION SYSTEM
                 </h3>
                 <p className="text-xs text-blue-700 font-mono">
-                  {ENGINEERING_CATALOG.length} spatial models across {ENGINEERING_CATEGORIES.length - 1} categories, including every discipline registered in the spatial library.
+                  {engineeringCatalog.length} spatial models across {categories.length - 1} categories · {inspectableCount} directly inspectable now.
                 </p>
               </div>
               <input
