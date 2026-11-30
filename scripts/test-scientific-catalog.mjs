@@ -14,7 +14,7 @@ try {
     `export { CHEMISTRY_DATABASE } from ${JSON.stringify(resolve('src/LearnEngine/ChemistryDatabase.ts'))};`,
     `export { MOLECULE_REGISTRY } from ${JSON.stringify(resolve('src/LearnEngine/MolecularEngine.ts'))};`,
     `export { SPATIAL_LIBRARY } from ${JSON.stringify(resolve('src/SpatialLibrary.ts'))};`,
-  ].join('\\n'));
+  ].join(String.fromCharCode(10)));
 
   await build({
     entryPoints: [entryPath],
