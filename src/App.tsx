@@ -32,6 +32,19 @@ import { useScientificStore } from './scientific/ScientificStore';
 import { V12EngineController } from './components/v12/V12EngineController';
 import { V8EngineController } from './components/v8/V8EngineController';
 const LessonRunner = React.lazy(() => import('./learning/LessonRunner').then((m) => ({ default: m.LessonRunner })));
+import { PrivacyDataPanel } from './accessibility/PrivacyDataPanel';
+import {
+  DEFAULT_ACCESSIBILITY_PREFERENCES,
+  QUALITY_PROFILES,
+  loadAccessibilityPreferences,
+  saveAccessibilityPreferences,
+  type AccessibilityPreferences,
+  type QualityPreset,
+} from './accessibility/QualityProfiles';
+import { AuthoringWorkbench } from './authoring/AuthoringWorkbench';
+import { ModelCapabilityPanel } from './models/ModelCapabilityPanel';
+import { buildModelTutorContext, type ModelTutorContext } from './learning/ModelTutorContext';
+import './accessibility/accessibility.css';
 import type { LessonAction } from './learning/LessonSchema';
 import { useEngineTelemetry } from './scientific/EngineKinematicsBus';
 import { CameraPreset } from './scientific/V12ScientificConfig';
@@ -409,6 +422,9 @@ function AppContent() {
   const [showLabels, setShowLabels] = useState<boolean>(false);
   const [isEngineeringMode, setIsEngineeringMode] = useState<boolean>(false);
   const [showInnovationLab, setShowInnovationLab] = useState<boolean>(false);
+  const [showPrivacyDataPanel, setShowPrivacyDataPanel] = useState(false);
+  const [showAuthoringWorkbench, setShowAuthoringWorkbench] = useState(false);
+  const [showModelCapabilityPanel, setShowModelCapabilityPanel] = useState(false);
   const [componentTransforms, setComponentTransforms] = useState<Record<string, { position: [number, number, number]; rotation: [number, number, number]; scale: [number, number, number] }>>({});
   const [transformHistory, setTransformHistory] = useState<TransformHistoryEntry[]>([]);
   const [transformFuture, setTransformFuture] = useState<TransformHistoryEntry[]>([]);
@@ -438,6 +454,60 @@ function AppContent() {
   const [focusedCylinder, setFocusedCylinder] = useState<number>(1);
   const [chargeFlowEnabled, setChargeFlowEnabled] = useState<boolean>(true);
   const [vectorsEnabled, setVectorsEnabled] = useState<boolean>(false);
+
+  const [accessibilityPreferences, setAccessibilityPreferences] = useState<AccessibilityPreferences>({ ...DEFAULT_ACCESSIBILITY_PREFERENCES });
+  const [accessibilityPreferencesLoaded, setAccessibilityPreferencesLoaded] = useState(false);
+  const skipAccessibilityPreferenceWriteRef = useRef(false);
+  const qualityPreset: QualityPreset = accessibilityPreferences.quality;
+  const qualityProfile = QUALITY_PROFILES[qualityPreset];
+
+  useEffect(() => {
+    let storage: Storage | null = null;
+    let prefersReducedMotion = false;
+    try {
+      storage = typeof window !== 'undefined' ? window.localStorage : null;
+      prefersReducedMotion = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        : false;
+    } catch {
+      storage = null;
+    }
+    const loaded = loadAccessibilityPreferences(storage, prefersReducedMotion);
+    setAccessibilityPreferences(loaded);
+    setLodTier(QUALITY_PROFILES[loaded.quality].detailLevel);
+    setSoundEnabled(loaded.audioEnabled);
+    setV8SoundEnabled(loaded.audioEnabled);
+    setCvEnabled(loaded.cameraFeaturesEnabled);
+    setAccessibilityPreferencesLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!accessibilityPreferencesLoaded) return;
+    let storage: Storage | null = null;
+    try {
+      storage = typeof window !== 'undefined' ? window.localStorage : null;
+    } catch {
+      storage = null;
+    }
+    const skipPreferenceWrite = skipAccessibilityPreferenceWriteRef.current;
+    if (skipPreferenceWrite) skipAccessibilityPreferenceWriteRef.current = false;
+    else saveAccessibilityPreferences(storage, accessibilityPreferences);
+    if (typeof document !== 'undefined') {
+      if (skipPreferenceWrite) document.documentElement.removeAttribute('data-advis-reduced-motion');
+      else document.documentElement.setAttribute('data-advis-reduced-motion', accessibilityPreferences.reducedMotion ? 'true' : 'false');
+    }
+    setLodTier(QUALITY_PROFILES[accessibilityPreferences.quality].detailLevel);
+    setSoundEnabled(accessibilityPreferences.audioEnabled);
+    setV8SoundEnabled(accessibilityPreferences.audioEnabled);
+    if (accessibilityPreferences.reducedMotion) {
+      setIsKinematicPlaying(false);
+      setIsV8KinematicPlaying(false);
+    }
+  }, [accessibilityPreferences, accessibilityPreferencesLoaded]);
+
+  const updateAccessibilityPreferences = (patch: Partial<AccessibilityPreferences>) => {
+    setAccessibilityPreferences((current) => ({ ...current, ...patch }));
+  };
 
   useEffect(() => {
     const handleCylSelect = (e: any) => {
@@ -1431,6 +1501,9 @@ function AppContent() {
     const tutorModelId = Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject;
     const tutorModel = tutorModelId ? SPATIAL_LIBRARY[tutorModelId] : null;
     const tutorComponent = tutorModel?.components?.find((component) => component.id === selectedComponentId) || null;
+    const activeModelTutorContext: ModelTutorContext | null = tutorModel
+      ? buildModelTutorContext(tutorModel, selectedComponentId)
+      : null;
     const activeModelEvidence = tutorModel ? {
       id: tutorModel.id,
       name: tutorModel.name,
@@ -1469,6 +1542,7 @@ function AppContent() {
       activeScientificVisualization: activeLearningSession?.context?.entity || activeLearningSession?.context?.topic || (sessionMolecule.isSessionActive && sessionMolecule.molecule ? sessionMolecule.molecule.metadata?.name : null),
       activeMolecule: sessionMolecule.getMolecularContextForAI(),
       activeModelEvidence,
+      activeModelTutorContext,
       selectedComponentId,
       hoveredComponentId,
       spatialMode,
@@ -2039,8 +2113,9 @@ function AppContent() {
       {/* 3D Canvas Layer */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <Canvas
-          dpr={1}
-          gl={{ antialias: false, alpha: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }}
+          shadows={qualityProfile.shadows}
+          dpr={qualityProfile.pixelRatio}
+          gl={{ antialias: qualityPreset === 'HIGH' || qualityPreset === 'ULTRA', alpha: true, powerPreference: qualityPreset === 'LOW' ? 'low-power' : 'high-performance', failIfMajorPerformanceCaveat: false }}
           camera={{ position: [0, 0, 15], fov: 45 }}
           eventSource={containerRef as any}
           eventPrefix="client"
@@ -2057,7 +2132,7 @@ function AppContent() {
           <ambientLight intensity={0.4} color="#f8fafc" />
 
           {/* 2. Key Light: High-angle front-right directional source establishing primary form and crisp shadow separation */}
-          <directionalLight castShadow position={[12, 16, 12]} intensity={2.2} color="#ffffff" />
+          <directionalLight castShadow={qualityProfile.shadows} position={[12, 16, 12]} intensity={2.2} color="#ffffff" />
 
           {/* 3. Fill Light: Mid-angle front-left secondary source preventing completely black shadow regions */}
           <directionalLight position={[-12, 8, 10]} intensity={0.6} color="#f1f5f9" />
@@ -2547,6 +2622,15 @@ function AppContent() {
           onUndoTransform={undoComponentTransform}
           onRedoTransform={redoComponentTransform}
           onOpenInnovationLab={() => setShowInnovationLab(true)}
+          onOpenPrivacyData={() => setShowPrivacyDataPanel(true)}
+          onOpenAuthoringWorkbench={() => setShowAuthoringWorkbench(true)}
+          onOpenCapabilityMatrix={() => setShowModelCapabilityPanel(true)}
+          qualityPreset={qualityPreset}
+          onQualityPresetChange={(preset) => updateAccessibilityPreferences({ quality: preset })}
+          reducedMotion={accessibilityPreferences.reducedMotion}
+          onReducedMotionChange={(enabled) => updateAccessibilityPreferences({ reducedMotion: enabled })}
+          audioPreferenceEnabled={accessibilityPreferences.audioEnabled}
+          onAudioPreferenceChange={(enabled) => updateAccessibilityPreferences({ audioEnabled: enabled })}
           onSaveWorkspace={saveEngineeringWorkspace}
           onLoadWorkspace={loadEngineeringWorkspace}
           workspaceSaveNotice={workspaceSaveNotice}
@@ -2575,6 +2659,38 @@ function AppContent() {
           onUpdateLodTier={setLodTier}
         />
       </React.Suspense>
+    )}
+
+    {showModelCapabilityPanel && (
+      <ModelCapabilityPanel
+        activeModelId={Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject}
+        onClose={() => setShowModelCapabilityPanel(false)}
+      />
+    )}
+    {showAuthoringWorkbench && (
+      <AuthoringWorkbench onClose={() => setShowAuthoringWorkbench(false)} />
+    )}
+    {showPrivacyDataPanel && (
+      <PrivacyDataPanel
+        onClose={() => setShowPrivacyDataPanel(false)}
+        onDataCleared={(kind) => {
+          if (kind === 'chat-history') setMessages([]);
+          if (kind === 'workspace-state' || kind === 'workshop-projects') {
+            setComponentTransforms({});
+            setTransformHistory([]);
+            setTransformFuture([]);
+            setHiddenComponentIds([]);
+            setIsolatedComponentId(null);
+          }
+          if (kind === 'accessibility-preferences') {
+            skipAccessibilityPreferenceWriteRef.current = true;
+            setAccessibilityPreferences({ ...DEFAULT_ACCESSIBILITY_PREFERENCES });
+            setSoundEnabled(DEFAULT_ACCESSIBILITY_PREFERENCES.audioEnabled);
+            setV8SoundEnabled(DEFAULT_ACCESSIBILITY_PREFERENCES.audioEnabled);
+            document.documentElement.removeAttribute('data-advis-reduced-motion');
+          }
+        }}
+      />
     )}
 
     {showInnovationLab && (
