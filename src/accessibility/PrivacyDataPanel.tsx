@@ -16,7 +16,7 @@ const LABELS: Record<LocalDataKey, { title: string; detail: string }> = {
   'lesson-progress': { title: 'Lesson progress', detail: 'Saved lesson IDs, step completion and answer choices.' },
   'workshop-projects': { title: 'Visual workshop projects', detail: 'Local component transforms and undo/redo history for editable copies.' },
   'authoring-queue': { title: 'Draft/review queue', detail: 'Locally stored model and lesson JSON submissions and reviewer notes.' },
-  'accessibility-preferences': { title: 'Display preferences', detail: 'Rendering quality and reduced-motion/audio/camera preference flags.' },
+  'accessibility-preferences': { title: 'Display preferences', detail: 'Rendering quality and reduced-motion, audio and caption preferences. Camera access remains separately user-initiated.' },
   'workspace-state': { title: 'Saved workspace transforms', detail: 'Locally stored current model transforms and visual workspace state.' },
   'innovation-study': { title: 'Parametric innovation study', detail: 'Saved planetary gear study parameters and baseline settings.' },
   'chat-history': { title: 'Assistant chat history', detail: 'The recent text-only assistant conversation saved by this browser.' },
