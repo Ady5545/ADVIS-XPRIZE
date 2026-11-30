@@ -3,30 +3,28 @@ export type QualityPreset = 'LOW' | 'BALANCED' | 'HIGH' | 'ULTRA';
 export interface QualityProfile {
   pixelRatio: number;
   shadows: boolean;
-  postProcessing: boolean;
-  bloom: boolean;
   detailLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA';
   note: string;
 }
 
 export const QUALITY_PROFILES: Record<QualityPreset, QualityProfile> = {
   LOW: {
-    pixelRatio: 0.75, shadows: false, postProcessing: false, bloom: false,
+    pixelRatio: 0.75, shadows: false,
     detailLevel: 'LOW',
     note: 'Prioritizes responsiveness on lower-power devices; essential model geometry remains visible.',
   },
   BALANCED: {
-    pixelRatio: 1, shadows: false, postProcessing: false, bloom: false,
+    pixelRatio: 1, shadows: false,
     detailLevel: 'MEDIUM',
     note: 'Balanced clarity and performance for everyday learning.',
   },
   HIGH: {
-    pixelRatio: 1.5, shadows: true, postProcessing: true, bloom: true,
+    pixelRatio: 1.5, shadows: true,
     detailLevel: 'HIGH',
     note: 'Adds visual effects when the device can sustain them.',
   },
   ULTRA: {
-    pixelRatio: 2, shadows: true, postProcessing: true, bloom: true,
+    pixelRatio: 2, shadows: true,
     detailLevel: 'ULTRA',
     note: 'Highest requested presentation quality; actual support remains GPU/browser dependent.',
   },
@@ -36,7 +34,6 @@ export interface AccessibilityPreferences {
   quality: QualityPreset;
   reducedMotion: boolean;
   captionsEnabled: boolean;
-  cameraFeaturesEnabled: boolean;
   audioEnabled: boolean;
 }
 
@@ -44,7 +41,6 @@ export const DEFAULT_ACCESSIBILITY_PREFERENCES: AccessibilityPreferences = {
   quality: 'BALANCED',
   reducedMotion: false,
   captionsEnabled: true,
-  cameraFeaturesEnabled: false,
   audioEnabled: false,
 };
 
@@ -70,7 +66,6 @@ export function loadAccessibilityPreferences(storage: PreferenceStorage | null, 
       quality: resolveQualityPreset(parsed.quality),
       reducedMotion: typeof parsed.reducedMotion === 'boolean' ? parsed.reducedMotion : fallback.reducedMotion,
       captionsEnabled: typeof parsed.captionsEnabled === 'boolean' ? parsed.captionsEnabled : true,
-      cameraFeaturesEnabled: typeof parsed.cameraFeaturesEnabled === 'boolean' ? parsed.cameraFeaturesEnabled : false,
       audioEnabled: typeof parsed.audioEnabled === 'boolean' ? parsed.audioEnabled : false,
     };
   } catch {
@@ -85,7 +80,6 @@ export function saveAccessibilityPreferences(storage: PreferenceStorage | null, 
       quality: resolveQualityPreset(preferences.quality),
       reducedMotion: Boolean(preferences.reducedMotion),
       captionsEnabled: Boolean(preferences.captionsEnabled),
-      cameraFeaturesEnabled: Boolean(preferences.cameraFeaturesEnabled),
       audioEnabled: Boolean(preferences.audioEnabled),
     }));
     return true;
