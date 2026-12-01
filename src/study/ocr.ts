@@ -72,7 +72,6 @@ export async function recognisePdf(
   const task = pdfjs.getDocument({
     data: bytes.slice(),
     wasmUrl: `${assets}pdfjs-wasm/`,
-    isEvalSupported: false,
     useSystemFonts: true,
     stopAtErrors: false,
   });
@@ -152,7 +151,7 @@ export async function recognisePdf(
     try {
       await worker?.terminate();
     } finally {
-      if (document_) await document_.destroy();
+    await task.destroy();
       else await task.destroy();
     }
   }
