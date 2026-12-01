@@ -40,7 +40,7 @@ export function CADLab() {
             CAD REFERENCE LAB
           </h3>
           <p className="text-xs text-blue-700 font-mono mt-1">
-            Import real STEP/BREP geometry locally, inspect its physical bounds, and use the result as the geometry-authoritative reference.
+            Import and inspect common 3D models locally. STEP/BREP retain exact CAD-kernel processing; mesh formats are visual references.
           </p>
         </div>
         <label className="shrink-0 cursor-pointer flex items-center gap-2 px-3 py-2 rounded-lg border border-blue-200/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-slate-800 text-xs font-mono">
@@ -48,7 +48,7 @@ export function CADLab() {
           IMPORT 3D MODEL
           <input
             type="file"
-            accept=".step,.stp,.brep,.brp"
+            accept=".step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk"
             className="hidden"
             onChange={(event) => load(event.target.files?.[0])}
           />
@@ -171,11 +171,11 @@ export function CADLab() {
           <Upload size={32} className="text-blue-700 mb-4" />
           <div className="text-sm text-blue-800 font-bold">Drop a 3D model here</div>
           <div className="text-xs text-blue-700 mt-2 max-w-md">
-            STEP/STP and BREP are the preferred geometry-authoritative formats for ADVIS. Files stay in the browser during this import path.
+            Supports STEP/STP/BREP, GLB/GLTF, OBJ, STL, FBX, PLY, 3MF, DAE, AMF, 3DS, USDZ and VTK. Files are processed locally in your browser.
           </div>
           <input
             type="file"
-            accept=".step,.stp,.brep,.brp,.iges,.igs"
+            accept=".step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk"
             className="hidden"
             onChange={(event) => void load(event.target.files?.[0])}
           />
