@@ -101,7 +101,7 @@ export function tiledPatternPrintHtml(
   pageWidthCm = 21,
   pageHeightCm = 29.7,
 ): string {
-  const match = /^<svg\\b[^>]*\\bwidth="([\\d.]+)cm"[^>]*\\bheight="([\\d.]+)cm"[^>]*>([\\s\\S]*)<\\/svg>$/.exec(svg);
+  const match = /^<svg\b[^>]*\bwidth="([\d.]+)cm"[^>]*\bheight="([\d.]+)cm"[^>]*>([\s\S]*)<\/svg>$/.exec(svg);
   if (!match) throw new RangeError('The pattern SVG is not in the expected format.');
   const designWidthCm = Number(match[1]);
   const designHeightCm = Number(match[2]);
