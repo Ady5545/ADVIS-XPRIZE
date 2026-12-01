@@ -1,6 +1,7 @@
 // Simplified educational block drafting. All units are cm; y grows downwards.
 import { offsetPolygon } from './print';
 export { offsetPolygon } from './print';
+export { calculatePatternPrintLayout, tiledPatternPrintHtml } from './print';
 export type Point = [x: number, y: number];
 
 export const MEASUREMENTS = {
