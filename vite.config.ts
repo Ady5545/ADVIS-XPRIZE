@@ -30,6 +30,7 @@ function emitPrecacheManifest() {
       collect('assets', /\.(?:js|css|wasm)$/i)
       collect('models', /\.(?:glb|gltf|step|stp|brep|brp)$/i)
       collect('mediapipe/hands', /\.(?:binarypb|js|data|wasm|tflite)$/i)
+      collect('ocr', /\.(?:gz|js|mjs|wasm)$/i)
       fs.writeFileSync(path.join(distDir, 'precache-manifest.json'), JSON.stringify(urls), 'utf-8')
     },
   }
