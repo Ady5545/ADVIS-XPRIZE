@@ -1,4 +1,5 @@
 // Simplified educational block drafting. All units are cm; y grows downwards.
+import { offsetPolygon } from './print';
 export type Point = [x: number, y: number];
 
 export const MEASUREMENTS = {
@@ -199,7 +200,11 @@ export const PATTERN_NOTES = [
 ];
 
 /** True-scale SVG: one user unit is one centimetre. */
-export function patternSvg(pattern: Pattern): string {
+export function patternSvg(pattern: Pattern, options: { seamAllowanceCm?: number } = {}): string {
+  const seamAllowanceCm = options.seamAllowanceCm ?? 0;
+  if (!Number.isFinite(seamAllowanceCm) || seamAllowanceCm < 0 || seamAllowanceCm > 5) {
+    throw new RangeError('Seam allowance must be between 0 and 5 cm.');
+  }
   const GAP = 8;
   const TOP = 22;
   let x = GAP;
@@ -218,7 +223,10 @@ export function patternSvg(pattern: Pattern): string {
       `<path d="M${offset + from} ${TOP + y}H${offset + to}" stroke="#555" stroke-width="0.12" stroke-dasharray="1 0.6"/>`
       + `<text x="${centre}" y="${TOP + y - 0.6}" text-anchor="middle">${label}</text>`).join('');
     const left = offset + minX - 2;
-    return `<g><path d="M${piece.outline.map(([px, py]) => `${(offset + px).toFixed(2)} ${(TOP + py).toFixed(2)}`).join('L')}Z" fill="none" stroke="#111" stroke-width="0.25"/>`
+    const seamAllowance = seamAllowanceCm > 0
+      ? `<path d="M${offsetPolygon(piece.outline, seamAllowanceCm).map(([px, py]) => `${(offset + px).toFixed(2)} ${(TOP + py).toFixed(2)}`).join('L')}Z" fill="none" stroke="#c02654" stroke-width="0.22" stroke-dasharray="0.8 0.45" stroke-linejoin="round"/>`
+      : '';
+    return `<g><path d="M${piece.outline.map(([px, py]) => `${(offset + px).toFixed(2)} ${(TOP + py).toFixed(2)}`).join('L')}Z" fill="none" stroke="#111" stroke-width="0.25"/>` + seamAllowance
       + widths
       + `<path d="M${left} ${TOP}v${height}M${left - 0.8} ${TOP}h1.6M${left - 0.8} ${TOP + height}h1.6" fill="none" stroke="#555" stroke-width="0.12"/>`
       + `<text transform="translate(${left - 0.8} ${TOP + height / 2}) rotate(-90)" text-anchor="middle">height ${cm(height)}</text>`
@@ -237,6 +245,6 @@ export function patternSvg(pattern: Pattern): string {
     + [title, ...PATTERN_NOTES].map((line, i) => `<text x="16" y="${3 + i * 2.4}">${line}</text>`).join('')
     + '<rect id="scale-reference" x="3" y="2" width="10" height="10" fill="none" stroke="#111" stroke-width="0.2"/>'
     + '<text x="8" y="14" text-anchor="middle">10 x 10 cm</text>'
-    + '<text x="16" y="14">Print at 100% (tiled), then check the square measures 10 cm. Grid: 1 cm, bold every 5 cm.</text>'
+    + `<text x="16" y="14">Print at 100%, then check the square measures 10 cm. Grid: 1 cm, bold every 5 cm. Seam allowance: ${seamAllowanceCm} cm (red dashed outer cut line).</text>`
     + `${pieces.join('')}</svg>`;
 }
