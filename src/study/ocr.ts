@@ -58,6 +58,7 @@ export async function recognisePdf(
   onProgress: (message: string) => void,
   language: OcrLanguage = 'eng',
   signal?: AbortSignal,
+  pageNumbers?: number[],
 ): Promise<OcrResult> {
   if (bytes.length > MAX_OCR_PDF_BYTES) throw new RangeError('This PDF is too large for on-device recognition. The limit is 20 MB.');
   if (!OCR_LANGUAGES.some((item) => item.code === language)) throw new Error('This OCR language is not supported.');
@@ -81,6 +82,10 @@ export async function recognisePdf(
   try {
     document_ = await task.promise;
     const pages = Math.min(document_.numPages, MAX_OCR_PAGES);
+    const pageList = pageNumbers
+      ? [...new Set(pageNumbers.filter((page) => Number.isInteger(page) && page >= 1 && page <= pages))].slice(0, MAX_OCR_PAGES)
+      : Array.from({ length: pages }, (_, index) => index + 1);
+    if (!pageList.length) throw new Error('There are no eligible pages to recognise.');
     onProgress(`Preparing ${OCR_LANGUAGES.find((item) => item.code === language)?.label} recognition…`);
     worker = await createWorker(language, 1, {
       workerPath: `${assets}worker.min.js`,
@@ -100,9 +105,10 @@ export async function recognisePdf(
     const confidences: number[] = [];
     let lowConfidencePages = 0;
 
-    for (let number = 1; number <= pages; number++) {
+    for (let index = 0; index < pageList.length; index++) {
+      const number = pageList[index];
       throwIfAborted(signal);
-      onProgress(`Recognising page ${number} of ${pages} locally…`);
+      onProgress(`Recognising selected page ${number} (${index + 1} of ${pageList.length}) locally…`);
       const page = await document_.getPage(number);
       const natural = page.getViewport({ scale: 1 });
       const viewport = page.getViewport({ scale: getOcrRenderScale(natural.width, natural.height) });
@@ -116,6 +122,9 @@ export async function recognisePdf(
         signal?.addEventListener('abort', cancelRender, { once: true });
         try {
           await renderTask.promise;
+        } catch (error) {
+          if (signal?.aborted) throw new DOMException('Recognition cancelled.', 'AbortError');
+          throw error;
         } finally {
           signal?.removeEventListener('abort', cancelRender);
         }
@@ -140,7 +149,7 @@ export async function recognisePdf(
     throwIfAborted(signal);
     return {
       text: text.join('\n\n').trim(),
-      pages,
+      pages: pageList.length,
       totalPages: document_.numPages,
       averageConfidence: confidences.length
         ? Math.round(confidences.reduce((sum, value) => sum + value, 0) / confidences.length)
@@ -151,8 +160,7 @@ export async function recognisePdf(
     try {
       await worker?.terminate();
     } finally {
-    await task.destroy();
-      else await task.destroy();
+      await task.destroy();
     }
   }
 }
