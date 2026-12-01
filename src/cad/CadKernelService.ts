@@ -1,3 +1,4 @@
+import { importGeneral3DFile, isGeneral3DFormat } from './General3DImportService';
 import type {
   CadImportOptions,
   CadImportProgress,
@@ -50,7 +51,11 @@ export async function importCadFile(
   onProgress?: (progress: CadImportProgress) => void,
   options: CadImportOptions = {},
 ): Promise<CadModelData> {
-  if (isGeneral3DFormat(file.name)) {\n    return importGeneral3DFile(file, onProgress);\n  }\n\n  const format = formatFromName(file.name);
+  if (isGeneral3DFormat(file.name)) {
+    return importGeneral3DFile(file, onProgress);
+  }
+
+  const format = formatFromName(file.name);
 
   if (format === 'IGES' || format === 'IGS') {
     throw new Error(
