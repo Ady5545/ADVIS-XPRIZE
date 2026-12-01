@@ -24,3 +24,9 @@ Evaluate whether the task is aesthetic/thematic design or code-level implementat
 2. **Elevation via Light, Not Shadow:** Dark surfaces cannot cast dark shadows. Express depth and elevation by lightening surface background colors (1-5% white tints per elevation layer).
 3. **Adapt Brand Colors Deliberately:** Evaluate each brand color on its dark surface. Adjust chroma or lightness only when contrast, legibility or visual comfort requires it; do not apply a fixed percentage or alter an approved brand color that already works.
 4. **Prevent SSR Theme Flash with one initialization strategy:** Prefer the theme provider or framework mechanism already used by the project (for example, `next-themes` when it is installed and configured). Add a custom synchronous `<head>` script only when the project has no existing initializer and the chosen persistence strategy requires it. Do not create a second localStorage key, provider or source of truth. Respect the user's saved preference and the system preference according to the product's theme policy.
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

@@ -33,3 +33,9 @@ Perform a focused, evidence-based audit of the requested UI files against the cu
 
 - Workflow reference: [Vercel Agent Skills — web-design-guidelines](https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines)
 - Live rules: https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

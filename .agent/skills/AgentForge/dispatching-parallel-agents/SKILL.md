@@ -1,167 +1,66 @@
 ---
 name: dispatching-parallel-agents
-description: Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies
+description: Use after AutoForge selects subagent dispatch and AgentForge confirms that 2+ independent tasks can run concurrently with verified host support.
 ---
 
 # Dispatching Parallel Agents
 
-## Overview
+Use concurrent subagents only when independent work provides a real benefit and the active host explicitly supports concurrent dispatch.
 
-You delegate tasks to specialized agents with isolated context. By precisely crafting their instructions and context, you ensure they stay focused and succeed at their task. They should never inherit your session's context or history — you construct exactly what they need. This also preserves your own context for coordination work.
+## Preconditions
+- AutoForge has already selected subagent dispatch; this skill does not decide whether to delegate.
+- At least two bounded tasks are genuinely independent: neither consumes the other's output, and they do not compete for mutable files, shared state, or an exclusive environment.
+- Each task has observable acceptance criteria and a named owner.
+- The current host exposes separate subagent contexts and a concurrent dispatch mechanism.
 
-When you have multiple unrelated failures (different test files, different subsystems, different bugs), investigating them sequentially wastes time. Each investigation is independent and can happen in parallel.
+Do not parallelize merely because there are multiple files, tests, or tasks. Discover dependencies and shared-resource conflicts first. If fixing one issue could resolve another, investigate them together before splitting.
 
-**Core principle:** Dispatch one agent per independent problem domain. Let them work concurrently.
+## Verify host support
+1. Inspect the tools and capabilities available in the current session. Confirm that separate subagent contexts and concurrent execution are actually available.
+2. If a host-specific adapter exists under `.agent/skills/using-superpowers/references/`, consult only the adapter for the active host to learn its invocation syntax. An adapter is documentation, not proof that the mapped tool is available now.
+3. Confirm that the host explicitly documents or exposes concurrent dispatch semantics. Do not infer concurrency merely because multiple calls can be written in one response.
+4. Check relevant concurrency limits, permissions, isolation guarantees, and cancellation behavior before dispatch.
 
-## When to Use
+If true subagents are available but concurrent execution is not, return to AgentForge and use its sequential topology. If subagent support itself is unavailable, return the limitation to AutoForge for a fallback decision. Never label serial work as parallel.
 
-```dot
-digraph when_to_use {
-    "Multiple failures?" [shape=diamond];
-    "Are they independent?" [shape=diamond];
-    "Single agent investigates all" [shape=box];
-    "One agent per problem domain" [shape=box];
-    "Can they work in parallel?" [shape=diamond];
-    "Sequential agents" [shape=box];
-    "Parallel dispatch" [shape=box];
+## Decompose and dispatch
+- Prefer independently verifiable vertical slices over arbitrary file-count splits.
+- Give each worker a single bounded objective, minimum sufficient context, exact owned paths/resources, exclusions, dependencies, acceptance criteria, required evidence, and escalation conditions.
+- Use the shared [handoff contract](../references/handoff-contracts.md); omit irrelevant optional fields rather than filling every field with boilerplate.
+- Assign one writer per mutable path/resource. Read-only investigations may overlap when safe.
+- Dispatch no more workers than can be supervised, reviewed, and integrated within the host's limits.
+- Keep architecture, scope changes, shared-file decisions, and final acceptance with the coordinator unless explicitly authorized otherwise.
 
-    "Multiple failures?" -> "Are they independent?" [label="yes"];
-    "Are they independent?" -> "Single agent investigates all" [label="no - related"];
-    "Are they independent?" -> "Can they work in parallel?" [label="yes"];
-    "Can they work in parallel?" -> "Parallel dispatch" [label="yes"];
-    "Can they work in parallel?" -> "Sequential agents" [label="no - shared state"];
-}
-```
+## Coordinate and integrate
+1. Track each task's owner, status, dependencies, and returned artifact.
+2. Treat worker summaries as claims; inspect the actual output and evidence.
+3. Stop concurrent writes and assign one resolution owner if conflicts arise.
+4. Integrate accepted results in dependency order and inspect the aggregate diff.
+5. Run focused checks for each changed area and relevant integration checks for combined behavior.
+6. Run the full suite only when the affected scope, project risk, or AutoForge completion criteria justify it; do not repeat broad checks without a reason.
+7. Report completed tasks, evidence, unresolved concerns, and any host limitations to AgentForge.
 
-**Use when:**
-- 3+ test files failing with different root causes
-- Multiple subsystems broken independently
-- Each problem can be understood without context from others
-- No shared state between investigations
+## Task brief
+Use a concise, self-contained brief for each worker:
 
-**Don't use when:**
-- Failures are related (fix one might fix others)
-- Need to understand full system state
-- Agents would interfere with each other
+- **Objective:** one bounded outcome.
+- **Context and inputs:** only relevant project facts and accepted artifacts.
+- **Ownership:** exact writable paths/resources and explicit exclusions.
+- **Acceptance:** observable results and required evidence.
+- **Dependencies:** prerequisites and what must wait.
+- **Constraints:** approvals, compatibility, privacy, and stop conditions.
+- **Return:** status, changes/artifacts, exact checks/results, and unresolved concerns.
 
-## The Pattern
+## Do not use parallel dispatch when
+- Tasks depend on each other's outputs.
+- They require shared mutable files, data, accounts, or an exclusive environment.
+- The root cause or task boundaries are not yet understood.
+- The host's concurrency or isolation behavior is unknown.
+- Coordination and verification cost outweigh the expected benefit.
 
-### 1. Identify Independent Domains
+In these cases, use a sequential topology or return to AutoForge when the required agent capability is unavailable.
 
-Group failures by what's broken:
-- File A tests: Tool approval flow
-- File B tests: Batch completion behavior
-- File C tests: Abort functionality
-
-Each domain is independent - fixing tool approval doesn't affect abort tests.
-
-### 2. Create Focused Agent Tasks
-
-Each agent gets:
-- **Specific scope:** One test file or subsystem
-- **Clear goal:** Make these tests pass
-- **Constraints:** Don't change other code
-- **Expected output:** Summary of what you found and fixed
-
-### 3. Dispatch in Parallel
-
-Issue all three subagent dispatches in the same response — they run in parallel:
-
-```text
-Subagent (general-purpose): "Fix agent-tool-abort.test.ts failures"
-Subagent (general-purpose): "Fix batch-completion-behavior.test.ts failures"
-Subagent (general-purpose): "Fix tool-approval-race-conditions.test.ts failures"
-# All three run concurrently.
-```
-
-Multiple dispatch calls in one response = parallel execution. One per response = sequential.
-
-### 4. Review and Integrate
-
-When agents return:
-- Read each summary
-- Verify fixes don't conflict
-- Run full test suite
-- Integrate all changes
-
-## Agent Prompt Structure
-
-Good agent prompts are:
-1. **Focused** - One clear problem domain
-2. **Self-contained** - All context needed to understand the problem
-3. **Specific about output** - What should the agent return?
-
-```markdown
-Fix the 3 failing tests in src/agents/agent-tool-abort.test.ts:
-
-1. "should abort tool with partial output capture" - expects 'interrupted at' in message
-2. "should handle mixed completed and aborted tools" - fast tool aborted instead of completed
-3. "should properly track pendingToolCount" - expects 3 results but gets 0
-
-These are timing/race condition issues. Your task:
-
-1. Read the test file and understand what each test verifies
-2. Identify root cause - timing issues or actual bugs?
-3. Fix by:
-   - Replacing arbitrary timeouts with event-based waiting
-   - Fixing bugs in abort implementation if found
-   - Adjusting test expectations if testing changed behavior
-
-Do NOT just increase timeouts - find the real issue.
-
-Return: Summary of what you found and what you fixed.
-```
-
-## Common Mistakes
-
-**❌ Too broad:** "Fix all the tests" - agent gets lost
-**✅ Specific:** "Fix agent-tool-abort.test.ts" - focused scope
-
-**❌ No context:** "Fix the race condition" - agent doesn't know where
-**✅ Context:** Paste the error messages and test names
-
-**❌ No constraints:** Agent might refactor everything
-**✅ Constraints:** "Do NOT change production code" or "Fix tests only"
-
-**❌ Vague output:** "Fix it" - you don't know what changed
-**✅ Specific:** "Return summary of root cause and changes"
-
-## When NOT to Use
-
-**Related failures:** Fixing one might fix others - investigate together first
-**Need full context:** Understanding requires seeing entire system
-**Exploratory debugging:** You don't know what's broken yet
-**Shared state:** Agents would interfere (editing same files, using same resources)
-
-## Real Example from Session
-
-**Scenario:** 6 test failures across 3 files after major refactoring
-
-**Failures:**
-- agent-tool-abort.test.ts: 3 failures (timing issues)
-- batch-completion-behavior.test.ts: 2 failures (tools not executing)
-- tool-approval-race-conditions.test.ts: 1 failure (execution count = 0)
-
-**Decision:** Independent domains - abort logic separate from batch completion separate from race conditions
-
-**Dispatch:**
-```
-Agent 1 → Fix agent-tool-abort.test.ts
-Agent 2 → Fix batch-completion-behavior.test.ts
-Agent 3 → Fix tool-approval-race-conditions.test.ts
-```
-
-**Results:**
-- Agent 1: Replaced timeouts with event-based waiting
-- Agent 2: Fixed event structure bug (threadId in wrong place)
-- Agent 3: Added wait for async tool execution to complete
-
-**Integration:** All fixes independent, no conflicts, full suite green
-
-## Verification
-
-After agents return:
-1. **Review each summary** - Understand what changed
-2. **Check for conflicts** - Did agents edit same code?
-3. **Run full suite** - Verify all fixes work together
-4. **Spot check** - Agents can make systematic errors
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

@@ -36,3 +36,9 @@ For new surfaces or replacement visual worlds, also load [references/new-work.md
 - **Motion & animation:** `animate` ([references/animate.md](references/animate.md)) and `animation-framework.md` are **intent-only**. Route production motion implementation, timing, gesture physics, and reduced-motion behavior to **AnimForge** (`../../AnimForge/SKILL.md`). Shared thresholds live in `../../AnimForge/references/motion-policy.md`.
 - **Video walkthroughs:** Route launch or walkthrough videos to **DemoForge** (`../../DemoForge/SKILL.md`).
 - **Sibling UIForge specialists:** Keep `break-ui` (worst-case data stress testing), `mobile-native` (phone-browser platform behavior), and `web-design-guidelines` (Vercel guideline audits) separate—do not duplicate their workflows here.
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

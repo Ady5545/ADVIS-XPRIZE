@@ -24,3 +24,9 @@ Evaluate whether you are preparing code for review or responding to feedback on 
 1. **Never Performative Agreement:** Do not blindly say "You're completely right!" and paste unverified code. Inspect the codebase, verify claims against tests, and explain the technical rationale.
 2. **Fresh Verification Before Claiming Resolution:** Never mark a review comment resolved without executing the relevant tests or build commands to prove the fix works.
 3. **Surgical Diff Scope:** Review requests must highlight the minimal diff necessary to fulfill the requirements, clearly calling out any deliberate tradeoffs (`shortcut:` flags).
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

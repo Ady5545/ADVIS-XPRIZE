@@ -8,11 +8,11 @@ Write `<output-dir>/composition-brief.md` before creating or editing the Hyperfr
 # Hyperframes Composition Brief: [App Name]
 
 ## Objective
-Create a short launch-style brag video for [App Name].
+Create a short launch-style DemoForge video for [App Name].
 
 ## Output
 - Composition directory: `<output-dir>/composition/`
-- Rendered video: `<output-dir>/brag.mp4`
+- Rendered video: `<output-dir>/demoforge.mp4` (MP4 delivery; aspect ratio is selected by the plan)
 - Format: [landscape / vertical / square] — [width]x[height]
 - Duration: [15-25 seconds]
 
@@ -32,7 +32,7 @@ Create a short launch-style brag video for [App Name].
 - Tone preset: [default / polished / yc-parody / chaotic / deadpan / cinematic / app-store]
 - Creative direction: [freeform phrase, inferred or user-provided]
 - Interpretation: [how tone affects pacing, writing, visual energy, and restraint]
-- Angle: [one paragraph from brag-plan.md]
+- Angle: [one paragraph from demoforge-plan.md]
 - Hook: [first 2-3 seconds]
 - Outro / punchline: [final line]
 - Avoid:
@@ -49,7 +49,7 @@ Create a short launch-style brag video for [App Name].
 - Visual references from the project: [short list]
 
 ## Storyboard
-Use the storyboard in `<output-dir>/brag-plan.md` as the creative contract.
+Use the storyboard in `<output-dir>/demoforge-plan.md` as the creative contract.
 
 Scene summary:
 1. [Scene name] — [duration]s — [what must be seen / read]
@@ -74,7 +74,7 @@ Scene summary:
 - Audio files: copy the chosen music and any Hyperframes-selected SFX into `<output-dir>/composition/assets/`
 
 ## Hyperframes Instructions
-Load the composition-building Hyperframes domain skills — `hyperframes-core` (composition contract + `data-*` timing), `hyperframes-animation` (motion), `hyperframes-creative` (design spec, beats, audio-reactive), `hyperframes-keyframes` (seek-safe keyframes), and `hyperframes-cli` (lint/check/render). /brag is its own workflow: do not enter the `hyperframes` entry-point intent interview and do not route into its generic promo / launch-video workflow. Prefer native Hyperframes conventions over anything in `/brag`.
+Load the composition-building Hyperframes domain skills — `hyperframes-core` (composition contract + `data-*` timing), `hyperframes-animation` (motion), `hyperframes-creative` (design spec, beats, audio-reactive), `hyperframes-keyframes` (seek-safe keyframes), and `hyperframes-cli` (lint/check/render). /DemoForge is its own workflow: do not enter the `hyperframes` entry-point intent interview and do not route into its generic promo / launch-video workflow. Prefer native Hyperframes conventions over anything in `/DemoForge`.
 
 Requirements:
 - When browser evidence exists, use the strongest genuine screenshots/recordings as the visual source for product moments; preserve them in the final output and reference their paths in the composition.
@@ -83,18 +83,18 @@ Requirements:
 - Keep all text readable in the final render.
 - Keep the video within 15-25 seconds.
 - Include the planned music/SFX layer unless audio was explicitly disabled or documented as intentionally silent.
-- In `--real-soundtrack` mode, keep the Hyperframes render video-only; the separate Earshot mix is the sole soundtrack. In `--real-sfx` mode, use only the licensed, verified recording assets supplied by Brag.
-- Treat `/brag` audio notes as guidance, not a fixed cue sheet. Choose SFX after the visual animation exists.
+- In `--real-soundtrack` mode, keep the Hyperframes render video-only; the separate Earshot mix is the sole soundtrack. In `--real-sfx` mode, use only the licensed, verified recording assets supplied by DemoForge.
+- Treat `/DemoForge` audio notes as guidance, not a fixed cue sheet. Choose SFX after the visual animation exists.
 - Treat music cue metadata as optional timing hints. Hyperframes decides exact animation timing and should ignore cues that hurt readability, scene pacing, or the product story.
 - Major reveals may move toward nearby strong cues within about 0.15s. Smaller entrances may align to nearby beat points within about 0.10s. Use only 1-3 strong cue locks in a 15-25s video unless the edit clearly benefits from more.
 - Use SFX to support motion and interaction: card sounds for card-like reveals, short announcement cues for major payoffs, key/click sounds for text or user actions, and restraint when the edit is already busy.
 - Honor planned music treatment such as fade-outs, ducking, beat-aligned reveals, or letting a final SFX ring over the music, using the best Hyperframes-supported implementation.
 - When music is present and the treatment is not `none`, consider Hyperframes audio-reactive workflow: extract audio data and use RMS/frequency bands for subtle, brand-specific motion. Good targets are glow, depth, background warmth, card presence, title emphasis, or other existing visual elements. Avoid waveform/equalizer visuals, musical-note graphics, generic particle systems, strobing, or heavy pulsing.
 - Use local assets for audio and any required runtime/media dependencies when possible.
-- Run `hyperframes check` before render — it is brag's single gate.
+- Run `hyperframes check` before render — it is DemoForge's single gate.
 ```
 
-The brief is the boundary: if a detail belongs to product positioning, copy, tone, source material, or selection of moments, `/brag` should specify it. If a detail belongs to composition implementation, Hyperframes should decide it.
+The brief is the boundary: if a detail belongs to product positioning, copy, tone, source material, or selection of moments, `/DemoForge` should specify it. If a detail belongs to composition implementation, Hyperframes should decide it.
 
 ---
 
@@ -124,7 +124,7 @@ composition timeline constants (cue frames must come from the implemented
 animation, not estimated by eye). The upstream real-sound process uses these
 working paths for cue extraction and QA. Run the soundtrack workflow against
 that exact picture, audit licences, generate credits, and mux its mastered
-`out/audio/soundtrack.wav` onto `brag.mp4` in Step 4. The
+`out/audio/soundtrack.wav` onto `demoforge.mp4` in Step 4. The
 real-sound module's cue list must be computed from the final picture timing.
 
 ---
@@ -133,13 +133,13 @@ real-sound module's cue list must be computed from the final picture timing.
 
 Voiceover is disabled unless the user explicitly requests it, for example
 with `--voice` or "narrate this". Do not offer or enable narration during a
-normal `/brag` run.
+normal `/DemoForge` run.
 
 When voice is disabled, do not write a voiceover script, generate narration,
 transcribe audio, duck music, add a voice track, or merge narration into the
 video. The normal video export must remain entirely voice-agnostic.
 
-When voice is enabled, write the narration lines into `brag-plan.md` under a
+When voice is enabled, write the narration lines into `demoforge-plan.md` under a
 `## Voiceover script` section, then generate the audio through Kokoro:
 
 ```bash
@@ -164,9 +164,9 @@ Scene durations must flex to match the generated audio — check the WAV duratio
 
 ## Audio-reactive extraction (when music is present)
 
-When music is present and the treatment is not `none`, the composition can react to per-frame audio data. **Delegate the extraction to the Hyperframes audio-reactive workflow** — `/brag` does not ship an extraction script and must not hardcode a path to one.
+When music is present and the treatment is not `none`, the composition can react to per-frame audio data. **Delegate the extraction to the Hyperframes audio-reactive workflow** — `/DemoForge` does not ship an extraction script and must not hardcode a path to one.
 
-In the composition step, follow the audio-reactive guidance owned by the `hyperframes-creative` skill (let that skill locate its own files). It owns the data format, the extraction helper (which ships with that skill, not with `/brag`, so don't hardcode a path to it), and the per-frame sampling pattern. Ask Hyperframes to extract the audio data and wire at least one visual element to it.
+In the composition step, follow the audio-reactive guidance owned by the `hyperframes-creative` skill (let that skill locate its own files). It owns the data format, the extraction helper (which ships with that skill, not with `/DemoForge`, so don't hardcode a path to it), and the per-frame sampling pattern. Ask Hyperframes to extract the audio data and wire at least one visual element to it.
 
 If extraction is unavailable (no helper, or ffmpeg missing), note it in the brief and skip audio-reactive — do not block the render.
 
@@ -206,7 +206,7 @@ If SFX are enabled, also pass `<skill-dir>/assets/sfx/sfx-analysis.md` as select
 
 ## Visual-direction handoff (optional)
 
-If `brag-plan.md` contains a visual concept, treat it as a creative constraint alongside the source product identity—not as permission to replace the product's brand. Load [visual-direction/README.md](visual-direction/README.md) only if its references were not already consulted during planning, then use only the relevant style/choreography notes.
+If `demoforge-plan.md` contains a visual concept, treat it as a creative constraint alongside the source product identity—not as permission to replace the product's brand. Load [visual-direction/README.md](visual-direction/README.md) only if its references were not already consulted during planning, then use only the relevant style/choreography notes.
 
 Translate the plan into HyperFrames-native composition:
 - Build depth with deliberate foreground, subject, and background layers; use spatial hierarchy and negative space to direct attention.
@@ -220,13 +220,13 @@ Visual QA supplement: after the normal HyperFrames check and snapshot review, us
 
 ## Call Hyperframes
 
-After `<output-dir>/brag-plan.md`, `<output-dir>/composition-brief.md`, and selected audio assets exist:
+After `<output-dir>/demoforge-plan.md`, `<output-dir>/composition-brief.md`, and selected audio assets exist:
 
-1. Load the Hyperframes domain skills (`hyperframes-core`, `hyperframes-animation`, `hyperframes-creative`, `hyperframes-keyframes`, `hyperframes-cli`) to create or update `<output-dir>/composition/`. /brag is its own workflow — do not enter the `hyperframes` entry-point intent interview or route into its generic promo / launch-video workflow.
-2. Pass Hyperframes the composition brief, the brag plan, and the source files it should reference.
+1. Load the Hyperframes domain skills (`hyperframes-core`, `hyperframes-animation`, `hyperframes-creative`, `hyperframes-keyframes`, `hyperframes-cli`) to create or update `<output-dir>/composition/`. /DemoForge is its own workflow — do not enter the `hyperframes` entry-point intent interview or route into its generic promo / launch-video workflow.
+2. Pass Hyperframes the composition brief, the DemoForge plan, and the source files it should reference.
 3. Let Hyperframes choose the implementation details.
 4. Run Hyperframes check (the single gate before render).
-5. Render to `<output-dir>/brag.mp4`.
+5. Render to `<output-dir>/demoforge.mp4`.
 
 Do not manually copy stale composition snippets from this skill into the output. The point of delegating is to benefit from the latest Hyperframes guidance.
 
@@ -238,7 +238,7 @@ Before moving to delivery, verify:
 
 - [ ] `<output-dir>/composition-brief.md` exists.
 - [ ] The brief clearly identifies the exact product moments to show.
-- [ ] The composition uses the current Hyperframes workflow, not a hardcoded `/brag` template.
+- [ ] The composition uses the current Hyperframes workflow, not a hardcoded `/DemoForge` template.
 - [ ] Music file is copied into `<output-dir>/composition/assets/music/`.
 - [ ] At least one visual element subtly reacts to the music (audio-reactive treatment present), or extraction failure is documented.
 - [ ] At least 1 major tween is beat-locked to a strong cue (a `strongCue`, or the highest-`strength` beat from `hyperframes beats`) within ±0.15s, marked `// beat-locked` (or natural timing was chosen for readability).
