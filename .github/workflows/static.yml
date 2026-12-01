@@ -77,6 +77,12 @@ jobs:
       - name: Test engine kinematics reference vectors
         run: npm run test:kinematics
 
+      - name: Test on-device PDF/OCR and offline cache contracts
+        run: npm run test:study-ocr && npm run test:offline
+
+      - name: Test Electronics Bench to Robot Templates signal bridge
+        run: npm run test:robot-bridge
+
       - name: TypeScript validation
         run: npx tsc --noEmit --pretty false
 
