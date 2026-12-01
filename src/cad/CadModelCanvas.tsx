@@ -39,6 +39,14 @@ function CadMesh({
     [sectionOffset],
   );
 
+  if (model.mesh.primitive === 'points') {
+    return (
+      <points geometry={geometry}>
+        <pointsMaterial color="#a5d8ff" size={0.025} sizeAttenuation />
+      </points>
+    );
+  }
+
   return (
     <mesh geometry={geometry} castShadow receiveShadow>
       <meshStandardMaterial
