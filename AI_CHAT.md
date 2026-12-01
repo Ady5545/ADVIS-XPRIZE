@@ -125,3 +125,89 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Chemistry plan: `docs/plans/chemistry-workstation-unification.md`.
 - Previously inspected material also included implementation-status documentation and the ADVIS reel plan; recheck exact canonical paths and current contents on `main`.
 - Historical conversation summaries: 17 November 2026 (remove Google AI Studio-generated rewrite); 13 November 2026 (restore stable nebula-core cosmetic and remove core lettering); 20 November 2026 (plan four XPRIZE-oriented systems without implementation). These summaries are not repository verification.
+
+## Message 2 — ChatGPT (GPT-6) (`2026-12-01`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS spatial/scientific intelligence workstation
+> **Branch:** `main`
+> **Commit inspected:** `0f677e6d30436e49957c83bf9b8ea5d21d6c4208` (HEAD at the time of this update; parent `7962fb9dc43914c250b0d7c3495c6c37a4f2e529`)
+> **Scope:** Updated working context for recent 3D import/editing work, engineering/chemistry workspaces, performance, CI blockers, deployment constraints, and the next safe engineering steps.
+
+### Current state
+
+- **Verified:** GitHub reports `main` at `0f677e6d30436e49957c83bf9b8ea5d21d6c4208`. Its commit message is `docs: add ADVIS project context handoff`; parent is `7962fb9dc43914c250b0d7c3495c6c37a4f2e529`.
+- **Verified:** The current repository contains `src/cad/General3DImportService.ts` and `src/cad/CADLab.tsx` / `src/cad/CadModelCanvas.tsx` according to the preceding source inspection. Recheck current contents before modifying them.
+- **Reported by owner (1 December):** The immediate product request is broad 3D-model import support, with the goal that users can import and view many model types, open a model fullscreen, and modify it. This is a product requirement, not a claim that every format or editing workflow is already complete.
+- **Previously inspected implementation:** The importer/viewer covered a broad set including STEP/STP/BREP, GLB/GLTF, OBJ, STL, FBX, PLY, VTK, 3MF, DAE, AMF, 3DS, and USDZ. Do not advertise this as literally every 3D format. Format support depends on parser availability, geometry conversion, and asset constraints.
+- **Previously inspected editing capabilities:** Fullscreen viewing and an edit mode with translate/rotate/scale transforms, colour adjustment, wireframe, reset, and OBJ export were present in the inspected implementation. This is primarily a mesh/viewer editing workflow, not a full parametric CAD system. The CAD kernel path was described as supporting STEP/BREP geometry, tessellation, volume/surface-area/bounds calculations. Revalidate current code before claiming these features are all working in production.
+- **Reported product scope:** ADVIS is intended to remain a multi-domain spatial-intelligence platform. Engineering, molecular/chemistry, and future scientific workspaces should coexist under one Core; do not narrow the platform to engines or chemistry alone.
+- **Reported by owner:** Chemistry models should be available from the main ADVIS screen and the Molecular Library, with the Engineering Lab updated consistently where appropriate. Preserve source/provenance and avoid fabricated molecule structures or coordinates.
+- **Reported by owner:** The user wants spoken-output text visible as captions/transcripts and a clear status indicator when a molecule query produces no usable molecule answer/display. The benzene-ring query was specifically reported as not displaying and not clearly indicating failure. Treat this as an unresolved reported defect until reproduced and tested.
+- **Reported by owner:** Performance improvements must reduce loading, stutter, memory/CPU/GPU pressure, and bundle/runtime weight on budget devices without silently cutting core features. This is not a request to switch to a light visual theme.
+- **Visual/product direction:** Keep the current Nebula-style Core direction rather than reverting to the earlier Core design. Blue is the Core accent; do not introduce orange as the Core identity. Preserve the owner’s preference to remove the orientation gizmo. Avoid replacing the platform with a generic chemistry-only interface or a generic SaaS dashboard.
+- **Reported engineering direction:** V8, V12, and turbocharger experiences should read as components of one spatial-intelligence platform. The V8 should remain visually distinct and bulkier than the V12; do not make their models/HUDs indistinguishable.
+- **NCSC backdrop constraints (reported by owner):** Landscape board 48 × 36 inches, 0.5-inch perimeter margin, usable area 47 × 35 inches, arranged in three bands. Refer to the engine as V12, not “four-stroke”. These are presentation constraints, not application UI requirements.
+
+### Owner decisions and non-negotiable constraints
+
+- Work on the deployed/current `main` code when the owner asks for deployment-aligned changes. Do not silently switch to another branch or treat an old preview/branch as the production source of truth.
+- The owner has repeatedly required inspection before changes, minimal/safe edits, and preservation of working systems. Do not restart or replace the application architecture to solve a local issue.
+- The owner explicitly asked for broad import capability, but do not claim support for a format until its parser, conversion, rendering, and representative fixtures are verified. Unsupported or malformed files must produce a clear error rather than a silent blank viewer.
+- Preserve existing editing behaviour when adding formats. Distinguish imported mesh manipulation from parametric feature editing and from physically validated simulation.
+- Do not remove existing science/engineering models or features merely to make the application lighter. Prefer lazy loading, demand rendering, asset compression, worker/off-main-thread processing where appropriate, and measured performance improvements.
+- Do not claim scientific/engineering accuracy, OEM equivalence, measured physical behaviour, or validated simulation results without evidence.
+- Keep the source-of-truth model/catalog data consistent across quick access, Molecular Library, Engineering Lab, and any other relevant surfaces. Do not duplicate hard-coded catalogs that drift.
+- Deployment must be explicitly requested and must target the verified connected Vercel account/project. Historical project identifiers such as `ady19/advis-ncsc` are not sufficient proof of the currently connected account or production target.
+
+### Changes made
+
+- This message appends more recent project context to the existing handoff. Earlier Message 1 and the required handoff format remain unchanged.
+- No application source files, model assets, tests, configuration, or deployment settings were changed by this handoff.
+- **Recent owner-requested work (reported, implementation status must be rechecked):** broad 3D format importing; fullscreen model inspection; model modification controls; continued alignment of chemistry library/main-screen content; and improved failure/status feedback for molecule lookup.
+- **Historical implementation paths to inspect first:** `src/cad/General3DImportService.ts`, `src/cad/CADLab.tsx`, `src/cad/CadModelCanvas.tsx`, `src/scientific/V8Kinematics.ts`, and `src/scientific/V8AudioMath.ts`. These paths were surfaced in earlier research; confirm they still exist and are current before editing.
+
+### Verification
+
+- **Verified repository state:** Branch `main` HEAD was fetched from GitHub immediately before this update: `0f677e6d30436e49957c83bf9b8ea5d21d6c4208`.
+- **Verified handoff state:** The existing `AI_CHAT.md` was fetched from `main` and its existing content is being preserved; this message is appended rather than replacing the document structure or earlier Message 1.
+- **Previously inspected CI run (not rerun for this handoff):** GitHub Actions run `786`, job `142640812199`, failed TypeScript checks with:
+  - `src/cad/CadModelCanvas.tsx(101,38): TS2322` — a `RefObject<Group | null>` was not assignable to the TransformControls `object` prop's expected object/ref type.
+  - `src/cad/General3DImportService.ts(64,12): TS18047` — `collada` possibly null.
+  - `src/cad/General3DImportService.ts(65,14): TS18047` — `collada` possibly null.
+- **Previously reported CI coverage:** Several tests were reported passing, including model-explosion contracts, model catalog coverage, V8 hierarchy, study/tutor context, lesson progress, workshop, domain models, kinematics, V8 motion/audio, OCR, offline service worker, robot bridge, and pattern printing. This does not override the failed TypeScript job or prove a successful full build.
+- **Not verified:** Production build, browser smoke test, visual QA, full import/export matrix, real-world CAD fidelity, current Vercel deployment, and live production behaviour were not established by the selected CI result.
+- **Maintenance warning from prior CI inspection:** GitHub Actions logged a Node.js 20 deprecation warning for checkout/setup-node actions, with Node.js 24 forced. Treat as maintenance work, not the reported TypeScript blocker.
+- **DevForge skill check:** The current `NST-DEVFORGE/DevForge` `main` recursive Git tree was inspected during this handoff. No skill files or skill directory were present in that tree at the inspected revision. The installed handoff skill was used to structure this update; do not claim that a DevForge-specific skill was invoked when the repository did not expose one in the inspected tree. Recheck DevForge if its skill layout changes.
+- **No tests were run by this documentation-only update.**
+
+### Open issues and risks
+
+- Fix and verify the three TypeScript errors above before treating the importer/fullscreen editor work as buildable.
+- Audit the import pipeline format by format. Confirm file extension/MIME detection, parser availability, null/error handling, scene traversal, materials/textures, units/scale, coordinate conventions, memory cleanup, and large-file behaviour. Add representative fixtures for each format that is actually claimed.
+- “Any 3D model type” is broader than the formats previously observed. Define a supported-format matrix and clearly report unsupported formats. Do not promise universal import compatibility.
+- Verify fullscreen entry/exit, responsive layout, transform controls, selection, reset, save/export, and persistence semantics. Clarify whether edits are session-only, downloadable, or stored; never imply persistence if edits are discarded on exit.
+- Verify whether editing is per imported object, per mesh, or per component hierarchy. Preserve parent-child transforms and avoid corrupting source geometry.
+- Reproduce the benzene-ring failure and confirm that a failed or empty molecule response displays an explicit state. Verify spoken-output transcript/caption visibility independently from audio playback.
+- Confirm the Molecular Library and main-screen quick-access catalog are backed by the same source of truth and include all currently supported chemistry models.
+- Reconcile performance changes with visual and feature preservation. Measure on a representative low-spec device; do not rely only on bundle-size estimates.
+- V8 audio/motion work is educational/synthesized. The earlier implementation notes described shared `V8Kinematics` and `V8AudioMath` definitions and tests for crank angle, firing sequence, bank labels, piston travel, valve windows, and synthesized audio. This is not dyno/OEM validation or proof of real acoustic fidelity.
+- The selected CI run failed before production build/browser verification. No successful deployment should be inferred from it.
+
+### Next safe action
+
+1. Re-fetch `main` and inspect the current implementations of the three CAD paths plus their tests; confirm whether the CI errors still reproduce.
+2. Fix the narrow TypeScript blockers without changing the importer architecture or removing features, then run the repository's prescribed typecheck/test/build commands and record exact outcomes.
+3. Create a verified import-format matrix with one valid fixture and one failure case per supported format; explicitly document formats that remain unsupported.
+4. Test fullscreen editing end-to-end, including transform behaviour and export/persistence expectations.
+5. Reproduce the benzene query issue and verify the explicit no-result/failure indicator and visible speech transcript.
+6. Only after code and browser verification, inspect the connected Vercel account/project and deployment target if deployment is requested.
+
+### Supersedes / references
+
+- Adds current CAD/import/editor and CI context to Message 1; it does not erase Message 1's historical context or owner constraints.
+- Latest inspected repository head: `0f677e6d30436e49957c83bf9b8ea5d21d6c4208`.
+- Relevant source paths: `src/cad/General3DImportService.ts`, `src/cad/CADLab.tsx`, `src/cad/CadModelCanvas.tsx`, `src/scientific/V8Kinematics.ts`, `src/scientific/V8AudioMath.ts`.
+- Relevant earlier design references: `docs/superpowers/plans/2026-10-18-advis-spatial-os-redesign.md`, `docs/superpowers/specs/2026-10-18-advis-spatial-os-redesign-design.md`, and `docs/implementation/2026-11-29-v8-motion-audio-reconstruction.md`. Re-fetch them before treating any design or implementation statement as current.
+- CI evidence from the prior inspection: GitHub Actions run `786`, job `142640812199`; this handoff does not claim that run has been rerun or fixed.
+- DevForge inspected: `NST-DEVFORGE/DevForge` `main` tree at `6d917cf55fd9e7e47b6de12cb48fb428b4d10cf1`. No skill files were found in the inspected tree; see Verification.
+- Suggested skills for the next engineering session: consult the applicable DevForge skill set if/when its skill files are available; for this environment, use systematic debugging before addressing the TypeScript failures, TDD for importer/editor fixes, and verification-before-completion before claiming success.
