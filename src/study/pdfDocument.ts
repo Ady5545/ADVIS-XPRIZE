@@ -16,10 +16,10 @@ export interface PdfTextResult {
 }
 
 function hasReliableText(value: string): boolean {
-  const compact = value.replace(/\\s/g, '');
+  const compact = value.replace(/\s/g, '');
   if (compact.length < 12) return false;
-  const useful = compact.match(/[\\p{L}\\p{N}]/gu)?.length ?? 0;
-  const replacement = compact.match(/[\\uFFFD\\uE000-\\uF8FF]/g)?.length ?? 0;
+  const useful = compact.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+  const replacement = compact.match(/[\uFFFD\uE000-\uF8FF]/g)?.length ?? 0;
   return useful / compact.length >= 0.35 && replacement <= Math.max(3, useful * 0.15);
 }
 
@@ -57,10 +57,10 @@ export async function readPdfText(
         for (const item of content.items) {
           if (!('str' in item) || !item.str) continue;
           pageText += item.str;
-          pageText += item.hasEOL ? '\\n' : ' ';
+          pageText += item.hasEOL ? '\n' : ' ';
           if (characterCount + pageText.length >= MAX_PDF_EXTRACTED_CHARS) break;
         }
-        const normalized = pageText.replace(/[ \\t]+/g, ' ').replace(/ *\\n */g, '\\n').trim();
+        const normalized = pageText.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
         if (normalized) {
           extracted.push(normalized);
           characterCount += normalized.length;
@@ -71,7 +71,7 @@ export async function readPdfText(
       if (characterCount >= MAX_PDF_EXTRACTED_CHARS) break;
     }
 
-    const text = extracted.join('\\n\\n').slice(0, MAX_PDF_EXTRACTED_CHARS);
+    const text = extracted.join('\n\n').slice(0, MAX_PDF_EXTRACTED_CHARS);
     if (!hasReliableText(text)) {
       throw new Error('No reliable selectable text was found. This PDF may be scanned or use an unsupported font; try page recognition instead.');
     }
