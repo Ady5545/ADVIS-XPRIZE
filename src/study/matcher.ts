@@ -5,7 +5,7 @@ import { CONE_TANK_MODEL, SIMPLY_SUPPORTED_BEAM_MODEL } from '../explainers/phys
 // The text is untrusted data. Only fixed ids and range-checked numbers leave as parameters.
 
 export const MAX_STUDY_BYTES = 100_000;
-export const MAX_PDF_FILE_BYTES = 5_000_000;
+export const MAX_PDF_FILE_BYTES = 20_000_000;
 
 /** Decides from name and size alone, so a rejected file is never read. */
 export function checkStudyFile({ name, size }: { name: string; size: number }): string | null {
