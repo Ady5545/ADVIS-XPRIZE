@@ -83,6 +83,9 @@ jobs:
       - name: Test Electronics Bench to Robot Templates signal bridge
         run: npm run test:robot-bridge
 
+      - name: Test seam allowance and tiled pattern print exports
+        run: npm run test:pattern-print
+
       - name: TypeScript validation
         run: npx tsc --noEmit --pretty false
 
