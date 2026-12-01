@@ -81,6 +81,5 @@ export async function readPdfText(
     return { text, pages, totalPages: document_.numPages, unreadablePages };
   } finally {
     await task.destroy();
-    else await loadingTask.destroy();
   }
 }
