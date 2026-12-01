@@ -44,7 +44,7 @@ try {
   assert.equal(layout.overlapCm, 1);
   assert.deepEqual(
     layout.tiles.map((tile) => [tile.x, tile.y]),
-    [[0, 0], [18, 0], [0, 26.7], [18, 26.7], [0, 53.4], [18, 53.4]],
+    [[0, 0], [18, 0], [0, 25.7], [18, 25.7], [0, 51.4], [18, 51.4]],
   );
   assert.equal(drafting.calculatePatternPrintLayout(19, 26.7).tiles.length, 1);
   assert.throws(() => drafting.calculatePatternPrintLayout(1, 1, 10, 10, 6, 1), /dimensions are invalid/);
