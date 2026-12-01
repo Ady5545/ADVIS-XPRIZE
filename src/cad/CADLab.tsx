@@ -31,6 +31,8 @@ export function CADLab() {
     setError('Resolution controls are applied when the source CAD file is imported again; the source file is intentionally not retained by this viewer.');
   };
 
+  const isCadFormat = model ? ['STEP', 'STP', 'BREP'].includes(model.format) : false;
+
   return (
     <div className="flex flex-col gap-4 h-full">
       <div className="flex items-start justify-between gap-3 border-b border-blue-200/20 pb-3">
@@ -78,8 +80,8 @@ export function CADLab() {
               sectionOffset={sectionOffset}
             />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-[10px]">
-              <div className="rounded-lg border border-blue-200/15 bg-white/80 p-2">
-                <div className="text-blue-700 uppercase">Surface accuracy</div>
+              <div hidden={!isCadFormat} className="rounded-lg border border-blue-200/15 bg-white/80 p-2">
+                <div className="text-blue-700 uppercase">Surface accuracy · CAD only</div>
                 <div className="text-slate-800 font-bold mt-1">{linearDeflection.toFixed(2)} mm</div>
                 <input
                   aria-label="CAD surface accuracy"
