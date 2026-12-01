@@ -4,6 +4,7 @@ import {
   cm, draftPattern, pathLength, patternSvg, type Measurements, type Pattern, type Style,
 } from './drafting';
 import { GarmentPreview } from './GarmentPreview';
+import { openTiledPatternPrint } from './print';
 
 const FABRICS = [['Crimson', '#b3143f'], ['Navy', '#2c4a7c'], ['Forest', '#2f6b4f'], ['Ochre', '#c08a2e'], ['Ivory', '#e8e2d0']] as const;
 const muted = { color: 'var(--advis-text-muted)' };
@@ -71,6 +72,8 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
   ));
   const [fabric, setFabric] = useState<string>(FABRICS[0][1]);
   const [zoomed, setZoomed] = useState(false);
+  const [seamAllowance, setSeamAllowance] = useState('1.5');
+  const [printMessage, setPrintMessage] = useState('');
 
   // A modal <dialog> supplies the focus trap, Escape handling and focus restore.
   useEffect(() => {
@@ -85,12 +88,16 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
     ) as Measurements;
     try {
       const pattern = draftPattern(style, measurements);
-      return { pattern, svg: patternSvg(pattern), error: null };
+      return {
+        pattern,
+        svg: patternSvg(pattern, { seamAllowanceCm: Number(seamAllowance) }),
+        error: null,
+      };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       return { pattern: null, svg: '', error: error.message };
     }
-  }, [style, fields]);
+  }, [style, fields, seamAllowance]);
 
   return (
     <dialog
@@ -142,14 +149,38 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
             <h3 id="pattern-flat-title" className="font-semibold">Flat pattern pieces</h3>
             {result.pattern ? (
               <>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-end gap-2">
                   <button type="button" className="advis-button min-h-11" aria-pressed={zoomed} onClick={() => setZoomed((value) => !value)}>
                     {zoomed ? 'Fit to width' : 'Zoom in'}
                   </button>
                   <button type="button" className="advis-button advis-button-primary min-h-11" onClick={() => download(result.pattern, result.svg)}>
                     Download SVG
                   </button>
+                  <button type="button" className="advis-button min-h-11" onClick={() => setPrintMessage(
+                    openTiledPatternPrint(result.svg)
+                      ? 'A tiled print document has opened. Choose Print / Save as PDF and keep scale at 100%.'
+                      : 'The print window was blocked. Allow popups for this page and try again.',
+                  )}>
+                    Print / Save tiled PDF
+                  </button>
                 </div>
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <label htmlFor="pattern-seam-allowance" className="font-semibold">Seam allowance</label>
+                  <select
+                    id="pattern-seam-allowance"
+                    className="advis-field min-h-11 px-3"
+                    value={seamAllowance}
+                    onChange={(event) => setSeamAllowance(event.target.value)}
+                  >
+                    <option value="0">None (0 cm)</option>
+                    <option value="1">1 cm</option>
+                    <option value="1.5">1.5 cm</option>
+                    <option value="2">2 cm</option>
+                    <option value="2.5">2.5 cm</option>
+                  </select>
+                  <span className="text-xs" style={muted}>Black line: stitching line. Red dashed line: cut line.</span>
+                </div>
+                {printMessage && <p role="status" className="text-xs" style={muted}>{printMessage}</p>}
                 <div className="max-h-[70dvh] overflow-auto" tabIndex={0} role="region" aria-label="Pattern drawing, scrollable">
                   <img
                     src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(result.svg)}`}
