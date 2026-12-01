@@ -34,7 +34,7 @@ export function getOcrLanguageDataPath(language: OcrLanguage, localAssetsPath: s
   const supported = OCR_LANGUAGES.find((item) => item.code === language);
   if (!supported) throw new Error('This OCR language is not supported.');
   return supported.local
-    ? localAssetsPath.replace(/\\/$/, '')
+    ? (localAssetsPath.endsWith('/') ? localAssetsPath.slice(0, -1) : localAssetsPath)
     : `${OCR_DATA_CDN}/${language}@1.0.0/4.0.0_best_int`;
 }
 
@@ -85,7 +85,7 @@ export async function recognisePdf(
     onProgress(`Preparing ${OCR_LANGUAGES.find((item) => item.code === language)?.label} recognition…`);
     worker = await createWorker(language, 1, {
       workerPath: `${assets}worker.min.js`,
-      corePath: assets.replace(/\\/$/, ''),
+      corePath: assets.endsWith('/') ? assets.slice(0, -1) : assets,
       langPath: getOcrLanguageDataPath(language, assets),
       cacheMethod: 'write',
       workerBlobURL: false,
@@ -123,7 +123,7 @@ export async function recognisePdf(
         throwIfAborted(signal);
         const result = await worker.recognize(canvas);
         const recognised = result.data.text.trim();
-        if (recognised) text.push(`[Page ${number}]\\n${recognised}`);
+        if (recognised) text.push(`[Page ${number}]\n${recognised}`);
         const confidence = Number(result.data.confidence);
         if (Number.isFinite(confidence)) {
           confidences.push(confidence);
@@ -140,7 +140,7 @@ export async function recognisePdf(
 
     throwIfAborted(signal);
     return {
-      text: text.join('\\n\\n').trim(),
+      text: text.join('\n\n').trim(),
       pages,
       totalPages: document_.numPages,
       averageConfidence: confidences.length
