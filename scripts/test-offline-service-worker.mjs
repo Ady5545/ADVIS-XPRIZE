@@ -118,7 +118,7 @@ assert.equal(mediaIntercepted, false, 'large media recordings must not enter the
 
 let navigationResponse;
 listeners.get('fetch')({
-  request: new Request(scope, { mode: 'navigate' }),
+  request: { method: 'GET', mode: 'navigate', url: scope },
   respondWith(promise) { navigationResponse = Promise.resolve(promise); },
 });
 const fallback = await navigationResponse;
