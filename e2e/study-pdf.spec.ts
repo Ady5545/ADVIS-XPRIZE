@@ -3,7 +3,8 @@ import { test, expect } from '@playwright/test';
 test('PDF.js extracts selectable text and identifies pages that need OCR in a mixed PDF', async ({ page }) => {
   await page.goto('/');
   const result = await page.evaluate(async () => {
-    const { readPdfText } = await import('/src/study/pdfDocument.ts');
+    const moduleUrl = new URL('src/study/pdfDocument.ts', window.location.href).href;
+    const { readPdfText } = await import(moduleUrl);
     const encoder = new TextEncoder();
     const textStream = 'BT /F1 18 Tf 50 740 Td (Beam load 500 N and span 4 m) Tj ET';
     const objects = [
