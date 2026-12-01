@@ -131,7 +131,9 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat): {
     if (index && index.count >= 3) {
       hasFaces = true;
       for (let i = 0; i < index.count; i++) indices.push(index.getX(i) + offset);
-    } else if (format === 'STL' && position.count % 3 === 0) {
+    } else if (position.count >= 3 && position.count % 3 === 0) {
+      // OBJ and several other loaders return triangle-soup geometry without an index.
+      // Each consecutive group of three vertices is one face; synthesize the index.
       hasFaces = true;
       for (let i = 0; i < position.count; i++) indices.push(i + offset);
     }
