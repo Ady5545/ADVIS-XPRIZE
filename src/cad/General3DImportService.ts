@@ -60,7 +60,9 @@ async function parseModel(file: File): Promise<ParsedObject> {
     }
     case 'dae': {
       const { ColladaLoader } = await import('three/addons/loaders/ColladaLoader.js');
-      return new ColladaLoader().parse(text(), '').scene;
+      const collada = new ColladaLoader().parse(text(), '');
+      if (!collada.scene) throw new Error('The DAE file did not contain a usable scene.');
+      return collada.scene;
     }
     case 'amf': {
       const { AMFLoader } = await import('three/addons/loaders/AMFLoader.js');
@@ -68,7 +70,7 @@ async function parseModel(file: File): Promise<ParsedObject> {
     }
     case '3ds': {
       const { TDSLoader } = await import('three/addons/loaders/TDSLoader.js');
-      return new TDSLoader().parse(buffer);
+      return new TDSLoader().parse(buffer, '');
     }
     case 'usdz': {
       const { USDZLoader } = await import('three/addons/loaders/USDZLoader.js');
@@ -76,7 +78,7 @@ async function parseModel(file: File): Promise<ParsedObject> {
     }
     case 'vtk': {
       const { VTKLoader } = await import('three/addons/loaders/VTKLoader.js');
-      return VTKLoaderGeometry(new VTKLoader().parse(buffer));
+      return VTKLoaderGeometry(new VTKLoader().parse(buffer, ''));
     }
     default:
       throw new Error(`The .${extension} format is not supported by the browser importer.`);
