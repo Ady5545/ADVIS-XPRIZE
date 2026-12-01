@@ -34,3 +34,15 @@ export function getOcrRenderScale(width: number, height: number): number {
     Math.sqrt(MAX_CANVAS_PIXELS / (width * height)),
   );
 }
+
+/** Selects at most 30 valid one-based pages, preserving the caller's order without duplicates. */
+export function selectOcrPages(totalPages: number, requested?: number[]): number[] {
+  if (!Number.isFinite(totalPages) || !Number.isInteger(totalPages) || totalPages < 0) {
+    throw new RangeError('The PDF page count is invalid.');
+  }
+  const available = Math.min(totalPages, MAX_OCR_PAGES);
+  if (!requested) return Array.from({ length: available }, (_, index) => index + 1);
+  return [...new Set(requested.filter((page) =>
+    Number.isInteger(page) && page >= 1 && page <= available,
+  ))].slice(0, MAX_OCR_PAGES);
+}
