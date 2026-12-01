@@ -1,4 +1,4 @@
-export type CadSourceFormat = 'STEP' | 'STP' | 'BREP' | 'IGES' | 'IGS';
+export type CadSourceFormat = 'STEP' | 'STP' | 'BREP' | 'IGES' | 'IGS' | 'GLB' | 'GLTF' | 'OBJ' | 'STL' | 'FBX' | 'PLY' | '3MF' | 'DAE' | 'AMF' | '3DS' | 'USDZ' | 'VTK';
 
 export interface CadMeshData {
   positions: Float32Array;
@@ -6,6 +6,7 @@ export interface CadMeshData {
   indices: Uint32Array;
   vertexCount?: number;
   triangleCount?: number;
+  primitive?: 'triangles' | 'points';
 }
 
 export interface CadModelData {
@@ -22,7 +23,7 @@ export interface CadModelData {
 }
 
 export interface CadImportProgress {
-  phase: 'LOADING_KERNEL' | 'READING_FILE' | 'TESSELLATING' | 'COMPLETE';
+  phase: 'LOADING_KERNEL' | 'READING_FILE' | 'TESSELLATING' | 'PARSING_MODEL' | 'COMPLETE';
   progress: number;
   detail: string;
 }
