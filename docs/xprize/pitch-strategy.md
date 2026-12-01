@@ -85,7 +85,7 @@ Community-specific / child-ecosystem centred · Personalised / learner-centred �
 
 ## 2. The problem, in evidence
 
-- **Reading:** ASER 2024 (rural), Std III children in **government schools**: **23.4%** could at least read a Std II-level text. This is the highest since ASER began, but roughly three in four still could not. (Source: ASER 2024 National Findings, verified against report text.)
+- **Reading:** ASER 2024 (rural), Std III children in **government schools**: **23.4%** could at least read a Std II-level text. This is the highest figure in the comparable 2014–2024 series, but roughly three in four still could not. (Source: ASER 2024 National Findings, verified against report text.)
 - **Arithmetic:** same population: **27.6%** could at least do a numerical subtraction problem. The all-India figure across all school types is 33.7%.
 - **Why this matters for us:** children progress through grades without mastering the skills. XPRIZE rewards measured mastery, not attendance, app usage or engagement.
 
@@ -98,9 +98,10 @@ Community-specific / child-ecosystem centred · Personalised / learner-centred �
 Why this framing works for Core:
 
 1. **Minimal direct tech exposure.** The child interacts with the teacher and classmates; the screen is a shared visual aid, not a personal tablet.
-2. **Cost.** One device per classroom, not per child. This is the only realistic route to ≤ $10/child/year.
+2. **Cost.** One device per classroom, not per child. This is our leading cost-control hypothesis. Its feasibility must be demonstrated through the LCOP model (§10) and a target-school hardware assessment (§10a).
 3. **Teachers stay central.** XPRIZE explicitly warns against delivery models that remove adult support.
-4. **ADVIS's real strength.** ADVIS's strength is making an object the focus of attention and explaining it in context. That applies directly to counters, number lines, shapes and story sequences.
+4. **Added value over ordinary teaching.** ADVIS is not intended to replace physical objects or teacher explanation. Its proposed added value is to make relationships (one-to-one matching, quantity comparison, story sequence) visible to the whole class at the same time. We will test whether this representation improves understanding beyond the teacher's usual instruction and physical manipulatives (see §12c, pilot). We do not claim the screen itself improves learning until evidence supports it.
+5. **ADVIS's real strength.** ADVIS's strength is making an object the focus of attention and explaining it in context. That applies directly to counters, number lines, shapes and story sequences.
 
 What we will **not** pitch:
 - holograms or 3D as the intervention;
@@ -118,9 +119,9 @@ INPUTS                 ACTIVITIES                     OUTPUTS                   
 One shared device      Daily 15–20 min teacher-led    Children practise one       Children apply the skill       ≥ 25 pp gain in
 per classroom          ADVIS session on one named     named skill every day       fluently, independently and    FLN mastery across
                        skill (see §5)                 with visual + oral support  consistently (XPRIZE mastery)  first-grade learners
-ADVIS lesson packs                                                                                               in the district
-(offline, local        Teacher records individual     Teacher sees which          Teacher regroups / reteaches
-language)              observations (§5b)             children need reteaching    based on evidence, not pace
+Proposed ADVIS lesson                                                                                            in the district
+packs (goal: offline;  Teacher records individual     Teacher sees which          Teacher regroups / reteaches
+language TBC)          observations (§5b)             children need reteaching    based on evidence, not pace
 
 Teacher training       Caregiver home activity        Practice continues at       Learning continues through
 + facilitator prompts  (no smartphone required:       home and in community       absence and disruption
@@ -463,7 +464,7 @@ Keep **computing device** and **display** as separate line items, and **BYOD** s
 - Teacher script, training and support plan agreed with the assigned district.
 - Safety and Ethics Committee clearance; background checks; risk assessment, escalation procedure and code of conduct.
 - Data storage, encryption, retention and deletion agreed with the district; consent processes per IDinsight / IRB.
-- Pilot to test the key assumptions (§4) and validate the observation rule against independent assessment.
+- Pilot to test the key assumptions (§4) and validate the observation rule against independent assessment. Include a comparison of ADVIS shared-screen teaching against the teacher's usual instruction with physical manipulatives.
 - Printed caregiver cards tested with low-literacy caregivers.
 
 **4 · Longer term (can wait)**

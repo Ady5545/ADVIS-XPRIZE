@@ -98,7 +98,7 @@ The video cannot fix either gap. Both need real progress before the 15 Mar 2027 
 | New language = new content, not a new app (Seg 10) | PROPOSED | No i18n or localisation layer found | Presented as settled | "our aim is… proving that is part of the work" |
 | District deployment / partner | TO CONFIRM | — | None exists | "Next to prove: a district partner" |
 | Learning outcomes / mastery (Seg 1, Seg 12) | Not established | — | Implied | Removed from the open and close |
-| ASER figures (Seg 2) | Reading confirmed; arithmetic TO CONFIRM | ASER 2024 National Findings text: Std III **government schools**, reading Std II text **23.4%**; at least subtraction **27.6%** (all-India figure across all schools is 33.7%) | Arithmetic figure was missing | Both government-school figures used, with their population labelled |
+| ASER figures (Seg 2) | Reading and arithmetic figures verified against ASER 2024 National Findings (population: rural India, Std III, government schools). Exact report table/page reference still to be added **[TO CONFIRM]** | ASER 2024 National Findings text: Std III **government schools**, reading Std II text **23.4%**; at least subtraction **27.6%** (all-India figure across all schools is 33.7%) | Arithmetic figure was missing | Both government-school figures used, with their population labelled |
 | Core technology rule (Seg 4) | "Minimise" | Guideline Core row: "Technology exposure: Minimize". The 1 hr/day cap is Moonshot only | Wording too loose | "minimise how much children interact directly with technology" |
 | Randomisation unit (Seg 8) | "control schools" | Guideline wording varies (schools; schools and learners; learners) | School-level allocation assumed | "control group" |
 
@@ -160,7 +160,7 @@ It keeps the 12-segment structure, with times, speaker, CAM/VO, dialogue, visual
 - The PDF submission: Team (1 p), Innovation & Learning Model (2 p), Ethics & Safeguarding (2 p), Track Prize Details (10 p), Declaration.
 - Child safeguarding policy, data protection policy and a named safeguarding lead.
 - Registration and eligibility (individual or legal entity).
-- A district partner and eligible site.
+- A credible district-scale deployment pathway and adopter/partner status. A signed district partner is not identified as a formal qualifying-submission prerequisite in Guidelines v1.0, but it materially strengthens the deployment case, and working agreements are required once a site is assigned.
 - The Core deadline of 15 Mar 2027, 19:00 UTC.
 
 ---
@@ -172,25 +172,25 @@ Words were counted from the spoken dialogue only. Headings, visuals, recording n
 | Seg | Words | at 130 wpm | at 140 wpm | Allotted (incl. pauses) |
 |---|---|---|---|---|
 | 1 | 65 | 30 s | 28 s | 0:31 |
-| 2 | 102 | 47 s | 44 s | 0:52 (incl. 4 s stat-card hold) |
+| 2 | 119 | 55 s | 51 s | 0:52 (incl. 4 s stat-card hold); now about 0:60, see note below |
 | 3 | 105 | 48 s | 45 s | 0:49 |
 | 4 | 146 | 67 s | 63 s | 1:10 |
 | 5 | 215 | 99 s | 92 s | 1:45 (incl. 2 s hold on the leftover mangoes) |
 | 6 | 115 | 53 s | 49 s | 0:54 |
 | 7 | 85 | 39 s | 36 s | 0:40 |
-| 8 | 111 | 51 s | 48 s | 0:53 |
+| 8 | 116 | 54 s | 50 s | 0:53; now about 0:56, see note below |
 | 9 | 81 | 37 s | 35 s | 0:38 |
 | 10 | 83 | 38 s | 36 s | 0:39 |
 | 11 | 42 | 19 s | 18 s | 0:20 |
 | 12 | 38 | 18 s | 16 s | 0:20 |
-| **Total** | **1,188** | **9:08** | **8:29** | **9:31** |
+| **Total** | **1,210** | **9:18** | **8:39** | **9:43** (9:18 speech + ~25 s pauses; the per-segment allotments above sum to 9:31 and need re-timing against the longer Segments 2 and 8) |
 
 - **Correction:** v2 claimed "about 9:40 / 9:00". Its own figures (1,248 words + ~25 s of pauses) actually gave about 10:01 at 130 wpm, so the audit was right. v3 cuts 82 words. The cuts come from repeated phrasing in Segments 1, 2, 3, 5, 7, 8 and 9. The protected lines are all kept word for word.
 - **Pauses:** about 25 s in total: 4 s stat card, 2 s mango hold, about 1 s at each of the 11 cuts, about 8 s of breaths and handovers.
 - **DemoForge clip:** narrated over (it sits under Seg 5's first two lines), so it adds 0 s. If played silent, add 20 s (9:44 at 130 wpm, still under 10:00).
 - **Final pass:** after the follow-up audit, v3 was 1,166 words (9:24 at 130 wpm). The final consistency pass added 22 words: the cost-wording fix in Seg 4, the parallel-strands line in Seg 6, "proposed teacher view" in Seg 8, and the partner wording in Seg 7.
 - **If the DemoForge clip is played silent:** add 20 s (9:51 at 130 wpm, still under 10:00 but with little headroom).
-- **Expected final runtime:** about **9:31 at 130 wpm** and about **8:54 at 140 wpm**.
+- **Expected final runtime (after the 1 Dec 2026 audit edits):** about **9:43 at 130 wpm** and about **9:03 at 140 wpm**, including ~25 s of pauses. Recount the spoken words after any further script edits.
 
 ---
 

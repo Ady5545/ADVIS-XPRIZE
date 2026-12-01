@@ -3,10 +3,11 @@
 **Speakers:** Affan (**AF**) and Aadyant (**AA**)
 **Audience:** XPRIZE-style judges
 **Format:** Recorded video — on camera (**CAM**) and voice-over (**VO**)
-**Runtime:** 1,188 spoken words. About **9:31 at 130 wpm** and **8:54 at 140 wpm**, including ~25 s of pauses and cuts. Under 10:00 at either pace, with about 30 s of headroom.
+**Use:** Pitch / presentation video. Guidelines v1.0, as read in `pitch-strategy.md` §1b, do not list a video as a required qualifying-submission component (the submission is the PDF application plus the Deployment Package). Verify whether XPRIZE requests a video separately.
+**Runtime:** 1,210 spoken words. About **9:43 at 130 wpm** and **9:03 at 140 wpm**, including ~25 s of pauses and cuts. Under 10:00 at either pace, with about 15 s of headroom at 130 wpm.
 **Source of facts:** `docs/xprize/pitch-strategy.md`. The audit behind this version is in `docs/xprize/pitch-review.md`.
 
-> **Recording rule.** This version is written so that every spoken line is true today: 30 Nov 2026, with no first-grade prototype built. Lines marked **⟳ SWAP** have a replacement to use *only* once the stated condition is verified. No spoken line contains a placeholder.
+> **Recording rule.** This version is written so that every spoken line is true as of the recording date (1 Dec 2026 at last check), with no first-grade prototype built. Lines marked **⟳ SWAP** have a replacement to use *only* once the stated condition is verified. No spoken line contains a placeholder.
 
 ---
 
@@ -27,7 +28,7 @@
 | 11 | 8:51 | 0:20 | Where we stand | AA | CAM |
 | 12 | 9:11 | 0:20 | Close | AF + AA | CAM |
 
-Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:54. Keep the pauses; don't add words to fill time.
+Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 9:03. Keep the pauses; don't add words to fill time.
 
 ---
 
@@ -59,7 +60,7 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:54. K
 
 **AF (CAM):** In India, almost every child is enrolled in school. But being in school isn't the same as learning.
 
-**AF (VO):** In the 2024 ASER survey of rural India, only about one in four Standard Three children in government schools could read a Standard Two text. And only a little over one in four could solve a subtraction problem.
+**AF (VO):** In the 2024 ASER survey of rural India, only about one in four Standard Three children in government schools could read a Standard Two text. And only a little over one in four could solve a subtraction problem. By Standard Three, this is what the gap looks like. XPRIZE is asking us to intervene earlier, in first grade.
 
 **AF (VO):** Children move up a grade every year, but the foundation underneath them is missing.
 
@@ -119,7 +120,7 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:54. K
 
 **Recording:** time each beat to the narration. Hold the "two left over" frame for 2 seconds of silence.
 
-**AF (VO):** This is the first lesson we're building. It targets two skills named in the framework: counting whole numbers, and comparing them.
+**AF (VO):** This is the first lesson we're designing. It targets two skills named in the framework: counting whole numbers, and comparing them.
 
 **AF (VO):** It begins with counting. Mangoes appear one at a time, and the class counts with the teacher.
 
@@ -184,7 +185,7 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 8:54. K
 
 **AF (VO):** ADVIS won't move a child on by itself. We're planning a simple teacher view that shows who needs reteaching, and the teacher makes that call.
 
-**AF (CAM):** And we don't mark our own work. IDinsight, the XPRIZE testing partner, runs a randomised trial against a control group. Our job is to make that easy, and never deliver the programme to the control group.
+**AF (CAM):** And we don't mark our own work. IDinsight, XPRIZE's independent testing partner, will run the randomised trial and measure learning outcomes. Our job is to make that evaluation possible, and never deliver the programme to the control group.
 
 ---
 
