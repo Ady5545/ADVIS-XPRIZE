@@ -16,17 +16,17 @@
 | # | Time | Dur | Segment | Speaker | Mode |
 |---|---|---|---|---|---|
 | 1 | 0:00 | 0:31 | Cold open | AF + AA | CAM |
-| 2 | 0:31 | 0:52 | The problem | AF | CAM → VO |
-| 3 | 1:23 | 0:49 | What ADVIS is today — and what carries over | AF | VO → CAM |
-| 4 | 2:12 | 1:10 | Our proposal: one shared screen | AA | CAM |
-| 5 | 3:22 | 1:45 | Lesson 1: "Which group has more?" | AF | VO |
-| 6 | 5:07 | 0:54 | Lesson 2: "Story in pictures" | AA | VO |
-| 7 | 6:01 | 0:40 | Teachers and caregivers | AA | CAM |
-| 8 | 6:41 | 0:53 | From practice to mastery | AF | CAM → VO → CAM |
-| 9 | 7:34 | 0:38 | Offline, shared devices, privacy | AF | VO |
-| 10 | 8:12 | 0:39 | Cost and scale | AA | CAM |
-| 11 | 8:51 | 0:20 | Where we stand | AA | CAM |
-| 12 | 9:11 | 0:20 | Close | AF + AA | CAM |
+| 2 | 0:31 | 1:00 | The problem | AF | CAM → VO |
+| 3 | 1:31 | 0:49 | What ADVIS is today — and what carries over | AF | VO → CAM |
+| 4 | 2:20 | 1:10 | Our proposal: one shared screen | AA | CAM |
+| 5 | 3:30 | 1:45 | Lesson 1: "Which group has more?" | AF | VO |
+| 6 | 5:15 | 0:54 | Lesson 2: "Story in pictures" | AA | VO |
+| 7 | 6:09 | 0:40 | Teachers and caregivers | AA | CAM |
+| 8 | 6:49 | 0:56 | From practice to mastery | AF | CAM → VO → CAM |
+| 9 | 7:45 | 0:38 | Offline, shared devices, privacy | AF | VO |
+| 10 | 8:23 | 0:39 | Cost and scale | AA | CAM |
+| 11 | 9:02 | 0:20 | Where we stand | AA | CAM |
+| 12 | 9:22 | 0:20 | Close | AF + AA | CAM |
 
 Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 9:03. Keep the pauses; don't add words to fill time.
 
@@ -134,7 +134,7 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 9:03. K
 
 **AF (VO):** Then the numerals appear under each group, linking the amount to the written number.
 
-**AF (VO):** In practice rounds, we spread the smaller group out on purpose. Young children often judge "more" by how much space something covers, and this brings that mistake out where the teacher can correct it.
+**AF (VO):** In practice rounds, we spread the smaller group out on purpose. Some children may judge "more" by how much space something covers, and this lets the teacher check for that and address it.
 
 **AF (VO):** Finally, the teacher checks children one at a time, away from the screen, with new objects. One check is one observation. Mastery means getting it right on their own, with different examples, on different days.
 

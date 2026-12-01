@@ -23,7 +23,7 @@
 | Outcome | ≥ 25 percentage-point gain in foundational literacy **and** numeracy mastery across first-grade learners |
 | Scale | School-district scale, sized to show nationwide potential |
 | Eligible district | ≥ 50% of schools low-performing or at-risk |
-| Cost | Around $10 per child per year, reported as Levelized Cost of Product (LCOP). **Wording is ambiguous in v1.0:** the headline track statement says *"less than $10 per child per year"*, while the judging criteria and phase tables say *"$10 per child"* / *"$10/child/year"*. We design for a figure comfortably **below** $10, so that both readings are met. **[TO CONFIRM with XPRIZE]** |
+| Cost | Core Track cost wording differs across Guidelines v1.0. §2 (p.6) says *"less than $10 per child per year"*; §3.1 (p.12), the Judging Criteria by Phase table (p.15) and Appendix C Framework 1C (p.36) use *"≤$10"* / *"≤$10/child/year"*. This is a strict-versus-inclusive difference at exactly $10, reported as Levelized Cost of Product (LCOP). ADVIS targets a figure comfortably **below** $10, which satisfies both formulations. No clarification from XPRIZE is needed unless the final LCOP is exactly $10. |
 | Technology exposure | Minimise direct learner interaction with technology |
 | Ecosystem | Integrate formal and informal learning across school, home and community |
 | Evaluation | In-situ RCT run by IDinsight (baseline, randomisation, IRB, endline) |
@@ -283,7 +283,7 @@ These figures are planning estimates, not measurements. **[test]**
 | 6. Individual observation | Off-screen: teacher shows two groups of objects (new items, new quantities) to individual children | Records ✓ / ✗ for each child observed | Answer independently | One observation toward mastery (see §5b), not mastery itself |
 | 7. Home card | Printable card: "Ask your child: which pile has more?" | Sends the card home | — | School → home link |
 
-**Misconception handled:** children often judge "more" by how much space a group takes up. Beat 5 deliberately spreads out the smaller group.
+**Misconception handled:** some children may judge "more" by how much space a group takes up **[hypothesis: add a developmental-maths citation, or test in the pilot]**. Beat 5 deliberately spreads out the smaller group so the teacher can check for and address that misconception.
 
 ### Lesson 2 — "Story in pictures" (literacy, storyboard only)
 
@@ -480,5 +480,5 @@ Keep **computing device** and **display** as separate line items, and **BYOD** s
 
 - XPRIZE Accelerate Learning Guidelines v1.0 (10 Nov 2026), PDF linked from https://www.xprize.org/competitions/accelerate-learning
 - ASER 2024 National Findings: https://asercentre.org/wp-content/uploads/2022/12/ASER-2024-National-findings.pdf
-- ADVIS repository: `AGENTS.md`, `src/learning/*`, `public/advis-learning-sw.js`, `src/main.tsx`, `vite.config.ts`, `docs/IMPLEMENTATION_STATUS.md`; branch `affan-changes`, HEAD `6acd62a` (rechecked 30 Nov 2026, unchanged)
+- ADVIS repository: `AGENTS.md`, `src/learning/*`, `public/advis-learning-sw.js`, `src/main.tsx`, `vite.config.ts`, `docs/IMPLEMENTATION_STATUS.md`; `main`, HEAD `edbf6d4` (rechecked 1 Dec 2026). The earlier `affan-changes` / `6acd62a` snapshot no longer exists and is historical only
 - External evidence named here but not yet read in full: GEEAP "Smart Buys" (cited as a benchmark in Appendix C); Teaching at the Right Level. **[TO CONFIRM citations]**
