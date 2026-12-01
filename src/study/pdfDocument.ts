@@ -13,6 +13,7 @@ export interface PdfTextResult {
   text: string;
   pages: number;
   totalPages: number;
+  unreadablePages: number[];
 }
 
 function hasReliableText(value: string): boolean {
@@ -45,6 +46,7 @@ export async function readPdfText(
     document_ = await loadingTask.promise;
     const pages = Math.min(document_.numPages, MAX_PDF_DOCUMENT_PAGES);
     const extracted: string[] = [];
+    const unreadablePages: number[] = [];
     let characterCount = 0;
 
     for (let number = 1; number <= pages; number++) {
@@ -60,9 +62,11 @@ export async function readPdfText(
           if (characterCount + pageText.length >= MAX_PDF_EXTRACTED_CHARS) break;
         }
         const normalized = pageText.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
-        if (normalized) {
-          extracted.push(normalized);
+        if (hasReliableText(normalized)) {
+          extracted.push(`[Page ${number}]\n${normalized}`);
           characterCount += normalized.length;
+        } else {
+          unreadablePages.push(number);
         }
       } finally {
         page.cleanup();
@@ -74,7 +78,7 @@ export async function readPdfText(
     if (!hasReliableText(text)) {
       throw new Error('No reliable selectable text was found. This PDF may be scanned or use an unsupported font; try page recognition instead.');
     }
-    return { text, pages, totalPages: document_.numPages };
+    return { text, pages, totalPages: document_.numPages, unreadablePages };
   } finally {
     await task.destroy();
     else await loadingTask.destroy();
