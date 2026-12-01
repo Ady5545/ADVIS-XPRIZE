@@ -183,13 +183,13 @@ Words were counted from the spoken dialogue only. Headings, visuals, recording n
 | 10 | 83 | 38 s | 36 s | 0:39 |
 | 11 | 42 | 19 s | 18 s | 0:20 |
 | 12 | 38 | 18 s | 16 s | 0:20 |
-| **Total** | **1,210** | **9:18** | **8:39** | **9:43** |
+| **Total** | **1,209** | **9:18** | **8:39** | **9:43** |
 
 - **Correction:** v2 claimed "about 9:40 / 9:00". Its own figures (1,248 words + ~25 s of pauses) actually gave about 10:01 at 130 wpm, so the audit was right. v3 cuts 82 words. The cuts come from repeated phrasing in Segments 1, 2, 3, 5, 7, 8 and 9. The protected lines are all kept word for word.
 - **Pauses:** about 25 s in total: 4 s stat card, 2 s mango hold, about 1 s at each of the 11 cuts, about 8 s of breaths and handovers.
 - **DemoForge clip:** narrated over (it sits under Seg 5's first two lines), so it adds 0 s. If the 20 s clip is played silently, the runtime becomes about 10:03 at 130 wpm and 9:23 at 140 wpm, so keep the narration overlay or shorten the pitch before using a silent clip.
 - **History:** after the earlier follow-up audit, v3 was 1,166 words (9:24 at 130 wpm, historical). The previous consistency pass added 22 words, bringing it to 1,188: the cost-wording fix in Seg 4, the parallel-strands line in Seg 6, "proposed teacher view" in Seg 8, and the partner wording in Seg 7.
-- **1 Dec 2026 audit edits:** these added 22 spoken words, bringing the current script to 1,210 words. Estimated runtime: 9:43 at 130 wpm and 9:03 at 140 wpm, including ~25 s of pauses. Recount after any further script edits.
+- **1 Dec 2026 audit edits:** these added 21 spoken words, bringing the current script to 1,209 words. Estimated runtime: 9:43 at 130 wpm and 9:03 at 140 wpm, including ~25 s of pauses. Recount after any further script edits.
 - **Expected final runtime (after the 1 Dec 2026 audit edits):** about **9:43 at 130 wpm** and about **9:03 at 140 wpm**, including ~25 s of pauses. Recount the spoken words after any further script edits.
 
 ---

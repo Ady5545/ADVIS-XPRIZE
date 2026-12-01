@@ -4,7 +4,7 @@
 **Audience:** XPRIZE-style judges
 **Format:** Recorded video — on camera (**CAM**) and voice-over (**VO**)
 **Use:** Pitch / presentation video. Guidelines v1.0, as read in `pitch-strategy.md` §1b, do not list a video as a required qualifying-submission component (the submission is the PDF application plus the Deployment Package). Verify whether XPRIZE requests a video separately.
-**Runtime:** 1,210 spoken words. About **9:43 at 130 wpm** and **9:03 at 140 wpm**, including ~25 s of pauses and cuts. Under 10:00 at either pace, with about 15 s of headroom at 130 wpm.
+**Runtime:** 1,209 spoken words. About **9:43 at 130 wpm** and **9:03 at 140 wpm**, including ~25 s of pauses and cuts. Under 10:00 at either pace, with about 15 s of headroom at 130 wpm.
 **Source of facts:** `docs/xprize/pitch-strategy.md`. The audit behind this version is in `docs/xprize/pitch-review.md`.
 
 > **Recording rule.** This version is written so that every spoken line is true as of the recording date (1 Dec 2026 at last check), with no first-grade prototype built. Lines marked **⟳ SWAP** have a replacement to use *only* once the stated condition is verified. No spoken line contains a placeholder.
