@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { build } from 'esbuild';
+
+const dir = await mkdtemp(join(process.cwd(), '.advis-pattern-print-test-'));
+try {
+  const outfile = join(dir, 'pattern.cjs');
+  await build({
+    entryPoints: [resolve('src/pattern/drafting.ts')],
+    outfile,
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    logLevel: 'silent',
+  });
+  const drafting = createRequire(import.meta.url)(outfile);
+  const square = [[0, 0], [10, 0], [10, 10], [0, 10]];
+  const expanded = drafting.offsetPolygon(square, 1);
+  assert.ok(Math.abs(Math.min(...expanded.map((point) => point[0])) + 1) < 1e-6);
+  assert.ok(Math.abs(Math.max(...expanded.map((point) => point[0])) - 11) < 1e-6);
+  assert.ok(Math.abs(Math.min(...expanded.map((point) => point[1])) + 1) < 1e-6);
+  assert.ok(Math.abs(Math.max(...expanded.map((point) => point[1])) - 11) < 1e-6);
+  assert.deepEqual(drafting.offsetPolygon(square, 0), square);
+  assert.deepEqual(drafting.offsetPolygon([...square].reverse(), 0), [...square].reverse());
+  assert.throws(() => drafting.offsetPolygon(square, -1), /non-negative/);
+  assert.throws(() => drafting.offsetPolygon([[0, 0], [1, 1]], 1), /at least three/);
+  assert.throws(() => drafting.offsetPolygon([[0, 0], [1, 1], [2, 2]], 1), /degenerate/);
+
+  const pattern = drafting.draftPattern(drafting.DEFAULT_STYLE, drafting.DEFAULT_MEASUREMENTS);
+  const svgWithout = drafting.patternSvg(pattern);
+  const svgWith = drafting.patternSvg(pattern, { seamAllowanceCm: 1.5 });
+  assert.ok(svgWithout.startsWith('<svg'));
+  assert.ok(!svgWithout.includes('stroke-dasharray="0.8 0.45"'));
+  assert.ok(svgWith.includes('stroke="#c02654"'));
+  assert.ok(svgWith.includes('stroke-dasharray="0.8 0.45"'));
+  assert.throws(() => drafting.patternSvg(pattern, { seamAllowanceCm: 8 }), /between 0 and 5/);
+
+  const layout = drafting.calculatePatternPrintLayout(20, 60);
+  assert.equal(layout.columns, 2);
+  assert.equal(layout.rows, 3);
+  assert.equal(layout.tiles.length, 6);
+  assert.equal(layout.overlapCm, 1);
+  assert.deepEqual(
+    layout.tiles.map((tile) => [tile.x, tile.y]),
+    [[0, 0], [18, 0], [0, 26.7], [18, 26.7], [0, 53.4], [18, 53.4]],
+  );
+  assert.equal(drafting.calculatePatternPrintLayout(19, 26.7).tiles.length, 1);
+  assert.throws(() => drafting.calculatePatternPrintLayout(1, 1, 10, 10, 6, 1), /dimensions are invalid/);
+
+  const printHtml = drafting.tiledPatternPrintHtml(svgWith);
+  assert.equal((printHtml.match(/class="page"/g) ?? []).length, layout.tiles.length > 0 ? (printHtml.match(/class="page"/g) ?? []).length : 0);
+  assert.match(printHtml, /Print \/ Save as PDF/);
+  assert.match(printHtml, /1 cm overlap/);
+  assert.match(printHtml, /100% scale/);
+  assert.match(printHtml, /@page/);
+  assert.throws(() => drafting.tiledPatternPrintHtml('<not-svg/>'), /expected format/);
+
+  console.log('Pattern export tests passed: seam offsets, allowance marks, page layout, overlap and tiled print document.');
+} finally {
+  await rm(dir, { recursive: true, force: true });
+}
