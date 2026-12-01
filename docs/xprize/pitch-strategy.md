@@ -9,7 +9,7 @@
 
 | Label | Meaning |
 |---|---|
-| **[EXISTS]** | Present in the ADVIS codebase (`affan-changes` branch) |
+| **[EXISTS]** | Present in the ADVIS codebase (`main`, HEAD `edbf6d4`, rechecked 1 Dec 2026; see §13) |
 | **[PROPOSED]** | Our design proposal; not built |
 | **[TO CONFIRM]** | A fact only the team can supply; never fill in by guessing |
 | **[UNVERIFIED]** | Claimed in code/commits/docs but not yet tested by us |
@@ -85,7 +85,7 @@ Community-specific / child-ecosystem centred · Personalised / learner-centred �
 
 ## 2. The problem, in evidence
 
-- **Reading:** ASER 2024 (rural), Std III children in **government schools**: **23.4%** could at least read a Std II-level text. This is the highest figure in the comparable 2014–2024 series, but roughly three in four still could not. (Source: ASER 2024 National Findings, verified against report text.)
+- **Reading:** ASER 2024 (rural), Std III children in **government schools**: **23.4%** could at least read a Std II-level text. This is the highest figure in the comparable 2014–2024 series, but roughly three in four still could not. (Source: ASER 2024 National Findings, printed p. 47, which confirms both figures in its narrative; ASER 2024 full report, printed p. 19, Table 1 *"Reading level by school type: All India (rural) 2014-2024"*, header *"Std III: % children reading at Std II level"*, and Table 2 *"Arithmetic level by school type: All India (rural) 2014-2024"*, header *"Std III: % children who can do at least subtraction"*. Both figures are the **Govt** column values for rural India, not the all-school totals.)
 - **Arithmetic:** same population: **27.6%** could at least do a numerical subtraction problem. The all-India figure across all school types is 33.7%.
 - **Why this matters for us:** children progress through grades without mastering the skills. XPRIZE rewards measured mastery, not attendance, app usage or engagement.
 
@@ -258,7 +258,7 @@ These figures are planning estimates, not measurements. **[test]**
 | Lesson runner | `LessonRunner.tsx`, lazy-loaded in `App.tsx` **[EXISTS]** | Large, simple, teacher-facing layout for a shared screen | — |
 | Progress | Versioned local progress (`LessonProgress.ts`) **[EXISTS]** | Per-class roster with pseudonymous IDs | Teacher mastery-check entry |
 | Visual focus | Spatial Mode, object focus, contextual labels **[EXISTS]** | Reuse the focus / contextual-label pattern for counters and shapes | Counter, number-line and story-card objects |
-| Offline | Service worker precaching, offline command routing (commit `6acd62a`) **[UNVERIFIED]** | Lesson packs and audio in the precache | Sync of teacher records when online |
+| Offline | Service worker v4 precaching of the app shell and static assets (`public/advis-learning-sw.js`, `main` HEAD `edbf6d4`); audio and video are excluded from caching; registered in production builds only, after the window `load` event **[UNVERIFIED]** | Lesson packs and audio in the precache | Sync of teacher records when online |
 | Voice / gesture | Web Speech wake word, MediaPipe hands **[EXISTS]** | Off by default for children | — |
 | AI assistant | Gemini-backed `/api/advis` with context sanitisation **[EXISTS]** | Teacher-only, optional; never needed for a lesson | Content safety review |
 | Teacher tools | — | — | Session script, class mastery view **[PROPOSED]** |
@@ -479,6 +479,7 @@ Keep **computing device** and **display** as separate line items, and **BYOD** s
 ## 13. Sources
 
 - XPRIZE Accelerate Learning Guidelines v1.0 (10 Nov 2026), PDF linked from https://www.xprize.org/competitions/accelerate-learning
-- ASER 2024 National Findings: https://asercentre.org/wp-content/uploads/2022/12/ASER-2024-National-findings.pdf
+- ASER 2024 National Findings: https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_National-findings.pdf (printed p. 47)
+- ASER 2024 full report: https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_13_2_24-1.pdf (printed p. 19, Tables 1 and 2)
 - ADVIS repository: `AGENTS.md`, `src/learning/*`, `public/advis-learning-sw.js`, `src/main.tsx`, `vite.config.ts`, `docs/IMPLEMENTATION_STATUS.md`; `main`, HEAD `edbf6d4` (rechecked 1 Dec 2026). The earlier `affan-changes` / `6acd62a` snapshot no longer exists and is historical only
 - External evidence named here but not yet read in full: GEEAP "Smart Buys" (cited as a benchmark in Appendix C); Teaching at the Right Level. **[TO CONFIRM citations]**

@@ -98,7 +98,7 @@ The video cannot fix either gap. Both need real progress before the 15 Mar 2027 
 | New language = new content, not a new app (Seg 10) | PROPOSED | No i18n or localisation layer found | Presented as settled | "our aim is… proving that is part of the work" |
 | District deployment / partner | TO CONFIRM | — | None exists | "Next to prove: a district partner" |
 | Learning outcomes / mastery (Seg 1, Seg 12) | Not established | — | Implied | Removed from the open and close |
-| ASER figures (Seg 2) | Reading and arithmetic figures verified against ASER 2024 National Findings (population: rural India, Std III, government schools). Exact printed page and table numbers in the ASER 2024 National Findings PDF still to be added **[TO CONFIRM against the official PDF; do not cite a third-party site]** | ASER 2024 National Findings text: Std III **government schools**, reading Std II text **23.4%**; at least subtraction **27.6%** (all-India figure across all schools is 33.7%) | Arithmetic figure was missing | Both government-school figures used, with their population labelled |
+| ASER figures (Seg 2) | **Verified.** Both figures are the Govt-column values for Std III, rural India. ASER 2024 National Findings, printed p. 47 (narrative confirms both figures); ASER 2024 full report, printed p. 19: Table 1 *"Reading level by school type: All India (rural) 2014-2024"* (header *"Std III: % children reading at Std II level"*) and Table 2 *"Arithmetic level by school type: All India (rural) 2014-2024"* (header *"Std III: % children who can do at least subtraction"*) | ASER 2024 National Findings text: Std III **government schools**, reading Std II text **23.4%**; at least subtraction **27.6%** (all-India figure across all schools is 33.7%) | Arithmetic figure was missing | Both government-school figures used, with their population labelled |
 | Core technology rule (Seg 4) | "Minimise" | Guideline Core row: "Technology exposure: Minimize". The 1 hr/day cap is Moonshot only | Wording too loose | "minimise how much children interact directly with technology" |
 | Randomisation unit (Seg 8) | "control schools" | Guideline wording varies (schools; schools and learners; learners) | School-level allocation assumed | "control group" |
 
@@ -172,18 +172,18 @@ Words were counted from the spoken dialogue only. Headings, visuals, recording n
 | Seg | Words | at 130 wpm | at 140 wpm | Allotted (incl. pauses) |
 |---|---|---|---|---|
 | 1 | 65 | 30 s | 28 s | 0:31 |
-| 2 | 119 | 55 s | 51 s | 1:00 (incl. 4 s stat-card hold) |
+| 2 | 122 | 56 s | 52 s | 1:00 (incl. 4 s stat-card hold) |
 | 3 | 105 | 48 s | 45 s | 0:49 |
 | 4 | 146 | 67 s | 63 s | 1:10 |
-| 5 | 215 | 99 s | 92 s | 1:45 (incl. 2 s hold on the leftover mangoes) |
+| 5 | 214 | 99 s | 92 s | 1:45 (incl. 2 s hold on the leftover mangoes) |
 | 6 | 115 | 53 s | 49 s | 0:54 |
 | 7 | 85 | 39 s | 36 s | 0:40 |
-| 8 | 116 | 54 s | 50 s | 0:56 |
+| 8 | 113 | 52 s | 48 s | 0:56 |
 | 9 | 81 | 37 s | 35 s | 0:38 |
 | 10 | 83 | 38 s | 36 s | 0:39 |
 | 11 | 42 | 19 s | 18 s | 0:20 |
 | 12 | 38 | 18 s | 16 s | 0:20 |
-| **Total** | **1,209** | **9:18** | **8:39** | **9:43** |
+| **Total** | **1,209** | **9:18** | **8:38** | **9:43** |
 
 - **Correction:** v2 claimed "about 9:40 / 9:00". Its own figures (1,248 words + ~25 s of pauses) actually gave about 10:01 at 130 wpm, so the audit was right. v3 cuts 82 words. The cuts come from repeated phrasing in Segments 1, 2, 3, 5, 7, 8 and 9. The protected lines are all kept word for word.
 - **Pauses:** about 25 s in total: 4 s stat card, 2 s mango hold, about 1 s at each of the 11 cuts, about 8 s of breaths and handovers.
@@ -273,3 +273,14 @@ Each audit finding was checked against the primary sources before acting on it: 
 - Research citations (GEEAP Smart Buys, Teaching at the Right Level, literacy ordering): named, not read.
 - Device availability, class sizes and school days in any target district.
 - Licence status of ADVIS assets.
+
+---
+
+## I. Re-audit log (1 Dec 2026)
+
+- **Audited commit:** `20756628a7b60a8d2c73f51c8f8e2946696ede11` on branch `pitch-audit`.
+- **ASER citation verified** against the official PDFs: National Findings printed p. 47; full report printed p. 19, Tables 1 and 2 (titles and headers in §B). Both figures are Govt-column values for Std III, rural India.
+- **Cost wording:** Guidelines v1.0 is genuinely inconsistent. §2 (p.6) says "less than $10 per child per year"; §3.1 (p.12), the Judging Criteria by Phase table (p.15) and Appendix C Framework 1C (p.36) say "≤$10". Strategy §1 now quotes both; the script says "under ten dollars" and "comfortably below it".
+- **Script timecodes:** segment headings were still on the old schedule while the running order had been re-timed. Both now follow the running-order table (total about 9:42; about 9:43 at 130 wpm by word count, within rounding).
+- **Word counts:** the timing table summed to 1,210 against a 1,209 total. Segment counts are now 65, 122, 105, 146, 214, 115, 85, 113, 81, 83, 42, 38 (total 1,209), counted as spoken dialogue excluding speaker labels, headings, visuals and SWAP lines.
+- **Stale source snapshot:** `affan-changes` / `6acd62a` no longer exist. The [EXISTS] label and offline row in strategy §6 now cite `main`, HEAD `edbf6d4`.
