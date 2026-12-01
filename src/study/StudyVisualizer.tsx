@@ -57,6 +57,7 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
   const [matches, setMatches] = useState<StudyMatch[] | null>(null);
   const [fileMessage, setFileMessage] = useState('');
   const [scanned, setScanned] = useState<File | null>(null);
+  const [scanPages, setScanPages] = useState<number[] | null>(null);
   const [recognising, setRecognising] = useState(false);
   const [ocrLanguage, setOcrLanguage] = useState<OcrLanguage>('eng');
   const abortRef = useRef<AbortController | null>(null);
@@ -65,6 +66,8 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
     const controller = new AbortController();
     abortRef.current?.abort();
     abortRef.current = controller;
+    const existingText = text;
+    const selectedPages = scanPages;
     setRecognising(true);
     try {
       const result = await recognisePdf(
@@ -72,15 +75,22 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
         setFileMessage,
         ocrLanguage,
         controller.signal,
+        selectedPages ?? undefined,
       );
       if (!result.text) throw new Error('No text was recognised. Try a clearer scan or paste the text instead.');
-      changeText(result.text.slice(0, MAX_STUDY_BYTES));
-      const skipped = result.totalPages > result.pages ? ` Only the first ${result.pages} of ${result.totalPages} pages were read.` : '';
+      const combined = [existingText.trim(), result.text].filter(Boolean).join('\n\n');
+      const truncated = combined.length > MAX_STUDY_BYTES;
+      changeText(combined.slice(0, MAX_STUDY_BYTES));
+      const omitted = result.totalPages > MAX_OCR_PAGES
+        ? ` Pages after ${MAX_OCR_PAGES} were not processed.`
+        : '';
       const confidence = result.averageConfidence === null
         ? ' OCR confidence was unavailable.'
         : ` Average OCR confidence: ${result.averageConfidence}%; ${result.lowConfidencePages} page(s) need careful checking.`;
-      setFileMessage(`Recognised ${result.pages} page(s) from ${file.name} locally.${skipped}${confidence} Check every number and unit before using it.`);
+      const scope = selectedPages ? `scanned page(s) ${selectedPages.join(', ')}` : `${result.pages} page(s)`;
+      setFileMessage(`Recognised ${scope} from ${file.name} locally.${omitted}${truncated ? ' The combined text exceeded 100 kB and was truncated.' : ''}${confidence} Check every number and unit before using it.`);
       setScanned(null);
+      setScanPages(null);
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
         setFileMessage('Recognition cancelled. No partial text was added.');
@@ -121,12 +131,20 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
         setFileMessage('Reading the PDF on this device…');
         const extracted = await readPdfText(new Uint8Array(await file.arrayBuffer()), setFileMessage);
         changeText(extracted.text.slice(0, MAX_STUDY_BYTES));
-        const skipped = extracted.totalPages > extracted.pages ? ` Only the first ${extracted.pages} of ${extracted.totalPages} pages were read.` : '';
-        setFileMessage(`Read selectable text from ${extracted.pages} page(s) of ${file.name}.${skipped} Check equations, units and reading order before using the result.`);
+        const skipped = extracted.totalPages > extracted.pages ? ` Only the first ${extracted.pages} of ${extracted.totalPages} pages were checked.` : '';
+        const missing = extracted.unreadablePages.length;
+        setScanned(missing ? file : null);
+        setScanPages(missing ? extracted.unreadablePages : null);
+        const truncated = extracted.text.length > MAX_STUDY_BYTES ? ' Extracted text exceeded 100 kB and was truncated.' : '';
+        const ocrHint = missing ? ` ${missing} page(s) have no reliable selectable text; use OCR below to read only those pages.` : '';
+        setFileMessage(`Read selectable text from ${extracted.pages} page(s) of ${file.name}.${skipped}${truncated}${ocrHint} Check equations, units and reading order before using the result.`);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'The PDF could not be read.';
         setFileMessage(message);
-        if (/No reliable selectable text/.test(message)) setScanned(file);
+        if (/No reliable selectable text/.test(message)) {
+          setScanned(file);
+          setScanPages(null);
+        }
       }
       return;
     }
@@ -195,9 +213,14 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
               <p className="text-xs" style={muted}>
                 Recognition is performed on this device. English data is bundled locally; other language models are downloaded from the model host on first use and cached by this browser. A new language needs an internet connection the first time. The PDF pages are never uploaded.
               </p>
+              <p className="text-xs" style={muted}>
+                {scanPages
+                  ? `Selected scanned pages: ${scanPages.join(', ')}. Selectable text already extracted from the other pages will be preserved.`
+                  : `The first ${MAX_OCR_PAGES} pages will be recognised.`}
+              </p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="advis-button advis-button-primary min-h-11" disabled={recognising} onClick={() => void recognise(scanned)}>
-                  {recognising ? 'Recognising…' : `Recognise up to ${MAX_OCR_PAGES} pages`}
+                  {recognising ? 'Recognising…' : scanPages ? `Recognise ${scanPages.length} scanned page(s)` : `Recognise up to ${MAX_OCR_PAGES} pages`}
                 </button>
                 {recognising && <button type="button" className="advis-button min-h-11" onClick={() => abortRef.current?.abort()}>Cancel recognition</button>}
               </div>
