@@ -6,11 +6,11 @@ import * as pdfjs from 'pdfjs-dist';
 
 import {
   MAX_OCR_PAGES, MAX_OCR_PDF_BYTES, OCR_LANGUAGES,
-  getOcrLanguageDataPath, getOcrRenderScale, type OcrLanguage,
+  getOcrLanguageDataPath, getOcrRenderScale, selectOcrPages, type OcrLanguage,
 } from './ocrContracts';
 export {
   MAX_OCR_PAGES, MAX_OCR_PDF_BYTES, OCR_LANGUAGES,
-  getOcrLanguageDataPath, getOcrRenderScale,
+  getOcrLanguageDataPath, getOcrRenderScale, selectOcrPages,
 } from './ocrContracts';
 export type { OcrLanguage } from './ocrContracts';
 
@@ -74,9 +74,7 @@ export async function recognisePdf(
   try {
     document_ = await task.promise;
     const pages = Math.min(document_.numPages, MAX_OCR_PAGES);
-    const pageList = pageNumbers
-      ? [...new Set(pageNumbers.filter((page) => Number.isInteger(page) && page >= 1 && page <= pages))].slice(0, MAX_OCR_PAGES)
-      : Array.from({ length: pages }, (_, index) => index + 1);
+    const pageList = selectOcrPages(document_.numPages, pageNumbers);
     if (!pageList.length) throw new Error('There are no eligible pages to recognise.');
     onProgress(`Preparing ${OCR_LANGUAGES.find((item) => item.code === language)?.label} recognition…`);
     worker = await createWorker(language, 1, {
