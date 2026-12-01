@@ -28,6 +28,9 @@ function CadMesh({
 
     const center = g.boundingBox?.getCenter(new THREE.Vector3()) ?? new THREE.Vector3();
     g.translate(-center.x, -center.y, -center.z);
+    g.computeBoundingSphere();
+    const radius = g.boundingSphere?.radius ?? 0;
+    if (radius > 0) g.scale(1.8 / radius, 1.8 / radius, 1.8 / radius);
     return g;
   }, [model]);
 
