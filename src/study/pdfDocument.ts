@@ -37,7 +37,6 @@ export async function readPdfText(
   pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
   const loadingTask = pdfjs.getDocument({
     data: bytes.slice(),
-    isEvalSupported: false,
     useSystemFonts: true,
     stopAtErrors: false,
   });
@@ -77,7 +76,7 @@ export async function readPdfText(
     }
     return { text, pages, totalPages: document_.numPages };
   } finally {
-    if (document_) await document_.destroy();
+    await task.destroy();
     else await loadingTask.destroy();
   }
 }
