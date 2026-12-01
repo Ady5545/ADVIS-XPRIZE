@@ -1,3 +1,5 @@
+import type { Point } from './drafting';
+
 /** Geometric offset of a closed outline. Positive values expand away from the garment. */
 export function offsetPolygon(points: Point[], distanceCm: number): Point[] {
   if (!Number.isFinite(distanceCm) || distanceCm < 0) {
