@@ -45,7 +45,7 @@ export function CADLab() {
         </div>
         <label className="shrink-0 cursor-pointer flex items-center gap-2 px-3 py-2 rounded-lg border border-blue-200/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-slate-800 text-xs font-mono">
           <Upload size={14} />
-          IMPORT CAD
+          IMPORT 3D MODEL
           <input
             type="file"
             accept=".step,.stp,.brep,.brp"
@@ -58,7 +58,7 @@ export function CADLab() {
       <div className="rounded-xl border border-blue-200/15 bg-white/60 p-3 text-[10px] font-mono text-blue-700">
         <div className="flex items-center gap-2">
           {progress && progress.progress < 1 ? <Loader2 size={13} className="animate-spin" /> : <Database size={13} />}
-          <span>{progress?.detail || 'No CAD asset loaded.'}</span>
+          <span>{progress?.detail || 'No 3D model loaded.'}</span>
         </div>
       </div>
 
@@ -134,7 +134,7 @@ export function CADLab() {
           <div className="rounded-xl border border-blue-200/20 bg-white/75 p-4 font-mono space-y-3">
             <div className="flex items-center gap-2 text-emerald-300 font-bold text-xs">
               <CheckCircle2 size={14} />
-              CAD GEOMETRY LOADED
+              MODEL LOADED
             </div>
             <div className="text-[10px] text-blue-700 uppercase tracking-wider">Source</div>
             <div className="text-xs text-slate-800 break-all">{model.name}</div>
@@ -169,7 +169,7 @@ export function CADLab() {
           }}
         >
           <Upload size={32} className="text-blue-700 mb-4" />
-          <div className="text-sm text-blue-800 font-bold">Drop a CAD part here</div>
+          <div className="text-sm text-blue-800 font-bold">Drop a 3D model here</div>
           <div className="text-xs text-blue-700 mt-2 max-w-md">
             STEP/STP and BREP are the preferred geometry-authoritative formats for ADVIS. Files stay in the browser during this import path.
           </div>
