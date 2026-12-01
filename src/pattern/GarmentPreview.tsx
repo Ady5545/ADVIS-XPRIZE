@@ -4,7 +4,6 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { HIP_DEPTH, spanAt, type Pattern } from './drafting';
-import { drape } from './drape';
 
 const DEPTH = 0.72;
 /** Ellipse perimeter (Ramanujan) for half-axes 1 and DEPTH. */
@@ -62,21 +61,6 @@ function garmentSurfaces({ pieces, underarmY, waistY, measurements }: Pattern) {
 }
 
 /** Lets everything below the waist hang under gravity; the fitted bodice stays in place. */
-function drapeSurfaces(surfaces: THREE.BufferGeometry[], { measurements: m }: Pattern) {
-  const hip = radiusFor(m.hip) * 0.97;
-  const waist = radiusFor(m.waist) * 0.97;
-  const bodyAt = (y: number): [number, number] => {
-    const radius = THREE.MathUtils.lerp(waist, hip, THREE.MathUtils.clamp(-y / HIP_DEPTH, 0, 1));
-    return [radius, DEPTH * radius];
-  };
-  drape(surfaces.map((s) => ({ positions: s.getAttribute('position').array, indices: s.getIndex()!.array })), { pinnedAbove: -2, bodyAt })
-    .forEach((positions, i) => {
-      surfaces[i].setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      surfaces[i].computeVertexNormals();
-    });
-  return surfaces;
-}
-
 function mannequinTorso({ measurements: m }: Pattern) {
   const bust = radiusFor(m.bust);
   // [distance below the neck-shoulder point, half width, half depth]
@@ -108,12 +92,98 @@ function Limb({ side, shoulderX, shoulderY, length, top, bottom, color, open }: 
   );
 }
 
-function Figure({ pattern, fabric, draped }: { pattern: Pattern; fabric: string; draped: boolean }) {
-  const geometries = useMemo(() => ({
-    garment: draped ? drapeSurfaces(garmentSurfaces(pattern), pattern) : garmentSurfaces(pattern),
-    torso: mannequinTorso(pattern),
-  }), [pattern, draped]);
-  useEffect(() => () => [...geometries.garment, geometries.torso].forEach((geometry) => geometry.dispose()), [geometries]);
+type DrapeStatus = 'off' | 'calculating' | 'ready' | 'unavailable';
+
+function Figure({
+  pattern, fabric, draped, onDrapeStatus,
+}: {
+  pattern: Pattern;
+  fabric: string;
+  draped: boolean;
+  onDrapeStatus: (status: DrapeStatus) => void;
+}) {
+  const baseGarment = useMemo(() => garmentSurfaces(pattern), [pattern]);
+  const torso = useMemo(() => mannequinTorso(pattern), [pattern]);
+  const [drapedGarment, setDrapedGarment] = useState<THREE.BufferGeometry[] | null>(null);
+
+  // Cloth constraints are solved in a module worker so a pattern edit cannot block the UI thread.
+  useEffect(() => {
+    let active = true;
+    setDrapedGarment(null);
+    if (!draped) {
+      onDrapeStatus('off');
+      return;
+    }
+
+    onDrapeStatus('calculating');
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL('./drape.worker.ts', import.meta.url), { type: 'module' });
+    } catch {
+      onDrapeStatus('unavailable');
+      return;
+    }
+
+    const patches = baseGarment.map((geometry) => ({
+      positions: Float32Array.from(geometry.getAttribute('position').array as ArrayLike<number>),
+      indices: Uint32Array.from(geometry.getIndex()!.array as ArrayLike<number>),
+    }));
+    const transfers: Transferable[] = patches.flatMap((patch) => [patch.positions.buffer, patch.indices.buffer]);
+
+    worker.onmessage = (event: MessageEvent<{ positions?: Float32Array[]; error?: string }>) => {
+      if (!active) return;
+      const positions = event.data.positions;
+      if (!positions || positions.length !== baseGarment.length) {
+        onDrapeStatus('unavailable');
+        worker.terminate();
+        return;
+      }
+      const next: THREE.BufferGeometry[] = [];
+      try {
+        for (let index = 0; index < baseGarment.length; index++) {
+          const source = baseGarment[index];
+          const result = positions[index];
+          if (!(result instanceof Float32Array) || result.length !== source.getAttribute('position').count * 3) {
+            throw new Error('The cloth worker returned an invalid surface.');
+          }
+          const geometry = source.clone();
+          geometry.setAttribute('position', new THREE.BufferAttribute(result, 3));
+          geometry.computeVertexNormals();
+          next.push(geometry);
+        }
+        setDrapedGarment(next);
+        onDrapeStatus('ready');
+      } catch {
+        next.forEach((geometry) => geometry.dispose());
+        onDrapeStatus('unavailable');
+      } finally {
+        worker.terminate();
+      }
+    };
+    worker.onerror = () => {
+      if (active) onDrapeStatus('unavailable');
+      worker.terminate();
+    };
+
+    const { measurements } = pattern;
+    worker.postMessage({
+      patches,
+      pinnedAbove: -2,
+      waistRadius: radiusFor(measurements.waist) * 0.97,
+      hipRadius: radiusFor(measurements.hip) * 0.97,
+      hipDepth: HIP_DEPTH,
+      depth: DEPTH,
+    }, transfers);
+
+    return () => {
+      active = false;
+      worker.terminate();
+    };
+  }, [baseGarment, draped, onDrapeStatus, pattern]);
+
+  useEffect(() => () => baseGarment.forEach((geometry) => geometry.dispose()), [baseGarment]);
+  useEffect(() => () => torso.dispose(), [torso]);
+  useEffect(() => () => drapedGarment?.forEach((geometry) => geometry.dispose()), [drapedGarment]);
 
   const { measurements: m, waistY } = pattern;
   const neckY = m.backLength; // world y = 0 is the waist
@@ -121,9 +191,11 @@ function Figure({ pattern, fabric, draped }: { pattern: Pattern; fabric: string;
   const skin = '#8d909c';
   const shoulderX = m.shoulder / 2;
   const legTop = -(HIP_DEPTH + 4);
+  const garment = draped && drapedGarment ? drapedGarment : baseGarment;
+
   return (
     <>
-      <mesh geometry={geometries.torso}><meshStandardMaterial color={skin} side={THREE.DoubleSide} /></mesh>
+      <mesh geometry={torso}><meshStandardMaterial color={skin} side={THREE.DoubleSide} /></mesh>
       <mesh position={[0, neckY + 18, 0]} scale={[1, 1.25, 1]}>
         <sphereGeometry args={[8.5, 24, 16]} /><meshStandardMaterial color={skin} />
       </mesh>
@@ -146,7 +218,7 @@ function Figure({ pattern, fabric, draped }: { pattern: Pattern; fabric: string;
           )}
         </group>
       ))}
-      {geometries.garment.map((geometry, i) => (
+      {garment.map((geometry, i) => (
         <mesh key={`${waistY}-${draped}-${i}`} geometry={geometry}>
           <meshStandardMaterial color={fabric} roughness={0.85} side={THREE.DoubleSide} />
         </mesh>
@@ -158,6 +230,7 @@ function Figure({ pattern, fabric, draped }: { pattern: Pattern; fabric: string;
 export function GarmentPreview({ pattern, fabric }: { pattern: Pattern; fabric: string }) {
   const [turn, setTurn] = useState(0);
   const [draped, setDraped] = useState(true);
+  const [drapeStatus, setDrapeStatus] = useState<DrapeStatus>('calculating');
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   return (
     <div className="space-y-2">
@@ -168,12 +241,18 @@ export function GarmentPreview({ pattern, fabric }: { pattern: Pattern; fabric: 
           <directionalLight position={[2, 2, 3]} intensity={1.4} />
           <group rotation={[0, turn, 0]}>
             <group scale={0.01} position={[0, 0.22, 0]}>
-              <Figure pattern={pattern} fabric={fabric} draped={draped} />
+              <Figure pattern={pattern} fabric={fabric} draped={draped} onDrapeStatus={setDrapeStatus} />
             </group>
           </group>
           <OrbitControls ref={controls} enableDamping={false} enablePan={false} enableZoom={false} />
         </Canvas>
       </div>
+      <p role="status" aria-live="polite" className="text-xs" style={{ color: 'var(--advis-text-muted)' }}>
+        {drapeStatus === 'calculating' ? 'Preparing cloth drape in the background…'
+          : drapeStatus === 'unavailable' ? 'Cloth drape is unavailable in this browser; the base garment preview remains available.'
+          : drapeStatus === 'ready' ? 'Simplified cloth drape ready. This is an educational preview, not a fabric-accurate fit simulation.'
+          : 'Cloth drape is off.'}
+      </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="advis-button min-h-11" onClick={() => setTurn((value) => value - Math.PI / 4)}>Rotate left</button>
         <button type="button" className="advis-button min-h-11" onClick={() => setTurn((value) => value + Math.PI / 4)}>Rotate right</button>
