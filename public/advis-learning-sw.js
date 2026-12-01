@@ -2,7 +2,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'advis-learning-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v3';
+const CACHE_NAME = CACHE_PREFIX + 'v4';
 const ASSET_CACHE_NAME = 'advis-static-assets-v1';
 const MAX_CACHED_ASSETS = 300;
 const MAX_3D_ASSETS = 40;
@@ -14,7 +14,7 @@ const NO_CACHE_PATHS = [
 
 function isShellAsset(url) {
   if (NO_CACHE_PATHS.some((pattern) => pattern.test(url.pathname))) return false;
-  return /\.(?:js|mjs|css|html|json|svg|png|jpe?g|webp|ico|woff2?|ttf|wasm|data|binarypb|tflite)$/i.test(url.pathname);
+  return /\.(?:js|mjs|css|html|json|svg|png|jpe?g|webp|ico|woff2?|ttf|wasm|data|binarypb|tflite|gz)$/i.test(url.pathname);
 }
 
 function isStaticModelAsset(url) {
