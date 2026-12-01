@@ -5,6 +5,7 @@ import { useReducedMotion } from 'framer-motion';
 import { compileProgram } from './sketch';
 import { HexLoader, type LoadedHex } from './HexLoader';
 import { MAX_ROBOT_MS, ROBOT_TEMPLATES, poseAt, type Pose, type RobotTemplate } from './robot';
+import { readRobotPinHistory, robotPinsAt, subscribeRobotPinHistory, type RobotPinHistory } from './robotBridge';
 
 const color = (on: boolean) => (on ? '#ff426f' : '#4b4d5a');
 const wrap = (value: number) => (((value + 3) % 6) + 6) % 6 - 3;
@@ -62,8 +63,16 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
   const [timeMs, setTimeMs] = useState(0);
   const [running, setRunning] = useState(false);
   const [hex, setHex] = useState<LoadedHex | null>(null);
+  const [benchHistory, setBenchHistory] = useState<RobotPinHistory | null>(null);
+  const [driveFromBench, setDriveFromBench] = useState(false);
   const compiled = useMemo(() => hex?.program ?? compileProgram(code), [hex, code]);
-  const pose = useMemo(() => (compiled.error === null ? poseAt(compiled.pinsAt, timeMs) : null), [compiled, timeMs]);
+  const activeLimit = driveFromBench && benchHistory
+    ? Math.min(MAX_ROBOT_MS, benchHistory.durationMs)
+    : MAX_ROBOT_MS;
+  const pose = useMemo(() => {
+    if (driveFromBench) return benchHistory ? poseAt((time) => robotPinsAt(benchHistory, time), timeMs) : null;
+    return compiled.error === null ? poseAt(compiled.pinsAt, timeMs) : null;
+  }, [benchHistory, compiled, driveFromBench, timeMs]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -71,10 +80,21 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
     return () => dialog?.close();
   }, []);
   useEffect(() => {
+    setBenchHistory(readRobotPinHistory());
+    return subscribeRobotPinHistory(setBenchHistory);
+  }, []);
+  useEffect(() => {
+    if (!benchHistory && driveFromBench) {
+      setDriveFromBench(false);
+      setTimeMs(0);
+      setRunning(false);
+    }
+  }, [benchHistory, driveFromBench]);
+  useEffect(() => {
     if (!running || reducedMotion) return;
-    const timer = window.setInterval(() => setTimeMs((t) => Math.min(MAX_ROBOT_MS, t + 100)), 100);
+    const timer = window.setInterval(() => setTimeMs((t) => Math.min(activeLimit, t + 100)), 100);
     return () => window.clearInterval(timer);
-  }, [running, reducedMotion]);
+  }, [activeLimit, running, reducedMotion]);
 
   const restart = () => { setRunning(false); setTimeMs(0); };
 
@@ -88,7 +108,26 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
           <h2 id="robot-templates-title" className="text-xl font-semibold">Robot templates</h2>
           <button type="button" className="advis-button min-h-11" onClick={onClose}>Close</button>
         </header>
-        <p className="text-xs">Illustrative: pin states move the model. Runs a subset of Arduino C++; no motor electronics, flight or physics is simulated.</p>
+        <p className="text-xs">Illustrative signal-level animation only. No motor electronics, propulsion, flight dynamics or real hardware are simulated.</p>
+        <section className="advis-panel-subtle space-y-2 p-3" aria-label="Electronics Bench connection">
+          <label className="flex min-h-11 items-center gap-2 font-semibold">
+            <input
+              type="checkbox"
+              checked={driveFromBench}
+              disabled={!benchHistory}
+              onChange={(event) => { setDriveFromBench(event.target.checked); restart(); }}
+            />
+            Drive from the latest Electronics Bench pin program
+          </label>
+          <p role="status" aria-live="polite" className="text-xs" style={{ color: 'var(--advis-text-muted)' }}>
+            {benchHistory
+              ? `A validated ${(benchHistory.durationMs / 1000).toFixed(1)}-second pin timeline is available from the Electronics Bench. This uses digital HIGH/LOW signals only.`
+              : 'No valid bench pin timeline is available. Open Electronics Bench and run a valid program with valid pin-to-hole wiring; the latest signal sequence will be saved locally.'}
+          </p>
+          {driveFromBench && benchHistory && (
+            <button type="button" className="advis-button min-h-11" onClick={restart}>Restart bench-driven animation</button>
+          )}
+        </section>
         <div role="group" aria-label="Template" className="flex flex-wrap gap-2">
           {ROBOT_TEMPLATES.map((t) => (
             <button key={t.id} type="button" aria-pressed={t.id === template.id} className={`advis-button min-h-11 ${t.id === template.id ? 'advis-button-primary' : ''}`}
@@ -109,7 +148,8 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
             <label className="block">Arduino sketch (subset)
               <textarea rows={14} spellCheck={false} className="advis-field mt-1 w-full p-2 font-mono" value={code} onChange={(e) => { setCode(e.target.value); restart(); }} />
             </label>
-            {compiled.error !== null && <p role="alert">{compiled.error}</p>}
+            {!driveFromBench && compiled.error !== null && <p role="alert">{compiled.error}</p>}
+            {driveFromBench && <p className="text-xs" style={{ color: 'var(--advis-text-muted)' }}>The local sketch editor is paused while Electronics Bench pin signals drive this model.</p>}
             <HexLoader loaded={hex} onChange={(next) => { setHex(next); restart(); }} />
             <ul className="font-mono text-xs">
               {template.pinMap.map(([pin, role]) => <li key={pin}>{pin} {role}: {pose?.pins[pin] ? 'HIGH' : 'LOW'}</li>)}
@@ -118,9 +158,9 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!reducedMotion && <button type="button" className="advis-button min-h-11" onClick={() => setRunning(!running)}>{running ? 'Pause' : 'Run'}</button>}
-          <button type="button" className="advis-button min-h-11" onClick={() => { setRunning(false); setTimeMs((t) => Math.min(MAX_ROBOT_MS, t + 500)); }}>Step 0.5 s</button>
+          <button type="button" className="advis-button min-h-11" onClick={() => { setRunning(false); setTimeMs((t) => Math.min(activeLimit, t + 500)); }}>Step 0.5 s</button>
           <button type="button" className="advis-button min-h-11" onClick={restart}>Reset</button>
-          <span className="font-mono">t = {(timeMs / 1000).toFixed(1)} s (limit {MAX_ROBOT_MS / 1000} s)</span>
+          <span className="font-mono">t = {(timeMs / 1000).toFixed(1)} s (limit {activeLimit / 1000} s)</span>
         </div>
       </div>
     </dialog>
