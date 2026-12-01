@@ -22,25 +22,6 @@ export interface OcrResult {
   lowConfidencePages: number;
 }
 
-export function getOcrLanguageDataPath(language: OcrLanguage, localAssetsPath: string): string {
-  const supported = OCR_LANGUAGES.find((item) => item.code === language);
-  if (!supported) throw new Error('This OCR language is not supported.');
-  return supported.local
-    ? (localAssetsPath.endsWith('/') ? localAssetsPath.slice(0, -1) : localAssetsPath)
-    : `${OCR_DATA_CDN}/${language}@1.0.0/4.0.0_best_int`;
-}
-
-export function getOcrRenderScale(width: number, height: number): number {
-  if (!(width > 0) || !(height > 0) || !Number.isFinite(width) || !Number.isFinite(height)) {
-    throw new RangeError('The PDF page has invalid dimensions.');
-  }
-  return Math.min(
-    2.5,
-    MAX_SIDE_PIXELS / Math.max(width, height),
-    Math.sqrt(MAX_CANVAS_PIXELS / (width * height)),
-  );
-}
-
 function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw new DOMException('Recognition cancelled.', 'AbortError');
 }
@@ -73,7 +54,6 @@ export async function recognisePdf(
 
   try {
     document_ = await task.promise;
-    const pages = Math.min(document_.numPages, MAX_OCR_PAGES);
     const pageList = selectOcrPages(document_.numPages, pageNumbers);
     if (!pageList.length) throw new Error('There are no eligible pages to recognise.');
     onProgress(`Preparing ${OCR_LANGUAGES.find((item) => item.code === language)?.label} recognition…`);
