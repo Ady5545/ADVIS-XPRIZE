@@ -22,7 +22,7 @@ function CadMesh({
     } else {
       g.computeVertexNormals();
     }
-    g.setIndex(new THREE.BufferAttribute(model.mesh.indices, 1));
+    if (model.mesh.indices.length) g.setIndex(new THREE.BufferAttribute(model.mesh.indices, 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
 
