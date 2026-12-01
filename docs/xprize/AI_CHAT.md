@@ -83,10 +83,10 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 ### Changes made
 
 - **Reported by owner:** Claude applied the audit edits to the pitch documents. ChatGPT audited each updated version; ChatGPT did not make those edits in the recorded rounds.
-- **Round 1 — inspected `d04ceba`:** Initial audit identified evidence, source/claim alignment, and pitch clarity items requiring correction. Claude applied the requested edits; ChatGPT re-audited the revised material.
-- **Round 2 — inspected `2075662`:** Re-audit checked whether the first set of corrections was accurately reflected and whether cost wording, ASER support, and pitch claims remained defensible. Claude applied the follow-up changes.
-- **Round 3 — inspected `941dd04`:** Re-audit checked the updated strategy, review, and script, including source references, target-cost wording, and script length/timing. Claude applied the requested corrections.
-- **Round 4 — final re-audit at `941dd04`:** Final consistency pass across the three pitch documents. No further required changes remained; verdict **APPROVED**.
+- **Round 1 — inspected `edbf6d4` (branch `pitch-audit` as first created from `main`):** Initial audit returned CHANGES REQUIRED with 12 numbered changes (ASER wording, shared-device cost claim, prototype and trial phrasing, district-partner contradiction, runtime arithmetic, and others). Claude applied 11 of them in `d04ceba`; the cost-wording change was held back pending verbatim guideline quotes.
+- **Round 2 — inspected `d04ceba`:** CHANGES REQUIRED. ChatGPT supplied the verbatim guideline text, which showed the cost wording difference is real (§2 "less than $10" vs "≤$10" elsewhere), so the strategy was corrected rather than the original change applied. It also required re-timed running order, current source snapshot (`main`, `edbf6d4` instead of the deleted `affan-changes` / `6acd62a`), and an ASER page citation. Claude applied these in `2075662` (and corrected the word count to 1,209).
+- **Round 3 — inspected `2075662`:** CHANGES REQUIRED. ChatGPT checked the official ASER PDFs and confirmed the page and table references, and required synced segment headings, the Segment 4 cost line, the review's ASER row and word-count table, and a re-audit log. Claude applied these in `941dd04`.
+- **Round 4 — inspected `941dd04`:** No required changes; verdict **APPROVED**.
 - This handoff adds documentation only. It does not change the pitch strategy, review, script, or application source.
 
 ### Verification
@@ -96,7 +96,7 @@ Use this structure (omit a subsection only when it genuinely does not apply):
   - [ASER 2024 National Findings](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_National-findings.pdf)
   - [ASER 2024 Full Report](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_13_2_24-1.pdf)
 - **Verified in prior script audit:** Spoken-word count was corrected to 1,209; the listed segment counts sum to 1,209. Runtime estimate was approximately 9:43 at 130 words per minute or 9:03 at 140 words per minute, including approximately 25 seconds of pauses.
-- **Unverified in this handoff:** This new file has not yet been committed or fetched back for verification. The abbreviated audit SHAs are not expanded to full hashes here.
+- **Verified after commit:** This file was committed as `1ff9a01` on `pitch-audit` and fetched back; this correction of the round chronology is a follow-up commit. The abbreviated audit SHAs are not expanded to full hashes here, except `941dd04efc5b0508cdbba2c61512fc63e5d2f2cb`.
 - **Not run for this handoff:** No fresh PDF re-download/page-image inspection, pitch-script recording, video review, build, test, or deployment check was performed. The source and page claims above reflect the prior audit's reading of the official PDFs.
 
 ### Open issues and risks
@@ -109,10 +109,9 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 
 ### Next safe action
 
-1. Commit this handoff on `pitch-audit` only.
-2. Verify the created commit and file contents on that branch.
-3. Keep the branch unmerged unless the owner separately requests a merge.
-4. Before final submission, confirm the latest official XPRIZE requirements and resolve the spread-out misconception claim with a citation or pilot evidence.
+1. Keep this handoff on `pitch-audit` only.
+2. Keep the branch unmerged unless the owner separately requests a merge.
+3. Before final submission, confirm the latest official XPRIZE requirements and resolve the spread-out misconception claim with a citation or pilot evidence.
 
 ### Supersedes / references
 
@@ -120,4 +119,4 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Audit documents: `docs/xprize/pitch-strategy.md`, `docs/xprize/pitch-review.md`, and `docs/xprize/pitch-script.md`.
 - XPRIZE source: official Accelerate Learning Guidelines v1.0, especially §2, §3.1, judging phase table, and Appendix C Framework 1C.
 - ASER sources: official 2024 National Findings and Full Report PDFs linked above.
-- Audit snapshots recorded: `d04ceba`, `2075662`, `941dd04`; final verdict at `941dd04`: **APPROVED**.
+- Audit snapshots recorded: `edbf6d4` (round 1), `d04ceba`, `2075662`, `941dd04`; final verdict at `941dd04`: **APPROVED**.
