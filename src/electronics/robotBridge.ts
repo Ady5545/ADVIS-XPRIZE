@@ -5,7 +5,8 @@ export const ROBOT_PIN_HISTORY_KEY = 'advis.electronics.robot-pin-history.v1';
 export const ROBOT_PIN_HISTORY_EVENT = 'advis:robot-pin-history';
 export const MAX_ROBOT_PIN_HISTORY_MS = 10_000;
 export const ROBOT_PIN_HISTORY_STEP_MS = 100;
-const MAX_ROBOT_PIN_FRAMES = MAX_ROBOT_PIN_HISTORY_MS / ROBOT_PIN_HISTORY_STEP_MS + 1;
+const MIN_ROBOT_PIN_STEP_MS = 50;
+const MAX_ROBOT_PIN_FRAMES = Math.floor(MAX_ROBOT_PIN_HISTORY_MS / MIN_ROBOT_PIN_STEP_MS) + 1;
 
 export interface RobotPinFrame {
   timeMs: number;
@@ -34,7 +35,7 @@ export function createRobotPinHistory(
   stepMs = ROBOT_PIN_HISTORY_STEP_MS,
 ): RobotPinHistory {
   if (!Number.isFinite(durationMs) || durationMs < 0 ||
-      !Number.isFinite(stepMs) || stepMs < 50 || stepMs > 1000) {
+      !Number.isFinite(stepMs) || stepMs < MIN_ROBOT_PIN_STEP_MS || stepMs > 1000) {
     throw new RangeError('The robot pin timeline has an invalid duration or sample interval.');
   }
   const duration = Math.min(MAX_ROBOT_PIN_HISTORY_MS, Math.floor(durationMs));
@@ -59,7 +60,7 @@ export function sanitizeRobotPinHistory(value: unknown): RobotPinHistory | null 
   if (input.source !== 'electronics-bench' ||
       !Number.isInteger(input.durationMs) || (input.durationMs as number) < 0 ||
       (input.durationMs as number) > MAX_ROBOT_PIN_HISTORY_MS ||
-      !Number.isInteger(input.stepMs) || (input.stepMs as number) < 50 ||
+      !Number.isInteger(input.stepMs) || (input.stepMs as number) < MIN_ROBOT_PIN_STEP_MS ||
       (input.stepMs as number) > 1000 ||
       !Array.isArray(input.frames) || input.frames.length < 1 ||
       input.frames.length > MAX_ROBOT_PIN_FRAMES) return null;
@@ -77,7 +78,7 @@ export function sanitizeRobotPinHistory(value: unknown): RobotPinHistory | null 
     previousTime = frame.timeMs as number;
     frames.push({ timeMs: previousTime, pins });
   }
-  if (frames[0].timeMs !== 0) return null;
+  if (frames[0].timeMs !== 0 || frames[frames.length - 1].timeMs !== input.durationMs) return null;
   return {
     source: 'electronics-bench',
     durationMs: input.durationMs as number,
