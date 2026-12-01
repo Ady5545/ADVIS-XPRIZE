@@ -50,7 +50,10 @@ try {
   assert.throws(() => drafting.calculatePatternPrintLayout(1, 1, 10, 10, 6, 1), /dimensions are invalid/);
 
   const printHtml = drafting.tiledPatternPrintHtml(svgWith);
-  assert.equal((printHtml.match(/class="page"/g) ?? []).length, layout.tiles.length > 0 ? (printHtml.match(/class="page"/g) ?? []).length : 0);
+  const dimensions = /width="([\\d.]+)cm"[^>]*height="([\\d.]+)cm"/.exec(svgWith);
+  assert.ok(dimensions, 'the generated SVG should declare true-scale dimensions');
+  const expectedLayout = drafting.calculatePatternPrintLayout(Number(dimensions[1]), Number(dimensions[2]));
+  assert.equal((printHtml.match(/class="page"/g) ?? []).length, expectedLayout.tiles.length);
   assert.match(printHtml, /Print \/ Save as PDF/);
   assert.match(printHtml, /1 cm overlap/);
   assert.match(printHtml, /100% scale/);
