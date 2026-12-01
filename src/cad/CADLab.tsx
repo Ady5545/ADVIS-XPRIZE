@@ -141,19 +141,19 @@ export function CADLab() {
             <div className="text-[10px] text-blue-700 uppercase tracking-wider">Format</div>
             <div className="text-xs text-blue-800">{model.format}</div>
             <div className="text-[10px] text-blue-700 uppercase tracking-wider">Volume</div>
-            <div className="text-xs text-blue-800">{model.volume !== null ? `${model.volume.toFixed(2)} mm³` : 'Unavailable'}</div>
+            <div className="text-xs text-blue-800">{model.volume !== null ? `${model.volume.toFixed(2)} mm³` : 'Not available for this mesh format'}</div>
             <div className="text-[10px] text-blue-700 uppercase tracking-wider flex items-center gap-1">
               <Ruler size={11} /> Bounding Size
             </div>
             <div className="text-xs text-blue-800">
-              {model.bounds ? model.bounds.size.map((v) => v.toFixed(2)).join(' × ') + ' mm' : 'Unavailable'}
+              {model.bounds ? model.bounds.size.map((v) => v.toFixed(2)).join(' × ') + (['STEP', 'STP', 'BREP'].includes(model.format) ? ' mm' : ' source units') : 'Unavailable'}
             </div>
             <div className="text-[10px] text-blue-700 uppercase tracking-wider">Inspection depth</div>
             <div className="text-xs text-blue-800">
               {sectionEnabled ? 'SECTION PLANE ACTIVE' : 'EXTERIOR / ASSEMBLY VIEW'}
             </div>
             <div className="pt-2 border-t border-blue-200/10 text-[10px] leading-relaxed text-blue-700">
-              The display mesh is tessellated from exact CAD/B-rep geometry; changing tessellation density only changes presentation resolution, not the source topology.
+              STEP/STP/BREP are tessellated from CAD-kernel geometry. Other formats are displayed as imported meshes; their display does not imply exact B-rep topology or CAD certification.
             </div>
           </div>
         </div>
