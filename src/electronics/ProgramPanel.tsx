@@ -6,6 +6,7 @@ import { connectPins, sampleTrace, pinComponentId, type PinConnection } from './
 import { compileProgram } from './sketch';
 import { HexLoader, type LoadedHex } from './HexLoader';
 import { formatQuantity } from './benchModel';
+import { createRobotPinHistory, publishRobotPinHistory } from './robotBridge';
 
 const TRACE_MS = 4000;
 
@@ -27,6 +28,25 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
   const [hex, setHex] = useState<LoadedHex | null>(null);
   const compiled = useMemo(() => hex?.program ?? compileProgram(code), [hex, code]);
   const connections = useMemo(() => parseConnections(wiring), [wiring]);
+
+  // Publish only a validated, electrically coupled bench program. Robot Templates consumes this
+  // bounded local pin timeline; it never receives source code or claims to model real motors.
+  useEffect(() => {
+    if (compiled.error !== null || !connections) {
+      publishRobotPinHistory(null);
+      return;
+    }
+    const checked = connectPins(circuit, connections, compiled.pinsAt(0));
+    if (!checked.circuit) {
+      publishRobotPinHistory(null);
+      return;
+    }
+    try {
+      publishRobotPinHistory(createRobotPinHistory(compiled.pinsAt, compiled.limitMs ?? 10_000));
+    } catch {
+      publishRobotPinHistory(null);
+    }
+  }, [compiled, connections, circuit]);
 
   useEffect(() => {
     if (!running || reducedMotion) return;
