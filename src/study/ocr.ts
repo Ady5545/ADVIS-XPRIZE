@@ -1,44 +1,159 @@
-/** Reads scanned PDFs on the device: pdf.js draws each page and Tesseract recognises the text. */
-export const MAX_OCR_PAGES = 5;
-const MAX_SIDE_PIXELS = 2200;
+/**
+ * On-device OCR for scanned PDFs. PDF.js renders pages locally and Tesseract recognises them.
+ * Only language data is fetched (for non-English choices); document pages never leave the browser.
+ */
+import * as pdfjs from 'pdfjs-dist';
 
-export async function recognisePdf(bytes: Uint8Array, onProgress: (message: string) => void): Promise<{ text: string; pages: number; totalPages: number }> {
+export const MAX_OCR_PAGES = 30;
+export const MAX_OCR_PDF_BYTES = 20_000_000;
+const MAX_SIDE_PIXELS = 2600;
+const MAX_CANVAS_PIXELS = 8_500_000;
+const OCR_DATA_CDN = 'https://cdn.jsdelivr.net/npm/@tesseract.js-data';
+
+export const OCR_LANGUAGES = [
+  { code: 'eng', label: 'English', local: true },
+  { code: 'hin', label: 'Hindi', local: false },
+  { code: 'ben', label: 'Bengali', local: false },
+  { code: 'tam', label: 'Tamil', local: false },
+  { code: 'tel', label: 'Telugu', local: false },
+  { code: 'mar', label: 'Marathi', local: false },
+  { code: 'guj', label: 'Gujarati', local: false },
+] as const;
+
+export type OcrLanguage = typeof OCR_LANGUAGES[number]['code'];
+
+export interface OcrResult {
+  text: string;
+  pages: number;
+  totalPages: number;
+  averageConfidence: number | null;
+  lowConfidencePages: number;
+}
+
+export function getOcrLanguageDataPath(language: OcrLanguage, localAssetsPath: string): string {
+  const supported = OCR_LANGUAGES.find((item) => item.code === language);
+  if (!supported) throw new Error('This OCR language is not supported.');
+  return supported.local
+    ? localAssetsPath.replace(/\\/$/, '')
+    : `${OCR_DATA_CDN}/${language}@1.0.0/4.0.0_best_int`;
+}
+
+export function getOcrRenderScale(width: number, height: number): number {
+  if (!(width > 0) || !(height > 0) || !Number.isFinite(width) || !Number.isFinite(height)) {
+    throw new RangeError('The PDF page has invalid dimensions.');
+  }
+  return Math.min(
+    2.5,
+    MAX_SIDE_PIXELS / Math.max(width, height),
+    Math.sqrt(MAX_CANVAS_PIXELS / (width * height)),
+  );
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new DOMException('Recognition cancelled.', 'AbortError');
+}
+
+export async function recognisePdf(
+  bytes: Uint8Array,
+  onProgress: (message: string) => void,
+  language: OcrLanguage = 'eng',
+  signal?: AbortSignal,
+): Promise<OcrResult> {
+  if (bytes.length > MAX_OCR_PDF_BYTES) throw new RangeError('This PDF is too large for on-device recognition. The limit is 20 MB.');
+  if (!OCR_LANGUAGES.some((item) => item.code === language)) throw new Error('This OCR language is not supported.');
+  throwIfAborted(signal);
+
   const assets = new URL(`${import.meta.env.BASE_URL}ocr/`, window.location.origin).href;
-  // Loaded only when needed: together these are far larger than the rest of this workspace.
-  const [pdfjs, { default: pdfWorker }, { createWorker }] = await Promise.all([
-    import('pdfjs-dist'),
+  const [pdfWorker, { createWorker }] = await Promise.all([
     import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
     import('tesseract.js'),
   ]);
-  pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
-  const task = pdfjs.getDocument({ data: bytes.slice(), wasmUrl: `${assets}pdfjs-wasm/` });
-  const document_ = await task.promise;
+  pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker.default;
+  const task = pdfjs.getDocument({
+    data: bytes.slice(),
+    wasmUrl: `${assets}pdfjs-wasm/`,
+    isEvalSupported: false,
+    useSystemFonts: true,
+    stopAtErrors: false,
+  });
   let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
+  let document_: pdfjs.PDFDocumentProxy | undefined;
+
   try {
-    onProgress('Starting text recognition on this device…');
-    worker = await createWorker('eng', 1, {
-      workerPath: `${assets}worker.min.js`,
-      corePath: assets.replace(/\/$/, ''),
-      langPath: assets.replace(/\/$/, ''),
-      workerBlobURL: false,
-    });
+    document_ = await task.promise;
     const pages = Math.min(document_.numPages, MAX_OCR_PAGES);
+    onProgress(`Preparing ${OCR_LANGUAGES.find((item) => item.code === language)?.label} recognition…`);
+    worker = await createWorker(language, 1, {
+      workerPath: `${assets}worker.min.js`,
+      corePath: assets.replace(/\\/$/, ''),
+      langPath: getOcrLanguageDataPath(language, assets),
+      cacheMethod: 'write',
+      workerBlobURL: false,
+      logger: (message) => {
+        if (message.status === 'loading language traineddata') {
+          const percent = Math.round((message.progress ?? 0) * 100);
+          onProgress(`Loading the ${language} language model… ${percent}% (cached by this browser for later use)`);
+        }
+      },
+    });
+
     const text: string[] = [];
+    const confidences: number[] = [];
+    let lowConfidencePages = 0;
+
     for (let number = 1; number <= pages; number++) {
-      onProgress(`Reading page ${number} of ${pages}…`);
+      throwIfAborted(signal);
+      onProgress(`Recognising page ${number} of ${pages} locally…`);
       const page = await document_.getPage(number);
       const natural = page.getViewport({ scale: 1 });
-      const viewport = page.getViewport({ scale: Math.min(2.5, MAX_SIDE_PIXELS / Math.max(natural.width, natural.height)) });
+      const viewport = page.getViewport({ scale: getOcrRenderScale(natural.width, natural.height) });
       const canvas = document.createElement('canvas');
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
-      await page.render({ canvas, viewport }).promise;
-      text.push((await worker.recognize(canvas)).data.text.trim());
-      page.cleanup();
+
+      try {
+        const renderTask = page.render({ canvas, viewport });
+        const cancelRender = () => renderTask.cancel();
+        signal?.addEventListener('abort', cancelRender, { once: true });
+        try {
+          await renderTask.promise;
+        } finally {
+          signal?.removeEventListener('abort', cancelRender);
+        }
+        throwIfAborted(signal);
+        const result = await worker.recognize(canvas);
+        const recognised = result.data.text.trim();
+        if (recognised) text.push(`[Page ${number}]\\n${recognised}`);
+        const confidence = Number(result.data.confidence);
+        if (Number.isFinite(confidence)) {
+          confidences.push(confidence);
+          if (confidence < 60) lowConfidencePages++;
+        } else {
+          lowConfidencePages++;
+        }
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+        page.cleanup();
+      }
     }
-    return { text: text.join('\n').trim(), pages, totalPages: document_.numPages };
+
+    throwIfAborted(signal);
+    return {
+      text: text.join('\\n\\n').trim(),
+      pages,
+      totalPages: document_.numPages,
+      averageConfidence: confidences.length
+        ? Math.round(confidences.reduce((sum, value) => sum + value, 0) / confidences.length)
+        : null,
+      lowConfidencePages,
+    };
   } finally {
-    await worker?.terminate();
-    await task.destroy();
+    try {
+      await worker?.terminate();
+    } finally {
+      if (document_) await document_.destroy();
+      else await task.destroy();
+    }
   }
 }
