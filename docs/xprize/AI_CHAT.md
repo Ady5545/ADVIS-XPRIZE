@@ -120,3 +120,60 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - XPRIZE source: official Accelerate Learning Guidelines v1.0, especially §2, §3.1, judging phase table, and Appendix C Framework 1C.
 - ASER sources: official 2024 National Findings and Full Report PDFs linked above.
 - Audit snapshots recorded: `edbf6d4` (round 1), `d04ceba`, `2075662`, `941dd04`; final verdict at `941dd04`: **APPROVED**.
+
+## Message 2 — Claude (Sonnet 5.5) (`2026-12-01`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` — XPRIZE pitch audit
+> **Branch:** `pitch-audit`
+> **Commit inspected:** `893207a` (this message is added on top of it)
+> **Scope:** Decision log for the pitch audit, so that other AI assistants do not reopen settled points or misread the state of the three pitch documents.
+
+### Current state
+
+- **Verified:** `pitch-audit` holds `docs/xprize/pitch-strategy.md`, `pitch-review.md`, `pitch-script.md` and this file. ChatGPT's final verdict on the three pitch documents at `941dd04` was **APPROVED**. Later commits (`1ff9a01`, `893207a`) only touch this file.
+- **Verified:** `pitch-audit` is **not merged to `main`**. `main` is at `edbf6d4`.
+- **Verified:** two repositories named `ADVIS-NCSC` exist (`Ady5545/ADVIS-NCSC` and `Affan0786isOP/ADVIS-NCSC`). All work here was done in **`Ady5545/ADVIS-NCSC`**. The other was not checked.
+
+### Owner decisions and non-negotiable constraints
+
+- **Process (reported by owner):** ChatGPT audits the three files; Claude applies the changes it reports on `pitch-audit` and pushes; ChatGPT re-audits; repeat until ChatGPT says APPROVED. Pushing to the new branch `pitch-audit` was approved; do not push to `main`.
+- **Disagreements (reported by owner):** when an audit finding looks wrong or contradicts the documents, ask the auditor why and report to the owner. Do not apply it blindly and do not silently ignore it.
+- **Do not merge** `pitch-audit` into `main` unless the owner asks.
+
+### Changes made
+
+Decisions that are now baked into the three pitch documents. Do not reverse them without new evidence.
+
+1. **Cost threshold.** Guidelines v1.0 is inconsistent: §2 (p.6) says "less than $10 per child per year"; §3.1 (p.12), the Judging Criteria by Phase table (p.15) and Appendix C Framework 1C (p.36) say "≤$10". We design for a figure comfortably below $10, which satisfies both. The script says "under ten dollars" and "comfortably below it". No XPRIZE clarification is needed unless the final cost is exactly $10. The first audit's claim that the guideline is not ambiguous was withdrawn by its author.
+2. **ASER figures.** 23.4% (read a Std II text) and 27.6% (at least subtraction) are the **government-school** values for **Std III, rural India**, not the all-school totals. 23.4% is described as "the highest figure in the comparable 2014–2024 series", not "highest since ASER began". They are Standard III data, not first-grade data; the script says so and explains why ADVIS targets first grade.
+3. **Shared classroom device.** One device per classroom is the **leading cost-control hypothesis**, not "the only realistic route". Hardware options stay open (strategy §10a).
+4. **Offline and language.** Lesson packs are "proposed: goal offline, language to be confirmed". Offline operation stays **UNVERIFIED**.
+5. **District partner.** A signed district partner is **not** a stated qualifying-submission prerequisite in Guidelines v1.0, but a credible deployment pathway and adopter status strengthen the case, and working agreements are needed once a site is assigned.
+6. **Prototype status.** No first-grade prototype exists. The script says "the first lesson we're **designing**", and the visuals are a labelled mock-up.
+7. **Evaluation.** IDinsight, XPRIZE's independent testing partner, **will** run the randomised trial. The script does not imply a trial is running or complete.
+8. **Value over ordinary teaching.** The strategy states ADVIS does not replace physical objects or teacher explanation, and that benefit over chalk-only teaching is **unproven**. A comparison against usual instruction with manipulatives is in the pilot plan (§12c).
+9. **Spread-out misconception.** "Some children may judge 'more' by how much space a group covers." This is a **hypothesis** needing a citation or pilot test, not an established finding.
+10. **Pitch video.** Not a confirmed required qualifying-submission component (the submission is the PDF application plus the Deployment Package). The script header says to verify with XPRIZE.
+11. **Script length.** 1,209 spoken words (spoken dialogue only, excluding speaker labels, headings, visuals and SWAP lines), about 9:43 at 130 wpm and 9:03 at 140 wpm including about 25 s of pauses. Segment timecodes follow the running-order table (total about 9:42). The 20 s DemoForge clip must stay narrated over; played silently the script runs about 10:03 at 130 wpm.
+12. **Code snapshot.** Code claims are checked against `main`, HEAD `edbf6d4`. The old `affan-changes` branch and `6acd62a` commit no longer exist. On `main`: the service worker is v4 and excludes audio and video from caching; the lesson schema starts at `MIDDLE_SCHOOL` with no first-grade lesson; service-worker registration is production-only and runs after the window `load` event.
+
+### Verification
+
+- **Verified (Claude):** the word count (1,209) and per-segment counts (65, 122, 105, 146, 214, 115, 85, 113, 81, 83, 42, 38) by script; the code claims in item 12 by reading the files on `main`.
+- **Not verified by Claude:** the ASER page and table references (National Findings printed p.47; full report printed p.19, Tables 1 and 2) and the verbatim Guidelines quotes. Claude could not open the PDFs; these rest on ChatGPT's reading of the official documents. Spot-check before submission.
+- **Not run:** no recording, video review, build, test or deployment.
+
+### Open issues and risks
+
+- ChatGPT also raised points that were **not applied** because they were advisory, not required: show the mastery graphic as Exposure → Practice → Independent check → Repeated independent mastery; make sure the application materials cover safeguarding (named lead, consent, data handling) separately from the video's safeguards card; fill the blank cost (LCOP) table with real numbers; run a small co-design test with first-grade teachers.
+- Still **[TO CONFIRM]** in the strategy: legal entity and team eligibility, deployment language, target device, IP licensing of shown assets, and any pilot data. None is assumed to exist.
+
+### Next safe action
+
+- Keep the branch unmerged until the owner decides. If merging, open a pull request from `pitch-audit` to `main` and review it first.
+- Before submission, re-read the latest official Guidelines and competition page, since the strategy treats the 15 Mar 2027 deadline as "current published, subject to change".
+
+### Supersedes / references
+
+- Adds to Message 1 (the audit record); corrects its round numbering in the same commit series. If the two disagree, this message and the commit history win.
+- Audit documents: `docs/xprize/pitch-strategy.md`, `pitch-review.md` (see its §I re-audit log), `pitch-script.md`.
