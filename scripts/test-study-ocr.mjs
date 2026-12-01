@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { transform } from 'esbuild';
 
-const source = await readFile(resolve('src/study/ocr.ts'), 'utf8');
+const source = await readFile(resolve('src/study/ocrContracts.ts'), 'utf8');
 const { code } = await transform(source, { loader: 'ts', format: 'esm', target: 'node20' });
 const directory = await mkdtemp(join(tmpdir(), 'advis-ocr-contract-'));
 try {
@@ -34,6 +34,12 @@ try {
   assert.ok(large * large * 5000 * 7000 <= 8_500_000 + 20_000, 'canvas area must stay within the pixel budget');
   assert.throws(() => ocr.getOcrRenderScale(0, 500), /invalid dimensions/);
   assert.throws(() => ocr.getOcrRenderScale(Number.NaN, 100), /invalid dimensions/);
+  assert.deepEqual(ocr.selectOcrPages(4), [1, 2, 3, 4], 'default page selection should include the full short document');
+  assert.deepEqual(ocr.selectOcrPages(45), Array.from({ length: 30 }, (_, index) => index + 1), 'default selection must cap at 30 pages');
+  assert.deepEqual(ocr.selectOcrPages(8, [7, 2, 2, 0, 9, 1]), [7, 2, 1], 'mixed PDFs should OCR selected valid pages once in order');
+  assert.deepEqual(ocr.selectOcrPages(2, [3, -1, 0]), [], 'out-of-range pages should be ignored');
+  assert.throws(() => ocr.selectOcrPages(-1), /page count is invalid/);
+
 
   console.log('Study OCR contract tests passed: language routing, document limits and bounded page rendering.');
 } finally {
