@@ -445,13 +445,13 @@ export async function importGeneral3DArchive(
     const url = URL.createObjectURL(blob);
     objectUrls.push(url);
     urls.set(entry.name, url);
-    urls.set(entry.name.replace(/^.*\\//, ''), url);
+    urls.set(entry.name.split('/').pop() || entry.name, url);
   }
   const modelFile = new File([selected.bytes], selected.name, { type: 'application/octet-stream' });
   try {
     onProgress?.({ phase: 'PARSING_MODEL', progress: 0.32, detail: `Opening ${selected.name} and resolving package assets…` });
     const model = await importGeneral3DFile(modelFile, onProgress, urls);
-    return { ...model, name: archive.name.replace(/\\.zip$/i, '') || model.name };
+    return { ...model, name: archive.name.slice(0, -4) || model.name };
   } finally {
     objectUrls.forEach((url) => URL.revokeObjectURL(url));
   }
