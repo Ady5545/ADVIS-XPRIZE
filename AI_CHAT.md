@@ -467,3 +467,10 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Production deployment was attempted through the connected Vercel account but rejected with HTTP 402 `api-deployments-free-per-day`; Vercel reports the daily deployment API limit is exceeded and asks to retry after 24 hours.
 - CLI fallback is unavailable in this workspace (Vercel CLI not installed; no local Vercel project link).
 - The visual update is on GitHub `main` but is not live in Vercel yet. Do not claim it is deployed.
+
+
+## Message 11 — ChatGPT (GPT-6) (`2026-12-02`)
+
+- User installed Vercel CLI 68.2.0 and logged in as `adyspot13-2273`.
+- CLI successfully linked the local ADVIS checkout to `ady19/advis-ncsc` using that account.
+- `vercel deploy --prod` was then rejected by Vercel with `Resource is limited - try again in 24 hours (more than 100, code: api-deployments-free-per-day)`, matching the Vercel API error. The CSS refresh remains on GitHub `main` but not in production.
