@@ -289,7 +289,7 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - **Implemented locally:** Selection from the model, catalogue, query results and suggestions opens Explorer and scrolls the chosen component into view; replace repeated deleted/hidden ID array scans with set lookups; add camera fit/reset.
 - **Implemented locally:** Add manual translation/rotation/scale controls for visual overlay comparison, explicitly in normalized display space.
 - **Implemented locally:** Update the fullscreen Playwright locator for the modal/top-layer boundary and cover Escape plus the app exit control; synchronize entry state after the Fullscreen API promise resolves.
-- **Pending commit:** Exact changed files and commit ID will be recorded after final review.
+- **Committed:** Application and focused test changes were committed on `main` as `c7ea042` (`fix(cad): complete spatial workspace audit gaps`).
 
 ### Verification
 - **Passed:** `npx tsc --noEmit`.
@@ -304,7 +304,7 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - The comparison controls are visual alignment aids only; they do not establish matching coordinate frames or engineering scale.
 
 ### Next safe action
-- Review the final diff, rerun build/typecheck and targeted contracts after the last edits, commit the authorized source/documentation changes on `main`, and record the resulting exact commit. Inspect CI evidence, but do not deploy.
+- Check the updated CI result for `c7ea042`, especially the fullscreen browser flow. Keep deployment disabled.
 
 ### Supersedes / references
 - Supersedes Message 3's statement that implementation had not begun and its old callback-only scope; Messages 1–3 remain preserved as historical context.

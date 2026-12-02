@@ -4,7 +4,7 @@
 **Repository:** [Ady5545/ADVIS-NCSC](https://github.com/Ady5545/ADVIS-NCSC)  
 **Target branch:** `main`  
 **Planning baseline inspected:** `1032b634740d9bb529a6df233aa784e309cbda20`  
-**Status:** Implementation authorised and in progress on `main` (2026-12-02); final browser verification and representative large-assembly profiling remain open.
+**Status:** Implementation committed on `main` as `c7ea042` (2026-12-02); final browser verification and representative large-assembly profiling remain open.
 
 > **Approval boundary:** The user explicitly authorised implementation of all remaining gaps on `main`. Production deployment is not authorised by that instruction and remains out of scope.
 
@@ -403,7 +403,7 @@ No AgentForge delegation is planned at this stage because this request is being 
 
 ## 10. Implementation status and evidence (2026-12-02)
 
-Implementation was authorised by the user after the read-only audit handoff. Changes are being made against the verified `main` checkout. No deployment was initiated.
+Implementation was authorised by the user after the read-only audit handoff. Changes were committed to `main` as [`c7ea042`](https://github.com/Ady5545/ADVIS-NCSC/commit/c7ea042). No deployment was initiated.
 
 ### Completed in this implementation pass
 
@@ -429,3 +429,5 @@ Implementation was authorised by the user after the read-only audit handoff. Cha
 - Run the specified 3,225-component asset on representative hardware before asserting performance budgets.
 - Keep source units, material properties, geometry semantics and simulation capability unknown unless provided by source or a validated authored profile.
 - No production deployment or Vercel promotion was performed.
+
+Implementation commit: [`c7ea042`](https://github.com/Ady5545/ADVIS-NCSC/commit/c7ea042).
