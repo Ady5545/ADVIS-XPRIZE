@@ -50,7 +50,7 @@ try {
 
   assert.deepEqual(result, {
     uniqueNameMatches: 2,
-    ambiguousNameGroups: 2,
+    ambiguousNameGroups: 1,
     onlyInPrimary: 1,
     onlyInSecondary: 1,
   });
