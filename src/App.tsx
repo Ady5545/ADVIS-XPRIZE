@@ -1528,7 +1528,7 @@ function AppContent() {
       activeScientificVisualization: activeLearningSession?.context?.entity || activeLearningSession?.context?.topic || (sessionMolecule.isSessionActive && sessionMolecule.molecule ? sessionMolecule.molecule.metadata?.name : null),
       activeMolecule: sessionMolecule.getMolecularContextForAI(),
       activeModelEvidence,
-      selectedComponentId,
+      selectedComponentId: importedCadContext?.selectedComponent?.id || selectedComponentId,
       hoveredComponentId,
       spatialMode,
       showLabels,
