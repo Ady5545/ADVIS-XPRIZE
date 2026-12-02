@@ -130,6 +130,9 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
           geometry,
           name: child.name?.trim() || `Component ${sources.length + 1}`,
           color: materialColor(child.material),
+          material: child.material,
+          segmentation: 'scene-object',
+          confidence: 'source-defined',
         });
       }
     });
@@ -155,10 +158,13 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
     const normal = geometry.getAttribute('normal');
     const positions: number[] = [];
     const normals: number[] = [];
-    const indices: number[] = [];\n    const uv = geometry.getAttribute('uv');\n    const uvs: number[] = [];
+    const indices: number[] = [];
+    const uv = geometry.getAttribute('uv');
+    const uvs: number[] = [];
     for (let i = 0; i < position.count; i++) {
       positions.push(position.getX(i), position.getY(i), position.getZ(i));
-      normals.push(normal ? normal.getX(i) : 0, normal ? normal.getY(i) : 1, normal ? normal.getZ(i) : 0);\n      if (uv) uvs.push(uv.getX(i), uv.getY(i));
+      normals.push(normal ? normal.getX(i) : 0, normal ? normal.getY(i) : 1, normal ? normal.getZ(i) : 0);
+      if (uv) uvs.push(uv.getX(i), uv.getY(i));
     }
 
     let primitive: 'triangles' | 'points' = 'points';
