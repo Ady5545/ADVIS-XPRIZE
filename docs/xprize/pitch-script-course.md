@@ -10,7 +10,6 @@
 
 > **Before recording, fill in:**
 > - read the two personal lines in Seg 7 aloud and change any word that isn't true for you (drafted for you, 2 Dec 2026);
-> - every bracketed value in **segment 5**. Those are design choices for the prize, not facts;
 > - the school name and XPRIZE domain on the cover (Seg 1).
 
 > **Overlap with XPRIZE Accelerate Learning (owner decision).** That XPRIZE already rewards measured first-grade foundational learning at about $10 per child per year, and its Core track asks teams to minimise children's direct use of technology. This prize is distinct only in its **delivery constraints**: every child in the class taught *at the same time*, **no device per child**, and the **teacher leads**, judged across a whole district.
@@ -120,24 +119,24 @@ Hold the card for 4 seconds of silence.
 - **Assignment:** in the round-two district, the independent testing team randomly assigns classrooms to use the team's approach or to continue as usual (comparison group).
 - **Measurement:** every child in both groups is tested one at a time at the start (baseline) and end (endline) of the school year, away from any screen, with items they've never practised.
 - **Gain:** for each outcome, the gain is the rise in the share of children who meet the skill bar, minus the same rise in comparison classrooms.
-- **Two outcomes, judged separately:** a team must clear **[twenty]** percentage points in **both** reading and maths. Among teams that clear both, the winner has the largest average of the two gains.
+- **Two outcomes, judged separately:** a team must clear twenty percentage points in **both** reading and maths. Among teams that clear both, the winner has the largest average of the two gains.
 - **Ties:** if two teams' results are not statistically distinguishable, the grand prize is split equally.
 - **No winner:** if no team clears every requirement, the grand prize is not awarded.
-- **Round-one awards:** **[$100,000]** to each team chosen, up to **[ten]** teams. If fewer are chosen, the unused amount is not awarded.
+- **Round-one awards:** $100,000 to each team chosen, up to ten teams. If fewer are chosen, the unused amount is not awarded.
 
-> **Every bracketed value is a proposal. Choose your own before recording, then check that the purse adds up.**
+> **Prize values decided by the owners on 2 Dec 2026.** They are design choices for the prize, not facts. The purse adds up: up to $10 million = up to 10 × $100,000 + $9 million.
 
 **AF:** So here's our prize. **The problem:** by Standard Three, most children in rural government schools still can't read a Standard Two text or do a subtraction. Our prize targets the year where those foundations should start: first grade.
 
-**AA:** **The winning team will** build a way for one teacher to teach foundational reading and maths to a whole first-grade class at once, with no device for each child. It has to fit in no more than **[twenty]** minutes a day, work without internet, use the children's own language, and cost less than **[ten]** dollars per child per year, everything included. How teams do it is up to them.
+**AA:** **The winning team will** build a way for one teacher to teach foundational reading and maths to a whole first-grade class at once, with no device for each child. It has to fit in no more than twenty minutes a day, work without internet, use the children's own language, and cost less than ten dollars per child per year, everything included. How teams do it is up to them.
 
-**AF:** And it has to work. Over one school year, two things are measured separately: the share of first-graders who meet the reading bar, like retelling a short story on their own, and the share who meet the maths bar, like counting and comparing numbers. Each must rise by at least **[twenty]** percentage points more than in classrooms that didn't use it.
+**AF:** And it has to work. Over one school year, two things are measured separately: the share of first-graders who meet the reading bar, like retelling a short story on their own, and the share who meet the maths bar, like counting and comparing numbers. Each must rise by at least twenty percentage points more than in classrooms that didn't use it.
 
-**AA:** **Testing and judging.** Round one: any team can enter with a written plan, and judges pick up to **[ten]** to test in a few classrooms. Round two: the strongest move on to a full district. There, an independent team runs a randomised trial, testing each child alone, away from any screen, on questions they've never practised. Teams never grade their own work. To win, a team must clear the bar in both reading and maths, and the largest average of the two gains wins. If no team clears it, there's no winner.
+**AA:** **Testing and judging.** Round one: any team can enter with a written plan, and judges pick up to ten to test in a few classrooms. Round two: the strongest move on to a full district. There, an independent team runs a randomised trial, testing each child alone, away from any screen, on questions they've never practised. Teams never grade their own work. To win, a team must clear the bar in both reading and maths, and the largest average of the two gains wins. If no team clears it, there's no winner.
 
-**AF:** **Prize purse:** up to **[$10 million]**. Each team chosen for round one gets **[$100,000]**, up to **[ten]** teams, and **[$9 million]** goes to the winner.
+**AF:** **Prize purse:** up to $10 million. Each team chosen for round one gets $100,000, up to ten teams, and $9 million goes to the winner.
 
-**AA:** **Timeline:** **[three]** years. One year to build and test in a few classrooms, one year in a full district, and one year to measure and judge.
+**AA:** **Timeline:** three years. One year to build and test in a few classrooms, one year in a full district, and one year to measure and judge.
 
 ---
 
@@ -174,7 +173,7 @@ Hold the card for 4 seconds of silence.
 ## Checklist
 
 - [ ] Both personal lines in Seg 7 checked as true by the speaker
-- [ ] All segment 5 values chosen, and the purse adds up
+- [x] All segment 5 values chosen (2 Dec 2026), and the purse adds up
 - [ ] Overlap with XPRIZE Accelerate Learning decided (note at the top)
 - [ ] Cover has the title, image, school name and XPRIZE domain
 - [ ] Deck uses the XP16 template, fonts and colours unedited
