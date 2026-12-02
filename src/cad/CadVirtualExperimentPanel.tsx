@@ -66,7 +66,7 @@ export function CadVirtualExperimentPanel({ onClose }: { onClose: () => void }) 
   ];
 
   return (
-    <section className="flex max-h-[46dvh] min-h-[280px] shrink-0 flex-col overflow-hidden rounded-xl border border-emerald-300/25 bg-[#07101e] text-slate-100">
+    <section data-cad-experiment="true" className="flex max-h-[46dvh] min-h-[280px] shrink-0 flex-col overflow-hidden rounded-xl border border-emerald-300/25 bg-[#07101e] text-slate-100">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-300/15 px-3 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <Activity size={17} className="text-emerald-200" />
