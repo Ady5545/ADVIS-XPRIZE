@@ -100,6 +100,19 @@ export async function importCadFile(
   const data: CadModelData = {
     name: file.name,
     format,
+    components: [{
+      id: 'cad-solid-1',
+      name: 'Imported CAD solid',
+      mesh: {
+        positions: tessellated.positions,
+        normals: tessellated.normals,
+        indices: tessellated.indices,
+        vertexCount: tessellated.vertexCount,
+        triangleCount: tessellated.triangleCount,
+      },
+      segmentation: 'whole-mesh',
+      confidence: 'unsplit',
+    }],
     mesh: {
       positions: tessellated.positions,
       normals: tessellated.normals,
