@@ -9,7 +9,7 @@ export interface CadMeshData {
   primitive?: 'triangles' | 'points';
 }
 
-export interface CadModelData {
+export interface CadModelComponent {\n  id: string;\n  name: string;\n  mesh: CadMeshData;\n  color?: string;\n}\n\nexport interface CadModelData {
   name: string;
   format: CadSourceFormat;
   mesh: CadMeshData;
