@@ -114,6 +114,16 @@ assert.deepEqual(
   { type: 'SELECT_COMPONENT', componentId: 'part-0', componentName: 'Front Left Wheel' },
   'a unique natural-language component match should resolve to a real imported component ID'
 );
+assert.deepEqual(
+  resolveImportedComponentSelection('show me the front left wheel', importedContext.activeModelEvidence.components),
+  { type: 'SELECT_COMPONENT', componentId: 'part-0', componentName: 'Front Left Wheel' },
+  'conversational show-me requests should resolve to a real imported component ID'
+);
+assert.deepEqual(
+  resolveImportedComponentSelection('where is the front left wheel?', importedContext.activeModelEvidence.components),
+  { type: 'SELECT_COMPONENT', componentId: 'part-0', componentName: 'Front Left Wheel' },
+  'where-is requests should resolve to a real imported component ID'
+);
 assert.equal(
   resolveImportedComponentSelection('select the wheel', importedContext.activeModelEvidence.components),
   null,
