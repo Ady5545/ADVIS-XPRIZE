@@ -683,7 +683,7 @@ export function CadModelCanvas({
   const exportMeasurements = useCallback(() => {
     const escape = (value: unknown) => {
       const text = value === null || value === undefined ? '' : String(value);
-      return /[",\\n\\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+      return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
     };
     const rows = [
       ['ID', 'Type', 'Value', 'Units', 'Components', 'Component IDs', 'Points'],
@@ -697,12 +697,12 @@ export function CadModelCanvas({
         record.points.map((point) => point.map((value) => value.toFixed(4)).join(' ')).join(' | '),
       ]),
     ];
-    const csv = rows.map((row) => row.map(escape).join(',')).join('\\r\\n');
+    const csv = rows.map((row) => row.map(escape).join(',')).join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = model.name.replace(/\\.[^.]+$/, '') + '-measurements.csv';
+    anchor.download = model.name.replace(/\.[^.]+$/, '') + '-measurements.csv';
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
   }, [measurementRecords, model.name]);
