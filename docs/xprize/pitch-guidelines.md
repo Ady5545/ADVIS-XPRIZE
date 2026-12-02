@@ -30,6 +30,31 @@ So we keep the course's **storytelling and delivery rules**. We translate its **
 | Timeline | Where we stand: built vs next to prove |
 | Impact | What changes for one teacher and one child |
 
+## 0b. Direction (decided 2 Dec 2026)
+
+**The pitch leads with the problem, not with ADVIS.** The example pitches spend their time making the problem real; we will too.
+
+We make **two videos**, sharing the same opening story, problem section and close:
+
+| | Course video (XP17/XP18) | XPRIZE entry video |
+|---|---|---|
+| What it pitches | A **new prize** (Prize Sketch) | **Our solution** |
+| Script | `pitch-script-course.md` | `pitch-script.md` (to be restructured) |
+| Limit | 8:00 max | 10:00 |
+| ADVIS the app | Not named | About 20 seconds: one line on what we have built |
+| Problem and story | Most of the video | About 2:30 (up from about 1:20) |
+
+**Why not "problem only" for the XPRIZE video:** judges score the solution (effective, cost, scalable, community fit). The professional examples (Silicate, Aifred) show their solution and how they measure it. What we cut is the **app** (engines, Spatial Mode, 3D), not the **solution** (shared screen, mango lesson, mastery approach).
+
+**Planned XPRIZE video split** (target, to be checked after the restructure):
+
+| Part | Script now | Target |
+|---|---|---|
+| Opening story and problem | ~1:30 | ~2:30 |
+| ADVIS as it is today | ~0:50 | ~0:20 |
+| The teaching idea (shared screen, lessons, mastery, safeguards, cost) | ~6:00 | ~5:00 |
+| Where we stand and close | ~0:40 | ~1:00 |
+
 ---
 
 ## 1. Purpose (the first of the 7Ps)
@@ -147,13 +172,11 @@ Ranked by impact. Each addition costs words, so pair it with a cut to stay insid
 | 4 | One sourced risk-of-inaction sentence (§2.3) | Seg 2 | +20 | Needs a citation first |
 | 5 | One "why now" line (§1 table) | Seg 2 or 4 | +15 | Must be sourced |
 
-**Net effect:** roughly +80 words, or about 35 seconds at 130 wpm, before cuts. Without cuts, v3 goes from about 9:31 to about 10:06, which is over a 10-minute limit. **Cut before adding.**
+**Net effect:** roughly +80 words, or about 35 seconds at 130 wpm, before cuts. Without cuts, the script goes from about 9:43 (1,209 words, the audited version at `941dd04`) to about 10:18, which is over a 10-minute limit. **Cut before adding.**
 
 ### Decisions only the team can make
 
-1. **Which limit applies?** XP17 says to keep the Prize Sketch Pitch to **8 minutes at most**. Script v3 is built for **10 minutes** (about 9:31).
-   - If this one video is both the course submission and the XPRIZE pitch, either cut about 1.5 minutes or make two versions.
-   - If they are separate, the 10-minute script stands and the course needs its own prize-sketch video.
+1. ~~Which limit applies?~~ **Decided 2 Dec 2026: two videos** (see §0b). The course video follows the 8-minute limit; the XPRIZE video follows 10 minutes.
 2. **Which classroom story to open with.** It must be illustrative and labelled, not a real child.
 3. **Which citation for "gaps grow over time".** Without one, skip change 4.
 
