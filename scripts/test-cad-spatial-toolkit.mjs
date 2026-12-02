@@ -25,6 +25,22 @@ try {
     await bundle('src/cad/CadComponentCatalog.ts', 'cad-catalogue.cjs');
   const { measureCadDistance, measureCadAngle } =
     await bundle('src/cad/CadMeasurement.ts', 'cad-measurement.cjs');
+  const { getCadSourceHierarchy } =
+    await bundle('src/cad/General3DImportService.ts', 'cad-import-hierarchy.cjs');
+  const THREE = await import('three');
+  const sceneRoot = new THREE.Group();
+  sceneRoot.name = 'Scene';
+  const assembly = new THREE.Group();
+  assembly.name = 'Vehicle';
+  const axle = new THREE.Group();
+  axle.name = 'Front Axle';
+  const wheelMesh = new THREE.Mesh();
+  wheelMesh.name = 'front_left_wheel';
+  sceneRoot.add(assembly);
+  assembly.add(axle);
+  axle.add(wheelMesh);
+  assert.deepEqual(getCadSourceHierarchy(wheelMesh, sceneRoot), ['Vehicle', 'Front Axle']);
+  assert.deepEqual(getCadSourceHierarchy(assembly, sceneRoot), []);
 
   const wheel = {
     id: 'wheel-01',
@@ -37,6 +53,9 @@ try {
     },
     segmentation: 'scene-object',
     confidence: 'source-defined',
+    sourceHierarchy: ['Vehicle', 'Front Axle'],
+    material: [{ name: 'Painted Alloy' }],
+    color: '#c0ffee',
   };
   const identity = identifyCadComponent(wheel, 0);
   assert.equal(identity.displayName, 'Front Left Wheel');
@@ -59,10 +78,27 @@ try {
   assert.equal(catalogue[0].units, 'source units (unverified)');
   assert.equal(catalogue[0].vertices, 2);
   assert.equal(catalogue[0].triangles, 1);
+  assert.deepEqual(catalogue[0].sourceHierarchy, ['Vehicle', 'Front Axle']);
+  assert.deepEqual(catalogue[0].materialNames, ['Painted Alloy']);
+  assert.equal(catalogue[0].color, '#c0ffee');
   const csv = serialiseCadPartsCatalogueCsv(catalogue);
   assert.match(csv, /Component ID,Display Name,Source Name/);
   assert.match(csv, /Front left alloy/);
   assert.match(csv, /source units \(unverified\)/);
+  assert.match(csv, /Vehicle \/ Front Axle/);
+  assert.match(csv, /Painted Alloy/);
+  assert.match(csv, /#c0ffee/);
+
+  const largeAssembly = Array.from({ length: 3225 }, (_, index) => ({
+    ...wheel,
+    id: `part-${index + 1}`,
+    name: `Assembly Part ${String(index + 1).padStart(4, '0')}`,
+    sourceHierarchy: ['Assembly', `Group ${Math.floor(index / 25) + 1}`],
+  }));
+  const largeCatalogue = buildCadPartsCatalogue(largeAssembly, 'GLB');
+  assert.equal(largeCatalogue.length, 3225, 'catalogue must retain every imported part');
+  assert.equal(largeCatalogue.at(-1)?.itemNumber, 3225, 'large assemblies must retain stable final item numbering');
+  assert.deepEqual(largeCatalogue.at(-1)?.sourceHierarchy, ['Assembly', 'Group 129']);
 
   const selectable = [
     { id: 'wheel-front-left', name: 'Front Left Wheel', sourceName: 'wheel_front_left', category: 'Wheels & Tyres' },
@@ -100,7 +136,7 @@ try {
   assert.equal(rightAngle?.value, 90);
   assert.equal(measureCadAngle([0, 0, 0], [0, 0, 0], [1, 0, 0]), null);
 
-  console.log('CAD spatial toolkit tests passed: source-preserving identity, unknown-name fallback, category inference, catalogue bounds/units, CSV export, distance and angle validation.');
+  console.log('CAD spatial toolkit tests passed: importer hierarchy, source-preserving identity, hierarchy/material/color catalogue data, 3,225-part count reconciliation, natural-language selection, bounds/units, CSV export, distance and angle validation.');
 } catch (error) {
   console.error('CAD spatial toolkit tests failed:', error);
   process.exitCode = 1;

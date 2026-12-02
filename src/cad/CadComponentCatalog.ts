@@ -14,6 +14,9 @@ export interface CadPartsCatalogueRow {
   componentId: string;
   name: string;
   sourceName: string;
+  sourceHierarchy: string[];
+  materialNames: string[];
+  color: string | null;
   category: string;
   identificationConfidence: CadIdentityConfidence;
   segmentation: CadModelComponent['segmentation'];
@@ -115,6 +118,11 @@ export function buildCadPartsCatalogue(
       componentId: component.id,
       name: identity.displayName,
       sourceName: identity.sourceName,
+      sourceHierarchy: component.sourceHierarchy || [],
+      materialNames: (Array.isArray(component.material) ? component.material : component.material ? [component.material] : [])
+        .map((material) => material.name.trim())
+        .filter(Boolean),
+      color: component.color || null,
       category: identity.category,
       identificationConfidence: identity.confidence,
       segmentation: component.segmentation,
@@ -129,7 +137,7 @@ export function buildCadPartsCatalogue(
 
 export function serialiseCadPartsCatalogueCsv(rows: CadPartsCatalogueRow[]): string {
   const headers = [
-    'Item', 'Component ID', 'Display Name', 'Source Name', 'Category',
+    'Item', 'Component ID', 'Display Name', 'Source Name', 'Parent Path', 'Materials', 'Color', 'Category',
     'Identification Confidence', 'Segmentation', 'Geometry Confidence',
     'Vertices', 'Triangles', 'X Size', 'Y Size', 'Z Size', 'Units',
   ];
@@ -140,7 +148,7 @@ export function serialiseCadPartsCatalogueCsv(rows: CadPartsCatalogueRow[]): str
   return [
     headers.map(escape).join(','),
     ...rows.map((row) => [
-      row.itemNumber, row.componentId, row.name, row.sourceName, row.category,
+      row.itemNumber, row.componentId, row.name, row.sourceName, row.sourceHierarchy.join(' / '), row.materialNames.join(' | '), row.color ?? '', row.category,
       row.identificationConfidence, row.segmentation, row.geometryConfidence,
       row.vertices, row.triangles,
       row.bounds?.[0] ?? '', row.bounds?.[1] ?? '', row.bounds?.[2] ?? '', row.units,

@@ -49,10 +49,16 @@ function ComparisonOverlayScene({
   primary,
   secondary,
   referenceDimension,
+  offset,
+  rotation,
+  scale,
 }: {
   primary: CadModelData;
   secondary: CadModelData;
   referenceDimension: number;
+  offset: [number, number, number];
+  rotation: [number, number, number];
+  scale: number;
 }) {
   const primaryDisplay = useMemo(() => makeDisplayGeometry(primary, referenceDimension), [primary, referenceDimension]);
   const secondaryDisplay = useMemo(() => makeDisplayGeometry(secondary, referenceDimension), [secondary, referenceDimension]);
@@ -68,7 +74,7 @@ function ComparisonOverlayScene({
       <mesh geometry={primaryDisplay.geometry}>
         <meshStandardMaterial color="#60a5fa" metalness={0.2} roughness={0.55} transparent opacity={0.58} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
-      <mesh geometry={secondaryDisplay.geometry}>
+      <mesh geometry={secondaryDisplay.geometry} position={offset} rotation={rotation} scale={scale}>
         <meshStandardMaterial color="#f0abfc" metalness={0.2} roughness={0.55} transparent opacity={0.58} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <gridHelper args={[8, 32, '#334155', '#1e293b']} position={[0, -1.8, 0]} />
@@ -87,6 +93,9 @@ export function CadModelComparisonView({
   onClose: () => void;
 }) {
   const [comparisonMode, setComparisonMode] = useState<'side-by-side' | 'overlay'>('side-by-side');
+  const [overlayOffset, setOverlayOffset] = useState<[number, number, number]>([0, 0, 0]);
+  const [overlayRotation, setOverlayRotation] = useState<[number, number, number]>([0, 0, 0]);
+  const [overlayScale, setOverlayScale] = useState(1);
   const overlayReferenceDimension = useMemo(
     () => getCadComparisonReferenceDimension(primary, secondary),
     [primary, secondary],
@@ -147,7 +156,7 @@ export function CadModelComparisonView({
       {comparisonMode === 'overlay' && overlayReferenceDimension ? (
         <div className="relative min-h-[320px] flex-1 overflow-hidden rounded-lg border border-cyan-300/20 bg-[#050914]">
           <Canvas dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
-            <ComparisonOverlayScene primary={primary} secondary={secondary} referenceDimension={overlayReferenceDimension} />
+            <ComparisonOverlayScene primary={primary} secondary={secondary} referenceDimension={overlayReferenceDimension} offset={overlayOffset} rotation={overlayRotation} scale={overlayScale} />
           </Canvas>
           <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-3 rounded-lg border border-white/10 bg-[#050914]/80 px-3 py-2 text-[9px] font-mono">
             <span className="text-blue-200">BLUE · ORIGINAL</span>
@@ -185,6 +194,25 @@ export function CadModelComparisonView({
               <div className="pointer-events-none absolute bottom-2 left-2 text-[9px] font-mono text-fuchsia-200/70">RIGHT · COMPARISON</div>
             </div>
           </div>
+        </div>
+      )}
+      {comparisonMode === 'overlay' && overlayReferenceDimension && (
+        <div className="grid grid-cols-2 gap-2 rounded-lg border border-white/10 bg-white/[.025] p-2 sm:grid-cols-4" aria-label="Manual comparison alignment controls">
+          <div className="col-span-full text-[9px] text-amber-100/70">Manual visual adjustment only. Offsets use normalized viewer space; they do not establish shared coordinates or engineering scale.</div>
+          {(['X', 'Y', 'Z'] as const).map((axis, index) => (
+            <label key={axis} className="text-[9px] text-slate-400">Comparison offset {axis}
+              <input type="range" min="-3" max="3" step="0.05" value={overlayOffset[index]} onChange={(event) => setOverlayOffset((current) => current.map((value, axisIndex) => axisIndex === index ? Number(event.target.value) : value) as [number, number, number])} className="mt-1 w-full" />
+            </label>
+          ))}
+          <label className="text-[9px] text-slate-400">Comparison scale
+            <input type="range" min="0.25" max="4" step="0.05" value={overlayScale} onChange={(event) => setOverlayScale(Number(event.target.value))} className="mt-1 w-full" />
+          </label>
+          {(['X', 'Y', 'Z'] as const).map((axis, index) => (
+            <label key={`rotation-${axis}`} className="text-[9px] text-slate-400">Rotation {axis}
+              <input type="range" min="-180" max="180" step="1" value={THREE.MathUtils.radToDeg(overlayRotation[index])} onChange={(event) => setOverlayRotation((current) => current.map((value, axisIndex) => axisIndex === index ? THREE.MathUtils.degToRad(Number(event.target.value)) : value) as [number, number, number])} className="mt-1 w-full" />
+            </label>
+          ))}
+          <button type="button" onClick={() => { setOverlayOffset([0, 0, 0]); setOverlayRotation([0, 0, 0]); setOverlayScale(1); }} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200">RESET ALIGNMENT</button>
         </div>
       )}
       {sizeDelta && (

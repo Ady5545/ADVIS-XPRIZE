@@ -4,9 +4,9 @@
 **Repository:** [Ady5545/ADVIS-NCSC](https://github.com/Ady5545/ADVIS-NCSC)  
 **Target branch:** `main`  
 **Planning baseline inspected:** `1032b634740d9bb529a6df233aa784e309cbda20`  
-**Status:** Planning only — implementation has not been authorised.
+**Status:** Implementation authorised and in progress on `main` (2026-12-02); final browser verification and representative large-assembly profiling remain open.
 
-> **Approval boundary:** This document is the only change authorised by the current request. Do not edit application code, add dependencies, change deployment settings, or deploy until the user explicitly says to begin implementation.
+> **Approval boundary:** The user explicitly authorised implementation of all remaining gaps on `main`. Production deployment is not authorised by that instruction and remains out of scope.
 
 ---
 
@@ -401,10 +401,31 @@ No AgentForge delegation is planned at this stage because this request is being 
 
 ---
 
-## 10. Implementation authorisation gate
+## 10. Implementation status and evidence (2026-12-02)
 
-The next action after this plan is user approval, not code editing.
+Implementation was authorised by the user after the read-only audit handoff. Changes are being made against the verified `main` checkout. No deployment was initiated.
 
-When the user explicitly authorises implementation, begin at **Phase 0**, reproduce and document the fullscreen defect, then proceed in the order above. Do not skip directly to feature coding. Any material scope expansion, new dependency, unsupported geometry claim or production deployment remains a separate decision.
+### Completed in this implementation pass
 
-**Current state: plan written; application implementation not started; no deployment performed.**
+- Retained source parent paths for imported scene objects and made them searchable/visible in Explorer and catalogue rows; exported catalogue data now includes hierarchy, material names and color when supplied. Flat sources remain flat.
+- Fixed component selection from the viewport, catalogue, suggestions and natural-language commands to open Explorer and scroll the chosen item into view.
+- Replaced repeated per-component deleted/hidden array scans with set lookups for large assemblies.
+- Added fit/reset camera control and tests for source hierarchy and a 3,225-row catalogue fixture.
+- Added manual comparison-overlay translation, rotation and scale controls, with a reset action. They operate in normalized display space and do not claim coordinate or engineering alignment.
+- Corrected the browser test’s workspace locator to work across the modal and fullscreen top layer. Added coverage for both Escape and the in-app exit button.
+- Made fullscreen entry set state after the browser Fullscreen API request resolves; the browser event listener still synchronizes Escape and external exits.
+
+### Verification record
+
+- **Passed:** `npx tsc --noEmit`.
+- **Passed:** `npm run test:explosion`, including hierarchy/import, natural-language selection, catalogue count/export, comparison, and virtual experiment contracts.
+- **Passed:** `npm run build` completed. Existing Vite notices about externalized Node modules, PDF worker chunking and large bundle chunks remain; no build error occurred.
+- **Not passed / unresolved:** the targeted Playwright flow timed out while trying to click the fullscreen button in local headless Chromium, before it could verify the transition. The initial test’s dialog-scoped locator was corrected; the current run still cannot establish browser success. The GitHub run’s earlier failure was a dialog-scoped locator after the workspace entered the fullscreen top layer. Rerun the updated workflow in the hosted browser environment before calling fullscreen verified.
+- **Not run:** representative Porsche GLB interaction/frame-time/resource profiling and the full multi-viewport screenshot matrix. The 3,225-item contract test verifies count, serialization and virtualized list data, not GPU performance.
+
+### Remaining evidence / boundaries
+
+- Confirm browser fullscreen entry, Escape exit, app-button exit, restoration and canvas sizing in the updated Playwright workflow.
+- Run the specified 3,225-component asset on representative hardware before asserting performance budgets.
+- Keep source units, material properties, geometry semantics and simulation capability unknown unless provided by source or a validated authored profile.
+- No production deployment or Vercel promotion was performed.

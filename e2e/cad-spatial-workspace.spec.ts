@@ -25,11 +25,10 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
   await navigation.getByRole('button', { name: /CAD Reference Lab/i }).click();
 
-  const dialog = page.getByRole('dialog');
-  const workspace = dialog.locator('[data-cad-workspace="true"]');
+  const workspace = page.locator('[data-cad-workspace="true"]');
   await expect(workspace).toBeVisible();
 
-  await dialog.locator('input[type="file"]').first().setInputFiles({
+  await workspace.locator('input[type="file"]').first().setInputFiles({
     name: 'advis-test-cube.obj',
     mimeType: 'text/plain',
     buffer: Buffer.from(cubeObj),
@@ -41,27 +40,41 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   const normalBounds = await workspace.boundingBox();
   expect(normalBounds).not.toBeNull();
 
-  await workspace.getByRole('button', { name: 'Open full screen' }).click();
+  const enterFullscreen = workspace.getByRole('button', { name: 'Open full screen' });
+  await enterFullscreen.focus();
+  await page.keyboard.press('Enter');
   await expect(workspace).toHaveAttribute('data-fullscreen', 'true');
-  const fullscreenBounds = await workspace.boundingBox();
+  // Fullscreen puts the workspace in the browser top layer. Its surrounding
+  // dialog becomes inert, so keep locating the workspace from the page root.
+  const fullscreenWorkspace = page.locator('[data-cad-workspace="true"]');
+  const fullscreenBounds = await fullscreenWorkspace.boundingBox();
   expect(fullscreenBounds).not.toBeNull();
   expect(fullscreenBounds!.width).toBeGreaterThan(normalBounds!.width);
   expect(fullscreenBounds!.height).toBeGreaterThan(normalBounds!.height);
-  expect(await workspace.evaluate((element) => getComputedStyle(element).position)).toBe('fixed');
-  await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
-  await expect(workspace.getByText('Section plane', { exact: true })).toBeVisible();
-  await expect(workspace.getByText('Mesh generated', { exact: true })).toBeVisible();
-  await expect(workspace.getByText('Bounding Size', { exact: true })).toBeVisible();
+  expect(await fullscreenWorkspace.evaluate((element) => getComputedStyle(element).position)).toBe('fixed');
+  await expect(fullscreenWorkspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
+  await expect(fullscreenWorkspace.getByText('Section plane', { exact: true })).toBeVisible();
+  await expect(fullscreenWorkspace.getByText('Mesh generated', { exact: true })).toBeVisible();
+  await expect(fullscreenWorkspace.getByText('Bounding Size', { exact: true })).toBeVisible();
 
   await page.keyboard.press('Escape');
-  await expect(workspace).toHaveAttribute('data-fullscreen', 'false');
-  await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
-  await expect(workspace.getByText('Bounding Size', { exact: true })).toBeVisible();
-  expect(await workspace.evaluate((element) => getComputedStyle(element).position)).not.toBe('fixed');
-  const restoredBounds = await workspace.boundingBox();
+  await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'false');
+  await expect(fullscreenWorkspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
+  await expect(fullscreenWorkspace.getByText('Bounding Size', { exact: true })).toBeVisible();
+  expect(await fullscreenWorkspace.evaluate((element) => getComputedStyle(element).position)).not.toBe('fixed');
+  const restoredBounds = await fullscreenWorkspace.boundingBox();
   expect(restoredBounds).not.toBeNull();
   expect(Math.abs(restoredBounds!.width - normalBounds!.width)).toBeLessThanOrEqual(2);
   expect(Math.abs(restoredBounds!.height - normalBounds!.height)).toBeLessThanOrEqual(2);
+
+  const reenterFullscreen = fullscreenWorkspace.getByRole('button', { name: 'Open full screen' });
+  await reenterFullscreen.focus();
+  await page.keyboard.press('Enter');
+  await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'true');
+  const exitFullscreen = fullscreenWorkspace.getByRole('button', { name: 'Exit full screen' });
+  await exitFullscreen.focus();
+  await page.keyboard.press('Enter');
+  await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'false');
 
   await workspace.getByLabel('Section plane').check();
   const sectionAxis = workspace.getByLabel('Section plane axis');
@@ -82,6 +95,9 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
 
   await workspace.getByRole('button', { name: 'Zoom in' }).click();
   await workspace.getByRole('button', { name: 'Zoom out' }).click();
+  await workspace.getByRole('button', { name: 'Fit model and reset camera' }).click();
+  await workspace.evaluate(() => window.dispatchEvent(new CustomEvent('advis:cad-component-query', { detail: { query: 'select ADVIS Test Cube' } })));
+  await expect(workspace.getByText('COMPONENT WORKSPACE', { exact: true })).toBeVisible();
 
   await workspace.getByLabel('Import comparison model').setInputFiles({
     name: 'advis-test-cube-comparison.obj',
@@ -94,6 +110,8 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await expect(comparison.getByText('Unique name matches', { exact: true })).toBeVisible();
   await comparison.getByRole('button', { name: 'OVERLAY' }).click();
   await expect(comparison.getByText('BLUE · ORIGINAL', { exact: true })).toBeVisible();
+  await expect(comparison.getByLabel('Manual comparison alignment controls')).toBeVisible();
+  await expect(comparison.getByText('Comparison scale', { exact: true })).toBeVisible();
   await expect(comparison.getByRole('button', { name: 'SIDE BY SIDE' })).toBeVisible();
   await comparison.getByRole('button', { name: 'SIDE BY SIDE' }).click();
   await expect(comparison.getByText('LEFT · ORIGINAL', { exact: true })).toBeVisible();

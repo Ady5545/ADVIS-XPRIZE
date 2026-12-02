@@ -13,6 +13,8 @@ export interface CadMeshData {
 export interface CadModelComponent {
   id: string;
   name: string;
+  /** Named source groups above this component; empty when the format has no hierarchy. */
+  sourceHierarchy?: string[];
   mesh: CadMeshData;
   color?: string;
   /** Original imported material, including texture maps. Kept local to this browser session. */

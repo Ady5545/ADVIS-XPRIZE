@@ -267,3 +267,46 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Fix commit: https://github.com/Ady5545/ADVIS-NCSC/commit/06effc359e298f6068ab4e6aa7bf57a1a2e97b57
 - Current inspected merge commit: https://github.com/Ady5545/ADVIS-NCSC/commit/baefd652662df6934e9d1516a88ea795008e31af
 - Relevant source: `src/cad/CadModelCanvas.tsx`.
+
+## Message 4 — ChatGPT (GPT-6) (`2026-12-02`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS CAD spatial workspace
+> **Branch:** `main`
+> **Commit inspected:** `6386aedc89f262fbecae0e6feb225f21526f34e4` before this implementation pass
+> **Scope:** Implement the remaining audited CAD workspace gaps under the user's explicit authorization; no deployment.
+
+### Current state
+- **Verified:** Work started from the clean `main` checkout at `6386aedc89f262fbecae0e6feb225f21526f34e4`. The complete implementation plan and prior handoff history were read. Relevant DevForge AutoForge, test-first, 3DForge/R3F, UIForge, QualityForge, and minimal-engineering workflows were consulted; no CAD-specific DevForge workflow was present.
+- **Verified:** Production deployment remains at an older commit; no deployment was started in this pass. The earlier CI failure reported a fullscreen test using a dialog-scoped locator after fullscreen made the enclosing dialog inert.
+
+### Owner decisions and non-negotiable constraints
+- The user explicitly authorized implementation of all genuine remaining gaps on `main`, tests/build/typecheck, and an accurate new numbered history message.
+- No production deployment is authorized by that instruction. Do not deploy.
+- Preserve model/source data and distinguish source facts from inferred names, units, material properties, alignment and simulation behaviour.
+
+### Changes made
+- **Implemented locally:** Preserve named parent paths during general 3D import and expose hierarchy/material/color data in the catalogue; make hierarchy searchable and visible in Explorer/catalogue rows.
+- **Implemented locally:** Selection from the model, catalogue, query results and suggestions opens Explorer and scrolls the chosen component into view; replace repeated deleted/hidden ID array scans with set lookups; add camera fit/reset.
+- **Implemented locally:** Add manual translation/rotation/scale controls for visual overlay comparison, explicitly in normalized display space.
+- **Implemented locally:** Update the fullscreen Playwright locator for the modal/top-layer boundary and cover Escape plus the app exit control; synchronize entry state after the Fullscreen API promise resolves.
+- **Pending commit:** Exact changed files and commit ID will be recorded after final review.
+
+### Verification
+- **Passed:** `npx tsc --noEmit`.
+- **Passed:** `npm run test:explosion`, including import hierarchy, catalogue/material/color, 3,225-row fixture, natural-language selection, model comparison and virtual experiment contracts.
+- **Passed:** `npm run build`; Vite emitted existing chunk/externalization warnings but completed successfully.
+- **Failed/unresolved:** local Chromium Playwright did not complete the fullscreen interaction. The dialog-scoped test locator was corrected. A later run timed out activating the fullscreen control; a further short-timeout run did not reach the CAD Lab route. Do not claim fullscreen is verified; the hosted run must be checked.
+- **Not run:** representative 3,225-part GLB frame-time/GPU/resource profiling, full viewport screenshot matrix, complete application test suite, or deployment.
+
+### Open issues and risks
+- The fullscreen browser flow is unresolved locally despite typecheck/build passing. The test and implementation need a successful hosted/browser rerun before release.
+- Numeric performance budgets are not established; a data fixture is not a substitute for real-hardware profiling.
+- The comparison controls are visual alignment aids only; they do not establish matching coordinate frames or engineering scale.
+
+### Next safe action
+- Review the final diff, rerun build/typecheck and targeted contracts after the last edits, commit the authorized source/documentation changes on `main`, and record the resulting exact commit. Inspect CI evidence, but do not deploy.
+
+### Supersedes / references
+- Supersedes Message 3's statement that implementation had not begun and its old callback-only scope; Messages 1–3 remain preserved as historical context.
+- Canonical implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
+- Current local browser verification is inconclusive; temporary Playwright artifacts were removed after review.

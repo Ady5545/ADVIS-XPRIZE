@@ -81,11 +81,14 @@ export function CADLab() {
     try {
       if (document.fullscreenElement === workspace) {
         await document.exitFullscreen();
+        setFullscreen(false);
         return;
       }
       if (document.fullscreenElement) await document.exitFullscreen();
       if (typeof workspace.requestFullscreen === 'function') {
         await workspace.requestFullscreen({ navigationUI: 'hide' });
+        setFullscreen(true);
+        setFullscreenFallback(false);
       } else {
         setFullscreenFallback(true);
       }

@@ -99,6 +99,7 @@ function VTKLoaderGeometry(geometry: THREE.BufferGeometry): THREE.BufferGeometry
 type CollectedComponent = {
   id: string;
   name: string;
+  sourceHierarchy?: string[];
   mesh: {
     positions: Float32Array;
     normals: Float32Array;
@@ -119,6 +120,15 @@ function materialColor(material: THREE.Material | THREE.Material[] | undefined):
   if (!candidate || !('color' in candidate)) return undefined;
   const color = (candidate as THREE.MeshStandardMaterial).color;
   return color instanceof THREE.Color ? `#${color.getHexString()}` : undefined;
+}
+
+export function getCadSourceHierarchy(object: THREE.Object3D, sceneRoot: THREE.Object3D): string[] {
+  const path: string[] = [];
+  for (let parent = object.parent; parent && parent !== sceneRoot; parent = parent.parent) {
+    const name = parent.name.trim();
+    if (name) path.unshift(name);
+  }
+  return path;
 }
 
 function splitConnectedIslands(
@@ -234,13 +244,13 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
   primitive: 'triangles' | 'points';
   components: CollectedComponent[];
 } {
-  const sources: Array<{ geometry: THREE.BufferGeometry; name: string; color?: string; material?: THREE.Material | THREE.Material[]; segmentation: CadModelComponent['segmentation']; confidence: CadModelComponent['confidence'] }> = [];
-  const appendParts = (parts: ReturnType<typeof splitConnectedIslands>, material?: THREE.Material | THREE.Material[]) => {
+  const sources: Array<{ geometry: THREE.BufferGeometry; name: string; sourceHierarchy?: string[]; color?: string; material?: THREE.Material | THREE.Material[]; segmentation: CadModelComponent['segmentation']; confidence: CadModelComponent['confidence'] }> = [];
+  const appendParts = (parts: ReturnType<typeof splitConnectedIslands>, material?: THREE.Material | THREE.Material[], sourceHierarchy?: string[]) => {
     for (const part of parts) {
-      sources.push({ ...part, color: materialColor(material), material });
+      sources.push({ ...part, sourceHierarchy, color: materialColor(material), material });
     }
   };
-  const addSource = (geometry: THREE.BufferGeometry, name: string, material?: THREE.Material | THREE.Material[], sourceDefined = false) => {
+  const addSource = (geometry: THREE.BufferGeometry, name: string, material?: THREE.Material | THREE.Material[], sourceDefined = false, sourceHierarchy?: string[]) => {
     if (geometry.groups.length > 1) {
       const sourceIndex = geometry.getIndex();
       geometry.groups.forEach((group, groupIndex) => {
@@ -260,7 +270,7 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
           parts[0].segmentation = 'material-group';
           parts[0].confidence = 'source-defined';
         }
-        appendParts(parts, groupMaterial);
+        appendParts(parts, groupMaterial, sourceHierarchy);
       });
       geometry.dispose();
       return;
@@ -271,7 +281,7 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
       parts[0].segmentation = 'scene-object';
       parts[0].confidence = 'source-defined';
     }
-    appendParts(parts, material);
+    appendParts(parts, material, sourceHierarchy);
   };
   if (parsed instanceof THREE.BufferGeometry) {
     addSource(parsed, fileName);
@@ -281,7 +291,7 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
       if ((child instanceof THREE.Mesh || child instanceof THREE.Points) && child.geometry instanceof THREE.BufferGeometry) {
         const geometry = child.geometry.clone();
         geometry.applyMatrix4(child.matrixWorld);
-        addSource(geometry, child.name?.trim() || `Component ${sources.length + 1}`, child.material, true);
+        addSource(geometry, child.name?.trim() || `Component ${sources.length + 1}`, child.material, true, getCadSourceHierarchy(child, parsed));
       }
     });
   }
@@ -338,6 +348,7 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
     components.push({
       id: `part-${components.length + 1}`,
       name: source.name || `Component ${components.length + 1}`,
+      sourceHierarchy: source.sourceHierarchy,
       color: source.color,
       material: source.material,
       segmentation: source.segmentation,

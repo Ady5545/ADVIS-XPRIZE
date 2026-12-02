@@ -240,6 +240,8 @@ function ModelScene({
   explosionFactor: number;
   orbitControlsRef: React.MutableRefObject<any>;
 }) {
+  const hiddenIdSet = useMemo(() => new Set(hiddenIds), [hiddenIds]);
+  const deletedIdSet = useMemo(() => new Set(deletedIds), [deletedIds]);
   const bounds = useMemo(() => meshBounds(model.mesh), [model.mesh]);
   const center = useMemo(() => bounds.getCenter(new THREE.Vector3()), [bounds]);
   const radius = useMemo(() => {
@@ -273,7 +275,7 @@ function ModelScene({
       <directionalLight position={[-4, 2, -2]} intensity={0.65} />
       <OfflineStudioEnvironment />
       <group ref={groupRef}>
-          {components.filter((component) => !deletedIds.includes(component.id)).map((component) => (
+          {components.filter((component) => !deletedIdSet.has(component.id)).map((component) => (
             <CadPart
               key={component.id}
               component={component}
@@ -288,7 +290,7 @@ function ModelScene({
               xrayEnabled={xrayEnabled}
               measurementMode={measurementMode}
               selected={selectedId === component.id}
-              visible={!hiddenIds.includes(component.id) && (!isolateId || isolateId === component.id)}
+              visible={!hiddenIdSet.has(component.id) && (!isolateId || isolateId === component.id)}
               displayName={partNames[component.id] || component.name}
               componentRefs={componentRefs}
               onSelect={onSelect}
@@ -336,10 +338,21 @@ function ModelScene({
   );
 }
 
-function CanvasCameraZoom({ request, controlsRef }: { request: number; controlsRef: React.MutableRefObject<any> }) {
+function CanvasCameraZoom({ request, resetRequest, controlsRef }: { request: number; resetRequest: number; controlsRef: React.MutableRefObject<any> }) {
   const { camera, invalidate } = useThree();
   const previousRequest = useRef(request);
+  const previousResetRequest = useRef(resetRequest);
   useEffect(() => {
+    if (resetRequest !== previousResetRequest.current) {
+      previousResetRequest.current = resetRequest;
+      camera.position.set(4.8, 3.8, 5.6);
+      controlsRef.current?.target?.set?.(0, 0, 0);
+      controlsRef.current?.update?.();
+      camera.updateProjectionMatrix();
+      invalidate();
+      previousRequest.current = request;
+      return;
+    }
     if (request === previousRequest.current) return;
     const zoomingIn = request > previousRequest.current;
     previousRequest.current = request;
@@ -390,6 +403,7 @@ export function CadModelCanvas({
   const [wireframe, setWireframe] = useState(false);
   const [xrayEnabled, setXrayEnabled] = useState(false);
   const [cameraZoomRequest, setCameraZoomRequest] = useState(0);
+  const [cameraResetRequest, setCameraResetRequest] = useState(0);
   const [explosionFactor, setExplosionFactor] = useState(0);
   const [componentsOpen, setComponentsOpen] = useState(false);
   const [catalogueOpen, setCatalogueOpen] = useState(false);
@@ -457,7 +471,9 @@ export function CadModelCanvas({
     group.updateMatrixWorld(true);
   }, []);
 
-  const visibleComponents = components.filter((part) => !deletedIds.includes(part.id));
+  const deletedIdSet = useMemo(() => new Set(deletedIds), [deletedIds]);
+  const hiddenIdSet = useMemo(() => new Set(hiddenIds), [hiddenIds]);
+  const visibleComponents = useMemo(() => components.filter((part) => !deletedIdSet.has(part.id)), [components, deletedIdSet]);
   const componentIdentityMap = useMemo(() => new Map(components.map((part, index) => {
     const manualName = partNames[part.id] && partNames[part.id] !== part.name ? partNames[part.id] : undefined;
     return [part.id, identifyCadComponent(part, index, manualName)] as const;
@@ -472,13 +488,27 @@ export function CadModelCanvas({
       identity?.displayName,
       identity?.category,
       part.id,
+      part.sourceHierarchy?.join(' / '),
     ].filter(Boolean).join(' ').toLowerCase().includes(searchTerm);
   });
   const explorerRowHeight = 42;
   const explorerStartIndex = Math.max(0, Math.floor(explorerScrollTop / explorerRowHeight) - 4);
   const explorerEndIndex = Math.min(filteredComponents.length, explorerStartIndex + 20);
   const explorerRows = filteredComponents.slice(explorerStartIndex, explorerEndIndex);
-  const catalogueRowHeight = 48;
+  const selectedExplorerIndex = filteredComponents.findIndex((part) => part.id === selectedId);
+  useEffect(() => {
+    if (!componentsOpen || selectedExplorerIndex < 0) return;
+    const top = Math.max(0, selectedExplorerIndex * explorerRowHeight - explorerRowHeight * 4);
+    setExplorerScrollTop(top);
+    if (explorerViewportRef.current) explorerViewportRef.current.scrollTop = top;
+  }, [componentsOpen, selectedExplorerIndex]);
+  const selectComponent = useCallback((id: string) => {
+    setSelectedId(id);
+    setSelectionSuggestions([]);
+    setComponentsOpen(true);
+    setCatalogueOpen(false);
+  }, []);
+  const catalogueRowHeight = 58;
   const catalogueStartIndex = Math.max(0, Math.floor(catalogueScrollTop / catalogueRowHeight) - 3);
   const catalogueEndIndex = Math.min(catalogueRows.length, catalogueStartIndex + 18);
   const catalogueVisibleRows = catalogueRows.slice(catalogueStartIndex, catalogueEndIndex);
@@ -608,13 +638,8 @@ export function CadModelCanvas({
         };
       }));
       if (result.status === 'matched') {
-        setSelectedId(result.componentId);
-        setSelectionSuggestions([]);
-        setComponentsOpen(true);
-        setCatalogueOpen(false);
+        selectComponent(result.componentId);
         setMeasurementMode(null);
-        setExplorerScrollTop(0);
-        if (explorerViewportRef.current) explorerViewportRef.current.scrollTop = 0;
       } else if (result.status === 'ambiguous') {
         setSelectionSuggestions(result.candidates);
         setComponentsOpen(false);
@@ -638,7 +663,7 @@ export function CadModelCanvas({
       window.removeEventListener('advis:cad-component-query', handleComponentQuery);
       window.removeEventListener('advis:cad-select-component', handleExternalSelection);
     };
-  }, [components, componentIdentityMap]);
+  }, [components, componentIdentityMap, selectComponent]);
 
   useEffect(() => () => {
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('advis:cad-model-context-change', { detail: null }));
@@ -860,6 +885,7 @@ export function CadModelCanvas({
           </button>
           <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => setCameraZoomRequest((value) => value + 1)} className="rounded border border-rose-400/25 p-1.5 text-rose-100 hover:bg-rose-400/10">+</button>
           <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => setCameraZoomRequest((value) => value - 1)} className="rounded border border-rose-400/25 p-1.5 text-rose-100 hover:bg-rose-400/10">−</button>
+          <button type="button" title="Fit model and reset camera" aria-label="Fit model and reset camera" onClick={() => setCameraResetRequest((value) => value + 1)} className="rounded border border-rose-400/25 p-1.5 text-rose-100 hover:bg-rose-400/10"><Crosshair size={13} /></button>
           <div className="flex items-center rounded border border-rose-400/20 p-0.5">
             <button type="button" title="Move selected component" aria-label="Move selected component" onClick={() => { setMode('translate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'translate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Move3D size={13} /></button>
             <button type="button" title="Rotate selected component" aria-label="Rotate selected component" onClick={() => { setMode('rotate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'rotate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Rotate3D size={13} /></button>
@@ -921,14 +947,14 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
           dpr={1}
         >
           <CanvasViewportSync />
-          <CanvasCameraZoom request={cameraZoomRequest} controlsRef={orbitControlsRef} />
+          <CanvasCameraZoom request={cameraZoomRequest} resetRequest={cameraResetRequest} controlsRef={orbitControlsRef} />
           <color attach="background" args={['#020617']} />
           <ModelScene
             model={model}
             components={components}
             colors={colors}
             selectedId={selectedId}
-            onSelect={setSelectedId}
+            onSelect={selectComponent}
             sectionEnabled={sectionEnabled}
             sectionOffset={sectionOffset}
             sectionAxis={sectionAxis}
@@ -977,13 +1003,14 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
                     data-cad-component-id={part.id}
                     className={`mb-1 flex min-h-[38px] items-center gap-2 rounded-lg border px-2 py-1.5 ${selectedId === part.id ? 'border-rose-300/50 bg-rose-400/10' : 'border-white/10 bg-white/[0.025]'}`}
                   >
-                    <button type="button" onClick={() => setSelectedId(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={label}>
+                    <button type="button" onClick={() => selectComponent(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={label}>
                       <span className="mr-2 text-slate-500">{String(absoluteIndex + 1).padStart(3, '0')}</span>{label}
+                      {part.sourceHierarchy?.length ? <span className="ml-1 text-[9px] text-slate-500">{part.sourceHierarchy.join(' › ')} ›</span> : null}
                       <span className="ml-1 text-[9px] text-cyan-200/70">{identity?.confidence || 'unknown'}</span>
                       <span className="ml-1 text-[9px] text-slate-500">{identity?.category || 'Unclassified'}</span>
                       {selectedId === part.id && <Check size={11} className="ml-1 inline text-emerald-300" />}
                     </button>
-                    <button type="button" title={hiddenIds.includes(part.id) ? 'Show component' : 'Hide component'} aria-label={hiddenIds.includes(part.id) ? 'Show component' : 'Hide component'} onClick={() => setHiddenIds((current) => current.includes(part.id) ? current.filter((id) => id !== part.id) : [...current, part.id])} className="rounded p-1 text-slate-400 hover:bg-white/10">{hiddenIds.includes(part.id) ? <EyeOff size={13} /> : <Eye size={13} />}</button>
+                    <button type="button" title={hiddenIdSet.has(part.id) ? 'Show component' : 'Hide component'} aria-label={hiddenIdSet.has(part.id) ? 'Show component' : 'Hide component'} onClick={() => setHiddenIds((current) => current.includes(part.id) ? current.filter((id) => id !== part.id) : [...current, part.id])} className="rounded p-1 text-slate-400 hover:bg-white/10">{hiddenIdSet.has(part.id) ? <EyeOff size={13} /> : <Eye size={13} />}</button>
                     <button type="button" title={isolateId === part.id ? 'Show all components' : 'Isolate component'} aria-label={isolateId === part.id ? 'Show all components' : 'Isolate component'} onClick={() => setIsolateId((current) => current === part.id ? null : part.id)} className={`rounded p-1 ${isolateId === part.id ? 'text-emerald-300' : 'text-slate-400 hover:bg-white/10'}`}><Crosshair size={13} /></button>
                     <input
                       type="color"
@@ -1033,7 +1060,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
                 <div className="flex flex-wrap gap-1.5">
                   <button type="button" onClick={resetSelectedTransform} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200">RESET TRANSFORM</button>
                   <button type="button" onClick={duplicateSelected} className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200"><Copy size={11} /> DUPLICATE</button>
-                  <button type="button" onClick={() => setHiddenIds((current) => current.includes(selectedComponent.id) ? current.filter((id) => id !== selectedComponent.id) : [...current, selectedComponent.id])} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200">{hiddenIds.includes(selectedComponent.id) ? 'SHOW' : 'HIDE'}</button>
+                  <button type="button" onClick={() => setHiddenIds((current) => current.includes(selectedComponent.id) ? current.filter((id) => id !== selectedComponent.id) : [...current, selectedComponent.id])} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200">{hiddenIdSet.has(selectedComponent.id) ? 'SHOW' : 'HIDE'}</button>
                   <button type="button" onClick={deleteSelected} className="inline-flex items-center gap-1 rounded border border-rose-400/30 px-2 py-1 text-[9px] text-rose-200"><Trash2 size={11} /> DELETE</button>
                 </div>
                 <div className="text-[9px] leading-relaxed text-slate-500">Mesh edits are local to this session. Dimensions resize the selected mesh; they do not reconstruct original parametric CAD features. Export to keep the edited geometry.</div>
@@ -1053,7 +1080,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             <p className="mt-1 text-[9px] text-slate-400">Choose the intended component. ADVIS did not select one automatically.</p>
             <div className="mt-2 max-h-48 space-y-1 overflow-y-auto">
               {selectionSuggestions.map((candidate) => (
-                <button key={candidate.id} type="button" onClick={() => { setSelectedId(candidate.id); setSelectionSuggestions([]); setComponentsOpen(true); }} className="flex w-full items-center justify-between gap-3 rounded border border-white/10 px-2 py-2 text-left hover:border-cyan-300/35 hover:bg-cyan-400/[.06]">
+                <button key={candidate.id} type="button" onClick={() => selectComponent(candidate.id)} className="flex w-full items-center justify-between gap-3 rounded border border-white/10 px-2 py-2 text-left hover:border-cyan-300/35 hover:bg-cyan-400/[.06]">
                   <span className="min-w-0">
                     <span className="block truncate text-[10px] text-slate-100">{candidate.name}</span>
                     <span className="block truncate text-[9px] text-slate-500">{candidate.category} · {candidate.id}</span>
@@ -1091,13 +1118,14 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
                 <button
                   type="button"
                   key={row.componentId}
-                  onClick={() => { setSelectedId(row.componentId); setCatalogueOpen(false); setComponentsOpen(true); }}
-                  className="grid min-h-[44px] w-full grid-cols-[42px_minmax(0,1fr)_100px] items-center gap-2 border-t border-white/[.07] px-2 py-2 text-left hover:bg-cyan-400/[.07]"
+                  onClick={() => selectComponent(row.componentId)}
+                  className="grid min-h-[56px] w-full grid-cols-[42px_minmax(0,1fr)_100px] items-center gap-2 border-t border-white/[.07] px-2 py-2 text-left hover:bg-cyan-400/[.07]"
                 >
                   <span className="text-[10px] tabular-nums text-slate-500">{String(row.itemNumber).padStart(3, '0')}</span>
                   <span className="min-w-0">
                     <span className="block truncate text-[10px] text-slate-100">{row.name}</span>
                     <span className="block truncate text-[9px] text-slate-500">{row.category} · {row.identificationConfidence}</span>
+                    {(row.sourceHierarchy.length > 0 || row.materialNames.length > 0 || row.color) && <span className="block truncate text-[9px] text-slate-500">{[row.sourceHierarchy.join(' / '), row.materialNames.join(', '), row.color].filter(Boolean).join(' · ')}</span>}
                   </span>
                   <span className="text-right text-[9px] tabular-nums text-slate-400">{row.vertices.toLocaleString()} v · {row.triangles.toLocaleString()} t</span>
                 </button>
