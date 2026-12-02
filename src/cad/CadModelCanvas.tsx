@@ -32,12 +32,19 @@ function requestAdvisAboutCad(prompt: string) {
 }
 
 function meshBounds(mesh: CadMeshData) {
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-  geometry.computeBoundingBox();
-  const box = geometry.boundingBox?.clone() ?? new THREE.Box3();
-  geometry.dispose();
-  return box;
+  const positions = mesh.positions;
+  const minimum = new THREE.Vector3(Infinity, Infinity, Infinity);
+  const maximum = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+  for (let index = 0; index + 2 < positions.length; index += 3) {
+    const x = positions[index];
+    const y = positions[index + 1];
+    const z = positions[index + 2];
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+    minimum.min(new THREE.Vector3(x, y, z));
+    maximum.max(new THREE.Vector3(x, y, z));
+  }
+  if (!Number.isFinite(minimum.x) || !Number.isFinite(maximum.x)) return new THREE.Box3();
+  return new THREE.Box3(minimum, maximum);
 }
 
 function makeGeometry(mesh: CadMeshData, center: THREE.Vector3, scale: number) {
@@ -193,6 +200,7 @@ function ModelScene({
   partNames,
   syncTransformDraft,
   explosionFactor,
+  orbitControlsRef,
 }: {
   model: CadModelData;
   components: CadModelComponent[];
@@ -218,6 +226,7 @@ function ModelScene({
   partNames: Record<string, string>;
   syncTransformDraft: () => void;
   explosionFactor: number;
+  orbitControlsRef: React.MutableRefObject<any>;
 }) {
   const bounds = useMemo(() => meshBounds(model.mesh), [model.mesh]);
   const center = useMemo(() => bounds.getCenter(new THREE.Vector3()), [bounds]);
@@ -302,6 +311,7 @@ function ModelScene({
       ))}
       <gridHelper args={[6, 24, '#8b1237', '#3f1020']} position={[0, -1.0, 0]} />
       <OrbitControls
+        ref={orbitControlsRef}
         makeDefault
         enabled={!editing}
         enableDamping
@@ -314,22 +324,24 @@ function ModelScene({
   );
 }
 
-function CanvasCameraZoom({ request }: { request: number }) {
+function CanvasCameraZoom({ request, controlsRef }: { request: number; controlsRef: React.MutableRefObject<any> }) {
   const { camera, invalidate } = useThree();
   const previousRequest = useRef(request);
   useEffect(() => {
     if (request === previousRequest.current) return;
     const zoomingIn = request > previousRequest.current;
     previousRequest.current = request;
-    const offset = camera.position.clone();
+    const target = controlsRef.current?.target?.clone?.() || new THREE.Vector3();
+    const offset = camera.position.clone().sub(target);
     const distance = offset.length();
     const nextDistance = THREE.MathUtils.clamp(distance * (zoomingIn ? 0.62 : 1.6), 0.02, 500);
     if (distance > 0) offset.setLength(nextDistance);
     else offset.set(0, 0, nextDistance);
-    camera.position.copy(offset);
+    camera.position.copy(target).add(offset);
+    controlsRef.current?.update?.();
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, invalidate, request]);
+  }, [camera, controlsRef, invalidate, request]);
   return null;
 }
 
@@ -392,6 +404,7 @@ export function CadModelCanvas({
   const [transformDraft, setTransformDraft] = useState({ position: [0, 0, 0], rotation: [0, 0, 0], dimensions: [0, 0, 0] });
   const componentRefs = useRef<Map<string, THREE.Group>>(new Map());
   const groupRef = useRef<THREE.Group>(null);
+  const orbitControlsRef = useRef<any>(null);
 
   const baseComponents = useMemo<CadModelComponent[]>(() => (
     model.components?.length
@@ -850,7 +863,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
           dpr={1}
         >
           <CanvasViewportSync />
-          <CanvasCameraZoom request={cameraZoomRequest} />
+          <CanvasCameraZoom request={cameraZoomRequest} controlsRef={orbitControlsRef} />
           <color attach="background" args={['#020617']} />
           <ModelScene
             model={model}
@@ -877,6 +890,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             partNames={partNames}
             syncTransformDraft={syncTransformDraft}
             explosionFactor={explosionFactor}
+            orbitControlsRef={orbitControlsRef}
           />
         </Canvas>
         {componentsOpen && (
