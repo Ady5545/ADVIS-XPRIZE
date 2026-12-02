@@ -339,6 +339,39 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Refines Message 4's browser-failure account with the exact hosted test result; retains the source commit and no-deployment constraint.
 - Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
 
+## Message 7 — ChatGPT (GPT-6) (`2026-12-02`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS CAD workspace
+> **Branch:** `main`
+> **Commit inspected:** `5483fd9` before this follow-up
+> **Scope:** Correct the fullscreen test's bounds measurement and explicitly size the CAD modal content.
+
+### Current state
+- **Verified:** Hosted run `46929943404` failed in the `expect.poll(locator.evaluate(...))` bounds helper, then the separate OCR test failed with `InvalidPDFException`.
+- **Verified:** A direct DOM diagnostic in local Chromium read the CAD workspace at `974×723` px in a `1024` px modal. This shows the earlier null from `locator.boundingBox()` did not establish a zero-width app layout.
+- **Unverified:** Local Chromium still timed out while clicking the fullscreen control, waiting for its position to stabilize. Earlier hosted evidence had pointer activation enter fullscreen, but used the old dialog-scoped locator afterward.
+
+### Changes made
+- Added explicit `w-full` sizing to the normal CAD workspace and `w-full min-w-0` sizing to the ViewModal content and active module wrapper.
+- Changed pre-entry, fullscreen and restoration bounds reads to query `getBoundingClientRect()` from the page DOM; fullscreen buttons are located page-wide.
+- **Committed on `main`:** `8d269647238b71a798a37ed8fce419568abe1466` (`fix(cad): stabilize workspace modal sizing and bounds test`).
+
+### Verification
+- **Passed:** `npx tsc --noEmit` on the preceding commit; this follow-up adds sizing classes and Playwright changes only.
+- **Pending:** Hosted run for `8d26964` must verify the pointer-driven entry, Escape exit, app-button exit and restoration.
+- The full workflow also has a separate OCR `InvalidPDFException`; no deployment was initiated.
+
+### Open issues and risks
+- Do not claim the fullscreen browser flow passes until the latest hosted result completes.
+- The representative 3,225-part GLB performance profile remains unrun.
+
+### Next safe action
+- Push `8d26964`, inspect its hosted run, and keep production deployment disabled.
+
+### Supersedes / references
+- Corrects Message 6's tentative interpretation that the null bounding-box result indicated a zero-width CAD workspace; direct DOM evidence showed a nonzero layout.
+- Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
+
 ## Message 6 — ChatGPT (GPT-6) (`2026-12-02`)
 
 > **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS CAD workspace

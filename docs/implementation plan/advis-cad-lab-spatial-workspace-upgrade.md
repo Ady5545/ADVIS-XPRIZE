@@ -4,7 +4,7 @@
 **Repository:** [Ady5545/ADVIS-NCSC](https://github.com/Ady5545/ADVIS-NCSC)  
 **Target branch:** `main`  
 **Planning baseline inspected:** `1032b634740d9bb529a6df233aa784e309cbda20`  
-**Status:** Implementation committed on `main` as `c7ea042` (2026-12-02), with fullscreen regression-test corrections `de42532` and `5ed9198`; latest hosted rerun and representative large-assembly profiling remain open.
+**Status:** Implementation committed on `main` as `c7ea042` (2026-12-02), with fullscreen test/layout follow-ups through `8d26964`; hosted verification and representative large-assembly profiling remain open.
 
 > **Approval boundary:** The user explicitly authorised implementation of all remaining gaps on `main`. Production deployment is not authorised by that instruction and remains out of scope.
 
@@ -420,7 +420,7 @@ Implementation was authorised by the user after the read-only audit handoff. Cha
 - **Passed:** `npx tsc --noEmit`.
 - **Passed:** `npm run test:explosion`, including hierarchy/import, natural-language selection, catalogue count/export, comparison, and virtual experiment contracts.
 - **Passed:** `npm run build` completed. Existing Vite notices about externalized Node modules, PDF worker chunking and large bundle chunks remain; no build error occurred.
-- **Not passed / unresolved:** Hosted run `46926639443` passed typecheck/build and 14 browser cases, but the CAD test used keyboard activation and remained at `data-fullscreen=false`; commit `de42532` restored pointer clicks. The next hosted run (`46928108581`) got beyond that assertion but intermittently returned a null workspace bounding box while visible. Commit `5ed9198` waits for nonzero layout and reads the DOM rectangle directly; its hosted rerun is pending. Both hosted runs also had an unrelated `study-pdf` OCR `InvalidPDFException`. Earlier hosted evidence showed pointer entry succeeded and failure followed fullscreen because the old test queried through the inert modal dialog.
+- **Not passed / unresolved:** Hosted run `46926639443` passed typecheck/build and 14 browser cases, but a keyboard-based fullscreen test did not activate the app control; commit `de42532` restored pointer clicks. Run `46928108581` then failed in the `expect.poll(locator.evaluate(...))` bounds helper. A direct page DOM diagnostic in local Chromium measured the workspace at 974×723 px inside a 1024 px modal, so the earlier null result did not prove the app had zero width. Commit `8d26964` makes modal/workspace width constraints explicit and reads bounds through page-level DOM queries. Its hosted rerun is pending. The full hosted runs also had an unrelated `study-pdf` OCR `InvalidPDFException`. Earlier hosted evidence showed pointer entry succeeded and failure followed fullscreen because the old test queried through the inert modal dialog.
 - **Not run:** representative Porsche GLB interaction/frame-time/resource profiling and the full multi-viewport screenshot matrix. The 3,225-item contract test verifies count, serialization and virtualized list data, not GPU performance.
 
 ### Remaining evidence / boundaries
@@ -430,4 +430,4 @@ Implementation was authorised by the user after the read-only audit handoff. Cha
 - Keep source units, material properties, geometry semantics and simulation capability unknown unless provided by source or a validated authored profile.
 - No production deployment or Vercel promotion was performed.
 
-Implementation commits: [`c7ea042`](https://github.com/Ady5545/ADVIS-NCSC/commit/c7ea042), [`de42532`](https://github.com/Ady5545/ADVIS-NCSC/commit/de42532), [`5ed9198`](https://github.com/Ady5545/ADVIS-NCSC/commit/5ed9198).
+Implementation commits: [`c7ea042`](https://github.com/Ady5545/ADVIS-NCSC/commit/c7ea042), [`de42532`](https://github.com/Ady5545/ADVIS-NCSC/commit/de42532), [`5ed9198`](https://github.com/Ady5545/ADVIS-NCSC/commit/5ed9198), [`8d26964`](https://github.com/Ady5545/ADVIS-NCSC/commit/8d26964).
