@@ -63,6 +63,7 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   expect(Math.abs(restoredBounds!.width - normalBounds!.width)).toBeLessThanOrEqual(2);
   expect(Math.abs(restoredBounds!.height - normalBounds!.height)).toBeLessThanOrEqual(2);
 
+  await workspace.getByLabel('Section plane').check();
   const sectionAxis = workspace.getByLabel('Section plane axis');
   await sectionAxis.selectOption('z');
   await expect(sectionAxis).toHaveValue('z');
