@@ -4,7 +4,7 @@
 **Audience:** XPRIZE-style judges
 **Format:** recorded video. You two on camera (**CAM**) and as voice-over (**VO**) over motion graphics (**MG**) in the style of `video-style.md`: XPRIZE Connect template, ADVIS red accent. **No ADVIS screen footage.**
 **Use:** pitch / presentation video. Guidelines v1.0, as read in `pitch-strategy.md` §1b, do not list a video as a required qualifying-submission component (the submission is the PDF application plus the Deployment Package). Verify whether XPRIZE requests a video separately.
-**Runtime:** 1,169 spoken words (per segment: 45, 87, 89, 46, 138, 192, 94, 76, 114, 79, 120, 89). About **9:19 at 130 wpm**, including about 19 s of pauses and cuts, which leaves about 41 s of headroom under 10:00. v3 was 1,209 words (about 9:43).
+**Runtime:** 1,175 spoken words (per segment: 45, 87, 89, 46, 138, 192, 94, 76, 114, 79, 126, 89). About **9:21 at 130 wpm**, including about 19 s of pauses and cuts, which leaves about 39 s of headroom under 10:00. v3 was 1,209 words (about 9:43).
 **Source of facts:** `docs/xprize/pitch-strategy.md`. Rules: `pitch-guidelines.md` (§0.2, §0b, §6).
 **What changed from v3 (audited and approved at `941dd04`):**
 - the pitch now opens and closes on the same illustrative classroom as the course video;
@@ -12,7 +12,7 @@
 - lesson, teacher and safeguard segments are tightened to make room;
 - the closing personal lines are shared with the course script.
 
-**v4 was audited and APPROVED by ChatGPT on 2 Dec 2026, and pushed to `pitch-audit` at `60fc924`.**
+**v4 was audited and APPROVED by ChatGPT on 2 Dec 2026, and pushed to `pitch-audit` at `60fc924`.** Since then, the Seg 11 "where we stand" line was split into shorter sentences after a VoiceForge review (2 Dec 2026).
 
 > **Recording rule.** Every spoken line must be true on the recording day (2 Dec 2026 at last check), with no first-grade prototype built. Lines marked **⟳ SWAP** have a replacement to use *only* once the stated condition is verified. No spoken line contains a placeholder.
 
@@ -34,8 +34,8 @@ Ranges are estimates at 130 wpm from the current word counts, plus planned pause
 | 8 | Teachers and families | AA | CAM | 5:32–6:08 |
 | 9 | From practice to mastery | AF | CAM → MG → CAM | 6:08–7:02 |
 | 10 | Safeguards | AF | VO over MG | 7:02–7:39 |
-| 11 | Cost, scale and where we stand | AA | CAM → MG | 7:39–8:35 |
-| 12 | Back to the classroom | AF + AA | MG → CAM | 8:35–9:19 |
+| 11 | Cost, scale and where we stand | AA | CAM → MG | 7:39–8:38 |
+| 12 | Back to the classroom | AF + AA | MG → CAM | 8:38–9:21 |
 
 ---
 
@@ -192,7 +192,7 @@ Hold the "two left over" frame for 2 seconds of silence.
 
 ---
 
-## 11 · Cost, scale and where we stand (7:39–8:35) · AA · CAM → MG
+## 11 · Cost, scale and where we stand (7:39–8:38) · AA · CAM → MG
 
 **MG (last line):** two-column card. **Built:** our learning app · its lesson system. **Next to prove:** first-grade lessons · classroom use · local language · low-cost device · cost under $10 · district partner.
 
@@ -200,13 +200,13 @@ Hold the "two left over" frame for 2 seconds of silence.
 
 **AA (CAM):** For scale, our aim is that each new language or state needs new stories and examples, not a new app. Proving that is part of the work ahead.
 
-**AA (VO):** So, exactly where we stand. Built: our learning app and its lesson system. Next to prove: the first-grade lessons, in a real classroom, in the children's own language, on a low-cost device, comfortably under ten dollars per child, with a district partner.
+**AA (VO):** So here's where we stand. We've built our learning app and its lesson system. What's left to prove: the first-grade lessons, in a real classroom, in the children's own language, on a low-cost device. And all of it comfortably under ten dollars per child, with a district partner.
 
 > **⟳ SWAP:** if the prototype runs, move "the first numeracy lesson, as a prototype" into **Built**. If a partner signs, name them.
 
 ---
 
-## 12 · Back to the classroom (8:35–9:19) · AF + AA · MG → CAM
+## 12 · Back to the classroom (8:38–9:21) · AF + AA · MG → CAM
 
 **MG:** the classroom photo from Seg 1, then the mango pairing in the accent colour. End on you both on camera.
 
