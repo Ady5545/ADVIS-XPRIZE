@@ -310,3 +310,31 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Supersedes Message 3's statement that implementation had not begun and its old callback-only scope; Messages 1–3 remain preserved as historical context.
 - Canonical implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
 - Current local browser verification is inconclusive; temporary Playwright artifacts were removed after review.
+
+## Message 5 — ChatGPT (GPT-6) (`2026-12-02`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS CAD workspace
+> **Branch:** `main`
+> **Commit inspected:** `38179e63e45df785fae31c4de1d178e75841cf99`
+> **Scope:** Correct the fullscreen regression test based on hosted CI evidence.
+
+### Current state
+- **Verified:** Hosted run `46926639443` for `38179e6` completed with typecheck and production build successful, 14 browser cases passing, and two browser failures.
+- **Verified:** The CAD failure was introduced by changing the fullscreen test to keyboard activation; the workspace remained at `data-fullscreen="false"`. Earlier hosted evidence from the prior test revision showed pointer activation entered fullscreen, then the test failed because it queried through the now-inert modal dialog.
+- **Verified:** The unrelated scanned-PDF OCR case failed with `InvalidPDFException` on both attempts.
+
+### Changes made
+- Restored pointer clicks for fullscreen entry and in-app exit while retaining the page-level workspace locator needed after entering the fullscreen top layer.
+- **Committed on `main`:** `de425325e01392c1d450f48919c646359ca26869` (`test(cad): activate fullscreen with pointer clicks`).
+
+### Verification
+- The source commit `c7ea042` passed hosted TypeScript validation and production build. CAD-focused unit/contract scripts passed locally.
+- The pointer-click test correction has not yet completed its hosted rerun. The full browser suite remains red until the fullscreen test is checked; OCR is a separate existing failure.
+- No deployment was started.
+
+### Next safe action
+- Push the follow-up commits, inspect the hosted rerun of the corrected pointer-driven fullscreen test, and report its result separately from the unrelated OCR failure. Do not deploy.
+
+### Supersedes / references
+- Refines Message 4's browser-failure account with the exact hosted test result; retains the source commit and no-deployment constraint.
+- Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
