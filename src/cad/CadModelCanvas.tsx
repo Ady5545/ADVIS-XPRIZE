@@ -1,56 +1,87 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, ContactShadows, TransformControls } from '@react-three/drei';
-import { Expand, Minimize2, Move3D, Rotate3D, Scaling, Download, RotateCcw, Pencil, Eye, EyeOff } from 'lucide-react';
+import { Bounds, ContactShadows, OrbitControls, TransformControls } from '@react-three/drei';
+import {
+  Expand, Minimize2, Move3D, Rotate3D, Scaling, Download, RotateCcw,
+  Pencil, Eye, EyeOff, Palette, ChevronDown, ChevronUp, Check,
+} from 'lucide-react';
 import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
 import * as THREE from 'three';
-import type { CadModelData } from './CadTypes';
+import type { CadMeshData, CadModelComponent, CadModelData } from './CadTypes';
 
 type TransformMode = 'translate' | 'rotate' | 'scale';
 
-function CadMesh({
-  model,
-  sectionOffset = 0,
-  sectionEnabled = false,
+const DEFAULT_PART_COLOR = '#cbd5e1';
+
+function meshBounds(mesh: CadMeshData) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox?.clone() ?? new THREE.Box3();
+  geometry.dispose();
+  return box;
+}
+
+function makeGeometry(mesh: CadMeshData, center: THREE.Vector3, scale: number) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
+  if (mesh.normals?.length) geometry.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
+  else if (mesh.primitive !== 'points') geometry.computeVertexNormals();
+  if (mesh.indices?.length) geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+  geometry.translate(-center.x, -center.y, -center.z);
+  geometry.scale(scale, scale, scale);
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+function CadPart({
+  component,
+  center,
+  scale,
   color,
   wireframe,
+  sectionEnabled,
+  sectionOffset,
+  selected,
+  onSelect,
 }: {
-  model: CadModelData;
-  sectionOffset?: number;
-  sectionEnabled?: boolean;
+  component: CadModelComponent;
+  center: THREE.Vector3;
+  scale: number;
   color: string;
   wireframe: boolean;
+  sectionEnabled: boolean;
+  sectionOffset: number;
+  selected: boolean;
+  onSelect: (id: string) => void;
 }) {
-  const geometry = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(model.mesh.positions, 3));
-    if (model.mesh.normals) g.setAttribute('normal', new THREE.BufferAttribute(model.mesh.normals, 3));
-    else g.computeVertexNormals();
-    if (model.mesh.indices.length) g.setIndex(new THREE.BufferAttribute(model.mesh.indices, 1));
-    g.computeBoundingBox();
-    const center = g.boundingBox?.getCenter(new THREE.Vector3()) ?? new THREE.Vector3();
-    g.translate(-center.x, -center.y, -center.z);
-    g.computeBoundingSphere();
-    const radius = g.boundingSphere?.radius ?? 0;
-    if (radius > 0) g.scale(1.8 / radius, 1.8 / radius, 1.8 / radius);
-    return g;
-  }, [model]);
+  const geometry = useMemo(
+    () => makeGeometry(component.mesh, center, scale),
+    [component, center, scale],
+  );
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   const clippingPlane = useMemo(
     () => new THREE.Plane(new THREE.Vector3(1, 0, 0), sectionOffset),
     [sectionOffset],
   );
 
-  if (model.mesh.primitive === 'points') {
+  if (component.mesh.primitive === 'points') {
     return (
-      <points geometry={geometry}>
+      <points geometry={geometry} onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}>
         <pointsMaterial color={color} size={0.025} sizeAttenuation />
       </points>
     );
   }
 
   return (
-    <mesh geometry={geometry} castShadow receiveShadow>
+    <mesh
+      geometry={geometry}
+      castShadow
+      receiveShadow
+      onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}
+    >
       <meshStandardMaterial
         color={color}
         metalness={0.62}
@@ -59,6 +90,8 @@ function CadMesh({
         side={THREE.DoubleSide}
         clippingPlanes={sectionEnabled ? [clippingPlane] : []}
         clipShadows={sectionEnabled}
+        emissive={selected ? color : '#000000'}
+        emissiveIntensity={selected ? 0.12 : 0}
       />
     </mesh>
   );
@@ -66,42 +99,66 @@ function CadMesh({
 
 function ModelScene({
   model,
+  components,
+  colors,
+  selectedId,
+  onSelect,
   sectionEnabled,
   sectionOffset,
   editing,
   mode,
-  color,
   wireframe,
   groupRef,
 }: {
   model: CadModelData;
+  components: CadModelComponent[];
+  colors: Record<string, string>;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
   sectionEnabled: boolean;
   sectionOffset: number;
   editing: boolean;
   mode: TransformMode;
-  color: string;
   wireframe: boolean;
   groupRef: React.RefObject<THREE.Group | null>;
 }) {
+  const bounds = useMemo(() => meshBounds(model.mesh), [model.mesh]);
+  const center = useMemo(() => bounds.getCenter(new THREE.Vector3()), [bounds]);
+  const radius = useMemo(() => {
+    const sphere = new THREE.Sphere();
+    bounds.getBoundingSphere(sphere);
+    return sphere.radius || 1;
+  }, [bounds]);
+  const scale = 1.8 / radius;
+
   return (
     <>
       <ambientLight intensity={0.55} />
       <directionalLight position={[4, 6, 4]} intensity={2.2} castShadow />
       <directionalLight position={[-4, 2, -2]} intensity={0.65} />
       <OfflineStudioEnvironment />
-      <group ref={groupRef}>
-        <CadMesh
-          model={model}
-          sectionEnabled={sectionEnabled}
-          sectionOffset={sectionOffset}
-          color={color}
-          wireframe={wireframe}
-        />
-      </group>
+      <Bounds fit clip observe margin={1.35}>
+        <group ref={groupRef}>
+          {components.map((component) => (
+            <CadPart
+              key={component.id}
+              component={component}
+              center={center}
+              scale={scale}
+              color={colors[component.id] || component.color || DEFAULT_PART_COLOR}
+              wireframe={wireframe}
+              sectionEnabled={sectionEnabled}
+              sectionOffset={sectionOffset}
+              selected={selectedId === component.id}
+              onSelect={onSelect}
+            />
+          ))}
+        </group>
+      </Bounds>
       {editing && <TransformControls object={groupRef} mode={mode} size={0.8} />}
       <gridHelper args={[6, 24, '#0e7490', '#164e63']} position={[0, -1.0, 0]} />
       <ContactShadows position={[0, -1.0, 0]} opacity={0.42} scale={8} blur={2.2} far={4} />
-      <OrbitControls makeDefault enabled={!editing} enableDamping dampingFactor={0.08} />
+      <OrbitControls makeDefault enabled={!editing} enableDamping dampingFactor={0.08} minDistance={2.2} maxDistance={12} />
     </>
   );
 }
@@ -118,9 +175,25 @@ export function CadModelCanvas({
   const [fullscreen, setFullscreen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [mode, setMode] = useState<TransformMode>('translate');
-  const [color, setColor] = useState('#cbd5e1');
   const [wireframe, setWireframe] = useState(false);
+  const [componentsOpen, setComponentsOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [colors, setColors] = useState<Record<string, string>>({});
   const groupRef = useRef<THREE.Group>(null);
+  const viewerRef = useRef<HTMLDivElement>(null);
+
+  const components = useMemo<CadModelComponent[]>(() => (
+    model.components?.length
+      ? model.components
+      : [{ id: 'whole-model', name: model.name, mesh: model.mesh, color: DEFAULT_PART_COLOR }]
+  ), [model]);
+
+  useEffect(() => {
+    setColors(Object.fromEntries(components.map((part) => [part.id, part.color || DEFAULT_PART_COLOR])));
+    setSelectedId(components[0]?.id ?? null);
+    setComponentsOpen(false);
+    setEditing(false);
+  }, [components]);
 
   const resetTransform = useCallback(() => {
     const group = groupRef.current;
@@ -129,6 +202,10 @@ export function CadModelCanvas({
     group.rotation.set(0, 0, 0);
     group.scale.set(1, 1, 1);
     group.updateMatrixWorld(true);
+  }, []);
+
+  const setPartColor = useCallback((id: string, value: string) => {
+    setColors((current) => ({ ...current, [id]: value }));
   }, []);
 
   const exportObj = useCallback(() => {
@@ -160,11 +237,11 @@ export function CadModelCanvas({
       vertexOffset += position.count;
       geometry.dispose();
     });
-    const blob = new Blob([lines.join('\\n')], { type: 'text/plain' });
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `${model.name.replace(/\\.[^.]+$/, '')}-edited.obj`;
+    anchor.download = `${model.name.replace(/\.[^.]+$/, '')}-edited.obj`;
     anchor.click();
     URL.revokeObjectURL(url);
   }, [model.name]);
@@ -178,55 +255,101 @@ export function CadModelCanvas({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [fullscreen]);
 
-  return (
-    <div className={`${fullscreen ? 'fixed inset-0 z-[10000] rounded-none' : 'relative h-full min-h-[360px] rounded-xl'} flex flex-col overflow-hidden border border-cyan-500/25 bg-[#020617]`}>
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#0b1220] px-3 py-2">
-        <div className="flex items-center gap-2 text-[10px] font-mono text-cyan-100 min-w-0">
-          <span className="truncate max-w-[220px]">{model.name}</span>
+  const viewer = (
+    <div
+      ref={viewerRef}
+      className={`${fullscreen
+        ? 'fixed inset-0 z-[10000] h-[100dvh] w-screen rounded-none'
+        : 'relative h-full min-h-[420px] w-full rounded-xl'}
+        flex flex-col overflow-hidden border border-cyan-500/25 bg-[#020617]`}
+      style={fullscreen ? { height: '100dvh', width: '100vw' } : undefined}
+    >
+      <div className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#0b1220] px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2 text-[10px] font-mono text-cyan-100">
+          <span className="max-w-[220px] truncate">{model.name}</span>
           {editing && <span className="text-emerald-300">EDIT MODE</span>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <button type="button" onClick={() => setComponentsOpen((value) => !value)} aria-expanded={componentsOpen} className="inline-flex items-center gap-1 rounded border border-cyan-400/25 px-2 py-1.5 text-[10px] font-mono text-cyan-100 hover:bg-cyan-400/10">
+            <Palette size={12} /> PART COLORS ({components.length}) {componentsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          </button>
           <button type="button" onClick={() => setEditing((value) => !value)} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${editing ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-cyan-400/25 text-cyan-100 hover:bg-cyan-400/10'}`}>
             <Pencil size={12} /> {editing ? 'DONE' : 'EDIT'}
           </button>
           <div className="flex items-center rounded border border-cyan-400/20 p-0.5">
-            <button type="button" title="Move" aria-label="Move model" onClick={() => { setMode('translate'); setEditing(true); }} className={`p-1.5 rounded ${mode === 'translate' ? 'bg-cyan-400/20 text-cyan-100' : 'text-slate-400'}`}><Move3D size={13} /></button>
-            <button type="button" title="Rotate" aria-label="Rotate model" onClick={() => { setMode('rotate'); setEditing(true); }} className={`p-1.5 rounded ${mode === 'rotate' ? 'bg-cyan-400/20 text-cyan-100' : 'text-slate-400'}`}><Rotate3D size={13} /></button>
-            <button type="button" title="Scale" aria-label="Scale model" onClick={() => { setMode('scale'); setEditing(true); }} className={`p-1.5 rounded ${mode === 'scale' ? 'bg-cyan-400/20 text-cyan-100' : 'text-slate-400'}`}><Scaling size={13} /></button>
+            <button type="button" title="Move" aria-label="Move model" onClick={() => { setMode('translate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'translate' ? 'bg-cyan-400/20 text-cyan-100' : 'text-slate-400'}`}><Move3D size={13} /></button>
+            <button type="button" title="Rotate" aria-label="Rotate model" onClick={() => { setMode('rotate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'rotate' ? 'bg-cyan-400/20 text-cyan-100' : 'text-slate-400'}`}><Rotate3D size={13} /></button>
+            <button type="button" title="Scale" aria-label="Scale model" onClick={() => { setMode('scale'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'scale' ? 'bg-cyan-400/20 text-cyan-100' : 'text-slate-400'}`}><Scaling size={13} /></button>
           </div>
-          <label className="flex items-center gap-1 rounded border border-cyan-400/20 px-2 py-1 text-[10px] text-cyan-100" title="Model colour">
-            <span>COLOR</span><input aria-label="Model color" type="color" value={color} onChange={(event) => setColor(event.target.value)} className="h-5 w-5 cursor-pointer bg-transparent" />
-          </label>
           <button type="button" onClick={() => setWireframe((value) => !value)} title="Toggle wireframe" className="rounded border border-cyan-400/20 p-1.5 text-cyan-100 hover:bg-cyan-400/10">{wireframe ? <EyeOff size={13} /> : <Eye size={13} />}</button>
           <button type="button" onClick={resetTransform} title="Reset transform" className="rounded border border-cyan-400/20 p-1.5 text-cyan-100 hover:bg-cyan-400/10"><RotateCcw size={13} /></button>
           <button type="button" onClick={exportObj} className="inline-flex items-center gap-1 rounded border border-cyan-400/30 px-2 py-1.5 text-[10px] text-cyan-100 hover:bg-cyan-400/10"><Download size={12} /> EXPORT OBJ</button>
           <button type="button" onClick={() => setFullscreen((value) => !value)} aria-label={fullscreen ? 'Exit full screen' : 'Open full screen'} className="rounded border border-cyan-400/30 p-1.5 text-cyan-100 hover:bg-cyan-400/10">{fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}</button>
         </div>
       </div>
+
       {editing && (
-        <div className="relative z-10 border-b border-emerald-400/20 bg-emerald-400/5 px-3 py-1.5 text-[10px] font-mono text-emerald-100/80">
-          Drag the gizmo to move, rotate or scale the model. Camera orbit is paused while editing.
+        <div className="relative z-10 shrink-0 border-b border-emerald-400/20 bg-emerald-400/5 px-3 py-1.5 text-[10px] font-mono text-emerald-100/80">
+          Drag the gizmo to move, rotate or scale the complete model. Camera orbit is paused while editing.
         </div>
       )}
+
       <div className="relative min-h-0 flex-1">
         <Canvas
+          resize={{ scroll: false, debounce: { resize: 0 } }}
           gl={{ localClippingEnabled: true }}
-          camera={{ position: [3.6, 2.8, 4.2], fov: 42 }}
-          dpr={[1, 1.6]}
+          camera={{ position: [4.8, 3.8, 5.6], fov: 42, near: 0.01, far: 1000 }}
+          dpr={[1, 1.5]}
         >
           <color attach="background" args={['#020617']} />
           <ModelScene
             model={model}
+            components={components}
+            colors={colors}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
             sectionEnabled={sectionEnabled}
             sectionOffset={sectionOffset}
             editing={editing}
             mode={mode}
-            color={color}
             wireframe={wireframe}
             groupRef={groupRef}
           />
         </Canvas>
+        {componentsOpen && (
+          <aside className="absolute right-3 top-3 z-10 flex max-h-[min(70%,620px)] w-[min(340px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-cyan-400/30 bg-[#080d18]/95 shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-cyan-400/20 px-3 py-2">
+              <div className="text-[11px] font-mono font-semibold text-cyan-100">INDIVIDUAL COMPONENT COLORS</div>
+              <button type="button" onClick={() => setComponentsOpen(false)} aria-label="Close component colors" className="rounded p-1 text-slate-300 hover:bg-white/10"><Minimize2 size={13} /></button>
+            </div>
+            <div className="custom-scrollbar min-h-0 overflow-y-auto p-2">
+              {components.map((part, index) => (
+                <div key={part.id} className={`mb-1 flex items-center gap-2 rounded-lg border px-2 py-2 ${selectedId === part.id ? 'border-cyan-300/50 bg-cyan-400/10' : 'border-white/10 bg-white/[0.025]'}`}>
+                  <button type="button" onClick={() => setSelectedId(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={part.name}>
+                    <span className="mr-2 text-slate-500">{String(index + 1).padStart(2, '0')}</span>{part.name}
+                    {selectedId === part.id && <Check size={11} className="ml-1 inline text-emerald-300" />}
+                  </button>
+                  <input
+                    type="color"
+                    aria-label={`Color for ${part.name}`}
+                    title={`Change ${part.name} color`}
+                    value={colors[part.id] || part.color || DEFAULT_PART_COLOR}
+                    onChange={(event) => setPartColor(part.id, event.target.value)}
+                    className="h-7 w-9 shrink-0 cursor-pointer rounded border border-white/20 bg-transparent p-0.5"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="shrink-0 border-t border-cyan-400/20 px-3 py-2 text-[10px] text-slate-400">
+              {components.length} separately editable mesh component{components.length === 1 ? '' : 's'}
+            </div>
+          </aside>
+        )}
       </div>
     </div>
   );
+
+  return fullscreen && typeof document !== 'undefined'
+    ? createPortal(viewer, document.body)
+    : viewer;
 }
