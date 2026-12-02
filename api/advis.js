@@ -120,7 +120,12 @@ function cleanModelEvidence(value) {
       name: cleanText(component.name, 160),
       description: cleanText(component.description, 500),
       category: cleanText(component.category, 100),
-      specifications
+      specifications,
+      bounds: Array.isArray(component.bounds) && component.bounds.length === 3 && component.bounds.every(function (value) { return Number.isFinite(value); })
+        ? component.bounds.map(function (value) { return Math.max(-1e9, Math.min(1e9, Number(value))); })
+        : null,
+      vertices: Number.isFinite(component.vertices) && component.vertices >= 0 ? Math.min(100000000, Math.floor(component.vertices)) : null,
+      triangles: Number.isFinite(component.triangles) && component.triangles >= 0 ? Math.min(100000000, Math.floor(component.triangles)) : null
     };
   }
 
@@ -131,13 +136,23 @@ function cleanModelEvidence(value) {
     const id = cleanText(component.id, 120);
     const name = cleanText(component.name, 160);
     if (!id || !name) return null;
+    const boundsInput = Array.isArray(component.bounds) ? component.bounds.slice(0, 3).map(Number) : [];
+    const bounds = boundsInput.length === 3 && boundsInput.every(Number.isFinite)
+      ? boundsInput.map(function (value) { return Math.max(-1e9, Math.min(1e9, value)); })
+      : null;
+    const safeCount = function (value) {
+      return Number.isFinite(value) && value >= 0 ? Math.min(100000000, Math.floor(value)) : null;
+    };
     return {
       id,
       name,
       sourceName: cleanText(component.sourceName, 160),
       category: cleanText(component.category, 100),
       identificationConfidence: allowedIdentityConfidence.includes(component.identificationConfidence) ? component.identificationConfidence : "unknown",
-      segmentation: allowedSegmentation.includes(component.segmentation) ? component.segmentation : "whole-mesh"
+      segmentation: allowedSegmentation.includes(component.segmentation) ? component.segmentation : "whole-mesh",
+      bounds,
+      vertices: safeCount(component.vertices),
+      triangles: safeCount(component.triangles)
     };
   }).filter(Boolean) : [];
 
