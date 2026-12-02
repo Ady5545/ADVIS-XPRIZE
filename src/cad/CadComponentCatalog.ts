@@ -164,11 +164,11 @@ function componentQueryTokens(value: string): string[] {
   return value
     .toLowerCase()
     .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/\\bcrank\\s+shaft\\b/g, 'crankshaft')
-    .replace(/\\bconnecting\\s+rods?\\b/g, 'connectingrod')
+    .replace(/\bcrank\s+shaft\b/g, 'crankshaft')
+    .replace(/\bconnecting\s+rods?\b/g, 'connectingrod')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
-    .split(/\\s+/)
+    .split(/\s+/)
     .filter(Boolean)
     .map((token) => aliases[token] || token);
 }
@@ -182,7 +182,7 @@ export function resolveCadComponentQuery(
   query: string,
   candidates: Array<{ id: string; name: string; sourceName?: string; category?: string }>,
 ): CadComponentQueryResult {
-  const command = query.trim().match(/^(?:please\\s+)?(?:select|highlight|focus|find|locate)\\s+(?:the\\s+)?(.+?)\\s*$/i);
+  const command = query.trim().match(/^(?:please\s+)?(?:select|highlight|focus|find|locate)\s+(?:the\s+)?(.+?)\s*$/i);
   if (!command) return { status: 'not-command' };
 
   const ignored = new Set(['a', 'an', 'the', 'this', 'that', 'component', 'part', 'object', 'assembly', 'model', 'please', 'me', 'for']);
