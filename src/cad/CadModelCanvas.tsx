@@ -244,18 +244,18 @@ export function CadModelCanvas({
   const components = useMemo(() => [...baseComponents, ...extraComponents], [baseComponents, extraComponents]);
 
   useEffect(() => {
-    setColors(Object.fromEntries(components.map((part) => [part.id, part.color || DEFAULT_PART_COLOR])));
-    setSelectedId(components[0]?.id ?? null);
+    setColors(Object.fromEntries(baseComponents.map((part) => [part.id, part.color || DEFAULT_PART_COLOR])));
+    setSelectedId(baseComponents[0]?.id ?? null);
     setComponentsOpen(false);
     setEditing(false);
     setHiddenIds([]);
     setDeletedIds([]);
     setLastDeletedId(null);
     setIsolateId(null);
-    setPartNames(Object.fromEntries(components.map((part) => [part.id, part.name])));
+    setPartNames(Object.fromEntries(baseComponents.map((part) => [part.id, part.name])));
     setExtraComponents([]);
     duplicateCounter.current = 0;
-  }, [components]);
+  }, [baseComponents]);
 
   const resetTransform = useCallback(() => {
     const group = groupRef.current;
