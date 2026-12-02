@@ -3,11 +3,6 @@ import { Activity, Play, Pause, StepForward, RotateCcw, X, AlertTriangle } from 
 import { FourStrokeEngineModel } from '../scientific/FourStrokeEngineModel';
 import { SimulationEngine } from '../scientific/SimulationEngine';
 
-type ExperimentSnapshot = {
-  variables: Record<string, number>;
-  phaseName: string;
-};
-
 const PARAMETER_KEYS = ['rpm', 'throttle', 'compressionRatio', 'sparkAdvance'] as const;
 
 export function CadVirtualExperimentPanel({ onClose }: { onClose: () => void }) {
