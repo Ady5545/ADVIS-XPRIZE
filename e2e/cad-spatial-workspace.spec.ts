@@ -92,6 +92,11 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await expect(comparison).toBeVisible();
   await expect(comparison.getByText('MODEL COMPARISON', { exact: true })).toBeVisible();
   await expect(comparison.getByText('Unique name matches', { exact: true })).toBeVisible();
+  await comparison.getByRole('button', { name: 'OVERLAY' }).click();
+  await expect(comparison.getByText('BLUE · ORIGINAL', { exact: true })).toBeVisible();
+  await expect(comparison.getByRole('button', { name: 'SIDE BY SIDE' })).toBeVisible();
+  await comparison.getByRole('button', { name: 'SIDE BY SIDE' }).click();
+  await expect(comparison.getByText('LEFT · ORIGINAL', { exact: true })).toBeVisible();
   await comparison.getByRole('button', { name: 'Close model comparison' }).click();
 
   await workspace.getByRole('button', { name: 'VIRTUAL EXPERIMENT' }).click();
