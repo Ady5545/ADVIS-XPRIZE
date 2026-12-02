@@ -4,7 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import { X, GitCompareArrows, AlertTriangle } from 'lucide-react';
 import * as THREE from 'three';
 import type { CadModelData } from './CadTypes';
-import { buildCadPartsCatalogue } from './CadComponentCatalog';
+import { identifyCadComponent } from './CadComponentCatalog';
 import { areCadComparisonUnitsCompatible, getCadModelUnits, summarizeCadModelComparison } from './CadModelComparison';
 
 function makeDisplayGeometry(model: CadModelData) {
@@ -51,11 +51,20 @@ export function CadModelComparisonView({
   secondary: CadModelData;
   onClose: () => void;
 }) {
-  const primaryCatalogue = useMemo(() => buildCadPartsCatalogue(primary.components || [], primary.format), [primary]);
-  const secondaryCatalogue = useMemo(() => buildCadPartsCatalogue(secondary.components || [], secondary.format), [secondary]);
+  const primaryComponents = useMemo(
+    () => primary.components.map((component, index) => identifyCadComponent(component, index)),
+    [primary],
+  );
+  const secondaryComponents = useMemo(
+    () => secondary.components.map((component, index) => identifyCadComponent(component, index)),
+    [secondary],
+  );
   const summary = useMemo(
-    () => summarizeCadModelComparison(primaryCatalogue, secondaryCatalogue),
-    [primaryCatalogue, secondaryCatalogue],
+    () => summarizeCadModelComparison(
+      primaryComponents.map((identity) => ({ name: identity.displayName })),
+      secondaryComponents.map((identity) => ({ name: identity.displayName })),
+    ),
+    [primaryComponents, secondaryComponents],
   );
   const primaryUnits = getCadModelUnits(primary.format);
   const secondaryUnits = getCadModelUnits(secondary.format);
@@ -83,7 +92,7 @@ export function CadModelComparisonView({
         <div className="flex min-h-[250px] flex-col overflow-hidden rounded-lg border border-blue-300/20 bg-[#050914]">
           <div className="border-b border-blue-300/15 px-3 py-2">
             <div className="truncate text-[10px] font-mono text-blue-100">{primary.name}</div>
-            <div className="text-[9px] text-slate-500">{primary.format} · {primary.components.length.toLocaleString()} components · {primaryUnits}</div>
+            <div className="text-[9px] text-slate-500">{primary.format} · {primaryComponents.length.toLocaleString()} components · {primaryUnits}</div>
           </div>
           <div className="relative min-h-[220px] flex-1">
             <Canvas dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
@@ -95,7 +104,7 @@ export function CadModelComparisonView({
         <div className="flex min-h-[250px] flex-col overflow-hidden rounded-lg border border-fuchsia-300/20 bg-[#050914]">
           <div className="border-b border-fuchsia-300/15 px-3 py-2">
             <div className="truncate text-[10px] font-mono text-fuchsia-100">{secondary.name}</div>
-            <div className="text-[9px] text-slate-500">{secondary.format} · {secondary.components.length.toLocaleString()} components · {secondaryUnits}</div>
+            <div className="text-[9px] text-slate-500">{secondary.format} · {secondaryComponents.length.toLocaleString()} components · {secondaryUnits}</div>
           </div>
           <div className="relative min-h-[220px] flex-1">
             <Canvas dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
@@ -123,8 +132,8 @@ export function CadModelComparisonView({
           <span>Original components</span><span>Comparison components</span>
         </div>
         <div className="grid grid-cols-2 gap-2 px-3 py-2 text-[9px] text-slate-400">
-          <div>{primaryCatalogue.slice(0, 40).map((part) => <div key={part.componentId} className="truncate py-0.5">{part.name} <span className="text-slate-600">· {part.identificationConfidence}</span></div>)}</div>
-          <div>{secondaryCatalogue.slice(0, 40).map((part) => <div key={part.componentId} className="truncate py-0.5">{part.name} <span className="text-slate-600">· {part.identificationConfidence}</span></div>)}</div>
+          <div>{primaryComponents.slice(0, 40).map((part, index) => <div key={primary.components[index].id} className="truncate py-0.5">{part.displayName} <span className="text-slate-600">· {part.confidence}</span></div>)}</div>
+          <div>{secondaryComponents.slice(0, 40).map((part, index) => <div key={secondary.components[index].id} className="truncate py-0.5">{part.displayName} <span className="text-slate-600">· {part.confidence}</span></div>)}</div>
         </div>
       </div>
       <div className="shrink-0 text-[9px] leading-relaxed text-slate-500">
