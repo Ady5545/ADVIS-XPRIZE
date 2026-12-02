@@ -100,7 +100,7 @@ export function CadModelComparisonView({
             <div className="text-[9px] text-slate-500">Bounds: {formatSize(primary)} {primaryUnits}</div>
           </div>
           <div className="relative min-h-[220px] flex-1">
-            <Canvas dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
+            <Canvas frameloop="demand" dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
               <ComparisonScene model={primary} color="#60a5fa" />
             </Canvas>
             <div className="pointer-events-none absolute bottom-2 left-2 text-[9px] font-mono text-blue-200/70">LEFT · ORIGINAL</div>
