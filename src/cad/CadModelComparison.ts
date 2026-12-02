@@ -64,7 +64,7 @@ export function summarizeCadModelComparison(
     const secondaryRows = secondaryIndex.get(key) || [];
     if (!secondaryRows.length) onlyInPrimary += primaryRows.length;
     else if (primaryRows.length === 1 && secondaryRows.length === 1) uniqueNameMatches += 1;
-    else ambiguousNameGroups += Math.max(primaryRows.length, secondaryRows.length);
+    else ambiguousNameGroups += 1;
   }
 
   for (const [key, secondaryRows] of secondaryIndex) {
