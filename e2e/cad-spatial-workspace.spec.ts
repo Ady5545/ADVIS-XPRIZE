@@ -62,4 +62,41 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   expect(restoredBounds).not.toBeNull();
   expect(Math.abs(restoredBounds!.width - normalBounds!.width)).toBeLessThanOrEqual(2);
   expect(Math.abs(restoredBounds!.height - normalBounds!.height)).toBeLessThanOrEqual(2);
+
+  const sectionAxis = workspace.getByLabel('Section plane axis');
+  await sectionAxis.selectOption('z');
+  await expect(sectionAxis).toHaveValue('z');
+
+  await workspace.getByRole('button', { name: /EXPLORER/ }).click();
+  await expect(workspace.getByText('COMPONENT WORKSPACE', { exact: true })).toBeVisible();
+  await workspace.getByRole('button', { name: 'Close component colors' }).click();
+
+  await workspace.getByRole('button', { name: 'PARTS CATALOGUE' }).click();
+  await expect(workspace.locator('[role="complementary"]').getByText('AUTOMATIC PARTS CATALOGUE')).toBeVisible();
+  await workspace.getByRole('button', { name: 'Close parts catalogue' }).click();
+
+  await workspace.getByRole('button', { name: /DISTANCE/ }).click();
+  await expect(workspace.getByText('MEASUREMENT TOOLKIT', { exact: true })).toBeVisible();
+  await workspace.getByRole('button', { name: 'Close measurement tool' }).click();
+
+  await workspace.getByRole('button', { name: 'Zoom in' }).click();
+  await workspace.getByRole('button', { name: 'Zoom out' }).click();
+
+  await workspace.getByLabel('Import comparison model').setInputFiles({
+    name: 'advis-test-cube-comparison.obj',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(cubeObj),
+  });
+  const comparison = workspace.locator('[data-cad-comparison="true"]');
+  await expect(comparison).toBeVisible();
+  await expect(comparison.getByText('MODEL COMPARISON', { exact: true })).toBeVisible();
+  await expect(comparison.getByText('Unique name matches', { exact: true })).toBeVisible();
+  await comparison.getByRole('button', { name: 'Close model comparison' }).click();
+
+  await workspace.getByRole('button', { name: 'VIRTUAL EXPERIMENT' }).click();
+  const experiment = workspace.locator('[data-cad-experiment="true"]');
+  await expect(experiment).toBeVisible();
+  await expect(experiment.getByText(/not connected to the imported mesh/i)).toBeVisible();
+  await expect(experiment.getByText('MODEL VALIDATION LEVEL', { exact: true })).toBeVisible();
+  await experiment.getByRole('button', { name: 'Close virtual experiment' }).click();
 });
