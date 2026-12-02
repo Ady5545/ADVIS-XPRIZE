@@ -107,6 +107,9 @@ type CollectedComponent = {
     triangleCount: number;
   };
   color?: string;
+  material?: THREE.Material | THREE.Material[];
+  segmentation: CadModelComponent['segmentation'];
+  confidence: CadModelComponent['confidence'];
 };
 
 function materialColor(material: THREE.Material | THREE.Material[] | undefined): string | undefined {
@@ -230,8 +233,12 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
   components: CollectedComponent[];
 } {
   const sources: Array<{ geometry: THREE.BufferGeometry; name: string; color?: string; material?: THREE.Material | THREE.Material[]; segmentation: CadModelComponent['segmentation']; confidence: CadModelComponent['confidence'] }> = [];
-  const addSource = (geometry: THREE.BufferGeometry, name: string, material?: THREE.Material | THREE.Material[]) => {
+  const addSource = (geometry: THREE.BufferGeometry, name: string, material?: THREE.Material | THREE.Material[], sourceDefined = false) => {
     const islands = splitConnectedIslands(geometry, name);
+    if (sourceDefined && islands.length === 1 && islands[0].confidence === 'unsplit') {
+      islands[0].segmentation = 'scene-object';
+      islands[0].confidence = 'source-defined';
+    }
     for (const island of islands) {
       sources.push({
         ...island,
@@ -248,7 +255,7 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
       if ((child instanceof THREE.Mesh || child instanceof THREE.Points) && child.geometry instanceof THREE.BufferGeometry) {
         const geometry = child.geometry.clone();
         geometry.applyMatrix4(child.matrixWorld);
-        addSource(geometry, child.name?.trim() || `Component ${sources.length + 1}`, child.material);
+        addSource(geometry, child.name?.trim() || `Component ${sources.length + 1}`, child.material, true);
       }
     });
   }
