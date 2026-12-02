@@ -123,6 +123,24 @@ function cleanModelEvidence(value) {
       specifications
     };
   }
+
+  const allowedIdentityConfidence = ["source-name", "name-derived", "unknown", "user-defined"];
+  const allowedSegmentation = ["scene-object", "material-group", "connected-island", "whole-mesh"];
+  const components = Array.isArray(input.components) ? input.components.slice(0, 60).map(function (component) {
+    if (!component || typeof component !== "object" || Array.isArray(component)) return null;
+    const id = cleanText(component.id, 120);
+    const name = cleanText(component.name, 160);
+    if (!id || !name) return null;
+    return {
+      id,
+      name,
+      sourceName: cleanText(component.sourceName, 160),
+      category: cleanText(component.category, 100),
+      identificationConfidence: allowedIdentityConfidence.includes(component.identificationConfidence) ? component.identificationConfidence : "unknown",
+      segmentation: allowedSegmentation.includes(component.segmentation) ? component.segmentation : "whole-mesh"
+    };
+  }).filter(Boolean) : [];
+
   return {
     id: cleanText(input.id, 120),
     name: cleanText(input.name, 160),
@@ -140,7 +158,56 @@ function cleanModelEvidence(value) {
       limitations
     },
     capabilities,
-    selectedComponent
+    selectedComponent,
+    components
+  };
+}
+
+function normaliseComponentQuery(value) {
+  const aliases = { tyres: "tire", tyre: "tire", wheels: "wheel", rims: "rim", brakes: "brake" };
+  return cleanText(value, 240)
+    .toLowerCase()
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(/\\s+/)
+    .filter(Boolean)
+    .map(function (token) { return aliases[token] || token; });
+}
+
+function resolveImportedComponentSelection(message, components) {
+  const match = cleanText(message, 400).match(/^\\s*(?:please\\s+)?(?:select|highlight|focus|find|locate)\\s+(?:the\\s+)?(.+?)\\s*$/i);
+  if (!match || !Array.isArray(components) || !components.length) return null;
+
+  const ignored = new Set(["a", "an", "the", "this", "that", "component", "part", "assembly", "model", "please", "me", "for"]);
+  const queryTokens = normaliseComponentQuery(match[1]).filter(function (token) { return !ignored.has(token); });
+  if (!queryTokens.length) return null;
+  const query = queryTokens.join(" ");
+
+  const ranked = components.map(function (component) {
+    if (!component || typeof component !== "object") return null;
+    const fields = [component.name, component.sourceName, component.category, component.id]
+      .map(function (value) { return normaliseComponentQuery(value).join(" "); })
+      .filter(Boolean);
+    const combinedTokens = new Set(fields.flatMap(function (field) { return field.split(" "); }));
+    const intersection = queryTokens.filter(function (token) { return combinedTokens.has(token); });
+    const exact = fields.some(function (field) { return field === query; });
+    const contained = fields.some(function (field) { return field.includes(query) || query.includes(field); });
+    const coverage = intersection.length / queryTokens.length;
+    const score = (exact ? 100 : 0) + (contained ? 20 : 0) + intersection.length * 10 + coverage * 10;
+    return { component, score, coverage, exact, matched: intersection.length };
+  }).filter(function (entry) {
+    return entry && (entry.exact || (entry.matched > 0 && entry.coverage >= 0.66));
+  }).sort(function (a, b) { return b.score - a.score; });
+
+  if (!ranked.length) return null;
+  if (ranked.length > 1 && ranked[0].score === ranked[1].score) return null;
+  if (!ranked[0].exact && ranked[0].matched < Math.min(2, queryTokens.length)) return null;
+
+  return {
+    type: "SELECT_COMPONENT",
+    componentId: cleanText(ranked[0].component.id, 120),
+    componentName: cleanText(ranked[0].component.name, 160)
   };
 }
 
@@ -360,6 +427,14 @@ function detectSpatialAction(message, butlerContext) {
   if (lower.includes("compare")) return { type: "COMPARE" };
   if (lower.includes("diagnose") || lower.includes("check diagnostics")) return { type: "DIAGNOSE" };
 
+  if (lower.startsWith("select ") || lower.startsWith("please select ") || lower.startsWith("highlight ") || lower.startsWith("focus ")) {
+    const importedSelection = resolveImportedComponentSelection(
+      message,
+      butlerContext && butlerContext.activeModelEvidence && butlerContext.activeModelEvidence.components
+    );
+    if (importedSelection) return importedSelection;
+  }
+
   if (lower.startsWith("select ") || lower.includes("select the ")) {
     const rules = [
       [/piston/, "piston_left_bank", "Piston"],
@@ -543,3 +618,4 @@ module.exports = async function advisHandler(req, res) {
 // Export the sanitizer for deterministic contract tests; the serverless default remains the handler.
 module.exports.cleanContext = cleanContext;
 module.exports.cleanRecentConversation = cleanRecentConversation;
+module.exports.resolveImportedComponentSelection = resolveImportedComponentSelection;
