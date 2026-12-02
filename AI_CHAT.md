@@ -338,3 +338,35 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 ### Supersedes / references
 - Refines Message 4's browser-failure account with the exact hosted test result; retains the source commit and no-deployment constraint.
 - Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
+
+## Message 6 — ChatGPT (GPT-6) (`2026-12-02`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS CAD workspace
+> **Branch:** `main`
+> **Commit inspected:** `73c3494` before the latest test correction
+> **Scope:** Stabilize the CAD fullscreen browser test using hosted-run evidence.
+
+### Current state
+- **Verified:** Hosted run `46928108581` got past fullscreen entry, then failed intermittently at the pre-fullscreen workspace `boundingBox()` read (null despite visible status text). The independent scanned-PDF OCR test also failed with `InvalidPDFException`.
+- **Verified:** Hosted run `46926639443` showed the keyboard activation revision did not invoke fullscreen; that test interaction was reverted to pointer clicks in `de42532`.
+
+### Changes made
+- The CAD test now waits for a nonzero workspace width and reads the bounds with `getBoundingClientRect()` for pre-entry, fullscreen and restoration comparisons.
+- **Committed on `main`:** `5ed9198fbb4d106432193c27a89c5eaa72a123c6` (`test(cad): wait for workspace layout before bounds checks`).
+
+### Verification
+- No application code changed in this test-only follow-up. The prior hosted run passed typecheck/build; local CAD contracts passed.
+- The hosted rerun for `5ed9198` is pending. Do not claim the fullscreen regression passes until it completes.
+- No deployment was initiated.
+
+### Open issues and risks
+- The fullscreen browser path remains unverified until the hosted run passes.
+- The existing OCR browser failure is unrelated to CAD and remains outside this implementation scope.
+- Large-assembly real-device profiling remains undone.
+
+### Next safe action
+- Push the test/documentation correction, inspect its hosted result, and avoid deploying.
+
+### Supersedes / references
+- Adds the exact outcome of run `46928108581` to Message 5; prior source implementation and constraints remain unchanged.
+- Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
