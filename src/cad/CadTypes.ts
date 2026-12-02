@@ -28,6 +28,9 @@ export interface CadAIComponentCandidate {
   category?: string;
   identificationConfidence?: 'source-name' | 'name-derived' | 'unknown' | 'user-defined';
   segmentation?: CadModelComponent['segmentation'];
+  bounds?: [number, number, number];
+  vertices?: number;
+  triangles?: number;
 }
 
 export interface CadAIModelEvidenceContext {

@@ -489,6 +489,7 @@ export function CadModelCanvas({
   const componentContextCandidates = useMemo(() => {
     const candidates = components.slice(0, 60).map((part, index) => {
       const identity = componentIdentityMap.get(part.id) || identifyCadComponent(part, index);
+      const size = meshBounds(part.mesh).getSize(new THREE.Vector3());
       return {
         id: part.id,
         name: identity.displayName,
@@ -496,6 +497,9 @@ export function CadModelCanvas({
         category: identity.category,
         identificationConfidence: identity.confidence,
         segmentation: part.segmentation,
+        bounds: [size.x, size.y, size.z] as [number, number, number],
+        vertices: part.mesh.vertexCount ?? Math.floor(part.mesh.positions.length / 3),
+        triangles: part.mesh.triangleCount ?? Math.floor(part.mesh.indices.length / 3),
       };
     });
     if (selectedComponent && !candidates.some((candidate) => candidate.id === selectedComponent.id) && selectedIdentity) {
@@ -506,6 +510,12 @@ export function CadModelCanvas({
         category: selectedIdentity.category,
         identificationConfidence: selectedIdentity.confidence,
         segmentation: selectedComponent.segmentation,
+        bounds: (() => {
+          const size = meshBounds(selectedComponent.mesh).getSize(new THREE.Vector3());
+          return [size.x, size.y, size.z] as [number, number, number];
+        })(),
+        vertices: selectedComponent.mesh.vertexCount ?? Math.floor(selectedComponent.mesh.positions.length / 3),
+        triangles: selectedComponent.mesh.triangleCount ?? Math.floor(selectedComponent.mesh.indices.length / 3),
       });
     }
     return candidates;
@@ -558,6 +568,12 @@ export function CadModelCanvas({
       category: selectedIdentity.category,
       identificationConfidence: selectedIdentity.confidence,
       segmentation: selectedComponent.segmentation,
+      bounds: (() => {
+        const size = meshBounds(selectedComponent.mesh).getSize(new THREE.Vector3());
+        return [size.x, size.y, size.z] as [number, number, number];
+      })(),
+      vertices: selectedComponent.mesh.vertexCount ?? Math.floor(selectedComponent.mesh.positions.length / 3),
+      triangles: selectedComponent.mesh.triangleCount ?? Math.floor(selectedComponent.mesh.indices.length / 3),
     } : null,
   }), [model, isExactCadFormat, components.length, componentContextCandidates, selectedComponent, selectedIdentity]);
   const selectedBaseSize = useMemo(() => selectedComponent ? meshBounds(selectedComponent.mesh).getSize(new THREE.Vector3()) : new THREE.Vector3(), [selectedComponent]);
