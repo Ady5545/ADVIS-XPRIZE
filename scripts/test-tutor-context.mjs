@@ -75,6 +75,9 @@ const importedCandidates = Array.from({ length: 72 }, (_, index) => ({
   vertices: 120,
   triangles: 40,
   positions: [1, 2, 3],
+  bounds: [0.12, 0.24, 0.36],
+  vertices: 120,
+  triangles: 40,
 }));
 const importedContext = cleanContext({
   activeModelEvidence: {
@@ -89,7 +92,10 @@ assert.equal(importedContext.activeModelEvidence.components.length, 60, 'importe
 assert.equal(importedContext.activeModelEvidence.components[0].id, 'part-0');
 assert.equal(importedContext.activeModelEvidence.components[0].sourceName, 'wheel_front_left');
 assert.equal('positions' in importedContext.activeModelEvidence.components[0], false, 'raw geometry must never enter model context');
-assert.equal('vertices' in importedContext.activeModelEvidence.components[0], false, 'unneeded geometry buffers/metrics must not be copied by the client context boundary');
+assert.deepEqual(importedContext.activeModelEvidence.components[0].bounds, [0.12, 0.24, 0.36], 'bounded geometric dimensions may be included for explanation');
+assert.equal(importedContext.activeModelEvidence.components[0].vertices, 120);
+assert.equal(importedContext.activeModelEvidence.components[0].triangles, 40);
+assert.equal('indices' in importedContext.activeModelEvidence.components[0], false, 'raw index buffers must never enter model context');
 assert.equal(importedContext.activeModelEvidence.selectedComponent.id, 'part-0');
 
 assert.deepEqual(
