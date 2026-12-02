@@ -32,7 +32,7 @@ try {
   assert.equal(engine.getIsRunning(), false, 'experiment must start paused');
   assert.equal(engine.setParameter('rpm', 2000), true);
   assert.equal(engine.step(0.01), true);
-  assert.equal(engine.getVariable('crankAngle'), 120, 'RPM changes should alter the documented kinematic cycle output');
+  assert.ok(Math.abs(engine.getVariable('crankAngle') - 120) < 0.001, 'RPM changes should alter the documented kinematic cycle output');
 
   assert.equal(engine.setParameter('throttle', 0), true);
   const lowThrottleIndex = engine.getVariable('cylinderPressure');
