@@ -166,7 +166,7 @@ function ModelScene({
   return (
     <>
       <ambientLight intensity={0.55} />
-      <directionalLight position={[4, 6, 4]} intensity={2.2} castShadow />
+      <directionalLight position={[4, 6, 4]} intensity={2.2} />
       <directionalLight position={[-4, 2, -2]} intensity={0.65} />
       <OfflineStudioEnvironment />
       <group ref={groupRef}>
@@ -188,7 +188,7 @@ function ModelScene({
             />
           ))}
         </group>
-      {editing && selectedObject && <TransformControls object={selectedObject} mode={mode} size={0.8} />}
+      {editing && selectedObject && <TransformControls object={selectedObject} mode={mode} size={0.8} onMouseUp={syncTransformDraft} />}
       <gridHelper args={[6, 24, '#8b1237', '#3f1020']} position={[0, -1.0, 0]} />
       <OrbitControls makeDefault enabled={!editing} enableDamping dampingFactor={0.08} minDistance={2.2} maxDistance={12} />
     </>
@@ -265,6 +265,12 @@ export function CadModelCanvas({
     group.position.set(0, 0, 0);
     group.rotation.set(0, 0, 0);
     group.scale.set(1, 1, 1);
+    componentRefs.current.forEach((part) => {
+      part.position.set(0, 0, 0);
+      part.rotation.set(0, 0, 0);
+      part.scale.set(1, 1, 1);
+      part.updateMatrixWorld(true);
+    });
     group.updateMatrixWorld(true);
   }, []);
 
@@ -416,12 +422,12 @@ export function CadModelCanvas({
             <Palette size={12} /> PARTS ({visibleComponents.length}) {componentsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
           <div className="flex items-center rounded border border-rose-400/20 p-0.5">
-            <button type="button" title="Move" aria-label="Move model" onClick={() => { setMode('translate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'translate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Move3D size={13} /></button>
-            <button type="button" title="Rotate" aria-label="Rotate model" onClick={() => { setMode('rotate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'rotate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Rotate3D size={13} /></button>
-            <button type="button" title="Scale" aria-label="Scale model" onClick={() => { setMode('scale'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'scale' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Scaling size={13} /></button>
+            <button type="button" title="Move selected component" aria-label="Move selected component" onClick={() => { setMode('translate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'translate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Move3D size={13} /></button>
+            <button type="button" title="Rotate selected component" aria-label="Rotate selected component" onClick={() => { setMode('rotate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'rotate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Rotate3D size={13} /></button>
+            <button type="button" title="Scale selected component" aria-label="Scale selected component" onClick={() => { setMode('scale'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'scale' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Scaling size={13} /></button>
           </div>
           <button type="button" onClick={() => setWireframe((value) => !value)} title="Toggle wireframe" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10">{wireframe ? <EyeOff size={13} /> : <Eye size={13} />}</button>
-          <button type="button" onClick={resetTransform} title="Reset transform" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10"><RotateCcw size={13} /></button>
+          <button type="button" onClick={resetTransform} title="Reset all component transforms" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10"><RotateCcw size={13} /></button>
           <button type="button" onClick={exportObj} className="inline-flex items-center gap-1 rounded border border-rose-400/30 px-2 py-1.5 text-[10px] text-rose-100 hover:bg-rose-400/10"><Download size={12} /> EXPORT OBJ</button>
           <button type="button" onClick={toggleFullscreen} aria-label={fullscreen ? 'Exit full screen' : 'Open full screen'} className="rounded border border-rose-400/30 p-1.5 text-rose-100 hover:bg-rose-400/10">{fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}</button>
         </div>
@@ -494,6 +500,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             </div>
             <div className="shrink-0 border-t border-rose-400/20 px-3 py-2 text-[10px] text-slate-400">
               {visibleComponents.length} active · {deletedIds.length} deleted · {hiddenIds.length} hidden · showing {filteredComponents.length} of {visibleComponents.length}
+              {lastDeletedId && <button type="button" onClick={undoDelete} className="ml-2 inline-flex items-center gap-1 text-emerald-200"><Undo2 size={11} /> UNDO LAST DELETE</button>}
             </div>
             {selectedComponent && (
               <div className="shrink-0 space-y-2 border-t border-rose-400/20 p-3">
@@ -506,7 +513,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
                       <div className="grid grid-cols-3 gap-1">
                         {(['X', 'Y', 'Z'] as const).map((axis, axisIndex) => (
                           <label key={axis} className="text-[9px] text-slate-500">{axis}
-                            <input type="number" step={kind === 'rotation' ? 1 : 0.01} value={Number((transformDraft[kind][axisIndex] || 0).toFixed(3))} onChange={(event) => updateSelectedValue(kind, axisIndex, Number(event.target.value))} className="mt-0.5 w-full rounded border border-white/15 bg-black/30 px-1.5 py-1 text-[10px] text-white" />
+                            <input type="number" step={kind === 'rotation' ? 1 : 0.01} min={kind === 'dimensions' ? 0.0001 : undefined} value={Number((transformDraft[kind][axisIndex] || 0).toFixed(3))} onChange={(event) => updateSelectedValue(kind, axisIndex, Number(event.target.value))} className="mt-0.5 w-full rounded border border-white/15 bg-black/30 px-1.5 py-1 text-[10px] text-white" />
                           </label>
                         ))}
                       </div>
@@ -518,7 +525,6 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
                   <button type="button" onClick={duplicateSelected} className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200"><Copy size={11} /> DUPLICATE</button>
                   <button type="button" onClick={() => setHiddenIds((current) => current.includes(selectedComponent.id) ? current.filter((id) => id !== selectedComponent.id) : [...current, selectedComponent.id])} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200">{hiddenIds.includes(selectedComponent.id) ? 'SHOW' : 'HIDE'}</button>
                   <button type="button" onClick={deleteSelected} className="inline-flex items-center gap-1 rounded border border-rose-400/30 px-2 py-1 text-[9px] text-rose-200"><Trash2 size={11} /> DELETE</button>
-                  {lastDeletedId && <button type="button" onClick={undoDelete} className="inline-flex items-center gap-1 rounded border border-emerald-400/30 px-2 py-1 text-[9px] text-emerald-200"><Undo2 size={11} /> UNDO DELETE</button>}
                 </div>
                 <div className="text-[9px] leading-relaxed text-slate-500">Mesh edits are local to this session. Dimensions resize the selected mesh; they do not reconstruct original parametric CAD features. Export to keep the edited geometry.</div>
                 <label className="flex items-center justify-between gap-2 text-[9px] text-slate-400">COMPONENT COLOR
