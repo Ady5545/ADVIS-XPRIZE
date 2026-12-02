@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { Bounds, ContactShadows, OrbitControls, TransformControls } from '@react-three/drei';
+import { Canvas, useThree } from '@react-three/fiber';
+import { OrbitControls, TransformControls } from '@react-three/drei';
 import {
   Expand, Minimize2, Move3D, Rotate3D, Scaling, Download, RotateCcw,
-  Pencil, Eye, EyeOff, Palette, ChevronDown, ChevronUp, Check,
+  Pencil, Eye, EyeOff, Palette, ChevronDown, ChevronUp, Check, Trash2, Crosshair, Undo2,
 } from 'lucide-react';
 import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
 import * as THREE from 'three';
@@ -44,6 +44,9 @@ function CadPart({
   sectionEnabled,
   sectionOffset,
   selected,
+  visible,
+  displayName,
+  componentRefs,
   onSelect,
 }: {
   component: CadModelComponent;
@@ -54,6 +57,9 @@ function CadPart({
   sectionEnabled: boolean;
   sectionOffset: number;
   selected: boolean;
+  visible: boolean;
+  displayName: string;
+  componentRefs: React.MutableRefObject<Map<string, THREE.Group>>;
   onSelect: (id: string) => void;
 }) {
   const geometry = useMemo(
@@ -87,23 +93,28 @@ function CadPart({
     (Array.isArray(displayMaterial) ? displayMaterial : [displayMaterial]).forEach((material) => material.dispose());
   }, [displayMaterial]);
 
-  if (component.mesh.primitive === 'points') {
-    return (
-      <points geometry={geometry} onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}>
-        <pointsMaterial color={color} size={0.025} sizeAttenuation />
-      </points>
-    );
-  }
-
   return (
-    <mesh
-      geometry={geometry}
-      castShadow
-      receiveShadow
-      onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}
+    <group
+      ref={(node) => {
+        if (node) componentRefs.current.set(component.id, node);
+        else componentRefs.current.delete(component.id);
+      }}
+      visible={visible}
+      name={displayName}
     >
-      <primitive object={displayMaterial} attach="material" />
-    </mesh>
+      {component.mesh.primitive === 'points' ? (
+        <points geometry={geometry} onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}>
+          <pointsMaterial color={color} size={0.025} sizeAttenuation />
+        </points>
+      ) : (
+        <mesh
+          geometry={geometry}
+          onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}
+        >
+          <primitive object={displayMaterial} attach="material" />
+        </mesh>
+      )}
+    </group>
   );
 }
 
@@ -119,6 +130,11 @@ function ModelScene({
   mode,
   wireframe,
   groupRef,
+  componentRefs,
+  hiddenIds,
+  deletedIds,
+  isolateId,
+  partNames,
 }: {
   model: CadModelData;
   components: CadModelComponent[];
@@ -131,6 +147,11 @@ function ModelScene({
   mode: TransformMode;
   wireframe: boolean;
   groupRef: React.RefObject<THREE.Group | null>;
+  componentRefs: React.MutableRefObject<Map<string, THREE.Group>>;
+  hiddenIds: string[];
+  deletedIds: string[];
+  isolateId: string | null;
+  partNames: Record<string, string>;
 }) {
   const bounds = useMemo(() => meshBounds(model.mesh), [model.mesh]);
   const center = useMemo(() => bounds.getCenter(new THREE.Vector3()), [bounds]);
@@ -140,6 +161,7 @@ function ModelScene({
     return sphere.radius || 1;
   }, [bounds]);
   const scale = 1.8 / radius;
+  const selectedObject = selectedId ? componentRefs.current.get(selectedId) : undefined;
 
   return (
     <>
@@ -147,9 +169,8 @@ function ModelScene({
       <directionalLight position={[4, 6, 4]} intensity={2.2} castShadow />
       <directionalLight position={[-4, 2, -2]} intensity={0.65} />
       <OfflineStudioEnvironment />
-      <Bounds fit clip margin={1.35}>
-        <group ref={groupRef}>
-          {components.map((component) => (
+      <group ref={groupRef}>
+          {components.filter((component) => !deletedIds.includes(component.id)).map((component) => (
             <CadPart
               key={component.id}
               component={component}
@@ -160,17 +181,31 @@ function ModelScene({
               sectionEnabled={sectionEnabled}
               sectionOffset={sectionOffset}
               selected={selectedId === component.id}
+              visible={!hiddenIds.includes(component.id) && (!isolateId || isolateId === component.id)}
+              displayName={partNames[component.id] || component.name}
+              componentRefs={componentRefs}
               onSelect={onSelect}
             />
           ))}
         </group>
-      </Bounds>
-      {editing && <TransformControls object={groupRef} mode={mode} size={0.8} />}
+      {editing && selectedObject && <TransformControls object={selectedObject} mode={mode} size={0.8} />}
       <gridHelper args={[6, 24, '#8b1237', '#3f1020']} position={[0, -1.0, 0]} />
-      <ContactShadows position={[0, -1.0, 0]} opacity={0.42} scale={8} blur={2.2} far={4} />
       <OrbitControls makeDefault enabled={!editing} enableDamping dampingFactor={0.08} minDistance={2.2} maxDistance={12} />
     </>
   );
+}
+
+function CanvasViewportSync() {
+  const { camera, size, invalidate } = useThree();
+  useEffect(() => {
+    if (!size.width || !size.height) return;
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.aspect = size.width / size.height;
+      camera.updateProjectionMatrix();
+    }
+    invalidate();
+  }, [camera, size.width, size.height, invalidate]);
+  return null;
 }
 
 export function CadModelCanvas({
@@ -189,6 +224,13 @@ export function CadModelCanvas({
   const [componentsOpen, setComponentsOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [colors, setColors] = useState<Record<string, string>>({});
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
+  const [lastDeletedId, setLastDeletedId] = useState<string | null>(null);
+  const [isolateId, setIsolateId] = useState<string | null>(null);
+  const [partNames, setPartNames] = useState<Record<string, string>>({});
+  const [transformDraft, setTransformDraft] = useState({ position: [0, 0, 0], rotation: [0, 0, 0], dimensions: [0, 0, 0] });
+  const componentRefs = useRef<Map<string, THREE.Group>>(new Map());
   const groupRef = useRef<THREE.Group>(null);
   const viewerRef = useRef<HTMLDivElement>(null);
 
@@ -203,6 +245,12 @@ export function CadModelCanvas({
     setSelectedId(components[0]?.id ?? null);
     setComponentsOpen(false);
     setEditing(false);
+    setHiddenIds([]);
+    setDeletedIds([]);
+    setLastDeletedId(null);
+    setIsolateId(null);
+    setPartNames(Object.fromEntries(components.map((part) => [part.id, part.name])));
+    componentRefs.current.clear();
   }, [components]);
 
   const resetTransform = useCallback(() => {
@@ -214,9 +262,63 @@ export function CadModelCanvas({
     group.updateMatrixWorld(true);
   }, []);
 
+  const visibleComponents = components.filter((part) => !deletedIds.includes(part.id));
+  const selectedComponent = visibleComponents.find((part) => part.id === selectedId) || null;
+  const selectedGroup = selectedId ? componentRefs.current.get(selectedId) : undefined;
+  const selectedBaseSize = useMemo(() => selectedComponent ? meshBounds(selectedComponent.mesh).getSize(new THREE.Vector3()) : new THREE.Vector3(), [selectedComponent]);
+
+  const syncTransformDraft = useCallback(() => {
+    if (!selectedGroup || !selectedComponent) return;
+    setTransformDraft({
+      position: [selectedGroup.position.x, selectedGroup.position.y, selectedGroup.position.z],
+      rotation: [THREE.MathUtils.radToDeg(selectedGroup.rotation.x), THREE.MathUtils.radToDeg(selectedGroup.rotation.y), THREE.MathUtils.radToDeg(selectedGroup.rotation.z)],
+      dimensions: [selectedBaseSize.x * selectedGroup.scale.x, selectedBaseSize.y * selectedGroup.scale.y, selectedBaseSize.z * selectedGroup.scale.z],
+    });
+  }, [selectedGroup, selectedComponent, selectedBaseSize]);
+  useEffect(() => { syncTransformDraft(); }, [syncTransformDraft, selectedId]);
+
   const setPartColor = useCallback((id: string, value: string) => {
     setColors((current) => ({ ...current, [id]: value }));
   }, []);
+
+  const updateSelectedValue = useCallback((kind: 'position' | 'rotation' | 'dimensions', axis: number, value: number) => {
+    if (!selectedGroup || !selectedComponent || !Number.isFinite(value)) return;
+    const next = [...transformDraft[kind]];
+    next[axis] = value;
+    if (kind === 'position') selectedGroup.position.set(next[0], next[1], next[2]);
+    if (kind === 'rotation') selectedGroup.rotation.set(THREE.MathUtils.degToRad(next[0]), THREE.MathUtils.degToRad(next[1]), THREE.MathUtils.degToRad(next[2]));
+    if (kind === 'dimensions') selectedGroup.scale.set(
+      selectedBaseSize.x ? next[0] / selectedBaseSize.x : 1,
+      selectedBaseSize.y ? next[1] / selectedBaseSize.y : 1,
+      selectedBaseSize.z ? next[2] / selectedBaseSize.z : 1,
+    );
+    selectedGroup.updateMatrixWorld(true);
+    setTransformDraft((current) => ({ ...current, [kind]: next }));
+  }, [selectedGroup, selectedComponent, transformDraft, selectedBaseSize]);
+
+  const resetSelectedTransform = useCallback(() => {
+    if (!selectedGroup) return;
+    selectedGroup.position.set(0, 0, 0);
+    selectedGroup.rotation.set(0, 0, 0);
+    selectedGroup.scale.set(1, 1, 1);
+    selectedGroup.updateMatrixWorld(true);
+    syncTransformDraft();
+  }, [selectedGroup, syncTransformDraft]);
+
+  const deleteSelected = useCallback(() => {
+    if (!selectedId) return;
+    setDeletedIds((current) => current.includes(selectedId) ? current : [...current, selectedId]);
+    setLastDeletedId(selectedId);
+    setSelectedId(visibleComponents.find((part) => part.id !== selectedId)?.id ?? null);
+    if (isolateId === selectedId) setIsolateId(null);
+  }, [selectedId, visibleComponents, isolateId]);
+
+  const undoDelete = useCallback(() => {
+    if (!lastDeletedId) return;
+    setDeletedIds((current) => current.filter((id) => id !== lastDeletedId));
+    setSelectedId(lastDeletedId);
+    setLastDeletedId(null);
+  }, [lastDeletedId]);
 
   const exportObj = useCallback(() => {
     const group = groupRef.current;
@@ -225,7 +327,7 @@ export function CadModelCanvas({
     const lines = [`# ADVIS edited model exported from ${model.name}`];
     let vertexOffset = 1;
     group.traverse((child) => {
-      if (!(child instanceof THREE.Mesh) && !(child instanceof THREE.Points)) return;
+      if ((!child.visible) || (!(child instanceof THREE.Mesh) && !(child instanceof THREE.Points))) return;
       const geometry = child.geometry.clone();
       geometry.applyMatrix4(child.matrixWorld);
       const position = geometry.getAttribute('position');
@@ -289,11 +391,11 @@ export function CadModelCanvas({
           {editing && <span className="text-emerald-300">EDIT MODE</span>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button" onClick={() => setComponentsOpen((value) => !value)} aria-expanded={componentsOpen} className="inline-flex items-center gap-1 rounded border border-rose-400/25 px-2 py-1.5 text-[10px] font-mono text-rose-100 hover:bg-rose-400/10">
-            <Palette size={12} /> PART COLORS ({components.length}) {componentsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          <button type="button" onClick={() => { setEditing((value) => !value); setComponentsOpen(true); }} aria-pressed={editing} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${editing ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
+            <Pencil size={12} /> {editing ? 'EXIT COMPONENT MODE' : 'COMPONENT EDITOR'}
           </button>
-          <button type="button" onClick={() => setEditing((value) => !value)} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${editing ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
-            <Pencil size={12} /> {editing ? 'DONE' : 'EDIT'}
+          <button type="button" onClick={() => setComponentsOpen((value) => !value)} aria-expanded={componentsOpen} className="inline-flex items-center gap-1 rounded border border-rose-400/25 px-2 py-1.5 text-[10px] font-mono text-rose-100 hover:bg-rose-400/10">
+            <Palette size={12} /> PARTS ({visibleComponents.length}) {componentsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
           <div className="flex items-center rounded border border-rose-400/20 p-0.5">
             <button type="button" title="Move" aria-label="Move model" onClick={() => { setMode('translate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'translate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Move3D size={13} /></button>
@@ -309,17 +411,19 @@ export function CadModelCanvas({
 
       {editing && (
         <div className="relative z-10 shrink-0 border-b border-emerald-400/20 bg-emerald-400/5 px-3 py-1.5 text-[10px] font-mono text-emerald-100/80">
-          Drag the gizmo to move, rotate or scale the complete model. Camera orbit is paused while editing.
+Select a part in the model or the parts list. The gizmo and numeric controls now affect only that component.
         </div>
       )}
 
       <div className="relative min-h-0 flex-1">
         <Canvas
+          frameloop="demand"
           resize={{ scroll: false, debounce: { resize: 0 } }}
-          gl={{ localClippingEnabled: true }}
+          gl={{ localClippingEnabled: true, antialias: false, powerPreference: 'low-power' }}
           camera={{ position: [4.8, 3.8, 5.6], fov: 42, near: 0.01, far: 1000 }}
-          dpr={[1, 1.5]}
+          dpr={1}
         >
+          <CanvasViewportSync />
           <color attach="background" args={['#020617']} />
           <ModelScene
             model={model}
@@ -333,22 +437,29 @@ export function CadModelCanvas({
             mode={mode}
             wireframe={wireframe}
             groupRef={groupRef}
+            componentRefs={componentRefs}
+            hiddenIds={hiddenIds}
+            deletedIds={deletedIds}
+            isolateId={isolateId}
+            partNames={partNames}
           />
         </Canvas>
         {componentsOpen && (
-          <aside className="absolute right-3 top-3 z-10 flex max-h-[min(70%,620px)] w-[min(340px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-rose-400/30 bg-[#080d18]/95 shadow-2xl">
+          <aside className="absolute right-3 top-3 z-10 flex max-h-[min(88%,760px)] w-[min(360px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-rose-400/30 bg-[#080d18]/95 shadow-2xl">
             <div className="flex shrink-0 items-center justify-between border-b border-rose-400/20 px-3 py-2">
-              <div className="text-[11px] font-mono font-semibold text-rose-100">INDIVIDUAL COMPONENT COLORS</div>
+              <div className="text-[11px] font-mono font-semibold text-rose-100">COMPONENT WORKSPACE</div>
               <button type="button" onClick={() => setComponentsOpen(false)} aria-label="Close component colors" className="rounded p-1 text-slate-300 hover:bg-white/10"><Minimize2 size={13} /></button>
             </div>
             <div className="custom-scrollbar min-h-0 overflow-y-auto p-2">
-              {components.map((part, index) => (
+              {visibleComponents.map((part, index) => (
                 <div key={part.id} className={`mb-1 flex items-center gap-2 rounded-lg border px-2 py-2 ${selectedId === part.id ? 'border-rose-300/50 bg-rose-400/10' : 'border-white/10 bg-white/[0.025]'}`}>
-                  <button type="button" onClick={() => setSelectedId(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={part.name}>
-                    <span className="mr-2 text-slate-500">{String(index + 1).padStart(2, '0')}</span>{part.name}
+                  <button type="button" onClick={() => setSelectedId(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={partNames[part.id] || part.name}>
+                    <span className="mr-2 text-slate-500">{String(index + 1).padStart(2, '0')}</span>{partNames[part.id] || part.name}
                     <span className="ml-1 text-[9px] text-slate-500">{part.confidence === 'source-defined' ? 'SOURCE' : part.confidence === 'geometry-derived' ? 'AUTO' : 'WHOLE MESH'}</span>
                     {selectedId === part.id && <Check size={11} className="ml-1 inline text-emerald-300" />}
                   </button>
+                  <button type="button" title={hiddenIds.includes(part.id) ? 'Show component' : 'Hide component'} onClick={() => setHiddenIds((current) => current.includes(part.id) ? current.filter((id) => id !== part.id) : [...current, part.id])} className="rounded p-1 text-slate-400 hover:bg-white/10">{hiddenIds.includes(part.id) ? <EyeOff size={13} /> : <Eye size={13} />}</button>
+                  <button type="button" title={isolateId === part.id ? 'Show all components' : 'Isolate component'} onClick={() => setIsolateId((current) => current === part.id ? null : part.id)} className={`rounded p-1 ${isolateId === part.id ? 'text-emerald-300' : 'text-slate-400 hover:bg-white/10'}`}><Crosshair size={13} /></button>
                   <input
                     type="color"
                     aria-label={`Color for ${part.name}`}
@@ -361,8 +472,37 @@ export function CadModelCanvas({
               ))}
             </div>
             <div className="shrink-0 border-t border-rose-400/20 px-3 py-2 text-[10px] text-slate-400">
-              {components.length} separately editable mesh component{components.length === 1 ? '' : 's'}
+              {visibleComponents.length} active · {deletedIds.length} deleted · {hiddenIds.length} hidden
             </div>
+            {selectedComponent && (
+              <div className="shrink-0 space-y-2 border-t border-rose-400/20 p-3">
+                <div className="text-[10px] font-mono font-semibold text-emerald-200">SELECTED COMPONENT</div>
+                <input value={partNames[selectedComponent.id] || selectedComponent.name} onChange={(event) => setPartNames((current) => ({ ...current, [selectedComponent.id]: event.target.value }))} aria-label="Component name" className="w-full rounded border border-white/15 bg-black/30 px-2 py-1.5 text-[11px] text-white" />
+                <div className="grid grid-cols-3 gap-2">
+                  {(['position', 'rotation', 'dimensions'] as const).map((kind) => (
+                    <div key={kind} className="col-span-3">
+                      <div className="mb-1 text-[9px] uppercase tracking-wider text-slate-400">{kind === 'position' ? 'Position · viewer units' : kind === 'rotation' ? 'Rotation · degrees' : 'Dimensions · source units'}</div>
+                      <div className="grid grid-cols-3 gap-1">
+                        {(['X', 'Y', 'Z'] as const).map((axis, axisIndex) => (
+                          <label key={axis} className="text-[9px] text-slate-500">{axis}
+                            <input type="number" step={kind === 'rotation' ? 1 : 0.01} value={Number((transformDraft[kind][axisIndex] || 0).toFixed(3))} onChange={(event) => updateSelectedValue(kind, axisIndex, Number(event.target.value))} className="mt-0.5 w-full rounded border border-white/15 bg-black/30 px-1.5 py-1 text-[10px] text-white" />
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button type="button" onClick={resetSelectedTransform} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200">RESET TRANSFORM</button>
+                  <button type="button" onClick={() => setHiddenIds((current) => current.includes(selectedComponent.id) ? current.filter((id) => id !== selectedComponent.id) : [...current, selectedComponent.id])} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200">{hiddenIds.includes(selectedComponent.id) ? 'SHOW' : 'HIDE'}</button>
+                  <button type="button" onClick={deleteSelected} className="inline-flex items-center gap-1 rounded border border-rose-400/30 px-2 py-1 text-[9px] text-rose-200"><Trash2 size={11} /> DELETE</button>
+                  {lastDeletedId && <button type="button" onClick={undoDelete} className="inline-flex items-center gap-1 rounded border border-emerald-400/30 px-2 py-1 text-[9px] text-emerald-200"><Undo2 size={11} /> UNDO DELETE</button>}
+                </div>
+                <label className="flex items-center justify-between gap-2 text-[9px] text-slate-400">COMPONENT COLOR
+                  <input type="color" value={colors[selectedComponent.id] || selectedComponent.color || DEFAULT_PART_COLOR} onChange={(event) => setPartColor(selectedComponent.id, event.target.value)} className="h-7 w-10 cursor-pointer rounded border border-white/20 bg-transparent p-0.5" />
+                </label>
+              </div>
+            )}
           </aside>
         )}
       </div>
