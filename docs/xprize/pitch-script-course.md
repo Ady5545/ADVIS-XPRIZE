@@ -1,144 +1,163 @@
-# Prize Sketch Pitch: course version (XP17/XP18), Draft v1
+# Prize Sketch Pitch: course version (XP17/XP18), Draft v3
 
 **Speakers:** Affan (**AF**) and Aadyant (**AA**)
 **Audience:** XPRIZE Connect course: teacher, classmates, the XP18 gallery
 **Format:** recorded video over a Prize Sketch Deck (XP16 template)
 **Limit:** 8:00 maximum (XP17, slide 16).
-**Runtime:** 660 spoken words, plus about 40 for your two personal lines. That is **about 5:40** at 130 wpm with pauses, so there is about 2 minutes of headroom. The segment times below are generous upper bounds.
-**Rules:** `pitch-guidelines.md`. This pitch proposes a **prize**, not ADVIS, and is mostly about the problem.
-**Shared with the XPRIZE-entry script:** segments 1, 2 and 7 (story, problem, close).
+**Runtime:** 789 spoken words, plus about 40 for your two personal lines: **about 6:36** at 130 wpm including planned pauses and about 1 s per cut. About 1:24 of headroom under 8:00. Recount after the placeholders are filled.
+**Rules:** `pitch-guidelines.md`, §0 (course-video rules) and §6. This pitch proposes a **prize**, not ADVIS, and is mostly about the problem.
+**Planned sharing with the entry script:** the opening story (Seg 1), the problem (Seg 2) and the close (Seg 7) are *planned* to be reused once the XPRIZE-entry script (`pitch-script.md`) is restructured. That restructure has not been done, so the approved entry script does not yet share them.
 
 > **Before recording, fill in:**
 > - the two lines marked **[YOUR OWN WORDS]**. Only you know why you care;
-> - every number in **segment 5**. Those are design choices for the prize, not facts.
+> - every bracketed value in **segment 5**. Those are design choices for the prize, not facts;
+> - the school name and XPRIZE domain on the cover (Seg 1).
 
-> **Overlap risk:** XPRIZE already runs *Accelerate Learning* (foundational learning, first grade). A course reviewer may ask why this prize is needed. This draft answers that by targeting one specific gap: a **whole classroom with one shared screen and a teacher in charge**. Decide whether that answer is enough, or pick a narrower angle.
+> **Overlap with XPRIZE Accelerate Learning (owner decision).** That XPRIZE already rewards measured first-grade foundational learning at about $10 per child per year, and its Core track asks teams to minimise children's direct use of technology. This prize is distinct only in its **delivery constraints**: every child in the class taught *at the same time*, **no device per child**, and the **teacher leads**, judged across a whole district.
+>
+> **How far that goes (from `pitch-strategy.md` §1, Guidelines v1.0):** the Core track asks teams to *minimise* children's direct use of technology, and teacher-led delivery and district scale are part of its criteria too. As read there, it does not *forbid* a device per child (the 1 hour/day cap applies only to the Moonshot track). So the only clearly new requirement here is **whole class at once with no device per child**. Everything else overlaps.
+>
+> **Recording gate.** Before recording, the owners must either (a) confirm that "whole class at once, no device per child" is a challenge worth its own prize, and say so in one spoken line, or (b) redesign the prize. This is a decision, not a fact this document can settle.
 
 ---
 
 ## Running order
 
-| # | Segment | Course part (XP17) | Deck slide (XP16) | Speaker | ~Time |
+Ranges are estimates at 130 wpm from the current word counts (60, 91, 73, 108, 320, 69, 68), plus planned pauses, about 1 s per cut, and about 18 s for the two personal lines in Seg 7.
+
+| # | Segment | Course part (XP17) | Deck slide (XP16) | Speaker | Range |
 |---|---|---|---|---|---|
-| 1 | A classroom moment | 1. Start with a story | Cover | AF | 0:40 |
-| 2 | The problem in numbers | 1. Start with a story | What if? / Frame the problem | AA | 1:00 |
-| 3 | What it costs if we wait | 3. Raise the risks of inaction | Map your mission | AF | 0:45 |
-| 4 | Why a prize, and why now | 2. Make the impact undeniable | What's your "why"? | AA | 1:00 |
-| 5 | The prize | — | Summary | AF + AA | 1:45 |
-| 6 | Impact | 2. Make the impact undeniable | Impact | AA | 0:45 |
-| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 0:50 |
+| 1 | A classroom moment | 1. Start with a story | Cover | AF | 0:00–0:30 |
+| 2 | The problem in numbers | 1. Start with a story | Map your mission (step 3), then What if? (step 2) | AA | 0:30–1:17 |
+| 3 | What it costs if we wait | 3. Raise the risks of inaction | Supporting card (not an XP16 step) | AF | 1:17–1:52 |
+| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA | 1:52–2:43 |
+| 5 | The prize | — | Summary | AF + AA | 2:43–5:13 |
+| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 5:13–5:46 |
+| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 5:46–6:36 |
 
 ---
 
-## 1 · A classroom moment (0:00–0:40) · AF
+## 1 · A classroom moment (0:00–0:30) · AF
 
-**Slide:** cover: prize title and one image of a crowded classroom from behind, with no faces. Title idea: **"The Front of the Room Prize"**.
+**Slide (cover, XP16 step 1):**
+- Prize title. Working title: **"The Whole Class Prize"**.
+- One image of a crowded classroom seen from behind, with no faces. Use a free image (Unsplash, Pexels) or your own.
+- **[School name]** and the **[XPRIZE domain]** on the cover. XP16 slide 20 requires both.
+- Keep the template's fonts, colours and structure unedited.
 
-**AF:** Picture a Standard Three classroom in a village school. Forty children, one blackboard. The teacher writes a simple subtraction and asks who can solve it.
+**AF:** Picture a Standard Three classroom in a village school. One teacher, one blackboard, a room full of children. The teacher writes a simple subtraction and asks who can solve it.
 
 *[1 s pause]*
 
-**AF:** Most hands stay down. Not because the children aren't trying. They've been moved up every year, and nobody stopped to check whether the foundation was there.
+**AF:** Most hands stay down. Not because the children aren't trying, but because the foundation they needed was never checked.
 
 **AF:** This classroom is made up. The numbers behind it are not.
 
 ---
 
-## 2 · The problem in numbers (0:40–1:40) · AA
+## 2 · The problem in numbers (0:30–1:17) · AA
 
-**Slide:** stat card, plain text on a dark background:
+> **Deliberate order change (documented course-format decision):** XP16 lists "What if?" (step 2) before "Map your mission" (step 3). This script shows the statistics first, because Seg 1 ends on "The numbers behind it are not": the made-up classroom has to be grounded in real data before the vision is offered. Both XP16 elements are still present, each on its own slide.
+
+**Slide 1, "Map your mission" (XP16 step 3):** the statistics that show the scale. Plain text on a dark background; less is more:
 - "23.4% could read a Std II text"
 - "27.6% could do a subtraction problem"
 - *Std III, government schools, rural India, ASER 2024*
 
 Hold the card for 4 seconds of silence.
 
+**Slide 2, "What if?" (XP16 step 2):** one statement only, shown as AA asks it: *"What if every child in the room could see the idea, at the same time, together?"* with one image (free or your own, no faces).
+
 **AA:** In 2024, the ASER survey tested children in rural government schools. In Standard Three, only about one in four could read a text written for Standard Two. And only a little over one in four could do a subtraction problem.
 
-**AA:** Almost every child in India is enrolled in school. Being in school isn't the problem. Learning is.
+**AA:** Those children had already spent years in school. By Standard Three, this is what the gap looks like. So our prize starts earlier, in first grade.
 
-**AA:** So we asked one question: **what if every child in that room could actually see the idea the teacher is explaining, at the same time, together?**
-
----
-
-## 3 · What it costs if we wait (1:40–2:25) · AF
-
-**Slide:** "Map your mission". Three short lines, appearing one at a time:
-- reading → every subject
-- one year behind → every year after
-- foundations → by about age seven
-
-**AF:** Reading and counting aren't just two subjects. They're how a child learns every other subject. A child who can't read the textbook can't learn the science in it.
-
-**AF:** And the gap doesn't wait. Every year a child moves up without the foundation, the work gets harder and the gap gets wider.
-
-**AF:** The window for these foundations is early, around the first years of school. Miss it, and catching up costs far more, for the child and for the system.
-
-> Keep this segment free of new statistics unless you find a source. It is reasoning, not data. (`pitch-guidelines.md` §2.3)
+**AA:** And we asked one question: **what if every child in the room could see the idea the teacher is explaining, at the same time, together?**
 
 ---
 
-## 4 · Why a prize, and why now (2:25–3:25) · AA
+## 3 · What it costs if we wait (1:17–1:52) · AF
+
+**Slide:** supporting card (not an XP16 step). Two short lines, appearing one at a time:
+- reading → access to other subjects
+- Standard Three → still missing Standard Two skills
+
+**AF:** Have you considered what those numbers mean for everything else a child is asked to learn? Reading and counting help children access other subjects. When a child struggles to read the textbook, that becomes one more barrier to learning the science in it.
+
+**AF:** The children in that survey had already been moved up into Standard Three. If nobody checks the foundation, being in school and moving up a grade doesn't put it there.
+
+> This segment makes no claim about how fast the gap grows or what catching up costs. Add such a claim only with a source. (`pitch-guidelines.md` §2.3)
+
+---
+
+## 4 · Why a prize (1:52–2:43) · AA
 
 **Slide:** "What's your why?". Four short reasons, no more (XP16 rule):
-1. Tablets per child: too costly
-2. Teachers: no time to prepare
-3. Apps: engagement ≠ learning
-4. Nobody proves it works
+1. A device per child: costly
+2. Teachers' time: limited
+3. Engagement ≠ learning
+4. Proof: independent
 
-**AA:** There are already lots of learning apps. So why does this need a prize? Four reasons.
+**AA:** Why does this need a prize? Four reasons.
 
-**AA:** One: a tablet for every child is out of reach for most government schools.
+**AA:** One: a device in every child's hands costs a lot. XPRIZE's own learning prize sets its cost target at under ten dollars per child per year.
 
-**AA:** Two: teachers are already stretched. Anything that needs hours of preparation won't get used.
+**AA:** Two: a teacher's day is already full. A tool that needs hours of preparation is hard to fit in.
 
-**AA:** Three: many apps measure engagement, like time on screen and stars collected. Engagement isn't learning.
+**AA:** Three: it's easy to measure how long children use something. Engagement isn't learning.
 
-**AA:** And four: very few of these tools are ever tested properly, against classrooms that didn't use them.
+**AA:** And four: a learning tool should have to prove it works, against classrooms that didn't use it.
 
-**AA:** A prize changes that. It pays only for results, and it pulls in teams from around the world who would never otherwise look at a village classroom.
+**AA:** A prize pays only for results, and it can invite teams from anywhere in the world to work on the classroom as it really is.
 
 ---
 
-## 5 · The prize (3:25–5:10) · AF + AA
+## 5 · The prize (2:43–5:13) · AF + AA
 
 **Slide:** "Summary", 1–3 slides (XP16 step 5): The problem · The winning team will · Testing & judging · Prize purse · Timeline.
 
-> **Every number in this segment is a proposal. Choose your own before recording.**
+**Prize rules (put on the Testing & judging slide; not spoken in full):**
+- **Assignment:** in the round-two district, the independent testing team randomly assigns classrooms to use the team's approach or to continue as usual (comparison group).
+- **Measurement:** every child in both groups is tested one at a time at the start (baseline) and end (endline) of the school year, away from any screen, with items they've never practised.
+- **Gain:** for each outcome, the gain is the rise in the share of children who meet the skill bar, minus the same rise in comparison classrooms.
+- **Two outcomes, judged separately:** a team must clear **[twenty]** percentage points in **both** reading and maths. Among teams that clear both, the winner has the largest average of the two gains.
+- **Ties:** if two teams' results are not statistically distinguishable, the grand prize is split equally.
+- **No winner:** if no team clears every requirement, the grand prize is not awarded.
+- **Round-one awards:** **[$100,000]** to each team chosen, up to **[ten]** teams. If fewer are chosen, the unused amount is not awarded.
 
-**AF:** So here's our prize. **The problem:** first-grade children in low-income schools reach Standard Three without the basics of reading and maths.
+> **Every bracketed value is a proposal. Choose your own before recording, then check that the purse adds up.**
 
-**AA:** **The winning team will** build something a teacher can run with a whole class, using one shared screen at the front of the room, in no more than twenty minutes a day. It has to work offline, in the children's own language, and cost less than **[10]** dollars per child per year, everything included.
+**AF:** So here's our prize. **The problem:** by Standard Three, most children in rural government schools still can't read a Standard Two text or do a subtraction. Our prize targets the year where those foundations should start: first grade.
 
-**AF:** And it has to work. Over one school year, it must raise the share of first-graders who can count, compare numbers and retell a short story on their own, by at least **[20]** percentage points more than classrooms that didn't use it.
+**AA:** **The winning team will** build a way for one teacher to teach foundational reading and maths to a whole first-grade class at once, with no device for each child. It has to fit in no more than **[twenty]** minutes a day, work without internet, use the children's own language, and cost less than **[ten]** dollars per child per year, everything included. How teams do it is up to them.
 
-**AA:** **Testing and judging:** an independent team runs a randomised trial across a whole school district. Children are tested one at a time, away from any screen, using questions they've never practised. Teams never grade their own work.
+**AF:** And it has to work. Over one school year, two things are measured separately: the share of first-graders who meet the reading bar, like retelling a short story on their own, and the share who meet the maths bar, like counting and comparing numbers. Each must rise by at least **[twenty]** percentage points more than in classrooms that didn't use it.
 
-**AF:** **Prize purse:** **[$10 million]**. **[$1 million]** is shared among the best ten teams after a first classroom trial, and **[$9 million]** goes to the winner after the district trial.
+**AA:** **Testing and judging.** Round one: any team can enter with a written plan, and judges choose up to **[ten]** teams to test their idea in a few classrooms. Round two: the teams with the strongest results move to a full district. An independent testing team then runs a randomised trial, testing children one at a time, away from any screen, with questions they've never practised. Teams never grade their own work. The winner must clear the bar in both reading and maths, and the largest average of the reading and maths gains wins. If no team clears it, there's no winner.
 
-**AA:** **Timeline:** **[three]** years. One year to build and test in a few classrooms, one year in a full district, and one year to measure.
+**AF:** **Prize purse:** up to **[$10 million]**. Each team chosen for round one gets **[$100,000]**, up to **[ten]** teams, and **[$9 million]** goes to the winner.
 
-> **Check the maths before recording:** the purse amounts must add up. One student example in XP17 got this wrong on camera.
-
----
-
-## 6 · Impact (5:10–5:55) · AA
-
-**Slide:** "Impact". One line per idea, max three.
-
-**AA:** If a team wins this, one screen and one teacher can reach a whole class at once. The cost per child falls as the class gets bigger, not higher.
-
-**AA:** Teachers stay at the centre, which means it fits schools as they are, not schools as we wish they were.
-
-**AA:** And a child who gets the foundation in first grade has every grade after it to build on.
+**AA:** **Timeline:** **[three]** years. One year to build and test in a few classrooms, one year in a full district, and one year to measure and judge.
 
 ---
 
-## 7 · Back to the classroom (5:55–6:45) · AF + AA
+## 6 · Impact, if a team succeeds (5:13–5:46) · AA
+
+**Slide:** "Impact". Max three lines, each marked as what *would* happen.
+
+**AA:** If a team meets this prize, one teacher could reach a whole class at once. Without a device per child, the cost per child could fall as classes get bigger. The winning team's cost model would have to show that.
+
+**AA:** It would also fit schools as they are today, with the teacher still in charge.
+
+**AA:** And more children would start Standard Two with the foundation the next grade expects.
+
+---
+
+## 7 · Back to the classroom (5:46–6:36) · AF + AA
 
 **Slide:** the cover image again. End on the prize title.
 
-**AF:** Go back to that classroom. Same teacher, same forty children. On the screen at the front, two baskets of mangoes. Four in one, six in the other.
+**AF:** Now imagine that same classroom, a few years from now. On the board at the front, two baskets of mangoes. Four in one, six in the other.
 
 **AF:** The mangoes line up in pairs. Two are left over. And from the middle of the room, a child calls out: "Six has two more!"
 
@@ -148,16 +167,17 @@ Hold the card for 4 seconds of silence.
 
 **AF:** **[YOUR OWN WORDS: one sentence on why this matters to you, Affan.]**
 
-**AF + AA:** Help us make it happen. Thank you.
+**AF + AA:** This is a prize we think the world should run. Imagine it with us. Thank you.
 
 ---
 
 ## Checklist
 
 - [ ] Both **[YOUR OWN WORDS]** lines written by you
-- [ ] All segment 5 numbers chosen, and the purse adds up
-- [ ] Decided how to answer the overlap with XPRIZE Accelerate Learning
+- [ ] All segment 5 values chosen, and the purse adds up
+- [ ] Overlap with XPRIZE Accelerate Learning decided (note at the top)
+- [ ] Cover has the title, image, school name and XPRIZE domain
 - [ ] Deck uses the XP16 template, fonts and colours unedited
 - [ ] No children's faces or names
 - [ ] No "next slide, please" in the recording
-- [ ] Stopwatch read-through under 8:00
+- [ ] Stopwatch read-through under 8:00, and the running-order ranges updated to match

@@ -1,7 +1,11 @@
 # ADVIS × XPRIZE — Pitch Guidelines
 
 **For:** Affan and Aadyant
-**Applies to:** `pitch-script.md` (v3) and any later version
+**Applies to:** both videos, with separate rules where they differ:
+- the course Prize Sketch video, `pitch-script-course.md` (§0.1);
+- the XPRIZE entry video, `pitch-script.md` (§0.2 onward, describing the approved v3 at `941dd04` unless stated).
+
+Sections 2 to 8 apply to both videos unless a line names one.
 **Built from:**
 - **Course lessons:** XP16, XP17 and XP18 (`pitch-modules/`)
 - **Video transcripts:** 7 (`pitch-modules/video-transcripts/`)
@@ -17,9 +21,29 @@ XP16 to XP18 teach a **Prize Sketch Pitch**. That is a pitch for a *new prize*: 
 
 Our pitch is a **competitor pitch**. It answers a prize that already exists, XPRIZE Accelerate Learning (Core track, India): "here is our solution, and here is why judges should believe in it."
 
-So we keep the course's **storytelling and delivery rules**. We translate its **prize-design slides** into the competitor version:
+Both videos keep the course's **storytelling and delivery rules** (§2 to §5). Only the content differs.
 
-| Course element (Prize Sketch) | Our version |
+### 0.1 Course video: follow the Prize Sketch format as written
+
+The course video pitches a new prize, so it uses the XP16/XP17 elements directly. Nothing is translated:
+
+| XP16 element | What the course video must contain |
+|---|---|
+| Cover (slide 20) | Catchy title, one image, the school name and the XPRIZE domain; template fonts and colours unedited |
+| "What if?" (slide 23) | One "What if?" statement per slide, at most two slides |
+| Map your mission (slide 24) | A few statistics that show scale; less is more |
+| What's your "why"? (slide 25) | At most four short reasons |
+| Summary (slides 26–27) | The problem; what the winning team will achieve (specific, measurable); testing and judging; prize purse; timeline |
+| Impact (slide 28) | What would change if the prize succeeds, stated as conditional |
+| Limit (XP17 slide 16) | 8 minutes at most |
+
+ADVIS is not named. The prize defines the **outcome and constraints**, not one required technology.
+
+The order of these elements may change only when the story needs it, and the change must be written into the script as a deliberate decision (the course script shows "Map your mission" before "What if?" for this reason).
+
+### 0.2 Entry video: translate the Prize Sketch into a competitor pitch
+
+| Course element (Prize Sketch) | Entry-video version |
 |---|---|
 | The problem | Same: ASER 2024, foundations missing |
 | "What if?" vision | What a classroom looks like when every child can see and talk about the idea |
@@ -30,9 +54,42 @@ So we keep the course's **storytelling and delivery rules**. We translate its **
 | Timeline | Where we stand: built vs next to prove |
 | Impact | What changes for one teacher and one child |
 
+## 0b. Direction (decided 2 Dec 2026)
+
+**Both pitches lead with the problem, not with ADVIS.** The example pitches spend their time making the problem real; we will too.
+
+**Current state vs target.** The course script (v3) already follows this. The approved entry script (v3 at `941dd04`) does **not** yet: it still opens with the ADVIS introduction and has no opening story. Everything below about the entry video is the **target** for its restructure.
+
+We make **two videos**. They are **planned** to share the same opening story, problem section and close once the entry script is restructured:
+
+| | Course video (XP17/XP18) | XPRIZE entry video |
+|---|---|---|
+| What it pitches | A **new prize** (Prize Sketch) | **Our solution** |
+| Script | `pitch-script-course.md` | `pitch-script.md` (to be restructured) |
+| Limit | 8:00 max | 10:00 |
+| ADVIS the app | Not named | About 20 seconds: one line on what we have built |
+| Problem and story | Most of the video | About 2:30 (up from about 1:20) |
+
+**Why not "problem only" for the XPRIZE video:** judges score the solution (effective, cost, scalable, community fit). The professional examples (Silicate, Aifred) show their solution and how they measure it. What we cut is the **app** (engines, Spatial Mode, 3D), not the **solution** (shared screen, mango lesson, mastery approach).
+
+**Planned XPRIZE video split** (target, to be checked after the restructure):
+
+| Part | Script now | Target |
+|---|---|---|
+| Opening story and problem | ~1:30 | ~2:30 |
+| ADVIS as it is today | ~0:50 | ~0:20 |
+| The teaching idea (shared screen, lessons, mastery, safeguards, cost) | ~6:00 | ~5:00 |
+| Where we stand and close | ~0:40 | ~1:00 |
+
 ---
 
 ## 1. Purpose (the first of the 7Ps)
+
+**Course video:**
+
+> **Convince viewers that first-grade foundations in India deserve a prize of their own, and that the prize we sketch would reward real, independently measured learning.**
+
+**Entry video:**
 
 > **Convince XPRIZE judges that a teacher-led shared screen is a credible, low-cost way to build first-grade foundations in India, and that this team says only what is true.**
 
@@ -43,37 +100,40 @@ The course lists three things every XPRIZE pitch must prove (XP17, slide 7). Her
 | Must prove | How our pitch proves it | Status |
 |---|---|---|
 | **Audacious** | Every child in the room, not one child per device | In script (Seg 4) |
-| **Right for this moment in history** | Children are enrolled but not learning, and XPRIZE now rewards mastery, not screen time | Partly (Seg 2). The script has no explicit "why now" line |
+| **Right for this moment in history** | By Standard Three, most rural government-school children still lack Standard Two skills (ASER 2024), and XPRIZE now rewards mastery, not screen time | Partly (Seg 2). The script has no explicit "why now" line |
 | **Achievable** | Built platform, honest list of what's next, cost designed below the cap | In script (Seg 3, 10, 11) |
 
 ---
 
 ## 2. The four required parts (XP17, slides 45–48)
 
-Every pitch needs these four. Here is each one, what the course says, and where the script stands.
+Every pitch needs these four. Here is each one, what the course says, and where each script stands. "Script v3" means the approved entry script at `941dd04`; "Course v3" means `pitch-script-course.md`.
 
 ### 2.1 Start with a story
 - **Course rule:** paint a picture the audience can step into. Use "Have you considered…?" Show the world if we don't solve this, and if we do.
 - **Script v3:** opens with names and a description of ADVIS (Seg 1). **There is no story yet.** The problem arrives at 0:31.
 - **Do:** open on one moment. For example: a Standard Three classroom where the teacher writes a subtraction and most hands stay down. Then the ASER numbers explain that moment.
+- **Course v3:** has this (Seg 1).
 - **Don't:** invent a named child or a real school. Say "picture a classroom", so it's clearly illustrative.
 
 ### 2.2 Make the impact undeniable
 - **Course rule:** prizes are investments, so quantify the return. Highlight "bang for buck". Don't only use numbers; show what it opens up for people.
 - **Script v3:** gives the XPRIZE bar (mastery, by about age seven). Cost is designed low, with no number.
-- **Do:** make the *cost logic* the bang-for-buck line. One device serves a whole class, so the cost per child falls as class size grows. That is honest without a figure.
+- **Do:** make the *cost logic* the bang-for-buck line, stated as a hypothesis: without a device per child, the cost per child *could* fall as class size grows. The cost model has to show it. No figure.
 - **Don't:** claim a learning gain, an effect size or a cost figure. None exists yet (strategy §10, review §B).
 
 ### 2.3 Raise the risks of inaction
 - **Course rule:** don't skip what happens if we don't act. Be specific and use data.
 - **Script v3:** one line: children move up a grade but the foundation is missing (Seg 2).
-- **Do:** add one sourced sentence on the consequence, for example that gaps in early grades grow in later grades. **Find a citation first** (ASER trend data or similar). Mark it [TO CONFIRM] until then.
-- **Don't:** use a dramatic claim without a source.
+- **Course v3:** reasoning only (Seg 3): reading and counting help children access other subjects, a child who struggles to read the textbook faces one more barrier to learning the science in it, and the ASER children had already been moved up a grade. No claim about how fast gaps grow.
+- **Do:** either keep it to reasoning that makes no factual claim, or add one **sourced** sentence on the consequence (for example, trend data showing gaps widening). Find the citation first; until then, use reasoning only.
+- **Don't:** state growth, cost-of-catching-up or "window" claims as facts without a source.
 
 ### 2.4 Invite imagination, and close the story you opened
 - **Course rule:** end with a story, the way you began. Zoom in on one person, one community, one moment when hope is restored.
 - **Script v3:** closes on a general line about making simple things visible (Seg 12). It's good, but it isn't a moment.
-- **Do:** return to the classroom from 2.1. The same teacher, the mangoes pair up, two are left over, and a child says "six has two more". That's the zoomed-in moment, and it is already in Seg 5, so it costs few words.
+- **Course v3:** has this (Seg 7).
+- **Do (entry video):** return to the classroom from 2.1. The same teacher, the mangoes pair up, two are left over, and a child says "six has two more". That's the zoomed-in moment, and it is already in Seg 5, so it costs few words.
 
 ---
 
@@ -135,7 +195,7 @@ These outrank everything above. If a course tip conflicts with one of these, thi
 
 ---
 
-## 7. What to change in script v3
+## 7. What to change in the entry script (v3)
 
 Ranked by impact. Each addition costs words, so pair it with a cut to stay inside the time limit.
 
@@ -147,13 +207,11 @@ Ranked by impact. Each addition costs words, so pair it with a cut to stay insid
 | 4 | One sourced risk-of-inaction sentence (§2.3) | Seg 2 | +20 | Needs a citation first |
 | 5 | One "why now" line (§1 table) | Seg 2 or 4 | +15 | Must be sourced |
 
-**Net effect:** roughly +80 words, or about 35 seconds at 130 wpm, before cuts. Without cuts, v3 goes from about 9:31 to about 10:06, which is over a 10-minute limit. **Cut before adding.**
+**Net effect:** roughly +80 words, or about 35 seconds at 130 wpm, before cuts. Without cuts, the script goes from about 9:43 (1,209 words, the audited version at `941dd04`) to about 10:18, which is over a 10-minute limit. **Cut before adding.**
 
 ### Decisions only the team can make
 
-1. **Which limit applies?** XP17 says to keep the Prize Sketch Pitch to **8 minutes at most**. Script v3 is built for **10 minutes** (about 9:31).
-   - If this one video is both the course submission and the XPRIZE pitch, either cut about 1.5 minutes or make two versions.
-   - If they are separate, the 10-minute script stands and the course needs its own prize-sketch video.
+1. ~~Which limit applies?~~ **Decided 2 Dec 2026: two videos** (see §0b). The course video follows the 8-minute limit; the XPRIZE video follows 10 minutes.
 2. **Which classroom story to open with.** It must be illustrative and labelled, not a real child.
 3. **Which citation for "gaps grow over time".** Without one, skip change 4.
 
