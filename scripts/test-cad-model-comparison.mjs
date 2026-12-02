@@ -60,6 +60,7 @@ try {
   const meshModel = { format: 'GLB' };
   assert.equal(areCadComparisonUnitsCompatible(cadModel, { format: 'STP' }), true);
   assert.equal(areCadComparisonUnitsCompatible(cadModel, meshModel), false);
+  assert.equal(areCadComparisonUnitsCompatible(meshModel, { format: 'GLB' }), false, 'matching unverified mesh formats do not establish matching physical units');
 
   console.log('CAD comparison contract tests passed: unique-name match, ambiguous duplicates, one-sided parts and unit compatibility.');
 } catch (error) {
