@@ -41,7 +41,7 @@ export function summarizeCadModelComparison(
   primary: Array<Pick<CadPartsCatalogueRow, 'name'>>,
   secondary: Array<Pick<CadPartsCatalogueRow, 'name'>>,
 ): CadModelComparisonSummary {
-  const buildIndex = (rows: CadPartsCatalogueRow[]) => {
+  const buildIndex = (rows: Array<Pick<CadPartsCatalogueRow, 'name'>>) => {
     const index = new Map<string, Array<Pick<CadPartsCatalogueRow, 'name'>>>();
     for (const row of rows) {
       const key = normaliseComponentLabel(row.name);
