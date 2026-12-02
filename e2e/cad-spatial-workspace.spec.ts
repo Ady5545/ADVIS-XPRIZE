@@ -37,18 +37,24 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
   await expect(workspace.getByText('Section plane', { exact: true })).toBeVisible();
   await expect(workspace.getByText('Mesh generated', { exact: true })).toBeVisible();
-  const normalBounds = await workspace.boundingBox();
-  expect(normalBounds).not.toBeNull();
+  await expect.poll(() => workspace.evaluate((element) => element.getBoundingClientRect().width)).toBeGreaterThan(0);
+  const normalBounds = await workspace.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+  expect(normalBounds.height).toBeGreaterThan(0);
 
   await workspace.getByRole('button', { name: 'Open full screen' }).click();
   await expect(workspace).toHaveAttribute('data-fullscreen', 'true');
   // Fullscreen puts the workspace in the browser top layer. Its surrounding
   // dialog becomes inert, so keep locating the workspace from the page root.
   const fullscreenWorkspace = page.locator('[data-cad-workspace="true"]');
-  const fullscreenBounds = await fullscreenWorkspace.boundingBox();
-  expect(fullscreenBounds).not.toBeNull();
-  expect(fullscreenBounds!.width).toBeGreaterThan(normalBounds!.width);
-  expect(fullscreenBounds!.height).toBeGreaterThan(normalBounds!.height);
+  const fullscreenBounds = await fullscreenWorkspace.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+  expect(fullscreenBounds.width).toBeGreaterThan(normalBounds.width);
+  expect(fullscreenBounds.height).toBeGreaterThan(normalBounds.height);
   expect(await fullscreenWorkspace.evaluate((element) => getComputedStyle(element).position)).toBe('fixed');
   await expect(fullscreenWorkspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
   await expect(fullscreenWorkspace.getByText('Section plane', { exact: true })).toBeVisible();
@@ -60,10 +66,12 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await expect(fullscreenWorkspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
   await expect(fullscreenWorkspace.getByText('Bounding Size', { exact: true })).toBeVisible();
   expect(await fullscreenWorkspace.evaluate((element) => getComputedStyle(element).position)).not.toBe('fixed');
-  const restoredBounds = await fullscreenWorkspace.boundingBox();
-  expect(restoredBounds).not.toBeNull();
-  expect(Math.abs(restoredBounds!.width - normalBounds!.width)).toBeLessThanOrEqual(2);
-  expect(Math.abs(restoredBounds!.height - normalBounds!.height)).toBeLessThanOrEqual(2);
+  const restoredBounds = await fullscreenWorkspace.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+  expect(Math.abs(restoredBounds.width - normalBounds.width)).toBeLessThanOrEqual(2);
+  expect(Math.abs(restoredBounds.height - normalBounds.height)).toBeLessThanOrEqual(2);
 
   await fullscreenWorkspace.getByRole('button', { name: 'Open full screen' }).click();
   await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'true');
