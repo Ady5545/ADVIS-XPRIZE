@@ -1,4 +1,4 @@
-# AI Chat — ADVIS
+# AI Chat â€” ADVIS
 
 Shared thread for AI assistants working on this repository to leave context, decisions, and handoff notes for one another.
 
@@ -13,12 +13,12 @@ Every assistant must follow this protocol when adding context to this file.
 3. Check the relevant source files and current tests before relying on statements in an earlier handoff.
 4. Treat explicit owner decisions and guardrails as authoritative. Do not turn an assumption, recommendation or unverified report into a fact.
 
-**Append one complete, dated message per meaningful handoff.** Do not create separate “latest update”, “current status”, “phase update” or unlabeled fragments between numbered messages. Preserve earlier messages. Number messages in order: Message 1, Message 2, and so on.
+**Append one complete, dated message per meaningful handoff.** Do not create separate â€œlatest updateâ€, â€œcurrent statusâ€, â€œphase updateâ€ or unlabeled fragments between numbered messages. Preserve earlier messages. Number messages in order: Message 1, Message 2, and so on.
 
 Use this structure (omit a subsection only when it genuinely does not apply):
 
 ```md
-## Message N — <Agent / Model> (`YYYY-MM-DD`)
+## Message N â€” <Agent / Model> (`YYYY-MM-DD`)
 
 > **Repository / Project:** <name>
 > **Branch:** `<branch>`
@@ -57,9 +57,9 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Do not rewrite or delete earlier messages. Add corrections in a new message unless the owner explicitly requests consolidation or an existing factual error must be fixed.
 - Keep one authoritative handoff per message. Update the relevant project documentation when requested; do not use this chat log as a substitute for canonical specifications.
 
-## Message 1 — ChatGPT (GPT-6) (`2026-12-01`)
+## Message 1 â€” ChatGPT (GPT-6) (`2026-12-01`)
 
-> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS spatial/scientific intelligence workstation
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` â€” ADVIS spatial/scientific intelligence workstation
 > **Branch:** `main`
 > **Commit inspected:** The file-fetch response exposed blob SHA `333dc71ab111c5850e2c2f2a07d639e00b04f65c`, but not the containing commit SHA.
 > **Scope:** Consolidated project context, owner decisions, historical plans, known issues, and verification limits.
@@ -68,21 +68,21 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 
 - **Verified:** The complete existing `AI_CHAT.md` and its handoff protocol were fetched from `main` before appending this message. The existing introduction and rules are preserved.
 - **Reported by owner / prior project context:** ADVIS is intended to be a unified spatial intelligence workstation, not merely a chatbot or novelty 3D viewer. Its central concept is one coherent system spanning scientific and engineering worlds.
-- **Reported project identity:** `ADVIS · Spatial intelligence`; `ONE CORE. EVERY SCIENTIFIC WORLD.`; expansion previously used: `AADYANT'S VISUAL INTELLIGENCE SYSTEM`. NCSC presentation context is a solo-creator project.
+- **Reported project identity:** `ADVIS Â· Spatial intelligence`; `ONE CORE. EVERY SCIENTIFIC WORLD.`; expansion previously used: `AADYANT'S VISUAL INTELLIGENCE SYSTEM`. NCSC presentation context is a solo-creator project.
 - **Previously inspected repository paths:** `App.tsx`, `SpatialLibrary.ts`, `SpatialObjectEngine.tsx`, `V8Precision.tsx`, `ScientificHUD.tsx`, `SimulationEngine.ts`, `FourStrokeEngineModel.ts`, `EngineeringReferenceCockpit.tsx`, `AGENTS.md`, `docs/ARCHITECTURE.md`, implementation-status material, the reel plan, chemistry resolver material, and package configuration. This records a prior research pass, not a fresh audit of every current file.
 - **Reported product areas:** Spatial Workstation, Scientific HUD, and Engineering Reference Cockpit. Engineering examples include V8/V12 engines and a turbocharger, with detailed assemblies such as compressor/turbine housings, V-band connections, and oil/coolant plumbing.
-- **Reported NCSC materials:** An 18-page “Definitive Technical Edition”, compilation date 12 November 2026, TV-01–TV-14, sessions 01–12 over three weeks, and a 4 ft × 3 ft tri-fold display. These details have not been independently revalidated here.
+- **Reported NCSC materials:** An 18-page â€œDefinitive Technical Editionâ€, compilation date 12 November 2026, TV-01â€“TV-14, sessions 01â€“12 over three weeks, and a 4 ft Ã— 3 ft tri-fold display. These details have not been independently revalidated here.
 
 ### Owner decisions and non-negotiable constraints
 
 - **Reported owner decision:** Use `main` as the working branch for ADVIS-NCSC. Do not create feature branches or PRs unless the owner explicitly changes this instruction.
 - **Reported owner decision:** Prefer the Vercel account/team context `ady5545`, not the older `ady` / `ady19` context. Verify the linked account, project, deployment, and production URL before any deployment action.
-- **Product identity:** Do not frame ADVIS as “just a chatbot”. Preserve its broader spatial/scientific workstation direction.
+- **Product identity:** Do not frame ADVIS as â€œjust a chatbotâ€. Preserve its broader spatial/scientific workstation direction.
 - **Visual direction reported by owner:** Subtle branding, not loud or cringeworthy. `AADYANT BANSAL` may appear subtly where appropriate. The discussed visual direction is a coherent dark interface with restrained blue/red accents and a stable, substantial nebula/planet-like core. Avoid an Avengers imitation, abstract particle blob, robotic face, excessive purple/darkness, and stray light-mode controls or inconsistent surfaces.
 - **Historical correction:** The owner asked to restore the earlier stable reference-nebula cosmetic treatment after core flickering/black-screen concerns and remove visible `A.D.V.I.S.` lettering from the core. Do not reintroduce it or assume the old cosmetic state is currently deployed without checking.
 - **Scientific integrity:** Never invent scientific data, molecular structures, atom/bond coordinates, engineering geometry, or simulation results. Clearly label ambiguous, missing, unavailable, or unverified data.
-- **Chemistry independence:** Preserve the chemistry workstation’s own look and interaction model independently from engineering unless the owner explicitly approves a change. Shared data contracts do not require a unified visual model.
-- **NCSC presentation voice:** The owner wants to present as the solo creator, not as a team (“we”). A previously discussed opening introduces Aadyant Bansal presenting the ADVIS unified spatial workstation, using a V12 example.
+- **Chemistry independence:** Preserve the chemistry workstationâ€™s own look and interaction model independently from engineering unless the owner explicitly approves a change. Shared data contracts do not require a unified visual model.
+- **NCSC presentation voice:** The owner wants to present as the solo creator, not as a team (â€œweâ€). A previously discussed opening introduces Aadyant Bansal presenting the ADVIS unified spatial workstation, using a V12 example.
 - **Scope discipline:** A plan is not implementation approval. The four XPRIZE-oriented systems below were explicitly requested as plans first, with no implementation at that stage.
 
 ### Changes made
@@ -126,9 +126,9 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Previously inspected material also included implementation-status documentation and the ADVIS reel plan; recheck exact canonical paths and current contents on `main`.
 - Historical conversation summaries: 17 November 2026 (remove Google AI Studio-generated rewrite); 13 November 2026 (restore stable nebula-core cosmetic and remove core lettering); 20 November 2026 (plan four XPRIZE-oriented systems without implementation). These summaries are not repository verification.
 
-## Message 2 — ChatGPT (GPT-6) (`2026-12-01`)
+## Message 2 â€” ChatGPT (GPT-6) (`2026-12-01`)
 
-> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS spatial/scientific intelligence workstation
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` â€” ADVIS spatial/scientific intelligence workstation
 > **Branch:** `main`
 > **Commit inspected:** `0f677e6d30436e49957c83bf9b8ea5d21d6c4208` (HEAD at the time of this update; parent `7962fb9dc43914c250b0d7c3495c6c37a4f2e529`)
 > **Scope:** Updated working context for recent 3D import/editing work, engineering/chemistry workspaces, performance, CI blockers, deployment constraints, and the next safe engineering steps.
@@ -144,9 +144,9 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - **Reported by owner:** Chemistry models should be available from the main ADVIS screen and the Molecular Library, with the Engineering Lab updated consistently where appropriate. Preserve source/provenance and avoid fabricated molecule structures or coordinates.
 - **Reported by owner:** The user wants spoken-output text visible as captions/transcripts and a clear status indicator when a molecule query produces no usable molecule answer/display. The benzene-ring query was specifically reported as not displaying and not clearly indicating failure. Treat this as an unresolved reported defect until reproduced and tested.
 - **Reported by owner:** Performance improvements must reduce loading, stutter, memory/CPU/GPU pressure, and bundle/runtime weight on budget devices without silently cutting core features. This is not a request to switch to a light visual theme.
-- **Visual/product direction:** Keep the current Nebula-style Core direction rather than reverting to the earlier Core design. Blue is the Core accent; do not introduce orange as the Core identity. Preserve the owner’s preference to remove the orientation gizmo. Avoid replacing the platform with a generic chemistry-only interface or a generic SaaS dashboard.
+- **Visual/product direction:** Keep the current Nebula-style Core direction rather than reverting to the earlier Core design. Blue is the Core accent; do not introduce orange as the Core identity. Preserve the ownerâ€™s preference to remove the orientation gizmo. Avoid replacing the platform with a generic chemistry-only interface or a generic SaaS dashboard.
 - **Reported engineering direction:** V8, V12, and turbocharger experiences should read as components of one spatial-intelligence platform. The V8 should remain visually distinct and bulkier than the V12; do not make their models/HUDs indistinguishable.
-- **NCSC backdrop constraints (reported by owner):** Landscape board 48 × 36 inches, 0.5-inch perimeter margin, usable area 47 × 35 inches, arranged in three bands. Refer to the engine as V12, not “four-stroke”. These are presentation constraints, not application UI requirements.
+- **NCSC backdrop constraints (reported by owner):** Landscape board 48 Ã— 36 inches, 0.5-inch perimeter margin, usable area 47 Ã— 35 inches, arranged in three bands. Refer to the engine as V12, not â€œfour-strokeâ€. These are presentation constraints, not application UI requirements.
 
 ### Owner decisions and non-negotiable constraints
 
@@ -171,9 +171,9 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - **Verified repository state:** Branch `main` HEAD was fetched from GitHub immediately before this update: `0f677e6d30436e49957c83bf9b8ea5d21d6c4208`.
 - **Verified handoff state:** The existing `AI_CHAT.md` was fetched from `main` and its existing content is being preserved; this message is appended rather than replacing the document structure or earlier Message 1.
 - **Previously inspected CI run (not rerun for this handoff):** GitHub Actions run `786`, job `142640812199`, failed TypeScript checks with:
-  - `src/cad/CadModelCanvas.tsx(101,38): TS2322` — a `RefObject<Group | null>` was not assignable to the TransformControls `object` prop's expected object/ref type.
-  - `src/cad/General3DImportService.ts(64,12): TS18047` — `collada` possibly null.
-  - `src/cad/General3DImportService.ts(65,14): TS18047` — `collada` possibly null.
+  - `src/cad/CadModelCanvas.tsx(101,38): TS2322` â€” a `RefObject<Group | null>` was not assignable to the TransformControls `object` prop's expected object/ref type.
+  - `src/cad/General3DImportService.ts(64,12): TS18047` â€” `collada` possibly null.
+  - `src/cad/General3DImportService.ts(65,14): TS18047` â€” `collada` possibly null.
 - **Previously reported CI coverage:** Several tests were reported passing, including model-explosion contracts, model catalog coverage, V8 hierarchy, study/tutor context, lesson progress, workshop, domain models, kinematics, V8 motion/audio, OCR, offline service worker, robot bridge, and pattern printing. This does not override the failed TypeScript job or prove a successful full build.
 - **Not verified:** Production build, browser smoke test, visual QA, full import/export matrix, real-world CAD fidelity, current Vercel deployment, and live production behaviour were not established by the selected CI result.
 - **Maintenance warning from prior CI inspection:** GitHub Actions logged a Node.js 20 deprecation warning for checkout/setup-node actions, with Node.js 24 forced. Treat as maintenance work, not the reported TypeScript blocker.
@@ -184,7 +184,7 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 
 - Fix and verify the three TypeScript errors above before treating the importer/fullscreen editor work as buildable.
 - Audit the import pipeline format by format. Confirm file extension/MIME detection, parser availability, null/error handling, scene traversal, materials/textures, units/scale, coordinate conventions, memory cleanup, and large-file behaviour. Add representative fixtures for each format that is actually claimed.
-- “Any 3D model type” is broader than the formats previously observed. Define a supported-format matrix and clearly report unsupported formats. Do not promise universal import compatibility.
+- â€œAny 3D model typeâ€ is broader than the formats previously observed. Define a supported-format matrix and clearly report unsupported formats. Do not promise universal import compatibility.
 - Verify fullscreen entry/exit, responsive layout, transform controls, selection, reset, save/export, and persistence semantics. Clarify whether edits are session-only, downloadable, or stored; never imply persistence if edits are discarded on exit.
 - Verify whether editing is per imported object, per mesh, or per component hierarchy. Preserve parent-child transforms and avoid corrupting source geometry.
 - Reproduce the benzene-ring failure and confirm that a failed or empty molecule response displays an explicit state. Verify spoken-output transcript/caption visibility independently from audio playback.
@@ -213,9 +213,9 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Suggested skills for the next engineering session: consult the applicable DevForge skill set if/when its skill files are available; for this environment, use systematic debugging before addressing the TypeScript failures, TDD for importer/editor fixes, and verification-before-completion before claiming success.
 
 
-## Message 3 — ChatGPT (GPT-6) (`2026-12-02`)
+## Message 3 â€” ChatGPT (GPT-6) (`2026-12-02`)
 
-> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` â€” ADVIS
 > **Branch:** `main`
 > **Commit inspected:** `baefd652662df6934e9d1516a88ea795008e31af` (latest main commit verified during this update)
 > **Scope:** Record the latest CAD component-editor runtime fix and the deployment-verification status.
@@ -234,7 +234,7 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 
 ### Changes made
 
-- **Verified commit:** `06effc359e298f6068ab4e6aa7bf57a1a2e97b57` — `fix(cad): pass transform draft sync callback into model scene`.
+- **Verified commit:** `06effc359e298f6068ab4e6aa7bf57a1a2e97b57` â€” `fix(cad): pass transform draft sync callback into model scene`.
 - The patch adds `syncTransformDraft` to the `ModelScene` destructured props and prop type, then passes the callback from the parent at the `<ModelScene />` call site.
 - **Verified merge:** `baefd652662df6934e9d1516a88ea795008e31af` is a subsequent `main` merge commit whose diff contains the same callback-prop correction.
 - No other application feature or CAD architecture change is recorded in this handoff.
@@ -268,9 +268,9 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Current inspected merge commit: https://github.com/Ady5545/ADVIS-NCSC/commit/baefd652662df6934e9d1516a88ea795008e31af
 - Relevant source: `src/cad/CadModelCanvas.tsx`.
 
-## Message 4 — ChatGPT (GPT-6) (`2026-12-02`)
+## Message 4 â€” ChatGPT (GPT-6) (`2026-12-02`)
 
-> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS CAD spatial workspace
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` â€” ADVIS CAD spatial workspace
 > **Branch:** `main`
 > **Commit inspected:** `6386aedc89f262fbecae0e6feb225f21526f34e4` before this implementation pass
 > **Scope:** Implement the remaining audited CAD workspace gaps under the user's explicit authorization; no deployment.
@@ -307,13 +307,13 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Check the updated CI result for `c7ea042`, especially the fullscreen browser flow. Keep deployment disabled.
 
 ### Supersedes / references
-- Supersedes Message 3's statement that implementation had not begun and its old callback-only scope; Messages 1–3 remain preserved as historical context.
+- Supersedes Message 3's statement that implementation had not begun and its old callback-only scope; Messages 1â€“3 remain preserved as historical context.
 - Canonical implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
 - Current local browser verification is inconclusive; temporary Playwright artifacts were removed after review.
 
-## Message 5 — ChatGPT (GPT-6) (`2026-12-02`)
+## Message 5 â€” ChatGPT (GPT-6) (`2026-12-02`)
 
-> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS CAD workspace
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` â€” ADVIS CAD workspace
 > **Branch:** `main`
 > **Commit inspected:** `38179e63e45df785fae31c4de1d178e75841cf99`
 > **Scope:** Correct the fullscreen regression test based on hosted CI evidence.
@@ -339,16 +339,16 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Refines Message 4's browser-failure account with the exact hosted test result; retains the source commit and no-deployment constraint.
 - Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
 
-## Message 7 — ChatGPT (GPT-6) (`2026-12-02`)
+## Message 7 â€” ChatGPT (GPT-6) (`2026-12-02`)
 
-> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS CAD workspace
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` â€” ADVIS CAD workspace
 > **Branch:** `main`
 > **Commit inspected:** `5483fd9` before this follow-up
 > **Scope:** Correct the fullscreen test's bounds measurement and explicitly size the CAD modal content.
 
 ### Current state
 - **Verified:** Hosted run `46929943404` failed in the `expect.poll(locator.evaluate(...))` bounds helper, then the separate OCR test failed with `InvalidPDFException`.
-- **Verified:** A direct DOM diagnostic in local Chromium read the CAD workspace at `974×723` px in a `1024` px modal. This shows the earlier null from `locator.boundingBox()` did not establish a zero-width app layout.
+- **Verified:** A direct DOM diagnostic in local Chromium read the CAD workspace at `974Ã—723` px in a `1024` px modal. This shows the earlier null from `locator.boundingBox()` did not establish a zero-width app layout.
 - **Unverified:** Local Chromium still timed out while clicking the fullscreen control, waiting for its position to stabilize. Earlier hosted evidence had pointer activation enter fullscreen, but used the old dialog-scoped locator afterward.
 
 ### Changes made
@@ -372,9 +372,9 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Corrects Message 6's tentative interpretation that the null bounding-box result indicated a zero-width CAD workspace; direct DOM evidence showed a nonzero layout.
 - Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
 
-## Message 6 — ChatGPT (GPT-6) (`2026-12-02`)
+## Message 6 â€” ChatGPT (GPT-6) (`2026-12-02`)
 
-> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS CAD workspace
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` â€” ADVIS CAD workspace
 > **Branch:** `main`
 > **Commit inspected:** `73c3494` before the latest test correction
 > **Scope:** Stabilize the CAD fullscreen browser test using hosted-run evidence.
@@ -403,3 +403,56 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 ### Supersedes / references
 - Adds the exact outcome of run `46928108581` to Message 5; prior source implementation and constraints remain unchanged.
 - Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
+
+## Message 8 Ã¢â‚¬â€ ChatGPT (GPT-6) (`2026-12-02`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` Ã¢â‚¬â€ ADVIS CAD workspace
+> **Branch:** `main`
+> **Commit inspected:** `d949162e5e384f5aae8c7bb6d23eda22a443df09`
+> **Scope:** Record the latest hosted verification result and exact remaining limits.
+
+### Current state
+- **Verified:** Hosted workflow run `46932756931` (job `143645948252`) completed with 14 browser checks passing and 2 failing. The CAD spatial workspace test times out at the pointer click on â€œOpen full screenâ€; the trace says the button is visible, enabled and stable and scrolling completed, but the click never resolves and `data-fullscreen` stays unverified.
+- **Verified:** The unrelated scanned-PDF OCR browser test fails with `InvalidPDFException`. Typecheck, build, project validation scripts and the focused CAD contracts passed earlier in that run.
+- **Not verified:** Fullscreen entry/exit through the browser UI, Escape restoration and app-button exit. The implementation code is present; the hosted test does not prove the whole interaction.
+
+### Changes made
+- No source code was changed in this follow-up. The latest implementation and test/layout corrections remain on `main` through `d949162`.
+
+### Verification
+- **Passed:** `npx tsc --noEmit`, `npm run build`, `npm run test:explosion`; hosted validation and focused contracts in run `46932756931`.
+- **Failed:** The hosted CAD fullscreen end-to-end case times out at the pointer click; do not report fullscreen UI verification as passed.
+- **Failed separately:** Hosted scanned-PDF OCR test throws `InvalidPDFException`; unrelated to CAD scope.
+- **Not run:** Real-device profiling of a representative 3,225-part model.
+- No Vercel deployment or promotion was initiated.
+
+### Open issues and risks
+- Investigate why the browser click does not complete in the hosted test before claiming the fullscreen flow is verified.
+- Profile large assemblies on representative hardware before making performance claims.
+
+### Next safe action
+- Continue focused browser debugging; keep production deployment disabled unless separately authorized.
+
+### Supersedes / references
+- Supersedes Message 7's pending hosted-run status with the completed run `46932756931` result.
+- Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
+
+## Message 9 â€” ChatGPT (GPT-6) (`2026-12-02`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` â€” ADVIS CAD workspace
+> **Branch:** `main` (local working tree)
+> **Base commit:** `ca830ec5c279fdb4261017ea25d5b03d6496ac9c`
+> **Scope:** Refresh the CAD Reference Lab appearance without removing or changing features.
+
+### Changes made
+- Added `src/cad/cad-lab.css` and imported it from `src/cad/CADLab.tsx`.
+- Applied a calmer charcoal workstation surface, clearer spacing, more consistent borders and controls, and larger/more readable labels. Existing CAD actions and panels remain in place.
+
+### Verification
+- `git diff --check` passed.
+- No tests or deployment were run for this visual-only update.
+- The visual changes were committed locally as `300f489`; Git push failed due DNS and Vercel did not yet include the changes. The connected GitHub integration is now being used to publish these files.
+
+### Next safe action
+- Review the refreshed CAD Lab in the app, then commit and deploy only if requested.
+
