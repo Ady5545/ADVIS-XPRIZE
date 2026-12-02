@@ -89,69 +89,127 @@ function VTKLoaderGeometry(geometry: THREE.BufferGeometry): THREE.BufferGeometry
   return geometry;
 }
 
-function collectGeometry(parsed: ParsedObject, format: CadSourceFormat): {
+type CollectedComponent = {
+  id: string;
+  name: string;
+  mesh: {
+    positions: Float32Array;
+    normals: Float32Array;
+    indices: Uint32Array;
+    primitive: 'triangles' | 'points';
+    vertexCount: number;
+    triangleCount: number;
+  };
+  color?: string;
+};
+
+function materialColor(material: THREE.Material | THREE.Material[] | undefined): string | undefined {
+  const candidate = Array.isArray(material) ? material.find((item) => 'color' in item) : material;
+  if (!candidate || !('color' in candidate)) return undefined;
+  const color = (candidate as THREE.MeshStandardMaterial).color;
+  return color instanceof THREE.Color ? `#${color.getHexString()}` : undefined;
+}
+
+function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName: string): {
   positions: Float32Array;
   normals: Float32Array;
   indices: Uint32Array;
   primitive: 'triangles' | 'points';
+  components: CollectedComponent[];
 } {
-  const meshes: THREE.BufferGeometry[] = [];
+  const sources: Array<{ geometry: THREE.BufferGeometry; name: string; color?: string }> = [];
   if (parsed instanceof THREE.BufferGeometry) {
-    meshes.push(parsed);
+    sources.push({ geometry: parsed, name: fileName });
   } else {
     parsed.updateMatrixWorld(true);
     parsed.traverse((child) => {
-      if (child instanceof THREE.Mesh && child.geometry instanceof THREE.BufferGeometry) {
+      if ((child instanceof THREE.Mesh || child instanceof THREE.Points) && child.geometry instanceof THREE.BufferGeometry) {
         const geometry = child.geometry.clone();
         geometry.applyMatrix4(child.matrixWorld);
-        meshes.push(geometry);
+        sources.push({
+          geometry,
+          name: child.name?.trim() || `Component ${sources.length + 1}`,
+          color: materialColor(child.material),
+        });
       }
     });
   }
 
-  if (!meshes.length) throw new Error('The file opened, but it contains no renderable mesh geometry.');
+  if (!sources.length) throw new Error('The file opened, but it contains no renderable mesh geometry.');
 
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const indices: number[] = [];
-  let hasFaces = false;
+  const components: CollectedComponent[] = [];
+  const allPositions: number[] = [];
+  const allNormals: number[] = [];
+  const allIndices: number[] = [];
+  let hasTriangles = false;
+  let hasPoints = false;
 
-  for (const source of meshes) {
-    const geometry = source.clone();
+  for (const source of sources) {
+    const geometry = source.geometry.clone();
     const position = geometry.getAttribute('position');
-    if (!position || position.count === 0) continue;
-    if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
-
+    if (!position || position.count === 0) {
+      geometry.dispose();
+      continue;
+    }
+    if (!geometry.getAttribute('normal') && geometry.getIndex()) geometry.computeVertexNormals();
     const normal = geometry.getAttribute('normal');
-    const offset = positions.length / 3;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const indices: number[] = [];
     for (let i = 0; i < position.count; i++) {
       positions.push(position.getX(i), position.getY(i), position.getZ(i));
       normals.push(normal ? normal.getX(i) : 0, normal ? normal.getY(i) : 1, normal ? normal.getZ(i) : 0);
     }
 
     const index = geometry.getIndex();
+    let primitive: 'triangles' | 'points' = 'points';
     if (index && index.count >= 3) {
-      hasFaces = true;
-      for (let i = 0; i < index.count; i++) indices.push(index.getX(i) + offset);
+      primitive = 'triangles';
+      for (let i = 0; i < index.count; i++) indices.push(index.getX(i));
     } else if (position.count >= 3 && position.count % 3 === 0) {
-      // OBJ and several other loaders return triangle-soup geometry without an index.
-      // Each consecutive group of three vertices is one face; synthesize the index.
-      hasFaces = true;
-      for (let i = 0; i < position.count; i++) indices.push(i + offset);
+      // Several loaders emit triangle soup without an explicit index buffer.
+      primitive = 'triangles';
+      for (let i = 0; i < position.count; i++) indices.push(i);
     }
+
+    if (primitive === 'points' && format !== 'PLY' && format !== 'VTK') {
+      geometry.dispose();
+      continue;
+    }
+    hasTriangles ||= primitive === 'triangles';
+    hasPoints ||= primitive === 'points';
+    allPositions.push(...positions);
+    allNormals.push(...normals);
+    const offset = allPositions.length / 3 - position.count;
+    for (const value of indices) allIndices.push(value + offset);
+
+    components.push({
+      id: `part-${components.length + 1}`,
+      name: source.name || `Component ${components.length + 1}`,
+      color: source.color,
+      mesh: {
+        positions: new Float32Array(positions),
+        normals: new Float32Array(normals),
+        indices: new Uint32Array(indices),
+        primitive,
+        vertexCount: position.count,
+        triangleCount: Math.floor(indices.length / 3),
+      },
+    });
     geometry.dispose();
   }
 
-  if (!positions.length) throw new Error('No vertex positions were found in this model.');
-  if (!hasFaces && format !== 'PLY' && format !== 'VTK') {
-    throw new Error('This file contains vertices but no triangle faces to display.');
+  if (!allPositions.length) throw new Error('No vertex positions were found in this model.');
+  if (!hasTriangles && format !== 'PLY' && format !== 'VTK') {
+    throw new Error('This model contains vertex data but no triangle faces. Export the model with faces or use a point-cloud format such as PLY or VTK.');
   }
 
   return {
-    positions: new Float32Array(positions),
-    normals: new Float32Array(normals),
-    indices: new Uint32Array(indices),
-    primitive: hasFaces ? 'triangles' : 'points',
+    positions: new Float32Array(allPositions),
+    normals: new Float32Array(allNormals),
+    indices: new Uint32Array(allIndices),
+    primitive: hasTriangles ? 'triangles' : 'points',
+    components,
   };
 }
 
@@ -163,7 +221,7 @@ export async function importGeneral3DFile(
   onProgress?.({ phase: 'READING_FILE', progress: 0.25, detail: `Reading ${format} model locally…` });
   const parsed = await parseModel(file);
   report(onProgress, `Building display geometry from ${format} data…`);
-  const mesh = collectGeometry(parsed, format);
+  const mesh = collectGeometry(parsed, format, file.name);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
   if (mesh.normals.length) geometry.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
