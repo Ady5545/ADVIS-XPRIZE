@@ -10,7 +10,6 @@
 
 > **Before recording, fill in:**
 > - read the two personal lines in Seg 7 aloud and change any word that isn't true for you (drafted for you, 2 Dec 2026);
-> - the school name and XPRIZE domain on the cover (Seg 1).
 
 > **Overlap with XPRIZE Accelerate Learning (owner decision).** That XPRIZE already rewards measured first-grade foundational learning at about $10 per child per year, and its Core track asks teams to minimise children's direct use of technology. This prize is distinct only in its **delivery constraints**: every child in the class taught *at the same time*, **no device per child**, and the **teacher leads**, judged across a whole district.
 >
@@ -41,7 +40,7 @@ Ranges are estimates at 130 wpm from the current word counts (45, 91, 73, 133, 3
 **Slide (cover, XP16 step 1):**
 - Prize title. Working title: **"The Whole Class Prize"**.
 - One image of a crowded classroom seen from behind, with no faces. Use a free image (Unsplash, Pexels) or your own.
-- **[School name]** and the **LEARNING** (XPRIZE domain; decided 2 Dec 2026) on the cover. XP16 slide 20 requires both.
+- **DELHI WORLD PUBLIC SCHOOL** (institution name) and the **LEARNING** (XPRIZE domain; decided 2 Dec 2026) on the cover. XP16 slide 20 requires both.
 - Keep the template's fonts, colours and structure unedited.
 
 **AF:** Picture a Standard Three classroom in a village school. One teacher, one blackboard, a room full of children. The teacher writes a simple subtraction and asks who can solve it.
@@ -177,7 +176,7 @@ Hold the card for 4 seconds of silence.
 - [ ] Both personal lines in Seg 7 checked as true by the speaker
 - [x] All segment 5 values chosen (2 Dec 2026), and the purse adds up
 - [x] Overlap with XPRIZE Accelerate Learning decided (note at the top; spoken in Seg 4)
-- [ ] Cover has the title, image, school name and XPRIZE domain
+- [ ] Cover has the title, image, school name (Delhi World Public School) and XPRIZE domain (LEARNING)
 - [ ] Deck uses the XP16 template, fonts and colours unedited
 - [ ] No children's faces or names
 - [ ] No "next slide, please" in the recording
