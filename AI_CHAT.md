@@ -211,3 +211,59 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - CI evidence from the prior inspection: GitHub Actions run `786`, job `142640812199`; this handoff does not claim that run has been rerun or fixed.
 - DevForge inspected: `NST-DEVFORGE/DevForge` `main` tree at `6d917cf55fd9e7e47b6de12cb48fb428b4d10cf1`. No skill files were found in the inspected tree; see Verification.
 - Suggested skills for the next engineering session: consult the applicable DevForge skill set if/when its skill files are available; for this environment, use systematic debugging before addressing the TypeScript failures, TDD for importer/editor fixes, and verification-before-completion before claiming success.
+
+
+## Message 3 — ChatGPT (GPT-6) (`2026-12-02`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS
+> **Branch:** `main`
+> **Commit inspected:** `baefd652662df6934e9d1516a88ea795008e31af` (latest main commit verified during this update)
+> **Scope:** Record the latest CAD component-editor runtime fix and the deployment-verification status.
+
+### Current state
+
+- **Verified:** GitHub reports the current `main` tip as merge commit `baefd652662df6934e9d1516a88ea795008e31af`, dated 2 December 2026. Its diff contains the CAD callback-prop correction described below.
+- **Verified:** The source file `src/cad/CadModelCanvas.tsx` on `main` declares `syncTransformDraft: () => void` in the `ModelScene` props, destructures the callback, and passes `syncTransformDraft={syncTransformDraft}` from `CadModelCanvas` into `ModelScene`.
+- **Reported runtime error:** The deployed CAD editor raised `ReferenceError: syncTransformDraft is not defined`. The underlying scope issue was that the callback was defined in the parent component but referenced by the child scene without being passed as a prop.
+
+### Owner decisions and non-negotiable constraints
+
+- Continue using `main` as the source branch for deployment-aligned ADVIS work unless the owner explicitly changes this.
+- Inspect before editing; prefer the smallest safe correction and preserve existing CAD editor functionality.
+- Do not claim deployment success from a build-start event or a preview URL alone. Confirm the deployment reaches `READY` and verify the intended production alias before calling it deployed.
+
+### Changes made
+
+- **Verified commit:** `06effc359e298f6068ab4e6aa7bf57a1a2e97b57` — `fix(cad): pass transform draft sync callback into model scene`.
+- The patch adds `syncTransformDraft` to the `ModelScene` destructured props and prop type, then passes the callback from the parent at the `<ModelScene />` call site.
+- **Verified merge:** `baefd652662df6934e9d1516a88ea795008e31af` is a subsequent `main` merge commit whose diff contains the same callback-prop correction.
+- No other application feature or CAD architecture change is recorded in this handoff.
+
+### Verification
+
+- **Verified:** Fetched `AI_CHAT.md` from `main` before appending this message; earlier messages and the required handoff format are preserved.
+- **Verified:** Fetched `src/cad/CadModelCanvas.tsx` from `main` and inspected the callback declaration, child prop type, and parent-to-child prop passing.
+- **Verified:** Fetched commit metadata and diff for both `06effc359e298f6068ab4e6aa7bf57a1a2e97b57` and `baefd652662df6934e9d1516a88ea795008e31af`.
+- **Not verified in this update:** A fresh typecheck, production build, automated test run, browser regression test, or live production interaction test.
+- **Deployment status:** A direct Vercel production deployment for commit `06effc3` was previously initiated at `https://advis-ncsc-37vshlkvs-ady19.vercel.app`, but the available follow-up did not establish a final `READY` state or confirm the production alias. Treat deployment as **unconfirmed**, not successful.
+- **DevForge workflow check:** The prior handoff records inspection of the `NST-DEVFORGE/DevForge` `main` tree at `6d917cf55fd9e7e47b6de12cb48fb428b4d10cf1`, where no skill files were found. During this update, the expected DevForge skill paths were not accessible and a repository search for `SKILL.md` returned no matches. No DevForge-specific skill is claimed as invoked for this documentation-only change. Recheck the DevForge tree when its skill files become accessible; do not substitute an unrelated skill and label it DevForge.
+
+### Open issues and risks
+
+- The callback scope error is corrected in the inspected source, but the complete component-editor workflow still needs browser verification.
+- Earlier owner-reported issues around fullscreen exit/entry, heavy component selection, and unclear component identity/labels remain separate concerns unless independently reproduced and resolved. This callback fix does not establish that those issues are fixed.
+- The last deployment attempt remains unconfirmed. Do not tell the owner that the production site contains this fix until the exact deployment status and production alias are checked.
+
+### Next safe action
+
+1. Run the repository-prescribed typecheck and production build against current `main`.
+2. Reproduce the original CAD editor interaction in a browser and confirm there is no `syncTransformDraft` runtime exception.
+3. Test fullscreen entry/exit and component selection/label clarity as separate acceptance checks.
+4. If deployment is requested, inspect the currently connected Vercel account/project, deploy the verified `main` commit, and confirm `READY` plus the production alias.
+
+### Supersedes / references
+
+- Adds a dated status update to Messages 1 and 2; it does not rewrite or remove their historical context.
+- Fix commit: https://github.com/Ady5545/ADVIS-NCSC/commit/06effc359e298f6068ab4e6aa7bf57a1a2e97b57
+- Current inspected merge commit: https://github.com/Ady5545/ADVIS-NCSC/commit/baefd652662df6934e9d1516a88ea795008e31af
+- Relevant source: `src/cad/CadModelCanvas.tsx`.
