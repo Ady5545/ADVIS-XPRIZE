@@ -4,12 +4,12 @@
 **Audience:** XPRIZE Connect course: teacher, classmates, the XP18 gallery
 **Format:** recorded video over a Prize Sketch Deck (XP16 template)
 **Limit:** 8:00 maximum (XP17, slide 16).
-**Runtime:** 789 spoken words, plus about 40 for your two personal lines: **about 6:36** at 130 wpm including planned pauses and about 1 s per cut. About 1:24 of headroom under 8:00. Recount after the placeholders are filled.
+**Runtime:** 821 spoken words, including the two personal lines: **about 6:32** at 130 wpm including planned pauses and about 1 s per cut. About 1:28 of headroom under 8:00. Recount after the prize values are filled.
 **Rules:** `pitch-guidelines.md`, §0 (course-video rules) and §6. This pitch proposes a **prize**, not ADVIS, and is mostly about the problem.
 **Planned sharing with the entry script:** the opening story (Seg 1), the problem (Seg 2) and the close (Seg 7) are *planned* to be reused once the XPRIZE-entry script (`pitch-script.md`) is restructured. That restructure has not been done, so the approved entry script does not yet share them.
 
 > **Before recording, fill in:**
-> - the two lines marked **[YOUR OWN WORDS]**. Only you know why you care;
+> - read the two personal lines in Seg 7 aloud and change any word that isn't true for you (drafted for you, 2 Dec 2026);
 > - every bracketed value in **segment 5**. Those are design choices for the prize, not facts;
 > - the school name and XPRIZE domain on the cover (Seg 1).
 
@@ -23,21 +23,21 @@
 
 ## Running order
 
-Ranges are estimates at 130 wpm from the current word counts (60, 91, 73, 108, 320, 69, 68), plus planned pauses, about 1 s per cut, and about 18 s for the two personal lines in Seg 7.
+Ranges are estimates at 130 wpm from the current word counts (45, 91, 73, 108, 320, 69, 115), plus planned pauses and about 1 s per cut.
 
 | # | Segment | Course part (XP17) | Deck slide (XP16) | Speaker | Range |
 |---|---|---|---|---|---|
-| 1 | A classroom moment | 1. Start with a story | Cover | AF | 0:00–0:30 |
-| 2 | The problem in numbers | 1. Start with a story | Map your mission (step 3), then What if? (step 2) | AA | 0:30–1:17 |
-| 3 | What it costs if we wait | 3. Raise the risks of inaction | Supporting card (not an XP16 step) | AF | 1:17–1:52 |
-| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA | 1:52–2:43 |
-| 5 | The prize | — | Summary | AF + AA | 2:43–5:13 |
-| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 5:13–5:46 |
-| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 5:46–6:36 |
+| 1 | A classroom moment | 1. Start with a story | Cover | AF | 0:00–0:23 |
+| 2 | The problem in numbers | 1. Start with a story | Map your mission (step 3), then What if? (step 2) | AA | 0:23–1:10 |
+| 3 | What it costs if we wait | 3. Raise the risks of inaction | Supporting card (not an XP16 step) | AF | 1:10–1:44 |
+| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA | 1:44–2:35 |
+| 5 | The prize | — | Summary | AF + AA | 2:35–5:04 |
+| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 5:04–5:37 |
+| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 5:37–6:32 |
 
 ---
 
-## 1 · A classroom moment (0:00–0:30) · AF
+## 1 · A classroom moment (0:00–0:23) · AF
 
 **Slide (cover, XP16 step 1):**
 - Prize title. Working title: **"The Whole Class Prize"**.
@@ -49,13 +49,13 @@ Ranges are estimates at 130 wpm from the current word counts (60, 91, 73, 108, 3
 
 *[1 s pause]*
 
-**AF:** Most hands stay down. Not because the children aren't trying, but because the foundation they needed was never checked.
+**AF:** Most hands stay down.
 
 **AF:** This classroom is made up. The numbers behind it are not.
 
 ---
 
-## 2 · The problem in numbers (0:30–1:17) · AA
+## 2 · The problem in numbers (0:23–1:10) · AA
 
 > **Deliberate order change (documented course-format decision):** XP16 lists "What if?" (step 2) before "Map your mission" (step 3). This script shows the statistics first, because Seg 1 ends on "The numbers behind it are not": the made-up classroom has to be grounded in real data before the vision is offered. Both XP16 elements are still present, each on its own slide.
 
@@ -76,7 +76,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 3 · What it costs if we wait (1:17–1:52) · AF
+## 3 · What it costs if we wait (1:10–1:44) · AF
 
 **Slide:** supporting card (not an XP16 step). Two short lines, appearing one at a time:
 - reading → access to other subjects
@@ -90,7 +90,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 4 · Why a prize (1:52–2:43) · AA
+## 4 · Why a prize (1:44–2:35) · AA
 
 **Slide:** "What's your why?". Four short reasons, no more (XP16 rule):
 1. A device per child: costly
@@ -112,7 +112,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 5 · The prize (2:43–5:13) · AF + AA
+## 5 · The prize (2:35–5:04) · AF + AA
 
 **Slide:** "Summary", 1–3 slides (XP16 step 5): The problem · The winning team will · Testing & judging · Prize purse · Timeline.
 
@@ -141,7 +141,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 6 · Impact, if a team succeeds (5:13–5:46) · AA
+## 6 · Impact, if a team succeeds (5:04–5:37) · AA
 
 **Slide:** "Impact". Max three lines, each marked as what *would* happen.
 
@@ -153,7 +153,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 7 · Back to the classroom (5:46–6:36) · AF + AA
+## 7 · Back to the classroom (5:37–6:32) · AF + AA
 
 **Slide:** the cover image again. End on the prize title.
 
@@ -163,9 +163,9 @@ Hold the card for 4 seconds of silence.
 
 *[1 s pause]*
 
-**AA:** **[YOUR OWN WORDS: one sentence on why this matters to you, Aadyant.]**
+**AA:** We've spent our time building tools that make hard ideas easier to see. The children in that classroom need that more than anyone.
 
-**AF:** **[YOUR OWN WORDS: one sentence on why this matters to you, Affan.]**
+**AF:** We're students too, and we know how much depends on the basics. Every child in that room deserves the chance to get them right.
 
 **AF + AA:** This is a prize we think the world should run. Imagine it with us. Thank you.
 
@@ -173,7 +173,7 @@ Hold the card for 4 seconds of silence.
 
 ## Checklist
 
-- [ ] Both **[YOUR OWN WORDS]** lines written by you
+- [ ] Both personal lines in Seg 7 checked as true by the speaker
 - [ ] All segment 5 values chosen, and the purse adds up
 - [ ] Overlap with XPRIZE Accelerate Learning decided (note at the top)
 - [ ] Cover has the title, image, school name and XPRIZE domain
