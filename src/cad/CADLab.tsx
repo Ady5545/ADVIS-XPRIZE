@@ -47,10 +47,10 @@ export function CADLab() {
         </div>
         <label className="shrink-0 cursor-pointer flex items-center gap-2 px-3 py-2 rounded-lg border border-blue-200/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-slate-800 text-xs font-mono">
           <Upload size={14} />
-          IMPORT 3D MODEL
+          IMPORT 3D MODEL / ZIP PACKAGE
           <input
             type="file"
-            accept=".step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk"
+            accept=".zip,.step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk"
             className="hidden"
             onChange={(event) => load(event.target.files?.[0])}
           />
@@ -173,7 +173,7 @@ export function CADLab() {
           <Upload size={32} className="text-blue-700 mb-4" />
           <div className="text-sm text-blue-800 font-bold">Drop a 3D model here</div>
           <div className="text-xs text-blue-700 mt-2 max-w-md">
-            Supports STEP/STP/BREP, GLB/GLTF, OBJ, STL, FBX, PLY, 3MF, DAE, AMF, 3DS, USDZ and VTK. Files are processed locally in your browser.
+            Supports ZIP model packages (GLB/GLTF plus textures and buffers), STEP/STP/BREP, GLB/GLTF, OBJ, STL, FBX, PLY, 3MF, DAE, AMF, 3DS, USDZ and VTK. Files are processed locally in your browser.
           </div>
           <input
             type="file"
