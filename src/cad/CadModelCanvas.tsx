@@ -26,6 +26,7 @@ function makeGeometry(mesh: CadMeshData, center: THREE.Vector3, scale: number) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
   if (mesh.normals?.length) geometry.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
+  if (mesh.uvs?.length) geometry.setAttribute('uv', new THREE.BufferAttribute(mesh.uvs, 2));
   else if (mesh.primitive !== 'points') geometry.computeVertexNormals();
   if (mesh.indices?.length) geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
   geometry.translate(-center.x, -center.y, -center.z);
@@ -68,11 +69,15 @@ function CadPart({
       if (material instanceof THREE.MeshStandardMaterial) {
         material.wireframe = wireframe;
         material.side = THREE.DoubleSide;
+        material.clippingPlanes = sectionEnabled ? [clippingPlane] : [];
+        material.clipShadows = sectionEnabled;
+        material.emissive.set(selected ? color : '#000000');
+        material.emissiveIntensity = selected ? 0.12 : 0;
       }
       return material;
     };
     return Array.isArray(component.material) ? component.material.map(cloneOne) : cloneOne(component.material);
-  }, [component.material, color, wireframe]);
+  }, [component.material, color, wireframe, sectionEnabled, clippingPlane, selected]);
   useEffect(() => () => {
     (Array.isArray(displayMaterial) ? displayMaterial : [displayMaterial]).forEach((material) => material.dispose());
   }, [displayMaterial]);
