@@ -515,7 +515,9 @@ export function CadModelCanvas({
     name: model.name,
     category: 'Imported CAD / 3D Model',
     description: 'A user-imported model. Component labels and geometry are available for inspection; physical functions and material properties are not verified unless supplied by the source.',
-    modelKind: isExactCadFormat ? 'CAD_BREP_ASSEMBLY' : 'SOURCED_VISUAL_ASSET',
+    modelKind: isExactCadFormat
+      ? (components.length > 1 ? 'CAD_BREP_ASSEMBLY' : 'CAD_BREP_GEOMETRY')
+      : 'SOURCED_VISUAL_ASSET',
     unitSystem: isExactCadFormat ? 'SI' : 'UNSPECIFIED',
     evidence: {
       geometryAuthority: isExactCadFormat ? 'SOURCE_CAD' : 'SOURCED_VISUAL',
