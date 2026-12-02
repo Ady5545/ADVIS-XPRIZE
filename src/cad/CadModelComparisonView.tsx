@@ -1,13 +1,13 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { X, GitCompareArrows, AlertTriangle } from 'lucide-react';
 import * as THREE from 'three';
 import type { CadModelData } from './CadTypes';
 import { identifyCadComponent } from './CadComponentCatalog';
-import { areCadComparisonUnitsCompatible, getCadModelSizeDelta, getCadModelUnits, summarizeCadModelComparison } from './CadModelComparison';
+import { areCadComparisonUnitsCompatible, getCadComparisonReferenceDimension, getCadModelSizeDelta, getCadModelUnits, summarizeCadModelComparison } from './CadModelComparison';
 
-function makeDisplayGeometry(model: CadModelData) {
+function makeDisplayGeometry(model: CadModelData, referenceDimension?: number | null) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(model.mesh.positions, 3));
   if (model.mesh.normals?.length) geometry.setAttribute('normal', new THREE.BufferAttribute(model.mesh.normals, 3));
@@ -18,7 +18,9 @@ function makeDisplayGeometry(model: CadModelData) {
   const bounds = geometry.boundingBox?.clone() ?? new THREE.Box3();
   const center = bounds.getCenter(new THREE.Vector3());
   const size = bounds.getSize(new THREE.Vector3());
-  const maxDimension = Math.max(size.x, size.y, size.z, 1e-6);
+  const maxDimension = referenceDimension && referenceDimension > 0
+    ? referenceDimension
+    : Math.max(size.x, size.y, size.z, 1e-6);
   geometry.translate(-center.x, -center.y, -center.z);
   geometry.scale(3.2 / maxDimension, 3.2 / maxDimension, 3.2 / maxDimension);
   return { geometry, size: [size.x, size.y, size.z] as [number, number, number] };
@@ -42,6 +44,39 @@ function ComparisonScene({ model, color }: { model: CadModelData; color: string 
   );
 }
 
+
+function ComparisonOverlayScene({
+  primary,
+  secondary,
+  referenceDimension,
+}: {
+  primary: CadModelData;
+  secondary: CadModelData;
+  referenceDimension: number;
+}) {
+  const primaryDisplay = useMemo(() => makeDisplayGeometry(primary, referenceDimension), [primary, referenceDimension]);
+  const secondaryDisplay = useMemo(() => makeDisplayGeometry(secondary, referenceDimension), [secondary, referenceDimension]);
+  React.useEffect(() => () => primaryDisplay.geometry.dispose(), [primaryDisplay]);
+  React.useEffect(() => () => secondaryDisplay.geometry.dispose(), [secondaryDisplay]);
+
+  return (
+    <>
+      <color attach="background" args={['#050914']} />
+      <ambientLight intensity={1.8} />
+      <directionalLight position={[5, 8, 6]} intensity={2.1} />
+      <directionalLight position={[-5, 3, -4]} intensity={0.8} />
+      <mesh geometry={primaryDisplay.geometry}>
+        <meshStandardMaterial color="#60a5fa" metalness={0.2} roughness={0.55} transparent opacity={0.58} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={secondaryDisplay.geometry}>
+        <meshStandardMaterial color="#f0abfc" metalness={0.2} roughness={0.55} transparent opacity={0.58} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      <gridHelper args={[8, 32, '#334155', '#1e293b']} position={[0, -1.8, 0]} />
+      <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.25} maxDistance={24} />
+    </>
+  );
+}
+
 export function CadModelComparisonView({
   primary,
   secondary,
@@ -51,6 +86,11 @@ export function CadModelComparisonView({
   secondary: CadModelData;
   onClose: () => void;
 }) {
+  const [comparisonMode, setComparisonMode] = useState<'side-by-side' | 'overlay'>('side-by-side');
+  const overlayReferenceDimension = useMemo(
+    () => getCadComparisonReferenceDimension(primary, secondary),
+    [primary, secondary],
+  );
   const primaryComponents = useMemo(
     () => primary.components.map((component, index) => identifyCadComponent(component, index)),
     [primary],
@@ -84,7 +124,19 @@ export function CadModelComparisonView({
             <div className="text-[9px] text-slate-500">Geometry overview and source-name component matching</div>
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close model comparison" className="rounded border border-white/15 p-1.5 text-slate-300 hover:bg-white/10"><X size={14} /></button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setComparisonMode((mode) => mode === 'side-by-side' ? 'overlay' : 'side-by-side')}
+            disabled={!overlayReferenceDimension}
+            aria-pressed={comparisonMode === 'overlay'}
+            className="rounded border border-cyan-300/25 px-2 py-1.5 text-[9px] font-mono text-cyan-100 hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-40"
+            title={!overlayReferenceDimension ? 'Both models need valid bounds for a shared-scale overlay' : 'Toggle side-by-side / translucent overlay'}
+          >
+            {comparisonMode === 'overlay' ? 'SIDE BY SIDE' : 'OVERLAY'}
+          </button>
+          <button type="button" onClick={onClose} aria-label="Close model comparison" className="rounded border border-white/15 p-1.5 text-slate-300 hover:bg-white/10"><X size={14} /></button>
+        </div>
       </div>
       {!unitsCompatible && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-300/25 bg-amber-300/5 p-2 text-[10px] text-amber-100/80">
@@ -92,34 +144,49 @@ export function CadModelComparisonView({
           Units differ or are not verified. Dimensions are displayed independently; no numeric geometry delta is asserted.
         </div>
       )}
-      <div className="grid min-h-[280px] flex-1 grid-cols-1 gap-2 lg:grid-cols-2">
-        <div className="flex min-h-[250px] flex-col overflow-hidden rounded-lg border border-blue-300/20 bg-[#050914]">
-          <div className="border-b border-blue-300/15 px-3 py-2">
-            <div className="truncate text-[10px] font-mono text-blue-100">{primary.name}</div>
-            <div className="text-[9px] text-slate-500">{primary.format} · {primaryComponents.length.toLocaleString()} components · {primaryUnits}</div>
-            <div className="text-[9px] text-slate-500">Bounds: {formatSize(primary)} {primaryUnits}</div>
+      {comparisonMode === 'overlay' && overlayReferenceDimension ? (
+        <div className="relative min-h-[320px] flex-1 overflow-hidden rounded-lg border border-cyan-300/20 bg-[#050914]">
+          <Canvas dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
+            <ComparisonOverlayScene primary={primary} secondary={secondary} referenceDimension={overlayReferenceDimension} />
+          </Canvas>
+          <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-3 rounded-lg border border-white/10 bg-[#050914]/80 px-3 py-2 text-[9px] font-mono">
+            <span className="text-blue-200">BLUE · ORIGINAL</span>
+            <span className="text-fuchsia-200">MAGENTA · COMPARISON</span>
           </div>
-          <div className="relative min-h-[220px] flex-1">
-            <Canvas frameloop="demand" dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
-              <ComparisonScene model={primary} color="#60a5fa" />
-            </Canvas>
-            <div className="pointer-events-none absolute bottom-2 left-2 text-[9px] font-mono text-blue-200/70">LEFT · ORIGINAL</div>
-          </div>
-        </div>
-        <div className="flex min-h-[250px] flex-col overflow-hidden rounded-lg border border-fuchsia-300/20 bg-[#050914]">
-          <div className="border-b border-fuchsia-300/15 px-3 py-2">
-            <div className="truncate text-[10px] font-mono text-fuchsia-100">{secondary.name}</div>
-            <div className="text-[9px] text-slate-500">{secondary.format} · {secondaryComponents.length.toLocaleString()} components · {secondaryUnits}</div>
-            <div className="text-[9px] text-slate-500">Bounds: {formatSize(secondary)} {secondaryUnits}</div>
-          </div>
-          <div className="relative min-h-[220px] flex-1">
-            <Canvas dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
-              <ComparisonScene model={secondary} color="#f0abfc" />
-            </Canvas>
-            <div className="pointer-events-none absolute bottom-2 left-2 text-[9px] font-mono text-fuchsia-200/70">RIGHT · COMPARISON</div>
+          <div className="pointer-events-none absolute bottom-3 left-3 rounded bg-[#050914]/80 px-2 py-1 text-[9px] text-slate-400">
+            Shared size scale; both models are centred for visual inspection. Coordinate alignment is not inferred.
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="grid min-h-[280px] flex-1 grid-cols-1 gap-2 lg:grid-cols-2">
+          <div className="flex min-h-[250px] flex-col overflow-hidden rounded-lg border border-blue-300/20 bg-[#050914]">
+            <div className="border-b border-blue-300/15 px-3 py-2">
+              <div className="truncate text-[10px] font-mono text-blue-100">{primary.name}</div>
+              <div className="text-[9px] text-slate-500">{primary.format} · {primaryComponents.length.toLocaleString()} components · {primaryUnits}</div>
+              <div className="text-[9px] text-slate-500">Bounds: {formatSize(primary)} {primaryUnits}</div>
+            </div>
+            <div className="relative min-h-[220px] flex-1">
+              <Canvas frameloop="demand" dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
+                <ComparisonScene model={primary} color="#60a5fa" />
+              </Canvas>
+              <div className="pointer-events-none absolute bottom-2 left-2 text-[9px] font-mono text-blue-200/70">LEFT · ORIGINAL</div>
+            </div>
+          </div>
+          <div className="flex min-h-[250px] flex-col overflow-hidden rounded-lg border border-fuchsia-300/20 bg-[#050914]">
+            <div className="border-b border-fuchsia-300/15 px-3 py-2">
+              <div className="truncate text-[10px] font-mono text-fuchsia-100">{secondary.name}</div>
+              <div className="text-[9px] text-slate-500">{secondary.format} · {secondaryComponents.length.toLocaleString()} components · {secondaryUnits}</div>
+              <div className="text-[9px] text-slate-500">Bounds: {formatSize(secondary)} {secondaryUnits}</div>
+            </div>
+            <div className="relative min-h-[220px] flex-1">
+              <Canvas dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
+                <ComparisonScene model={secondary} color="#f0abfc" />
+              </Canvas>
+              <div className="pointer-events-none absolute bottom-2 left-2 text-[9px] font-mono text-fuchsia-200/70">RIGHT · COMPARISON</div>
+            </div>
+          </div>
+        </div>
+      )}
       {sizeDelta && (
         <div className="rounded-lg border border-cyan-300/20 bg-cyan-300/[.04] px-3 py-2 text-[9px] text-cyan-100/80">
           Bounding-size delta (comparison − original): {sizeDelta.map((value) => value.toFixed(3)).join(' × ')} mm
