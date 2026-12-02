@@ -195,7 +195,7 @@ export function CadModelCanvas({
   const components = useMemo<CadModelComponent[]>(() => (
     model.components?.length
       ? model.components
-      : [{ id: 'whole-model', name: model.name, mesh: model.mesh, color: DEFAULT_PART_COLOR }]
+      : [{ id: 'whole-model', name: model.name, mesh: model.mesh, color: DEFAULT_PART_COLOR, segmentation: 'whole-mesh', confidence: 'unsplit' }]
   ), [model]);
 
   useEffect(() => {
