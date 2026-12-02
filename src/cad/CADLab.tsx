@@ -131,7 +131,7 @@ export function CADLab() {
             <>
               <label className="cursor-pointer rounded-lg border border-cyan-300/30 bg-cyan-500/10 px-3 py-2 text-[10px] font-mono text-cyan-100 hover:bg-cyan-500/20">
                 {comparisonProgress && comparisonProgress.progress < 1 ? 'IMPORTING COMPARISON…' : 'COMPARE WITH…'}
-                <input type="file" accept=".zip,.step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk" className="hidden" onChange={(event) => void loadComparison(event.target.files?.[0])} />
+                <input type="file" aria-label="Import comparison model" accept=".zip,.step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk" className="hidden" onChange={(event) => void loadComparison(event.target.files?.[0])} />
               </label>
               {comparisonModel && (
                 <button type="button" onClick={() => { setComparisonOpen((value) => !value); setExperimentOpen(false); }} className={`rounded-lg border px-3 py-2 text-[10px] font-mono ${comparisonOpen ? 'border-cyan-200/50 bg-cyan-300/15 text-cyan-50' : 'border-cyan-300/30 text-cyan-100'}`}>{comparisonOpen ? 'EXIT COMPARISON' : 'OPEN COMPARISON'}</button>
