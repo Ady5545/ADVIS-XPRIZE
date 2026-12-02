@@ -1,21 +1,24 @@
 # Handoff Contracts
 
-A useful handoff is self-contained enough that the receiver does not need the coordinator's full conversation history.
+A useful handoff is self-contained without copying the coordinator's full conversation history. Include only fields that materially help the receiver complete and verify the assigned task.
 
-## Required fields
-1. **Role and objective:** what the worker owns.
-2. **Context:** why the task matters and relevant architectural facts.
-3. **Inputs:** exact files, artifacts, links, data, or accepted prior outputs.
-4. **Acceptance criteria:** observable conditions for success.
-5. **Ownership:** paths/resources the worker may modify.
-6. **Constraints:** exclusions, compatibility requirements, and safety/approval boundaries.
-7. **Capabilities:** tools/runtime actually available; never invent them.
-8. **Verification:** tests, commands, evidence, and report format.
-9. **Dependencies:** prerequisites and what must wait.
-10. **Escalation:** uncertainty or failure requiring a pause and question.
+## Essential fields
+1. **Objective and role:** the bounded outcome and what the worker owns.
+2. **Relevant context and inputs:** why the task matters plus exact files, artifacts, data, or accepted prior outputs.
+3. **Acceptance criteria:** observable conditions for success.
+4. **Ownership and constraints:** writable paths/resources, exclusions, compatibility requirements, and safety/approval boundaries.
+
+## Include when relevant
+- **Capabilities:** tools/runtime actually available; never invent them.
+- **Dependencies:** prerequisites and what must wait.
+- **Verification:** focused tests, commands, evidence, and report format.
+- **Escalation:** uncertainty, missing permissions, or failure that requires a pause and question.
+- **Side effects:** external state or actions the worker may affect.
+
+Omit irrelevant optional fields instead of filling them with `N/A`. Never omit a constraint that materially affects correctness, privacy, safety, or authority.
 
 ## Output contract
-Require status (DONE, DONE_WITH_CONCERNS, BLOCKED, or NEEDS_CONTEXT), summary and key decisions, changed paths/resources, tests with exact commands/results (or why unavailable), evidence/artifact locations and change identifiers, risks/assumptions/unresolved questions, and a recommended next action. The worker does not claim coordinator acceptance.
+Require a status (`DONE`, `DONE_WITH_CONCERNS`, `BLOCKED`, or `NEEDS_CONTEXT`), concise summary and key decisions, changed paths/resources or produced artifacts, exact checks/results (or why unavailable), evidence/change identifiers, risks/assumptions/unresolved questions, and a recommended next action. The worker does not claim coordinator acceptance.
 
 ## Keep prompts efficient
-Include relevant context and link canonical project documents where accessible. Avoid copying the full conversation or unrelated plan sections. Never omit constraints that materially affect correctness or safety.
+Link canonical project documents where accessible. Prefer a short task-specific context over copied plans or generic instructions. Preserve essential constraints, acceptance evidence, and escalation conditions.

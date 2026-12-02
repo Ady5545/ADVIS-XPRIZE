@@ -20,3 +20,9 @@ Use Blader's pattern-marking, rewrite, voice-matching, and final self-check work
 - Return the final candidate only unless the user requests an explanation.
 
 Do not call Shir or Sloptrim to rewrite. Their role is validation only.
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

@@ -35,3 +35,9 @@ Load specialized reference files based on the task:
 1. **Value Types First:** Model state with structs and enums. Classes are reserved strictly for shared mutable state or identity-backed resources.
 2. **Structured Concurrency:** Prefer task groups and `async let` over detached uncoordinated tasks.
 3. **Visible Failure Paths:** Represent expected operational errors via typed `throw` or `Result`, never unhandled optionals or force-unwraps (`!`).
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

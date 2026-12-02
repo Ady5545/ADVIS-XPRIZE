@@ -219,3 +219,9 @@ Do not end the run before one of exactly two terminal states: (a) all Phase 6 ar
 ## Practical Web App Defense (Never Get Hacked)
 For immediate, practical web application hardening (auth, CSRF, CORS, injection, and security headers), consult the dedicated guide:
 - **Reference File:** Read [web-defense-and-hardening.md](references/web-defense-and-hardening.md).
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

@@ -1,225 +1,81 @@
 ---
 name: finishing-a-development-branch
-description: Use when implementation is complete, all tests pass, and you need to decide how to integrate the work
+description: Use when implementation is ready for review or integration; protects user authorization and workspace state.
 ---
 
 # Finishing a Development Branch
 
-## Overview
+## Purpose
 
-**Core principle:** Verify tests → Detect environment → Present options → Execute choice → Clean up.
+Coordinate review readiness, integration, and cleanup without assuming that technical completion authorizes publication, merging, deletion, or workspace removal.
 
-**Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
+## 1. Establish the actual state
 
-## Step 1: Verify Tests
+Before proposing an action, inspect:
 
-Run the project's full test suite (`npm test` / `cargo test` / `pytest` / `go test ./...`).
+- Current repository root, branch, and whether this is a normal checkout, submodule, native workspace, or linked Git worktree.
+- Complete working-tree status, including untracked files and changes that predate the task.
+- Intended base branch from the approved plan, branch history, upstream, or repository instructions. Never assume `main`.
+- Relevant commit range and full diff, including generated files and cross-cutting effects.
+- Fresh verification evidence for the current tree, with exact commands and failures.
 
-**If tests fail**, report the failures and stop — the menu comes after a green suite:
+If the working tree contains changes not clearly owned by this task, preserve them and distinguish them from the implementation. Do not switch branches, reset, stash, clean, or remove a workspace to make the finish procedure easier.
 
-```
-Tests failing (<N> failures). Must fix before completing:
+## 2. Assess readiness
 
-[Show failures]
-```
+Report one of these states:
 
-**If tests pass:** continue to Step 2.
+- **Ready for review:** relevant checks completed and no known blocking issue; review/integration may still be pending.
+- **Blocked:** a relevant check failed, a requirement is unmet, or a material risk remains unresolved.
+- **Partially verified:** some checks could not be run; list them and explain why.
+- **Ready for integration:** requirements and applicable checks have evidence, the change has been reviewed as required, and the user has authorized the intended integration action.
 
-## Step 2: Detect Environment
+A pre-existing baseline failure does not automatically require abandoning the branch or prevent presenting a PR option. Identify it explicitly and distinguish it from new failures. Never describe a failing or unverified change as green.
 
-```bash
-GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
-GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
-# Capture now, while still inside the workspace — Step 5 changes directory
-# before cleanup (Step 6) needs this value
-WORKTREE_PATH=$(git rev-parse --show-toplevel)
-```
+## 3. Present the relevant choices
 
-This determines which menu to show and how cleanup works:
+Use the active platform's native review/integration flow when it provides an equivalent choice interface. Otherwise present only applicable options, clearly distinguishing:
 
-| State | Menu | Cleanup |
-|-------|------|---------|
-| `GIT_DIR == GIT_COMMON` (normal repo) | Standard 3 options | No worktree to clean up |
-| `GIT_DIR != GIT_COMMON`, named branch | Standard 3 options | Provenance-based (see Step 6) |
-| `GIT_DIR != GIT_COMMON`, detached HEAD | Reduced 2 options (no merge) | Externally managed — leave in place |
+1. Keep the branch/workspace for further work.
+2. Push the branch and create/update a PR (publishes work externally).
+3. Merge locally into the confirmed base branch.
+4. Discard the work (destructive; only on an explicit user request and separate confirmation).
 
-## Step 3: Determine Base Branch
+Ask for authorization before each consequential action. Approval to create a PR is not approval to merge it. Approval to merge is not automatically approval to delete the branch or remove a worktree. Do not force the user through a fixed menu when their request already clearly authorizes one specific action.
 
-The base branch is whatever this work forked from — usually named in the
-plan, the conversation, or the branch's upstream. If it is not already
-known, ask: "This branch split from <your best guess> - is that correct?"
-Confirm before merging: merging into the wrong base is expensive to undo.
+## 4. Execute only the authorized action
 
-## Step 4: Present Options
+### Push or create a PR
 
-**Normal repo and named-branch worktree — present exactly these 3 options:**
+- Confirm the target remote, branch name, base branch, and PR conventions.
+- Inspect remote divergence before pushing. Never force-push to resolve a rejected push unless explicitly authorized.
+- Create or update the PR only when authorized. Report the URL and the checks/review state accurately.
+- Preserve the branch and its workspace while PR feedback is pending.
 
-```
-Implementation complete. What would you like to do?
+### Merge locally
 
-1. Merge back to <base-branch> locally
-2. Push and create a Pull Request
-3. Keep the branch as-is (I'll handle it later)
+- Confirm the base branch and inspect its current local and remote state.
+- Do not run `git pull` or merge remote changes automatically. Fetch and inspect remote divergence when required; obtain authorization before incorporating unrelated remote changes.
+- Confirm the merge action is explicitly authorized.
+- Merge using the repository's established strategy, then verify the merged result with relevant checks.
+- If integration fails, stop and preserve the branch and workspace for recovery. Do not clean up a failed merge.
 
-Which option?
-```
+### Keep the branch
 
-**Detached HEAD — present exactly these 2 options:**
+Preserve the branch and workspace. State the current branch, worktree path when applicable, verification status, and remaining steps.
 
-```
-Implementation complete. You're on a detached HEAD (externally managed workspace).
+### Discard
 
-1. Push as new branch and create a Pull Request
-2. Keep as-is (I'll handle it later)
+Discard only after an explicit user request and a separate clear confirmation that identifies the branch, commits, and workspace contents at risk. Inspect all user-owned, untracked, and ignored files first. Never use forced cleanup as a shortcut.
 
-Which option?
-```
+## 5. Cleanup is a separate decision
 
-Present the menu exactly as written — concise, with every option coming
-from the list above. Discarding the work happens only in response to your
-human partner explicitly asking for it (see "If your human partner asks to
-discard the work" below). Wait for their answer; the integration decision
-is theirs.
+Before cleanup, establish that the workspace was created by the current workflow or is otherwise explicitly user-authorized for removal. Do not infer ownership from a directory name.
 
-## Step 5: Execute Choice
+Remove only the specific owned worktree and branch that the user authorized for cleanup. Preserve host-managed, detached-HEAD, externally managed, and user-created workspaces. If removal is refused because files remain, report those files and ask what to do. Never use `--force` automatically.
 
-### Option 1: Merge Locally
+## DevForge Orchestration (Mandatory)
 
-```bash
-# Get main repo root for CWD safety
-MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
-cd "$MAIN_ROOT"
-
-# Merge first — verify success before removing anything
-git checkout <base-branch>
-git pull
-git merge <feature-branch>
-
-# Verify tests on merged result
-<test command>
-```
-
-If tests fail on the merged result: stop, leave the worktree and branch in
-place, and investigate — nothing has been pushed, so the merge is local
-and recoverable.
-
-Once the merged result is green: clean up the worktree (Step 6), then
-delete the branch:
-
-```bash
-git branch -d <feature-branch>
-```
-
-### Option 2: Push and Create PR
-
-```bash
-git push -u origin <feature-branch>
-# From a detached HEAD, name the new branch on the remote:
-# git push origin HEAD:refs/heads/<new-branch>
-```
-
-Then create the pull/merge request against <base-branch> with the forge's
-tooling — its CLI if one is available, or the creation URL most forges
-print when you push — following the repo's PR template and conventions if
-present, and report the URL to your human partner.
-
-Keep the worktree — your human partner iterates on PR feedback there.
-
-### Option 3: Keep As-Is
-
-Report: "Keeping branch <name>. Worktree preserved at <path>."
-
-### If your human partner asks to discard the work
-
-This path exists only as a response to an explicit request to throw the
-work away. Confirm first:
-
-```
-This will permanently delete:
-- Branch <name>
-- All commits: <commit-list>
-- Worktree at <path>
-
-Type 'discard' to confirm.
-```
-
-Wait for that exact confirmation. When it arrives:
-
-```bash
-MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
-cd "$MAIN_ROOT"
-```
-
-Then clean up the worktree (Step 6) and force-delete the branch:
-
-```bash
-git branch -D <feature-branch>
-```
-
-## Step 6: Cleanup Workspace
-
-**Runs for Option 1 and confirmed discards.** Options 2 and 3 always
-preserve the worktree. Both callers have already changed directory to the
-main repo root — worktree removal must run from outside the worktree —
-and use the `GIT_DIR`/`GIT_COMMON`/`WORKTREE_PATH` values captured in
-Step 2, from before that directory change.
-
-**If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Done.
-
-**If `WORKTREE_PATH` is under `.worktrees/` or `worktrees/`:** Superpowers
-created this worktree — we own cleanup:
-
-```bash
-git worktree remove "$WORKTREE_PATH"
-git worktree prune  # Self-healing: clean up any stale registrations
-```
-
-**If removal is refused** (`contains modified or untracked files`): the
-worktree holds files that exist nowhere else — uncommitted plans, notes,
-or scratch work. Never `--force` on your own initiative. Show your human
-partner what is at stake and ask:
-
-```bash
-git -C "$WORKTREE_PATH" status --porcelain -uall
-```
-
-```
-Worktree removal refused — these files were never committed:
-
-<file list>
-
-1. Commit them to <branch> before cleanup
-2. Move them into <main repo root>
-3. Delete them (unrecoverable)
-
-Which?
-```
-
-Carry out the choice, then remove the worktree.
-
-**Otherwise:** The host environment owns this workspace — leave it in
-place. If your platform provides a workspace-exit tool, use it.
-
-## Quick Reference
-
-| Option | Merge | Push | Keep Worktree | Cleanup Branch |
-|--------|-------|------|---------------|----------------|
-| 1. Merge locally | yes | - | - | yes |
-| 2. Create PR | - | yes | yes | - |
-| 3. Keep as-is | - | - | yes | - |
-| Discard (explicit request only) | - | - | - | yes (force) |
-
-## Common Rationalizations
-
-| Excuse | Reality |
-|--------|---------|
-| "Tests passed earlier this session" | Run the suite on the tree you are about to integrate. A green run only proves the tree it ran on. |
-| "They obviously want it merged" | Integration is your human partner's decision. Present the menu and wait. |
-| "They seem done with this feature — I'll offer to discard it" | The menu is complete as written. Discard happens only when your human partner asks for it in so many words. |
-| "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |
-| "The PR is up, so the worktree is clutter now" | PR feedback gets fixed in that worktree. It stays until the work lands. |
-| "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
-| "Removal refused — `--force` is just finishing the cleanup" | The refusal means files exist only in that worktree. `--force` destroys them permanently. Show your human partner and ask. |
-| "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
-| "The base branch is obviously main" | Confirm the fork point or ask. Merging into the wrong base is expensive to undo. |
-| "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate; force-push only on your human partner's explicit request. |
+- When invoked directly, route through `AutoForge` once for shared lifecycle and authorization policy.
+- When invoked inside an active AutoForge workflow, continue without re-entering AutoForge.
+- Use `AgentForge` only after actual subagent dispatch has been selected.
