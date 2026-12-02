@@ -84,17 +84,17 @@ export function CADLab() {
         : 'cad-spatial-workspace flex h-full min-h-0 flex-col gap-4'}
       style={fullscreenFallback ? { position: 'fixed', inset: 0, zIndex: 10000, width: '100vw', height: '100dvh' } : undefined}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-blue-200/20 pb-3">
+      <div className={`flex shrink-0 items-start justify-between gap-3 border-b pb-3 ${isFullscreen ? 'border-rose-400/20' : 'border-blue-200/20'}`}>
         <div>
-          <h3 className="text-blue-700 font-bold tracking-wider text-base flex items-center gap-2">
+          <h3 className={`font-bold tracking-wider text-base flex items-center gap-2 ${isFullscreen ? 'text-rose-100' : 'text-blue-700'}`}>
             <Cuboid size={19} />
             CAD REFERENCE LAB
           </h3>
-          <p className="text-xs text-blue-700 font-mono mt-1">
+          <p className={`text-xs font-mono mt-1 ${isFullscreen ? 'text-slate-400' : 'text-blue-700'}`}>
             Import and inspect common 3D models locally. STEP/BREP retain exact CAD-kernel processing; mesh formats are visual references.
           </p>
         </div>
-        <label className="shrink-0 cursor-pointer flex items-center gap-2 px-3 py-2 rounded-lg border border-blue-200/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-slate-800 text-xs font-mono">
+        <label className={`shrink-0 cursor-pointer flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-mono ${isFullscreen ? 'border-rose-400/30 bg-rose-500/15 text-rose-100 hover:bg-rose-500/25' : 'border-blue-200/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-slate-800'}`}>
           <Upload size={14} />
           IMPORT 3D MODEL / ZIP PACKAGE
           <input
@@ -106,7 +106,7 @@ export function CADLab() {
         </label>
       </div>
 
-      <div className="rounded-xl border border-blue-200/15 bg-white/60 p-3 text-[10px] font-mono text-blue-700">
+      <div className={`shrink-0 rounded-xl border p-3 text-[10px] font-mono ${isFullscreen ? 'border-slate-700 bg-[#0b1220] text-slate-300' : 'border-blue-200/15 bg-white/60 text-blue-700'}`}>
         <div className="flex items-center gap-2">
           {progress && progress.progress < 1 ? <Loader2 size={13} className="animate-spin" /> : <Database size={13} />}
           <span>{progress?.detail || 'No 3D model loaded.'}</span>
@@ -121,8 +121,8 @@ export function CADLab() {
       )}
 
       {model && (
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-3 flex-1 min-h-0">
-          <div className="flex flex-col gap-3 min-h-0">
+        <div className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-3 flex-1 min-h-0 ${isFullscreen ? 'overflow-y-auto lg:overflow-hidden' : ''}`}>
+          <div className="flex min-w-0 min-h-0 flex-col gap-3">
             <CadModelCanvas
               model={model}
               sectionEnabled={sectionEnabled}
@@ -132,9 +132,9 @@ export function CADLab() {
               onToggleFullscreen={toggleFullscreen}
             />
             <div className={`grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-[10px] ${isFullscreen ? 'shrink-0' : ''}`}>
-              <div hidden={!isCadFormat} className="rounded-lg border border-blue-200/15 bg-white/80 p-2">
-                <div className="text-blue-700 uppercase">Surface accuracy · CAD only</div>
-                <div className="text-slate-800 font-bold mt-1">{linearDeflection.toFixed(2)} mm</div>
+              <div hidden={!isCadFormat} className={`rounded-lg border p-2 ${isFullscreen ? 'border-slate-700 bg-[#0b1220]' : 'border-blue-200/15 bg-white/80'}`}>
+                <div className={`uppercase ${isFullscreen ? 'text-slate-400' : 'text-blue-700'}`}>Surface accuracy · CAD only</div>
+                <div className={`font-bold mt-1 ${isFullscreen ? 'text-slate-100' : 'text-slate-800'}`}>{linearDeflection.toFixed(2)} mm</div>
                 <input
                   aria-label="CAD surface accuracy"
                   type="range"
@@ -148,12 +148,12 @@ export function CADLab() {
                 <button
                   type="button"
                   onClick={reloadAtAccuracy}
-                  className="mt-2 w-full rounded border border-blue-200/30 bg-cyan-500/10 py-1 text-blue-800"
+                  className={`mt-2 w-full rounded border py-1 ${isFullscreen ? 'border-rose-400/30 bg-rose-500/10 text-rose-100' : 'border-blue-200/30 bg-cyan-500/10 text-blue-800'}`}
                 >
                   APPLY TO NEXT IMPORT
                 </button>
               </div>
-              <div className="rounded-lg border border-amber-500/20 bg-[#0b1220] p-2">
+              <div className={`rounded-lg border border-amber-500/20 p-2 ${isFullscreen ? 'bg-[#0b1220]' : 'bg-white/80'}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-amber-100 uppercase">
                   <label className="flex items-center gap-2">
                     <span>Section plane</span>
@@ -192,7 +192,7 @@ export function CADLab() {
                 />
                 <div className="text-right text-[9px] tabular-nums text-amber-100/70">{sectionAxis.toUpperCase()} · {sectionOffset.toFixed(2)} viewer units</div>
               </div>
-              <div className="rounded-lg border border-emerald-500/15 bg-white/80 p-2">
+              <div className={`rounded-lg border p-2 ${isFullscreen ? 'border-slate-700 bg-[#0b1220]' : 'border-emerald-500/15 bg-white/80'}`}>
                 <div className="text-emerald-300/70 uppercase">Mesh generated</div>
                 <div className="text-emerald-100 font-bold mt-1">
                   {model.mesh.vertexCount ?? Math.round(model.mesh.positions.length / 3)} vertices
@@ -203,18 +203,18 @@ export function CADLab() {
               </div>
             </div>
           </div>
-          <div className="rounded-xl border border-blue-200/20 bg-white/75 p-4 font-mono space-y-3">
+          <div className={`rounded-xl border p-4 font-mono space-y-3 ${isFullscreen ? 'border-slate-700 bg-[#0b1220] text-slate-100' : 'border-blue-200/20 bg-white/75'}`}>
             <div className="flex items-center gap-2 text-emerald-300 font-bold text-xs">
               <CheckCircle2 size={14} />
               MODEL LOADED
             </div>
-            <div className="text-[10px] text-blue-700 uppercase tracking-wider">Source</div>
-            <div className="text-xs text-slate-800 break-all">{model.name}</div>
+            <div className={`text-[10px] uppercase tracking-wider ${isFullscreen ? 'text-slate-400' : 'text-blue-700'}`}>Source</div>
+            <div className={`text-xs break-all ${isFullscreen ? 'text-slate-100' : 'text-slate-800'}`}>{model.name}</div>
             <div className="text-[10px] text-blue-700 uppercase tracking-wider">Format</div>
-            <div className="text-xs text-blue-800">{model.format}</div>
+            <div className={`text-xs ${isFullscreen ? 'text-slate-200' : 'text-blue-800'}`}>{model.format}</div>
             <div className="text-[10px] text-blue-700 uppercase tracking-wider">Volume</div>
             <div className="text-xs text-blue-800">{model.volume !== null ? `${model.volume.toFixed(2)} mm³` : 'Not available for this mesh format'}</div>
-            <div className="text-[10px] text-blue-700 uppercase tracking-wider flex items-center gap-1">
+            <div className={`text-[10px] uppercase tracking-wider flex items-center gap-1 ${isFullscreen ? 'text-slate-400' : 'text-blue-700'}`}>
               <Ruler size={11} /> Bounding Size
             </div>
             <div className="text-xs text-blue-800">
@@ -224,7 +224,7 @@ export function CADLab() {
             <div className="text-xs text-blue-800">
               {sectionEnabled ? 'SECTION PLANE ACTIVE' : 'EXTERIOR / ASSEMBLY VIEW'}
             </div>
-            <div className="pt-2 border-t border-blue-200/10 text-[10px] leading-relaxed text-blue-700">
+            <div className={`pt-2 border-t text-[10px] leading-relaxed ${isFullscreen ? 'border-slate-700 text-slate-500' : 'border-blue-200/10 text-blue-700'}`}>
               STEP/STP/BREP are tessellated from CAD-kernel geometry. Other formats are displayed as imported meshes; their display does not imply exact B-rep topology or CAD certification.
             </div>
           </div>
@@ -233,16 +233,16 @@ export function CADLab() {
 
       {!model && !error && (
         <label
-          className="flex-1 min-h-[320px] rounded-xl border border-dashed border-blue-200/30 bg-blue-50/10 hover:bg-blue-50/20 transition-colors cursor-pointer flex flex-col items-center justify-center text-center p-8"
+          className={`flex-1 min-h-[320px] rounded-xl border border-dashed transition-colors cursor-pointer flex flex-col items-center justify-center text-center p-8 ${isFullscreen ? 'border-slate-700 bg-[#0b1220] hover:bg-[#101a2a]' : 'border-blue-200/30 bg-blue-50/10 hover:bg-blue-50/20'}`}
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
             event.preventDefault();
             void load(event.dataTransfer.files?.[0]);
           }}
         >
-          <Upload size={32} className="text-blue-700 mb-4" />
-          <div className="text-sm text-blue-800 font-bold">Drop a 3D model here</div>
-          <div className="text-xs text-blue-700 mt-2 max-w-md">
+          <Upload size={32} className={`mb-4 ${isFullscreen ? 'text-rose-200' : 'text-blue-700'}`} />
+          <div className={`text-sm font-bold ${isFullscreen ? 'text-slate-100' : 'text-blue-800'}`}>Drop a 3D model here</div>
+          <div className={`text-xs mt-2 max-w-md ${isFullscreen ? 'text-slate-400' : 'text-blue-700'}`}>
             Supports ZIP model packages (GLB/GLTF plus textures and buffers), STEP/STP/BREP, GLB/GLTF, OBJ, STL, FBX, PLY, 3MF, DAE, AMF, 3DS, USDZ and VTK. Files are processed locally in your browser.
           </div>
           <input
