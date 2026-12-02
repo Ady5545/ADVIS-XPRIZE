@@ -309,6 +309,25 @@ function ModelScene({
   );
 }
 
+function CanvasCameraZoom({ request }: { request: number }) {
+  const { camera, invalidate } = useThree();
+  const previousRequest = useRef(request);
+  useEffect(() => {
+    if (request === previousRequest.current) return;
+    const zoomingIn = request > previousRequest.current;
+    previousRequest.current = request;
+    const offset = camera.position.clone();
+    const distance = offset.length();
+    const nextDistance = THREE.MathUtils.clamp(distance * (zoomingIn ? 0.62 : 1.6), 0.02, 500);
+    if (distance > 0) offset.setLength(nextDistance);
+    else offset.set(0, 0, nextDistance);
+    camera.position.copy(offset);
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, invalidate, request]);
+  return null;
+}
+
 function CanvasViewportSync() {
   const { camera, size, invalidate } = useThree();
   useEffect(() => {
@@ -341,6 +360,7 @@ export function CadModelCanvas({
   const [mode, setMode] = useState<TransformMode>('translate');
   const [wireframe, setWireframe] = useState(false);
   const [xrayEnabled, setXrayEnabled] = useState(false);
+  const [cameraZoomRequest, setCameraZoomRequest] = useState(0);
   const [explosionFactor, setExplosionFactor] = useState(0);
   const [componentsOpen, setComponentsOpen] = useState(false);
   const [catalogueOpen, setCatalogueOpen] = useState(false);
@@ -348,6 +368,8 @@ export function CadModelCanvas({
   const [catalogueScrollTop, setCatalogueScrollTop] = useState(0);
   const [explorerScrollTop, setExplorerScrollTop] = useState(0);
   const [componentSearch, setComponentSearch] = useState('');
+  const explorerViewportRef = useRef<HTMLDivElement>(null);
+  const catalogueViewportRef = useRef<HTMLDivElement>(null);
   const [measurementMode, setMeasurementMode] = useState<CadMeasurementMode | null>(null);
   const [measurementDraft, setMeasurementDraft] = useState<Array<{ point: CadPoint3; componentId: string }>>([]);
   const [measurementRecords, setMeasurementRecords] = useState<CadMeasurementRecord[]>([]);
@@ -586,32 +608,9 @@ export function CadModelCanvas({
     URL.revokeObjectURL(url);
   }, [model.name]);
 
-  useEffect(() => {
-    const syncFullscreen = () => setFullscreen(document.fullscreenElement === viewerRef.current);
-    document.addEventListener('fullscreenchange', syncFullscreen);
-    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
-  }, []);
-
-  const toggleFullscreen = useCallback(async () => {
-    const element = viewerRef.current;
-    if (!element) return;
-    try {
-      if (document.fullscreenElement === element) await document.exitFullscreen();
-      else if (element.requestFullscreen) await element.requestFullscreen();
-      else setFullscreen((value) => !value);
-    } catch (error) {
-      console.error('CAD viewer fullscreen request failed', error);
-    }
-  }, []);
-
   const viewer = (
     <div
-      ref={viewerRef}
-      className={`${fullscreen
-        ? 'fixed inset-0 z-[10000] h-[100dvh] w-screen rounded-none'
-        : 'relative h-full min-h-[420px] w-full rounded-xl'}
-        flex flex-col overflow-hidden border border-rose-500/25 bg-[#020617]`}
-      style={fullscreen ? { height: '100dvh', width: '100vw' } : undefined}
+      className={`relative flex w-full flex-col overflow-hidden border border-rose-500/25 bg-[#020617] ${fullscreen ? 'min-h-0 flex-1 rounded-lg' : 'min-h-[420px] rounded-xl'}`}
     >
       <div className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rose-500/20 bg-[#0b1220] px-3 py-2">
         <div className="flex min-w-0 items-center gap-2 text-[10px] font-mono text-rose-100">
@@ -622,9 +621,23 @@ export function CadModelCanvas({
           <button type="button" onClick={() => { setEditing((value) => !value); setComponentsOpen(true); }} aria-pressed={editing} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${editing ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
             <Pencil size={12} /> {editing ? 'EXIT COMPONENT MODE' : 'COMPONENT EDITOR'}
           </button>
-          <button type="button" onClick={() => setComponentsOpen((value) => !value)} aria-expanded={componentsOpen} className="inline-flex items-center gap-1 rounded border border-rose-400/25 px-2 py-1.5 text-[10px] font-mono text-rose-100 hover:bg-rose-400/10">
-            <Palette size={12} /> PARTS ({visibleComponents.length}) {componentsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          <button type="button" onClick={() => { setComponentsOpen((value) => !value); setCatalogueOpen(false); setMeasurementMode(null); }} aria-expanded={componentsOpen} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${componentsOpen ? 'border-rose-300/60 bg-rose-400/15 text-white' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
+            <Palette size={12} /> EXPLORER ({visibleComponents.length}) {componentsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
+          <button type="button" onClick={() => setXrayEnabled((value) => !value)} aria-pressed={xrayEnabled} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${xrayEnabled ? 'border-cyan-300/60 bg-cyan-400/15 text-cyan-100' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
+            <ScanEye size={12} /> X-RAY
+          </button>
+          <button type="button" onClick={openCatalogue} className="inline-flex items-center gap-1 rounded border border-rose-400/25 px-2 py-1.5 text-[10px] font-mono text-rose-100 hover:bg-rose-400/10">
+            <BookOpen size={12} /> PARTS CATALOGUE
+          </button>
+          <button type="button" onClick={() => toggleMeasurement('distance')} aria-pressed={measurementMode === 'distance'} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${measurementMode === 'distance' ? 'border-cyan-300/60 bg-cyan-400/15 text-cyan-100' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
+            <Ruler size={12} /> DISTANCE
+          </button>
+          <button type="button" onClick={() => toggleMeasurement('angle')} aria-pressed={measurementMode === 'angle'} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${measurementMode === 'angle' ? 'border-cyan-300/60 bg-cyan-400/15 text-cyan-100' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
+            ANGLE
+          </button>
+          <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => setCameraZoomRequest((value) => value + 1)} className="rounded border border-rose-400/25 p-1.5 text-rose-100 hover:bg-rose-400/10">+</button>
+          <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => setCameraZoomRequest((value) => value - 1)} className="rounded border border-rose-400/25 p-1.5 text-rose-100 hover:bg-rose-400/10">−</button>
           <div className="flex items-center rounded border border-rose-400/20 p-0.5">
             <button type="button" title="Move selected component" aria-label="Move selected component" onClick={() => { setMode('translate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'translate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Move3D size={13} /></button>
             <button type="button" title="Rotate selected component" aria-label="Rotate selected component" onClick={() => { setMode('rotate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'rotate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Rotate3D size={13} /></button>
@@ -633,7 +646,7 @@ export function CadModelCanvas({
           <button type="button" onClick={() => setWireframe((value) => !value)} title="Toggle wireframe" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10">{wireframe ? <EyeOff size={13} /> : <Eye size={13} />}</button>
           <button type="button" onClick={resetTransform} title="Reset all component transforms" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10"><RotateCcw size={13} /></button>
           <button type="button" onClick={exportObj} className="inline-flex items-center gap-1 rounded border border-rose-400/30 px-2 py-1.5 text-[10px] text-rose-100 hover:bg-rose-400/10"><Download size={12} /> EXPORT OBJ</button>
-          <button type="button" onClick={toggleFullscreen} aria-label={fullscreen ? 'Exit full screen' : 'Open full screen'} className="rounded border border-rose-400/30 p-1.5 text-rose-100 hover:bg-rose-400/10">{fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}</button>
+          <button type="button" onClick={onToggleFullscreen} aria-label={fullscreen ? 'Exit full screen' : 'Open full screen'} className="rounded border border-rose-400/30 p-1.5 text-rose-100 hover:bg-rose-400/10">{fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}</button>
         </div>
       </div>
 
@@ -682,10 +695,11 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
           frameloop="demand"
           resize={{ scroll: false, debounce: { resize: 0 } }}
           gl={{ localClippingEnabled: true, antialias: false, powerPreference: 'low-power' }}
-          camera={{ position: [4.8, 3.8, 5.6], fov: 42, near: 0.01, far: 1000 }}
+          camera={{ position: [4.8, 3.8, 5.6], fov: 42, near: 0.001, far: 1000 }}
           dpr={1}
         >
           <CanvasViewportSync />
+          <CanvasCameraZoom request={cameraZoomRequest} />
           <color attach="background" args={['#020617']} />
           <ModelScene
             model={model}
@@ -695,6 +709,12 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             onSelect={setSelectedId}
             sectionEnabled={sectionEnabled}
             sectionOffset={sectionOffset}
+            sectionAxis={sectionAxis}
+            xrayEnabled={xrayEnabled}
+            measurementMode={measurementMode}
+            measurementDraft={measurementDraft}
+            measurementRecords={measurementRecords}
+            onMeasurePoint={addMeasurementPoint}
             editing={editing}
             mode={mode}
             wireframe={wireframe}
