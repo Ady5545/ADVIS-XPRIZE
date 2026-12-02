@@ -693,7 +693,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
       <div className="relative min-h-0 flex-1">
         <Canvas
           frameloop="demand"
-          resize={{ scroll: false, debounce: { resize: 0 } }}
+          resize={{ scroll: 0, resize: 0 }}
           gl={{ localClippingEnabled: true, antialias: false, powerPreference: 'low-power' }}
           camera={{ position: [4.8, 3.8, 5.6], fov: 42, near: 0.001, far: 1000 }}
           dpr={1}
