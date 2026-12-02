@@ -1,0 +1,62 @@
+import type { CadModelData } from './CadTypes';
+import type { CadPartsCatalogueRow } from './CadComponentCatalog';
+
+export interface CadModelComparisonSummary {
+  uniqueNameMatches: number;
+  ambiguousNameGroups: number;
+  onlyInPrimary: number;
+  onlyInSecondary: number;
+}
+
+export function getCadModelUnits(format: CadModelData['format']): string {
+  return ['STEP', 'STP', 'BREP'].includes(format) ? 'mm' : 'source units (unverified)';
+}
+
+export function areCadComparisonUnitsCompatible(primary: CadModelData, secondary: CadModelData): boolean {
+  return getCadModelUnits(primary.format) === getCadModelUnits(secondary.format);
+}
+
+function normaliseComponentLabel(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+}
+
+/**
+ * Compares labels only. A match means a unique normalized name on both sides;
+ * it does not claim that matched components share geometry or function.
+ */
+export function summarizeCadModelComparison(
+  primary: CadPartsCatalogueRow[],
+  secondary: CadPartsCatalogueRow[],
+): CadModelComparisonSummary {
+  const buildIndex = (rows: CadPartsCatalogueRow[]) => {
+    const index = new Map<string, CadPartsCatalogueRow[]>();
+    for (const row of rows) {
+      const key = normaliseComponentLabel(row.name);
+      if (!key) continue;
+      const current = index.get(key) || [];
+      current.push(row);
+      index.set(key, current);
+    }
+    return index;
+  };
+
+  const primaryIndex = buildIndex(primary);
+  const secondaryIndex = buildIndex(secondary);
+  let uniqueNameMatches = 0;
+  let ambiguousNameGroups = 0;
+  let onlyInPrimary = 0;
+  let onlyInSecondary = 0;
+
+  for (const [key, primaryRows] of primaryIndex) {
+    const secondaryRows = secondaryIndex.get(key) || [];
+    if (!secondaryRows.length) onlyInPrimary += primaryRows.length;
+    else if (primaryRows.length === 1 && secondaryRows.length === 1) uniqueNameMatches += 1;
+    else ambiguousNameGroups += Math.max(primaryRows.length, secondaryRows.length);
+  }
+
+  for (const [key, secondaryRows] of secondaryIndex) {
+    if (!primaryIndex.has(key)) onlyInSecondary += secondaryRows.length;
+  }
+
+  return { uniqueNameMatches, ambiguousNameGroups, onlyInPrimary, onlyInSecondary };
+}
