@@ -73,11 +73,9 @@ const importedCandidates = Array.from({ length: 72 }, (_, index) => ({
   identificationConfidence: index < 2 ? 'name-derived' : 'unknown',
   segmentation: 'scene-object',
   vertices: 120,
-  triangles: 40,
   positions: [1, 2, 3],
+  indices: [0, 1, 2],
   bounds: [0.12, 0.24, 0.36],
-  vertices: 120,
-  triangles: 40,
 }));
 const importedContext = cleanContext({
   activeModelEvidence: {
@@ -85,7 +83,15 @@ const importedContext = cleanContext({
     name: 'Porsche reference model',
     modelKind: 'SOURCED_VISUAL_ASSET',
     components: importedCandidates,
-    selectedComponent: { id: 'part-0', name: 'Front Left Wheel', category: 'Wheels & Tyres' },
+    selectedComponent: {
+      id: 'part-0',
+      name: 'Front Left Wheel',
+      category: 'Wheels & Tyres',
+      bounds: [0.12, 0.24, 0.36],
+      vertices: 120,
+      triangles: 40,
+      positions: [1, 2, 3],
+    },
   },
 });
 assert.equal(importedContext.activeModelEvidence.components.length, 60, 'imported component context must be bounded');
@@ -97,6 +103,10 @@ assert.equal(importedContext.activeModelEvidence.components[0].vertices, 120);
 assert.equal(importedContext.activeModelEvidence.components[0].triangles, 40);
 assert.equal('indices' in importedContext.activeModelEvidence.components[0], false, 'raw index buffers must never enter model context');
 assert.equal(importedContext.activeModelEvidence.selectedComponent.id, 'part-0');
+assert.deepEqual(importedContext.activeModelEvidence.selectedComponent.bounds, [0.12, 0.24, 0.36]);
+assert.equal(importedContext.activeModelEvidence.selectedComponent.vertices, 120);
+assert.equal(importedContext.activeModelEvidence.selectedComponent.triangles, 40);
+assert.equal('positions' in importedContext.activeModelEvidence.selectedComponent, false, 'selected-part context must not include raw geometry');
 
 assert.deepEqual(
   resolveImportedComponentSelection('select the front left wheel', importedContext.activeModelEvidence.components),
