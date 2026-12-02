@@ -34,7 +34,13 @@ async function parseModel(file: File, assets?: Map<string, string>): Promise<Par
     case 'glb':
     case 'gltf': {
       const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-      const loader = new GLTFLoader();
+      const manager = new THREE.LoadingManager();
+      if (assets?.size) manager.setURLModifier((url) => {
+        const clean = decodeURIComponent(url.split(/[?#]/)[0]).replace(/\\\\/g, '/');
+        const resolved = assets.get(clean) || assets.get(clean.replace(/^\.\//, '')) || assets.get(clean.split('/').pop() || '');
+        return resolved || url;
+      });
+      const loader = new GLTFLoader(manager);
       const gltf = await loader.parseAsync(buffer, '');
       return gltf.scene;
     }
