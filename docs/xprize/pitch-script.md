@@ -1,103 +1,102 @@
-# ADVIS × XPRIZE — 10-Minute Recorded Pitch Script (v3)
+# ADVIS × XPRIZE — 10-Minute Recorded Pitch Script (v4, problem-first)
 
 **Speakers:** Affan (**AF**) and Aadyant (**AA**)
 **Audience:** XPRIZE-style judges
-**Format:** Recorded video — on camera (**CAM**) and voice-over (**VO**)
-**Use:** Pitch / presentation video. Guidelines v1.0, as read in `pitch-strategy.md` §1b, do not list a video as a required qualifying-submission component (the submission is the PDF application plus the Deployment Package). Verify whether XPRIZE requests a video separately.
-**Runtime:** 1,209 spoken words. About **9:43 at 130 wpm** and **9:03 at 140 wpm**, including ~25 s of pauses and cuts. Under 10:00 at either pace, with about 15 s of headroom at 130 wpm.
-**Source of facts:** `docs/xprize/pitch-strategy.md`. The audit behind this version is in `docs/xprize/pitch-review.md`.
+**Format:** recorded video. You two on camera (**CAM**) and as voice-over (**VO**) over motion graphics (**MG**) in the style of `video-style.md`: XPRIZE Connect template, ADVIS red accent. **No ADVIS screen footage.**
+**Use:** pitch / presentation video. Guidelines v1.0, as read in `pitch-strategy.md` §1b, do not list a video as a required qualifying-submission component (the submission is the PDF application plus the Deployment Package). Verify whether XPRIZE requests a video separately.
+**Runtime:** 1,169 spoken words (per segment: 45, 87, 89, 46, 138, 192, 94, 76, 114, 79, 120, 89). About **9:19 at 130 wpm**, including about 19 s of pauses and cuts, which leaves about 41 s of headroom under 10:00. v3 was 1,209 words (about 9:43).
+**Source of facts:** `docs/xprize/pitch-strategy.md`. Rules: `pitch-guidelines.md` (§0.2, §0b, §6).
+**What changed from v3 (audited and approved at `941dd04`):**
+- the pitch now opens and closes on the same illustrative classroom as the course video;
+- the ADVIS app gets one short on-camera mention, with no screen recording;
+- lesson, teacher and safeguard segments are tightened to make room;
+- the closing personal lines are shared with the course script.
 
-> **Recording rule.** This version is written so that every spoken line is true as of the recording date (1 Dec 2026 at last check), with no first-grade prototype built. Lines marked **⟳ SWAP** have a replacement to use *only* once the stated condition is verified. No spoken line contains a placeholder.
+**v4 has not been audited yet.**
+
+> **Recording rule.** Every spoken line must be true on the recording day (2 Dec 2026 at last check), with no first-grade prototype built. Lines marked **⟳ SWAP** have a replacement to use *only* once the stated condition is verified. No spoken line contains a placeholder.
 
 ---
 
 ## Running order
 
-| # | Time | Dur | Segment | Speaker | Mode |
-|---|---|---|---|---|---|
-| 1 | 0:00 | 0:31 | Cold open | AF + AA | CAM |
-| 2 | 0:31 | 1:00 | The problem | AF | CAM → VO |
-| 3 | 1:31 | 0:49 | What ADVIS is today — and what carries over | AF | VO → CAM |
-| 4 | 2:20 | 1:10 | Our proposal: one shared screen | AA | CAM |
-| 5 | 3:30 | 1:45 | Lesson 1: "Which group has more?" | AF | VO |
-| 6 | 5:15 | 0:54 | Lesson 2: "Story in pictures" | AA | VO |
-| 7 | 6:09 | 0:40 | Teachers and caregivers | AA | CAM |
-| 8 | 6:49 | 0:56 | From practice to mastery | AF | CAM → VO → CAM |
-| 9 | 7:45 | 0:38 | Offline, shared devices, privacy | AF | VO |
-| 10 | 8:23 | 0:39 | Cost and scale | AA | CAM |
-| 11 | 9:02 | 0:20 | Where we stand | AA | CAM |
-| 12 | 9:22 | 0:20 | Close | AF + AA | CAM |
+Ranges are estimates at 130 wpm from the current word counts, plus planned pauses and about 1 s per cut.
 
-Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 9:03. Keep the pauses; don't add words to fill time.
-
----
-
-## 1 · Cold open — 0:00–0:31 (0:31) · AF + AA · CAM
-
-**Visual:** both of you in a medium two-shot, with ADVIS Core running on a monitor behind you.
-**Recording:** look into the lens, not at each other. Pause for one beat after "important".
-
-**AF:** Hi, I'm Affan.
-
-**AA:** And I'm Aadyant. We built ADVIS, a spatial learning system where what you're learning sits at the centre of the screen, and the explanation follows it.
-
-**AF:** Today we want to show you how we plan to turn that into something much simpler, and much more important.
-
-**AA:** A classroom tool to help first-grade children in India build the foundations of reading and maths.
+| # | Segment | Speaker | Mode | Range |
+|---|---|---|---|---|
+| 1 | A classroom moment | AF | CAM → MG | 0:00–0:22 |
+| 2 | The problem | AA | MG → CAM | 0:22–1:07 |
+| 3 | Why it matters, and what XPRIZE asks | AF | CAM | 1:07–1:49 |
+| 4 | Who we are, and what carries over | AA | CAM | 1:49–2:11 |
+| 5 | Our proposal: one shared screen | AA | CAM | 2:11–3:16 |
+| 6 | Lesson 1: "Which group has more?" | AF | VO over MG | 3:16–4:48 |
+| 7 | Lesson 2: "Story in pictures" | AA | VO over MG | 4:48–5:32 |
+| 8 | Teachers and families | AA | CAM | 5:32–6:08 |
+| 9 | From practice to mastery | AF | CAM → MG → CAM | 6:08–7:02 |
+| 10 | Safeguards | AF | VO over MG | 7:02–7:39 |
+| 11 | Cost, scale and where we stand | AA | CAM → MG | 7:39–8:35 |
+| 12 | Back to the classroom | AF + AA | MG → CAM | 8:35–9:19 |
 
 ---
 
-## 2 · The problem — 0:31–1:31 (1:00) · AF · CAM → VO
+## 1 · A classroom moment (0:00–0:22) · AF · CAM → MG
 
-**Visual:**
-- On camera for the first line.
-- Then a full-screen stat card, in plain text on a dark background:
-  - "23.4% could read a Std II text"
-  - "27.6% could do a subtraction problem"
-  - Below both: *"Std III, government schools, rural India — ASER 2024"*
+**MG:** after the first line, a darkened full-screen photo of a classroom from behind, no faces. Small caption: *"Illustration."*
 
-**Recording:** let the card hold for at least 4 seconds of silence after the second number.
+**AF (CAM):** Picture a Standard Three classroom in a village school. One teacher, one blackboard, a room full of children.
 
-**AF (CAM):** In India, almost every child is enrolled in school. But being in school isn't the same as learning.
+**AF (VO):** The teacher writes a simple subtraction and asks who can solve it. Most hands stay down.
 
-**AF (VO):** In the 2024 ASER survey of rural India, only about one in four Standard Three children in government schools could read a Standard Two text. And only a little over one in four could solve a subtraction problem. By Standard Three, this is what the gap looks like. XPRIZE is asking us to intervene earlier, in first grade.
-
-**AF (VO):** Children move up a grade every year, but the foundation underneath them is missing.
-
-**AF (CAM):** XPRIZE is asking for something specific. Not attendance, not screen time, but mastery: a child applying a skill fluently, independently and consistently, by about age seven. That's the bar we're designing for.
+**AF (VO):** This classroom is made up. The numbers behind it are not.
 
 ---
 
-## 3 · What ADVIS is today, and what carries over — 1:31–2:20 (0:49) · AF · VO → CAM
+## 2 · The problem (0:22–1:07) · AA · MG → CAM
 
-**Visual:**
-- Real ADVIS screen recording: the Core, then a model opening in Spatial Mode.
-- Then a part is selected and its contextual label appears.
-- End on AF on camera.
+**MG:** big-number slide (`video-style.md`, two-column exception), numbers counting up in `#FF426F`:
+- **23.4%**: "could read a Std II text"
+- **27.6%**: "could do a subtraction problem"
+- footer: *"Std III, government schools, rural India — ASER 2024"*
 
-**Recording:** capture this from the running app now (see `pitch-review.md` §E1). Don't speed up the footage.
+Hold for 4 seconds of silence after the second number.
 
-**AF (VO):** This is ADVIS as it exists today, a browser app we built.
+**AA (VO):** In the 2024 ASER survey of rural India, only about one in four Standard Three children in government schools could read a Standard Two text. And only a little over one in four could solve a subtraction problem.
 
-**AF (VO):** When you open something, it becomes the centre of attention. Select a part, and the explanation is about that part. It also has guided lessons with hints and questions, and saves progress on the device.
+*[4 s hold]*
 
-**AF (VO):** But everything here was built for older students: engines, atoms, circuits. None of it teaches a first-grade child to read or count.
+**AA (CAM):** Many children progress through grades without mastering these foundations. By Standard Three, this is what the gap looks like. So the place to start is earlier, in first grade.
 
-**AF (CAM):** So what carries over is one idea: put a single thing in focus and explain it right there. The content and the interface have to be designed again for first grade. That's the work we're proposing.
+**AA (CAM):** **What if every child in the room could see the idea the teacher is explaining, at the same time, together?**
 
 ---
 
-## 4 · Our proposal: one shared screen — 2:20–3:30 (1:10) · AA · CAM
+## 3 · Why it matters, and what XPRIZE asks (1:07–1:49) · AF · CAM
 
-**Visual:** AA on camera. Optional simple diagram, labelled *"Proposed model"*: one screen at the front of a classroom, with lines to the teacher, a group of children, and a home picture card.
+**AF:** Reading and counting help children access every other subject. When a child struggles to read the textbook, that becomes one more barrier to learning the science in it.
 
-**Recording:** slow down on the two key lines in bold.
+**AF:** XPRIZE is asking for something specific. Not attendance, not screen time, but mastery: a child applying a skill fluently, independently and consistently, by about age seven. That's the bar we're designing for.
+
+**AF:** The Core outcome is a gain of at least twenty-five percentage points in foundational literacy and numeracy mastery. We design for it; IDinsight measures it in the randomised trial.
+
+---
+
+## 4 · Who we are, and what carries over (1:49–2:11) · AA · CAM
+
+**AA:** We're Affan and Aadyant. We built ADVIS, a learning app that puts one thing at the centre of the screen and explains it right there. It was made for older students, and none of it teaches a first-grade child. What carries over is that one idea.
+
+---
+
+## 5 · Our proposal: one shared screen (2:11–3:16) · AA · CAM
+
+**MG (optional):** simple diagram labelled *"Proposed model"*: one screen at the front of a classroom, with lines to the teacher, a group of children and a home picture card.
+
+**Recording:** slow down on the two lines in bold.
 
 **AA:** Here's the key decision. We are not proposing a tablet for every child.
 
-**AA:** The Core track sets a cost target of under ten dollars per child per year, and we're designing to stay comfortably below it. It also asks teams to minimise how much children interact directly with technology. Both point us the same way: one shared screen per classroom, with the teacher in charge.
+**AA:** The Core track sets a cost target of under ten dollars per child per year, and asks teams to minimise how much children interact directly with technology. Both point us the same way: one shared screen per classroom, with the teacher in charge.
 
-**AA:** In our proposed model, the teacher runs a fifteen-to-twenty-minute session each day on one named skill. ADVIS makes the idea visible: objects children can count, line up and compare. The children count out loud, predict, disagree and explain.
+**AA:** In our proposed model, the teacher runs a fifteen-to-twenty-minute session each day on one named skill. The screen makes the idea visible: objects children can count, line up and compare. The children count out loud, predict, disagree and explain.
 
 **AA:** **The learning happens between the children and the teacher. The screen is the shared thing they're all looking at.**
 
@@ -105,141 +104,119 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 9:03. K
 
 ---
 
-## 5 · Lesson 1: "Which group has more?" — 3:30–5:15 (1:45) · AF · VO
+## 6 · Lesson 1: "Which group has more?" (3:16–4:48) · AF · VO over MG
 
-**Visual (today):** animated storyboard or mock-up of the lesson, labelled on screen *"Design mock-up — in development"*. Beats:
-1. mangoes appearing one at a time;
+**MG:** flat shapes on black in the accent colours (`video-style.md`), labelled on screen *"Design mock-up — in development"*. Beats:
+1. mangoes appear one at a time;
 2. two scattered groups of 4 and 6;
 3. pairing lines between them;
 4. two left over, highlighted;
 5. the numerals 4 and 6;
-6. a practice round where the 4 is spread out wider than the 6;
-7. the teacher with one child (illustration).
+6. a practice round where the 4 is spread out wider than the 6.
 
-**Visual (⟳ SWAP, once the prototype runs):** a screen recording of the real lesson. The DemoForge clip goes *under the first two lines* (narration over it, no extra time).
-
-**Recording:** time each beat to the narration. Hold the "two left over" frame for 2 seconds of silence.
+Hold the "two left over" frame for 2 seconds of silence.
 
 **AF (VO):** This is the first lesson we're designing. It targets two skills named in the framework: counting whole numbers, and comparing them.
 
-**AF (VO):** It begins with counting. Mangoes appear one at a time, and the class counts with the teacher.
+**AF (VO):** Mangoes appear one at a time, and the class counts with the teacher. Then two baskets: four mangoes in one, six in the other, scattered on purpose. The teacher asks, "Which basket has more?" The children vote with their hands.
 
-**AF (VO):** Then two baskets: four mangoes in one, six in the other, scattered on purpose so you can't just see the answer. The teacher asks, "Which basket has more?" The children vote with their hands.
-
-**AF (VO):** Now the important part. The mangoes line up in pairs, one from each basket.
+**AF (VO):** Now the mangoes line up in pairs, one from each basket.
 
 *[2 s pause on the two leftover mangoes]*
 
-**AF (VO):** Two are left over, with no partner. That's why six is more than four, and children can see it and say it: "six has two more."
+**AF (VO):** Two are left over, with no partner. That's why six is more than four, and children can see it and say it: "six has two more." Then the numerals appear under each group.
 
-**AF (VO):** Then the numerals appear under each group, linking the amount to the written number.
+**AF (VO):** In practice rounds, we spread the smaller group out on purpose. Some children may judge "more" by how much space something covers, and this lets the teacher check for that.
 
-**AF (VO):** In practice rounds, we spread the smaller group out on purpose. Some children may judge "more" by how much space something covers, and this lets the teacher check for that and address it.
+**AF (VO):** In our proposed approach, the teacher then checks children one at a time, away from the screen, with new objects. Each check is one observation. Mastery means getting it right on their own, with different examples, on different days.
 
-**AF (VO):** Finally, the teacher checks children one at a time, away from the screen, with new objects. One check is one observation. Mastery means getting it right on their own, with different examples, on different days.
-
-**AF (VO):** What you're seeing is a design mock-up. The lesson is in development, and it hasn't been used with children yet.
+**AF (VO):** This is a design mock-up. The lesson is in development, and it hasn't been used with children yet.
 
 > **⟳ SWAP (last line), only once the prototype runs:** "This is our working prototype, with English placeholder content. It hasn't been used with children yet."
 
 ---
 
-## 6 · Lesson 2: "Story in pictures" — 5:15–6:09 (0:54) · AA · VO
+## 7 · Lesson 2: "Story in pictures" (4:48–5:32) · AA · VO over MG
 
-**Visual:** storyboard frames from `pitch-strategy.md` §7 (Lesson 2), labelled *"Concept — not built"*: four story cards, one highlighted; cards shuffled; children pointing; cards in order.
+**MG:** four story cards, one highlighted; cards shuffled; cards back in order. Labelled *"Concept — not built"*.
 
-**AA (VO):** For literacy, we've designed, but not yet built, a lesson called "Story in pictures".
+**AA (VO):** For literacy, we've designed, but not yet built, a lesson called "Story in pictures". The teacher reads a short story aloud, and four picture cards appear. The class answers simple questions, like "Who went to the market?"
 
-**AA (VO):** The teacher reads a short story aloud, and four picture cards appear. The class answers simple questions, like "Who went to the market?" That's retrieving information from a text read to them, one of the framework's skills.
-
-**AA (VO):** Then the cards are shuffled. The children help put the story back in order, and retell it to a partner, using the pictures to tell it in their own words.
+**AA (VO):** Then the cards are shuffled. The children put the story back in order, and retell it to a partner in their own words.
 
 **AA (VO):** It's part of one of two literacy strands that run side by side: listening and stories, and, once the children's language is confirmed, sounds and letters. And the voice is always the teacher's own.
 
 ---
 
-## 7 · Teachers and caregivers — 6:09–6:49 (0:40) · AA · CAM
+## 8 · Teachers and families (5:32–6:08) · AA · CAM
 
-**Visual:** AA on camera. Optional cutaway: a mock-up of a printed home card, labelled *"Proposed"*.
+**MG (optional cutaway):** a printed home card, labelled *"Proposed"*.
 
 **AA:** Two groups decide whether this works: teachers and families.
 
-**AA:** For teachers, we plan to script every session, so it needs no preparation. Training and support would be designed with the district we eventually work with.
-
-**AA:** For families, we're proposing a printed picture card with each lesson, like "Ask your child: which pile has more?", designed for caregivers with low literacy and no smartphone. Whether that really works is one of the first things we need to test.
-
-**AA:** That's how learning can carry on at home.
+**AA:** For teachers, we plan to script every session, so it needs no preparation. Training and support would be designed with the district we eventually work with. For families, we're proposing a printed picture card with each lesson, like "Ask your child: which pile has more?", designed for caregivers with low literacy and no smartphone. Whether that works is one of the first things we need to test.
 
 ---
 
-## 8 · From practice to mastery — 6:49–7:45 (0:56) · AF · CAM → VO → CAM
+## 9 · From practice to mastery (6:08–7:02) · AF · CAM → MG → CAM
 
-**Visual:**
-- AF on camera.
-- Then a four-step diagram building left to right: **Exposure → Practice → Correct with help → Mastery**, with "Mastery" captioned *"independent · consistent · over time"*.
-- Back to AF on camera.
+**MG:** a four-step diagram building left to right: **Exposure → Practice → Correct with help → Mastery**, with "Mastery" captioned *"independent · consistent · over time"*.
 
 **AF (CAM):** It's easy for an app to show high engagement. Engagement isn't learning.
 
 **AF (VO):** So we separate four things. Did the child see it? Did they practise it? Did they get it right with help? And can they do it on their own, again and again? Only the last one is mastery.
 
-**AF (VO):** ADVIS won't move a child on by itself. We're planning a simple teacher view that shows who needs reteaching, and the teacher makes that call.
+**AF (VO):** The app won't move a child on by itself. We're planning a simple teacher view that shows who needs reteaching, and the teacher makes that call.
 
 **AF (CAM):** And we don't mark our own work. IDinsight, XPRIZE's independent testing partner, will run the randomised trial and measure learning outcomes. Our job is to make that evaluation possible, and never deliver the programme to the control group.
 
 ---
 
-## 9 · Offline, shared devices, privacy — 7:45–8:23 (0:38) · AF · VO
+## 10 · Safeguards (7:02–7:39) · AF · VO over MG
 
-**Visual:** a simple text card titled *"Planned safeguards"*, with each line appearing as it's spoken:
-- offline lessons: **not yet tested** (shown in a muted colour, with the words "not yet tested" on screen);
+**MG:** text card titled *"Planned safeguards"*, each line appearing as it's spoken:
+- offline lessons: **not yet tested**, in a muted colour;
 - no child logins;
 - store only: code · skill · result · date;
 - no photos or voice recordings;
 - camera and microphone off;
 - no AI with children.
 
-**Do not show:** airplane-mode footage until the offline test has been run on the target device.
-
-**AF (VO):** Many schools won't have reliable internet. ADVIS has offline caching code, but we haven't tested a full lesson offline on a low-cost school device yet. That's one of our first tests.
+**AF (VO):** Many schools won't have reliable internet. Our app has offline caching code, but we haven't yet tested a full lesson offline on a low-cost school device.
 
 **AF (VO):** For children's sessions, our plan is: no child logins, and storing only a code, the skill, the result and the date. No photos, no voice recordings, camera and microphone off.
 
-**AF (VO):** The AI assistant in ADVIS won't be used with children. Anything AI helps write gets checked by a person first.
+**AF (VO):** The AI assistant won't be used with children. Anything AI helps write gets checked by a person before it enters a lesson pack.
 
-> **⟳ SWAP (card line), only once tested:** change the card line to "offline lessons: tested on [device]".
->
-> **⟳ SWAP (first paragraph), only once tested offline on the target device:** "We've tested a full lesson running offline on a [device name], the kind of device schools would really use."
+> **⟳ SWAP (card line and first paragraph), only once tested offline on the target device:** card: "offline lessons: tested on [device]"; spoken: "We've tested a full lesson running offline on a [device name], the kind of device schools would really use."
 
 ---
 
-## 10 · Cost and scale — 8:23–9:02 (0:39) · AA · CAM
+## 11 · Cost, scale and where we stand (7:39–8:35) · AA · CAM → MG
 
-**AA:** XPRIZE counts the full cost per child per year: devices, training, content, support, data protection, everything.
+**MG (last line):** two-column card. **Built:** our learning app · its lesson system. **Next to prove:** first-grade lessons · classroom use · local language · low-cost device · cost under $10 · district partner.
 
-**AA:** We've designed to keep that low: one shared device per classroom instead of one per child, and no paid AI in lessons. But we haven't finished the cost model, so we won't give you a number we can't defend.
+**AA (CAM):** XPRIZE counts the full cost per child per year: devices, training, content, support, data protection, everything. We've designed to keep that low: one shared device per classroom, and no paid AI in lessons. But we haven't finished the cost model, so we won't give you a number we can't defend.
 
-**AA:** For scale, our aim is that each new language or state needs new stories and examples, not a new app. Proving that is part of the work ahead.
+**AA (CAM):** For scale, our aim is that each new language or state needs new stories and examples, not a new app. Proving that is part of the work ahead.
 
----
-
-## 11 · Where we stand — 9:02–9:22 (0:20) · AA · CAM
-
-**Visual:** a two-column card. **Built:** ADVIS platform · lesson system. **Next to prove:** first-grade lessons · classroom use · local language · low-cost device · cost under $10 · district partner.
-
-**AA:** So, exactly where we stand. Built: the ADVIS platform and its lesson system. Next to prove: the first-grade lessons, in a real classroom, in the children's own language, on a low-cost device, comfortably under ten dollars per child, with a district partner.
+**AA (VO):** So, exactly where we stand. Built: our learning app and its lesson system. Next to prove: the first-grade lessons, in a real classroom, in the children's own language, on a low-cost device, comfortably under ten dollars per child, with a district partner.
 
 > **⟳ SWAP:** if the prototype runs, move "the first numeracy lesson, as a prototype" into **Built**. If a partner signs, name them.
 
 ---
 
-## 12 · Close — 9:22–9:42 (0:20) · AF + AA · CAM
+## 12 · Back to the classroom (8:35–9:19) · AF + AA · MG → CAM
 
-**Visual:** the two-shot from the opening. End on the ADVIS Core.
+**MG:** the classroom photo from Seg 1, then the mango pairing in the accent colour. End on you both on camera.
 
-**AF:** We started ADVIS to make complicated things visible.
+**AF (VO):** Go back to that classroom. On the screen at the front, two baskets of mangoes. The mangoes line up in pairs, two are left over, and from the middle of the room, a child calls out: "Six has two more!"
 
-**AA:** Now we want to make the simplest things visible: counting, comparing, a story told in order, for every child in the room to see, try and talk about.
+*[1 s pause]*
+
+**AA (CAM):** We've spent our time building tools that make hard ideas easier to see. The children in that classroom need that more than anyone.
+
+**AF (CAM):** We're students too, and we know how much depends on the basics. Every child in that room deserves the chance to get them right.
 
 **AF + AA:** Thank you.
 
@@ -249,5 +226,7 @@ Timings assume 130 wpm plus pauses. At 140 wpm the video finishes around 9:03. K
 
 - [ ] All **⟳ SWAP** lines use their "today" version unless the stated condition has been verified.
 - [ ] No children's faces or names appear anywhere in the video.
-- [ ] Every mock-up is labelled "Design mock-up" or "Concept" on screen.
+- [ ] Every mock-up is labelled "Design mock-up" or "Concept" on screen; the Seg 1 photo is captioned "Illustration".
+- [ ] No ADVIS screen footage.
+- [ ] Each speaker has checked that their personal line in Seg 12 is true for them.
 - [ ] Read through once with a stopwatch before recording. If you run long, cut words; don't speed up.

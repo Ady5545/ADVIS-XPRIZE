@@ -72,11 +72,11 @@ We make **two videos**. They are **planned** to share the same opening story, pr
 
 **Why not "problem only" for the XPRIZE video:** judges score the solution (effective, cost, scalable, community fit). The professional examples (Silicate, Aifred) show their solution and how they measure it. What we cut is the **app** (engines, Spatial Mode, 3D), not the **solution** (shared screen, mango lesson, mastery approach).
 
-**Planned XPRIZE video split** (target, to be checked after the restructure):
+**Planned XPRIZE video split** (target, checked after the v4 restructure). The ~2:30 opening was a rough target, not a requirement. v4 reaches ~1:50 with sourced content only. Never pad the opening to hit a number: "don't add words to fill time" (script rule) wins.
 
 | Part | Script now | Target |
 |---|---|---|
-| Opening story and problem | ~1:30 | ~2:30 |
+| Opening story and problem | ~1:30 | ~2:30, met in v4 by ~1:50 (see note below) |
 | ADVIS as it is today | ~0:50 | ~0:20 |
 | The teaching idea (shared screen, lessons, mastery, safeguards, cost) | ~6:00 | ~5:00 |
 | Where we stand and close | ~0:40 | ~1:00 |
