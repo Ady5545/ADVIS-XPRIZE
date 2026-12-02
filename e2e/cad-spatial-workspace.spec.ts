@@ -38,9 +38,16 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
   await expect(workspace.getByText('Section plane', { exact: true })).toBeVisible();
   await expect(workspace.getByText('Mesh generated', { exact: true })).toBeVisible();
+  const normalBounds = await workspace.boundingBox();
+  expect(normalBounds).not.toBeNull();
 
   await workspace.getByRole('button', { name: 'Open full screen' }).click();
   await expect(workspace).toHaveAttribute('data-fullscreen', 'true');
+  const fullscreenBounds = await workspace.boundingBox();
+  expect(fullscreenBounds).not.toBeNull();
+  expect(fullscreenBounds!.width).toBeGreaterThan(normalBounds!.width);
+  expect(fullscreenBounds!.height).toBeGreaterThan(normalBounds!.height);
+  expect(await workspace.evaluate((element) => getComputedStyle(element).position)).toBe('fixed');
   await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
   await expect(workspace.getByText('Section plane', { exact: true })).toBeVisible();
   await expect(workspace.getByText('Mesh generated', { exact: true })).toBeVisible();
@@ -50,4 +57,9 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await expect(workspace).toHaveAttribute('data-fullscreen', 'false');
   await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
   await expect(workspace.getByText('Bounding Size', { exact: true })).toBeVisible();
+  expect(await workspace.evaluate((element) => getComputedStyle(element).position)).not.toBe('fixed');
+  const restoredBounds = await workspace.boundingBox();
+  expect(restoredBounds).not.toBeNull();
+  expect(Math.abs(restoredBounds!.width - normalBounds!.width)).toBeLessThanOrEqual(2);
+  expect(Math.abs(restoredBounds!.height - normalBounds!.height)).toBeLessThanOrEqual(2);
 });
