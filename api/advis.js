@@ -191,7 +191,7 @@ function normaliseComponentQuery(value) {
 }
 
 function resolveImportedComponentSelection(message, components) {
-  const match = cleanText(message, 400).match(/^\s*(?:please\s+)?(?:select|highlight|focus|find|locate)\s+(?:the\s+)?(.+?)\s*$/i);
+  const match = cleanText(message, 400).match(/^\s*(?:please\s+)?(?:(?:select|highlight|focus|find|locate)\s+(?:the\s+)?|show\s+me\s+(?:the\s+)?|take\s+me\s+to\s+(?:the\s+)?|bring\s+me\s+to\s+(?:the\s+)?|zoom\s+to\s+(?:the\s+)?|where\s+is\s+(?:the\s+)?|where(?:'s|\s+is)\s+(?:the\s+)?)(.+?)\s*[?.!]*$/i);
   if (!match || !Array.isArray(components) || !components.length) return null;
 
   const ignored = new Set(["a", "an", "the", "this", "that", "component", "part", "assembly", "model", "please", "me", "for"]);
@@ -442,7 +442,7 @@ function detectSpatialAction(message, butlerContext) {
   if (lower.includes("compare")) return { type: "COMPARE" };
   if (lower.includes("diagnose") || lower.includes("check diagnostics")) return { type: "DIAGNOSE" };
 
-  if (lower.startsWith("select ") || lower.startsWith("please select ") || lower.startsWith("highlight ") || lower.startsWith("focus ")) {
+  if (/^(?:please\s+)?(?:select|highlight|focus|find|locate)\s|^(?:show\s+me|take\s+me\s+to|bring\s+me\s+to|zoom\s+to|where\s+is|where's)\s/.test(lower)) {
     const importedSelection = resolveImportedComponentSelection(
       message,
       butlerContext && butlerContext.activeModelEvidence && butlerContext.activeModelEvidence.components
