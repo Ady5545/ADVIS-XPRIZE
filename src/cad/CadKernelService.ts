@@ -1,4 +1,4 @@
-import { importGeneral3DFile, isGeneral3DFormat } from './General3DImportService';
+import { importGeneral3DArchive, importGeneral3DFile, isGeneral3DFormat } from './General3DImportService';
 import type {
   CadImportOptions,
   CadImportProgress,
@@ -51,6 +51,10 @@ export async function importCadFile(
   onProgress?: (progress: CadImportProgress) => void,
   options: CadImportOptions = {},
 ): Promise<CadModelData> {
+  if (file.name.toLowerCase().endsWith('.zip')) {
+    return importGeneral3DArchive(file, onProgress);
+  }
+
   if (isGeneral3DFormat(file.name)) {
     return importGeneral3DFile(file, onProgress);
   }
@@ -100,6 +104,19 @@ export async function importCadFile(
   const data: CadModelData = {
     name: file.name,
     format,
+    components: [{
+      id: 'cad-solid-1',
+      name: 'Imported CAD solid',
+      mesh: {
+        positions: tessellated.positions,
+        normals: tessellated.normals,
+        indices: tessellated.indices,
+        vertexCount: tessellated.vertexCount,
+        triangleCount: tessellated.triangleCount,
+      },
+      segmentation: 'whole-mesh',
+      confidence: 'unsplit',
+    }],
     mesh: {
       positions: tessellated.positions,
       normals: tessellated.normals,

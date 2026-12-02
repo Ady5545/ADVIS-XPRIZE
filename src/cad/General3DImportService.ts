@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CadImportProgress, CadModelData, CadSourceFormat } from './CadTypes';
+import type { CadImportProgress, CadModelComponent, CadModelData, CadSourceFormat } from './CadTypes';
 
 type ParsedObject = THREE.Object3D | THREE.BufferGeometry;
 
@@ -25,7 +25,7 @@ function report(onProgress: ((progress: CadImportProgress) => void) | undefined,
   onProgress?.({ phase: 'PARSING_MODEL', progress: 0.55, detail });
 }
 
-async function parseModel(file: File): Promise<ParsedObject> {
+async function parseModel(file: File, assets?: Map<string, string>): Promise<ParsedObject> {
   const extension = file.name.toLowerCase().split('.').pop() || '';
   const buffer = await file.arrayBuffer();
   const text = () => new TextDecoder().decode(buffer);
@@ -34,7 +34,13 @@ async function parseModel(file: File): Promise<ParsedObject> {
     case 'glb':
     case 'gltf': {
       const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-      const loader = new GLTFLoader();
+      const manager = new THREE.LoadingManager();
+      if (assets?.size) manager.setURLModifier((url) => {
+        const clean = decodeURIComponent(url.split(/[?#]/)[0]).replace(/\\\\/g, '/');
+        const resolved = assets.get(clean) || assets.get(clean.replace(/^\.\//, '')) || assets.get(clean.split('/').pop() || '');
+        return resolved || url;
+      });
+      const loader = new GLTFLoader(manager);
       const gltf = await loader.parseAsync(buffer, '');
       return gltf.scene;
     }
@@ -89,81 +95,288 @@ function VTKLoaderGeometry(geometry: THREE.BufferGeometry): THREE.BufferGeometry
   return geometry;
 }
 
-function collectGeometry(parsed: ParsedObject, format: CadSourceFormat): {
+type CollectedComponent = {
+  id: string;
+  name: string;
+  mesh: {
+    positions: Float32Array;
+    normals: Float32Array;
+    indices: Uint32Array;
+    primitive: 'triangles' | 'points';
+    vertexCount: number;
+    triangleCount: number;
+  };
+  color?: string;
+  material?: THREE.Material | THREE.Material[];
+  segmentation: CadModelComponent['segmentation'];
+  confidence: CadModelComponent['confidence'];
+};
+
+function materialColor(material: THREE.Material | THREE.Material[] | undefined): string | undefined {
+  const candidate = Array.isArray(material) ? material.find((item) => 'color' in item) : material;
+  if (!candidate || !('color' in candidate)) return undefined;
+  const color = (candidate as THREE.MeshStandardMaterial).color;
+  return color instanceof THREE.Color ? `#${color.getHexString()}` : undefined;
+}
+
+function splitConnectedIslands(
+  geometry: THREE.BufferGeometry,
+  baseName: string,
+): Array<{ geometry: THREE.BufferGeometry; name: string; segmentation: CadModelComponent['segmentation']; confidence: CadModelComponent['confidence'] }> {
+  const position = geometry.getAttribute('position');
+  if (!position || position.count < 3) return [{ geometry, name: baseName, segmentation: 'whole-mesh', confidence: 'unsplit' }];
+  const sourceIndex = geometry.getIndex();
+  const elementCount = sourceIndex?.count ?? position.count;
+  const triangleCount = Math.floor(elementCount / 3);
+  // Avoid monopolising the main thread on exceptionally dense scans; keep those intact.
+  if (triangleCount < 2 || triangleCount > 400_000 || geometry.groups.length > 1) {
+    return [{ geometry, name: baseName, segmentation: 'whole-mesh', confidence: 'unsplit' }];
+  }
+
+  const bounds = new THREE.Box3().setFromBufferAttribute(position as THREE.BufferAttribute);
+  const epsilon = Math.max(bounds.getSize(new THREE.Vector3()).length() * 1e-7, 1e-9);
+  const vertexKeys = new Array<string>(position.count);
+  for (let i = 0; i < position.count; i++) {
+    vertexKeys[i] = [
+      Math.round(position.getX(i) / epsilon),
+      Math.round(position.getY(i) / epsilon),
+      Math.round(position.getZ(i) / epsilon),
+    ].join(',');
+  }
+
+  const parent = new Int32Array(triangleCount);
+  for (let i = 0; i < triangleCount; i++) parent[i] = i;
+  const find = (value: number): number => {
+    let root = value;
+    while (parent[root] !== root) root = parent[root];
+    while (parent[value] !== value) {
+      const next = parent[value];
+      parent[value] = root;
+      value = next;
+    }
+    return root;
+  };
+  const union = (a: number, b: number) => {
+    const rootA = find(a);
+    const rootB = find(b);
+    if (rootA !== rootB) parent[rootB] = rootA;
+  };
+  const edgeOwners = new Map<string, number>();
+  const triangleVertices = (triangle: number) => {
+    const offset = triangle * 3;
+    return [0, 1, 2].map((corner) => {
+      const element = offset + corner;
+      return sourceIndex ? sourceIndex.getX(element) : element;
+    });
+  };
+  for (let triangle = 0; triangle < triangleCount; triangle++) {
+    const vertices = triangleVertices(triangle);
+    for (const [a, b] of [[vertices[0], vertices[1]], [vertices[1], vertices[2]], [vertices[2], vertices[0]]]) {
+      const ka = vertexKeys[a];
+      const kb = vertexKeys[b];
+      const edge = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+      const owner = edgeOwners.get(edge);
+      if (owner === undefined) edgeOwners.set(edge, triangle);
+      else union(triangle, owner);
+    }
+  }
+
+  const islands = new Map<number, number[]>();
+  for (let triangle = 0; triangle < triangleCount; triangle++) {
+    const root = find(triangle);
+    const list = islands.get(root) || [];
+    list.push(triangle);
+    islands.set(root, list);
+  }
+  if (islands.size <= 1) return [{ geometry, name: baseName, segmentation: 'whole-mesh', confidence: 'unsplit' }];
+
+  const normal = geometry.getAttribute('normal');
+  const uv = geometry.getAttribute('uv');
+  const parts: Array<{ geometry: THREE.BufferGeometry; name: string; segmentation: CadModelComponent['segmentation']; confidence: CadModelComponent['confidence'] }> = [];
+  let islandNumber = 0;
+  for (const triangles of islands.values()) {
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    for (const triangle of triangles) {
+      for (const vertex of triangleVertices(triangle)) {
+        indices.push(indices.length);
+        positions.push(position.getX(vertex), position.getY(vertex), position.getZ(vertex));
+        if (normal) normals.push(normal.getX(vertex), normal.getY(vertex), normal.getZ(vertex));
+        if (uv) uvs.push(uv.getX(vertex), uv.getY(vertex));
+      }
+    }
+    const partGeometry = new THREE.BufferGeometry();
+    partGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    if (normals.length) partGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    else partGeometry.computeVertexNormals();
+    if (uvs.length) partGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    partGeometry.setIndex(indices);
+    islandNumber++;
+    parts.push({
+      geometry: partGeometry,
+      name: `${baseName} · Island ${islandNumber}`,
+      segmentation: 'connected-island',
+      confidence: 'geometry-derived',
+    });
+  }
+  geometry.dispose();
+  return parts;
+}
+
+function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName: string): {
   positions: Float32Array;
   normals: Float32Array;
   indices: Uint32Array;
   primitive: 'triangles' | 'points';
+  components: CollectedComponent[];
 } {
-  const meshes: THREE.BufferGeometry[] = [];
+  const sources: Array<{ geometry: THREE.BufferGeometry; name: string; color?: string; material?: THREE.Material | THREE.Material[]; segmentation: CadModelComponent['segmentation']; confidence: CadModelComponent['confidence'] }> = [];
+  const appendParts = (parts: ReturnType<typeof splitConnectedIslands>, material?: THREE.Material | THREE.Material[]) => {
+    for (const part of parts) {
+      sources.push({ ...part, color: materialColor(material), material });
+    }
+  };
+  const addSource = (geometry: THREE.BufferGeometry, name: string, material?: THREE.Material | THREE.Material[], sourceDefined = false) => {
+    if (geometry.groups.length > 1) {
+      const sourceIndex = geometry.getIndex();
+      geometry.groups.forEach((group, groupIndex) => {
+        const groupedGeometry = geometry.clone();
+        const groupIndices: number[] = [];
+        for (let i = 0; i < group.count; i++) {
+          const element = group.start + i;
+          groupIndices.push(sourceIndex ? sourceIndex.getX(element) : element);
+        }
+        groupedGeometry.setIndex(groupIndices);
+        groupedGeometry.clearGroups();
+        const groupMaterial = Array.isArray(material)
+          ? material[group.materialIndex] || material[0]
+          : material;
+        const parts = splitConnectedIslands(groupedGeometry, `${name} · Material ${groupIndex + 1}`);
+        if (parts.length === 1 && parts[0].confidence === 'unsplit') {
+          parts[0].segmentation = 'material-group';
+          parts[0].confidence = 'source-defined';
+        }
+        appendParts(parts, groupMaterial);
+      });
+      geometry.dispose();
+      return;
+    }
+
+    const parts = splitConnectedIslands(geometry, name);
+    if (sourceDefined && parts.length === 1 && parts[0].confidence === 'unsplit') {
+      parts[0].segmentation = 'scene-object';
+      parts[0].confidence = 'source-defined';
+    }
+    appendParts(parts, material);
+  };
   if (parsed instanceof THREE.BufferGeometry) {
-    meshes.push(parsed);
+    addSource(parsed, fileName);
   } else {
     parsed.updateMatrixWorld(true);
     parsed.traverse((child) => {
-      if (child instanceof THREE.Mesh && child.geometry instanceof THREE.BufferGeometry) {
+      if ((child instanceof THREE.Mesh || child instanceof THREE.Points) && child.geometry instanceof THREE.BufferGeometry) {
         const geometry = child.geometry.clone();
         geometry.applyMatrix4(child.matrixWorld);
-        meshes.push(geometry);
+        addSource(geometry, child.name?.trim() || `Component ${sources.length + 1}`, child.material, true);
       }
     });
   }
 
-  if (!meshes.length) throw new Error('The file opened, but it contains no renderable mesh geometry.');
+  if (!sources.length) throw new Error('The file opened, but it contains no renderable mesh geometry.');
 
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const indices: number[] = [];
-  let hasFaces = false;
+  const components: CollectedComponent[] = [];
+  const allPositions: number[] = [];
+  const allNormals: number[] = [];
+  const allIndices: number[] = [];
+  let hasTriangles = false;
 
-  for (const source of meshes) {
-    const geometry = source.clone();
+  for (const source of sources) {
+    const geometry = source.geometry;
     const position = geometry.getAttribute('position');
-    if (!position || position.count === 0) continue;
-    if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
-
+    if (!position || position.count === 0) {
+      geometry.dispose();
+      continue;
+    }
+    const index = geometry.getIndex();
+    if (!geometry.getAttribute('normal') && (index || position.count >= 3 && position.count % 3 === 0)) geometry.computeVertexNormals();
     const normal = geometry.getAttribute('normal');
-    const offset = positions.length / 3;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const indices: number[] = [];
+    const uv = geometry.getAttribute('uv');
+    const uvs: number[] = [];
     for (let i = 0; i < position.count; i++) {
       positions.push(position.getX(i), position.getY(i), position.getZ(i));
       normals.push(normal ? normal.getX(i) : 0, normal ? normal.getY(i) : 1, normal ? normal.getZ(i) : 0);
+      if (uv) uvs.push(uv.getX(i), uv.getY(i));
     }
 
-    const index = geometry.getIndex();
+    let primitive: 'triangles' | 'points' = 'points';
     if (index && index.count >= 3) {
-      hasFaces = true;
-      for (let i = 0; i < index.count; i++) indices.push(index.getX(i) + offset);
+      primitive = 'triangles';
+      for (let i = 0; i < index.count; i++) indices.push(index.getX(i));
     } else if (position.count >= 3 && position.count % 3 === 0) {
-      // OBJ and several other loaders return triangle-soup geometry without an index.
-      // Each consecutive group of three vertices is one face; synthesize the index.
-      hasFaces = true;
-      for (let i = 0; i < position.count; i++) indices.push(i + offset);
+      // Several loaders emit triangle soup without an explicit index buffer.
+      primitive = 'triangles';
+      for (let i = 0; i < position.count; i++) indices.push(i);
     }
+
+    if (primitive === 'points' && format !== 'PLY' && format !== 'VTK') {
+      geometry.dispose();
+      continue;
+    }
+    hasTriangles ||= primitive === 'triangles';
+    for (const value of positions) allPositions.push(value);
+    for (const value of normals) allNormals.push(value);
+    const offset = allPositions.length / 3 - position.count;
+    for (const value of indices) allIndices.push(value + offset);
+
+    components.push({
+      id: `part-${components.length + 1}`,
+      name: source.name || `Component ${components.length + 1}`,
+      color: source.color,
+      material: source.material,
+      segmentation: source.segmentation,
+      confidence: source.confidence,
+      mesh: {
+        positions: new Float32Array(positions),
+        normals: new Float32Array(normals),
+        indices: new Uint32Array(indices),
+        uvs: new Float32Array(uvs),
+        primitive,
+        vertexCount: position.count,
+        triangleCount: Math.floor(indices.length / 3),
+      },
+    });
     geometry.dispose();
   }
 
-  if (!positions.length) throw new Error('No vertex positions were found in this model.');
-  if (!hasFaces && format !== 'PLY' && format !== 'VTK') {
-    throw new Error('This file contains vertices but no triangle faces to display.');
+  if (!allPositions.length) throw new Error('No vertex positions were found in this model.');
+  if (!hasTriangles && format !== 'PLY' && format !== 'VTK') {
+    throw new Error('This model contains vertex data but no triangle faces. Export the model with faces or use a point-cloud format such as PLY or VTK.');
   }
 
   return {
-    positions: new Float32Array(positions),
-    normals: new Float32Array(normals),
-    indices: new Uint32Array(indices),
-    primitive: hasFaces ? 'triangles' : 'points',
+    positions: new Float32Array(allPositions),
+    normals: new Float32Array(allNormals),
+    indices: new Uint32Array(allIndices),
+    primitive: hasTriangles ? 'triangles' : 'points',
+    components,
   };
 }
 
 export async function importGeneral3DFile(
   file: File,
   onProgress?: (progress: CadImportProgress) => void,
+  assets?: Map<string, string>,
 ): Promise<CadModelData> {
   const format = formatFor(file.name);
   onProgress?.({ phase: 'READING_FILE', progress: 0.25, detail: `Reading ${format} model locally…` });
-  const parsed = await parseModel(file);
+  const parsed = await parseModel(file, assets);
   report(onProgress, `Building display geometry from ${format} data…`);
-  const mesh = collectGeometry(parsed, format);
+  const mesh = collectGeometry(parsed, format, file.name);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
   if (mesh.normals.length) geometry.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
@@ -174,6 +387,7 @@ export async function importGeneral3DFile(
   const model: CadModelData = {
     name: file.name,
     format,
+    components: mesh.components,
     mesh: {
       positions: mesh.positions,
       normals: mesh.normals,
@@ -197,4 +411,48 @@ export async function importGeneral3DFile(
   });
   onProgress?.({ phase: 'COMPLETE', progress: 1, detail: `${format} model imported and ready to inspect.` });
   return model;
+}
+
+
+/** Opens a model package ZIP, resolving GLTF sidecar textures and buffers locally. */
+export async function importGeneral3DArchive(
+  archive: File,
+  onProgress?: (progress: CadImportProgress) => void,
+): Promise<CadModelData> {
+  onProgress?.({ phase: 'READING_FILE', progress: 0.12, detail: 'Unpacking model archive locally…' });
+  const { unzipSync } = await import('three/addons/libs/fflate.module.js');
+  const entries = unzipSync(new Uint8Array(await archive.arrayBuffer()));
+  const files = Object.entries(entries)
+    .filter(([name, bytes]) => !name.endsWith('/') && bytes.length > 0 && !name.startsWith('__MACOSX/'))
+    .map(([name, bytes]) => ({ name: name.replace(/\\\\/g, '/'), bytes }));
+  const modelExtensions = ['glb', 'gltf', 'fbx', 'obj', '3mf', 'dae', 'stl', 'ply', 'amf', '3ds', 'usdz', 'vtk'];
+  const candidates = files.filter(({ name }) => modelExtensions.includes(name.split('.').pop()?.toLowerCase() || ''));
+  candidates.sort((a, b) => {
+    const priority = (name: string) => {
+      const ext = name.split('.').pop()?.toLowerCase();
+      return ext === 'glb' ? 0 : ext === 'gltf' ? 1 : ext === 'fbx' ? 2 : ext === 'obj' ? 3 : 4;
+    };
+    return priority(a.name) - priority(b.name) || a.name.split('/').length - b.name.split('/').length;
+  });
+  if (!candidates.length) throw new Error('This ZIP does not contain a supported 3D model. Include a GLB, GLTF, FBX, OBJ or another supported model file.');
+
+  const selected = candidates[0];
+  const urls = new Map<string, string>();
+  const objectUrls: string[] = [];
+  for (const entry of files) {
+    if (entry.name === selected.name) continue;
+    const blob = new Blob([entry.bytes]);
+    const url = URL.createObjectURL(blob);
+    objectUrls.push(url);
+    urls.set(entry.name, url);
+    urls.set(entry.name.split('/').pop() || entry.name, url);
+  }
+  const modelFile = new File([selected.bytes], selected.name, { type: 'application/octet-stream' });
+  try {
+    onProgress?.({ phase: 'PARSING_MODEL', progress: 0.32, detail: `Opening ${selected.name} and resolving package assets…` });
+    const model = await importGeneral3DFile(modelFile, onProgress, urls);
+    return { ...model, name: archive.name.slice(0, -4) || model.name };
+  } finally {
+    objectUrls.forEach((url) => URL.revokeObjectURL(url));
+  }
 }
