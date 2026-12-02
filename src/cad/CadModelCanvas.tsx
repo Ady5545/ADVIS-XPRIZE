@@ -62,6 +62,11 @@ function CadPart({
   );
   useEffect(() => () => geometry.dispose(), [geometry]);
 
+  const clippingPlane = useMemo(
+    () => new THREE.Plane(new THREE.Vector3(1, 0, 0), sectionOffset),
+    [sectionOffset],
+  );
+
   const displayMaterial = useMemo(() => {
     const cloneOne = (source?: THREE.Material) => {
       const material = source?.clone() ?? new THREE.MeshStandardMaterial({ metalness: 0.62, roughness: 0.28 });
@@ -81,11 +86,6 @@ function CadPart({
   useEffect(() => () => {
     (Array.isArray(displayMaterial) ? displayMaterial : [displayMaterial]).forEach((material) => material.dispose());
   }, [displayMaterial]);
-
-  const clippingPlane = useMemo(
-    () => new THREE.Plane(new THREE.Vector3(1, 0, 0), sectionOffset),
-    [sectionOffset],
-  );
 
   if (component.mesh.primitive === 'points') {
     return (
