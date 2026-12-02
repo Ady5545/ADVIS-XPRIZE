@@ -3,7 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, TransformControls } from '@react-three/drei';
 import {
   Expand, Minimize2, Move3D, Rotate3D, Scaling, Download, RotateCcw,
-  Pencil, Eye, EyeOff, Palette, ChevronDown, ChevronUp, Check, Trash2, Crosshair, Undo2,
+  Pencil, Eye, EyeOff, Palette, ChevronDown, ChevronUp, Check, Trash2, Crosshair, Undo2, Copy,
 } from 'lucide-react';
 import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
 import * as THREE from 'three';
@@ -229,16 +229,19 @@ export function CadModelCanvas({
   const [lastDeletedId, setLastDeletedId] = useState<string | null>(null);
   const [isolateId, setIsolateId] = useState<string | null>(null);
   const [partNames, setPartNames] = useState<Record<string, string>>({});
+  const [extraComponents, setExtraComponents] = useState<CadModelComponent[]>([]);
+  const duplicateCounter = useRef(0);
   const [transformDraft, setTransformDraft] = useState({ position: [0, 0, 0], rotation: [0, 0, 0], dimensions: [0, 0, 0] });
   const componentRefs = useRef<Map<string, THREE.Group>>(new Map());
   const groupRef = useRef<THREE.Group>(null);
   const viewerRef = useRef<HTMLDivElement>(null);
 
-  const components = useMemo<CadModelComponent[]>(() => (
+  const baseComponents = useMemo<CadModelComponent[]>(() => (
     model.components?.length
       ? model.components
       : [{ id: 'whole-model', name: model.name, mesh: model.mesh, color: DEFAULT_PART_COLOR, segmentation: 'whole-mesh', confidence: 'unsplit' }]
   ), [model]);
+  const components = useMemo(() => [...baseComponents, ...extraComponents], [baseComponents, extraComponents]);
 
   useEffect(() => {
     setColors(Object.fromEntries(components.map((part) => [part.id, part.color || DEFAULT_PART_COLOR])));
@@ -250,7 +253,8 @@ export function CadModelCanvas({
     setLastDeletedId(null);
     setIsolateId(null);
     setPartNames(Object.fromEntries(components.map((part) => [part.id, part.name])));
-    componentRefs.current.clear();
+    setExtraComponents([]);
+    duplicateCounter.current = 0;
   }, [components]);
 
   const resetTransform = useCallback(() => {
@@ -304,6 +308,17 @@ export function CadModelCanvas({
     selectedGroup.updateMatrixWorld(true);
     syncTransformDraft();
   }, [selectedGroup, syncTransformDraft]);
+
+  const duplicateSelected = useCallback(() => {
+    if (!selectedComponent) return;
+    duplicateCounter.current += 1;
+    const id = `part-copy-${duplicateCounter.current}`;
+    const copy: CadModelComponent = { ...selectedComponent, id, name: `${partNames[selectedComponent.id] || selectedComponent.name} Copy` };
+    setExtraComponents((current) => [...current, copy]);
+    setPartNames((current) => ({ ...current, [id]: copy.name }));
+    setColors((current) => ({ ...current, [id]: colors[selectedComponent.id] || selectedComponent.color || DEFAULT_PART_COLOR }));
+    setSelectedId(id);
+  }, [selectedComponent, partNames, colors]);
 
   const deleteSelected = useCallback(() => {
     if (!selectedId) return;
@@ -494,10 +509,12 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <button type="button" onClick={resetSelectedTransform} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200">RESET TRANSFORM</button>
+                  <button type="button" onClick={duplicateSelected} className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200"><Copy size={11} /> DUPLICATE</button>
                   <button type="button" onClick={() => setHiddenIds((current) => current.includes(selectedComponent.id) ? current.filter((id) => id !== selectedComponent.id) : [...current, selectedComponent.id])} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-200">{hiddenIds.includes(selectedComponent.id) ? 'SHOW' : 'HIDE'}</button>
                   <button type="button" onClick={deleteSelected} className="inline-flex items-center gap-1 rounded border border-rose-400/30 px-2 py-1 text-[9px] text-rose-200"><Trash2 size={11} /> DELETE</button>
                   {lastDeletedId && <button type="button" onClick={undoDelete} className="inline-flex items-center gap-1 rounded border border-emerald-400/30 px-2 py-1 text-[9px] text-emerald-200"><Undo2 size={11} /> UNDO DELETE</button>}
                 </div>
+                <div className="text-[9px] leading-relaxed text-slate-500">Mesh edits are local to this session. Dimensions resize the selected mesh; they do not reconstruct original parametric CAD features. Export to keep the edited geometry.</div>
                 <label className="flex items-center justify-between gap-2 text-[9px] text-slate-400">COMPONENT COLOR
                   <input type="color" value={colors[selectedComponent.id] || selectedComponent.color || DEFAULT_PART_COLOR} onChange={(event) => setPartColor(selectedComponent.id, event.target.value)} className="h-7 w-10 cursor-pointer rounded border border-white/20 bg-transparent p-0.5" />
                 </label>
