@@ -5,10 +5,7 @@ import { X, GitCompareArrows, AlertTriangle } from 'lucide-react';
 import * as THREE from 'three';
 import type { CadModelData } from './CadTypes';
 import { buildCadPartsCatalogue } from './CadComponentCatalog';
-
-function unitsFor(format: CadModelData['format']): string {
-  return ['STEP', 'STP', 'BREP'].includes(format) ? 'mm' : 'source units (unverified)';
-}
+import { areCadComparisonUnitsCompatible, getCadModelUnits, summarizeCadModelComparison } from './CadModelComparison';
 
 function makeDisplayGeometry(model: CadModelData) {
   const geometry = new THREE.BufferGeometry();
@@ -56,39 +53,13 @@ export function CadModelComparisonView({
 }) {
   const primaryCatalogue = useMemo(() => buildCadPartsCatalogue(primary.components || [], primary.format), [primary]);
   const secondaryCatalogue = useMemo(() => buildCadPartsCatalogue(secondary.components || [], secondary.format), [secondary]);
-  const summary = useMemo(() => {
-    const makeIndex = (rows: typeof primaryCatalogue) => {
-      const map = new Map<string, typeof rows>();
-      for (const row of rows) {
-        const key = row.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-        if (!key) continue;
-        const current = map.get(key) || [];
-        current.push(row);
-        map.set(key, current);
-      }
-      return map;
-    };
-    const leftIndex = makeIndex(primaryCatalogue);
-    const rightIndex = makeIndex(secondaryCatalogue);
-    let matched = 0;
-    let ambiguous = 0;
-    let onlyPrimary = 0;
-    for (const [key, rows] of leftIndex) {
-      const others = rightIndex.get(key) || [];
-      if (rows.length === 1 && others.length === 1) matched += 1;
-      else if (others.length > 0) ambiguous += rows.length;
-      else onlyPrimary += rows.length;
-    }
-    let onlySecondary = 0;
-    for (const [key, rows] of rightIndex) {
-      if (!leftIndex.has(key)) onlySecondary += rows.length;
-    }
-    return { matched, ambiguous, onlyPrimary, onlySecondary };
-  }, [primaryCatalogue, secondaryCatalogue]);
-
-  const primaryUnits = unitsFor(primary.format);
-  const secondaryUnits = unitsFor(secondary.format);
-  const unitsCompatible = primaryUnits === secondaryUnits;
+  const summary = useMemo(
+    () => summarizeCadModelComparison(primaryCatalogue, secondaryCatalogue),
+    [primaryCatalogue, secondaryCatalogue],
+  );
+  const primaryUnits = getCadModelUnits(primary.format);
+  const secondaryUnits = getCadModelUnits(secondary.format);
+  const unitsCompatible = areCadComparisonUnitsCompatible(primary, secondary);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-xl border border-cyan-300/25 bg-[#07101e] p-3 text-slate-100">
@@ -136,10 +107,10 @@ export function CadModelComparisonView({
       </div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {[
-          ['Unique name matches', summary.matched],
-          ['Ambiguous name groups', summary.ambiguous],
-          ['Only in original', summary.onlyPrimary],
-          ['Only in comparison', summary.onlySecondary],
+          ['Unique name matches', summary.uniqueNameMatches],
+          ['Ambiguous name groups', summary.ambiguousNameGroups],
+          ['Only in original', summary.onlyInPrimary],
+          ['Only in comparison', summary.onlyInSecondary],
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded border border-white/10 bg-white/[.025] p-2">
             <div className="text-[9px] uppercase text-slate-500">{label}</div>
