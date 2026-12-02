@@ -65,14 +65,14 @@ We make **two videos**. They share the same opening story, problem section and c
 | | Course video (XP17/XP18) | XPRIZE entry video |
 |---|---|---|
 | What it pitches | A **new prize** (Prize Sketch) | **Our solution** |
-| Script | `pitch-script-course.md` | `pitch-script.md` (to be restructured) |
+| Script | `pitch-script-course.md` | `pitch-script.md` (v4, approved 2 Dec 2026) |
 | Limit | 8:00 max | 10:00 |
 | ADVIS the app | Not named | About 20 seconds: one line on what we have built |
 | Problem and story | Most of the video | About 2:30 (up from about 1:20) |
 
 **Why not "problem only" for the XPRIZE video:** judges score the solution (effective, cost, scalable, community fit). The professional examples (Silicate, Aifred) show their solution and how they measure it. What we cut is the **app** (engines, Spatial Mode, 3D), not the **solution** (shared screen, mango lesson, mastery approach).
 
-**Planned XPRIZE video split** (target, checked after the v4 restructure). The ~2:30 opening was a rough target, not a requirement. v4 reaches ~1:50 with sourced content only. Never pad the opening to hit a number: "don't add words to fill time" (script rule) wins.
+**Planned XPRIZE video split** (checked against v4). The ~2:30 opening was a rough target, not a requirement. v4 reaches ~1:50 with sourced content only. Never pad the opening to hit a number: "don't add words to fill time" (script rule) wins.
 
 | Part | Script now | Target |
 |---|---|---|
@@ -107,31 +107,31 @@ The course lists three things every XPRIZE pitch must prove (XP17, slide 7). Her
 
 ## 2. The four required parts (XP17, slides 45–48)
 
-Every pitch needs these four. Here is each one, what the course says, and where each script stands. "Script v3" means the approved entry script at `941dd04`; "Course v3" means `pitch-script-course.md`.
+Every pitch needs these four. Here is each one, what the course says, and where each script stands. "Entry v4" means the approved entry script `pitch-script.md` v4 (v3 at `941dd04` is superseded); "Course v3" means `pitch-script-course.md`.
 
 ### 2.1 Start with a story
 - **Course rule:** paint a picture the audience can step into. Use "Have you considered…?" Show the world if we don't solve this, and if we do.
-- **Script v3:** opens with names and a description of ADVIS (Seg 1). **There is no story yet.** The problem arrives at 0:31.
+- **Entry v4:** has this (Seg 1): the same illustrative classroom as the course script.
 - **Do:** open on one moment. For example: a Standard Three classroom where the teacher writes a subtraction and most hands stay down. Then the ASER numbers explain that moment.
 - **Course v3:** has this (Seg 1).
 - **Don't:** invent a named child or a real school. Say "picture a classroom", so it's clearly illustrative.
 
 ### 2.2 Make the impact undeniable
 - **Course rule:** prizes are investments, so quantify the return. Highlight "bang for buck". Don't only use numbers; show what it opens up for people.
-- **Script v3:** gives the XPRIZE bar (mastery, by about age seven). Cost is designed low, with no number.
+- **Entry v4:** gives the XPRIZE mastery bar and the 25-point literacy-and-numeracy outcome (Seg 3). Cost is designed low, with no number (Seg 11).
 - **Do:** make the *cost logic* the bang-for-buck line, stated as a hypothesis: without a device per child, the cost per child *could* fall as class size grows. The cost model has to show it. No figure.
 - **Don't:** claim a learning gain, an effect size or a cost figure. None exists yet (strategy §10, review §B).
 
 ### 2.3 Raise the risks of inaction
 - **Course rule:** don't skip what happens if we don't act. Be specific and use data.
-- **Script v3:** one line: children move up a grade but the foundation is missing (Seg 2).
+- **Entry v4:** reasoning only (Seg 3), the same as the course script.
 - **Course v3:** reasoning only (Seg 3): reading and counting help children access other subjects, a child who struggles to read the textbook faces one more barrier to learning the science in it, and the ASER children had already been moved up a grade. No claim about how fast gaps grow.
 - **Do:** either keep it to reasoning that makes no factual claim, or add one **sourced** sentence on the consequence (for example, trend data showing gaps widening). Find the citation first; until then, use reasoning only.
 - **Don't:** state growth, cost-of-catching-up or "window" claims as facts without a source.
 
 ### 2.4 Invite imagination, and close the story you opened
 - **Course rule:** end with a story, the way you began. Zoom in on one person, one community, one moment when hope is restored.
-- **Script v3:** closes on a general line about making simple things visible (Seg 12). It's good, but it isn't a moment.
+- **Entry v4:** has this (Seg 12).
 - **Course v3:** has this (Seg 7).
 - **Do (entry video):** return to the classroom from 2.1. The same teacher, the mangoes pair up, two are left over, and a child says "six has two more". That's the zoomed-in moment, and it is already in Seg 5, so it costs few words.
 
@@ -195,25 +195,25 @@ These outrank everything above. If a course tip conflicts with one of these, thi
 
 ---
 
-## 7. What to change in the entry script (v3)
+## 7. Changes from entry script v3 to v4 (done 2 Dec 2026, kept as a record)
 
-Ranked by impact. Each addition costs words, so pair it with a cut to stay inside the time limit.
+The planned changes and what v4 did. v4 is 1,169 words, about 9:19, so it stays under 10:00.
 
 | # | Change | Where | Word cost | Offset |
 |---|---|---|---|---|
 | 1 | Open with a classroom moment (§2.1) before the introductions | Seg 1 | +35 | Shorten the Seg 1 self-description |
 | 2 | One honest "why we care" line each (§3, Passion) | Seg 1 or 12 | +30 | Trim Seg 3's feature list |
 | 3 | Close by returning to the opening classroom and the "two more" moment (§2.4) | Seg 12 | +15 | Replace, not add |
-| 4 | One sourced risk-of-inaction sentence (§2.3) | Seg 2 | +20 | Needs a citation first |
-| 5 | One "why now" line (§1 table) | Seg 2 or 4 | +15 | Must be sourced |
+| 4 | One sourced risk-of-inaction sentence (§2.3) | Seg 2 | +20 | Needs a citation first. **v4: no citation found, so reasoning only (Seg 3)** |
+| 5 | One "why now" line (§1 table) | Seg 2 or 4 | +15 | Must be sourced. **v4: covered by "XPRIZE is asking for… mastery" (Seg 3); no separate line** |
 
-**Net effect:** roughly +80 words, or about 35 seconds at 130 wpm, before cuts. Without cuts, the script goes from about 9:43 (1,209 words, the audited version at `941dd04`) to about 10:18, which is over a 10-minute limit. **Cut before adding.**
+Changes 1–3 are in v4 (Seg 1 and 12). The ADVIS app section and the lesson segments were cut to make room.
 
 ### Decisions only the team can make
 
 1. ~~Which limit applies?~~ **Decided 2 Dec 2026: two videos** (see §0b). The course video follows the 8-minute limit; the XPRIZE video follows 10 minutes.
-2. **Which classroom story to open with.** It must be illustrative and labelled, not a real child.
-3. **Which citation for "gaps grow over time".** Without one, skip change 4.
+2. ~~Which classroom story to open with.~~ **Decided:** the Standard Three village classroom, labelled as illustrative.
+3. **Which citation for "gaps grow over time".** Still open. Until one is found, change 4 stays as reasoning only.
 
 ---
 
