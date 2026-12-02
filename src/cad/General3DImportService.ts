@@ -217,7 +217,7 @@ export async function importGeneral3DFile(
 ): Promise<CadModelData> {
   const format = formatFor(file.name);
   onProgress?.({ phase: 'READING_FILE', progress: 0.25, detail: `Reading ${format} model locally…` });
-  const parsed = await parseModel(file);
+  const parsed = await parseModel(file, assets);
   report(onProgress, `Building display geometry from ${format} data…`);
   const mesh = collectGeometry(parsed, format, file.name);
   const geometry = new THREE.BufferGeometry();
@@ -253,4 +253,48 @@ export async function importGeneral3DFile(
   });
   onProgress?.({ phase: 'COMPLETE', progress: 1, detail: `${format} model imported and ready to inspect.` });
   return model;
+}
+
+
+/** Opens a model package ZIP, resolving GLTF sidecar textures and buffers locally. */
+export async function importGeneral3DArchive(
+  archive: File,
+  onProgress?: (progress: CadImportProgress) => void,
+): Promise<CadModelData> {
+  onProgress?.({ phase: 'READING_FILE', progress: 0.12, detail: 'Unpacking model archive locally…' });
+  const { unzipSync } = await import('three/addons/libs/fflate.module.js');
+  const entries = unzipSync(new Uint8Array(await archive.arrayBuffer()));
+  const files = Object.entries(entries)
+    .filter(([name, bytes]) => !name.endsWith('/') && bytes.length > 0 && !name.startsWith('__MACOSX/'))
+    .map(([name, bytes]) => ({ name: name.replace(/\\\\/g, '/'), bytes }));
+  const modelExtensions = ['glb', 'gltf', 'fbx', 'obj', '3mf', 'dae', 'stl', 'ply', 'amf', '3ds', 'usdz', 'vtk'];
+  const candidates = files.filter(({ name }) => modelExtensions.includes(name.split('.').pop()?.toLowerCase() || ''));
+  candidates.sort((a, b) => {
+    const priority = (name: string) => {
+      const ext = name.split('.').pop()?.toLowerCase();
+      return ext === 'glb' ? 0 : ext === 'gltf' ? 1 : ext === 'fbx' ? 2 : ext === 'obj' ? 3 : 4;
+    };
+    return priority(a.name) - priority(b.name) || a.name.split('/').length - b.name.split('/').length;
+  });
+  if (!candidates.length) throw new Error('This ZIP does not contain a supported 3D model. Include a GLB, GLTF, FBX, OBJ or another supported model file.');
+
+  const selected = candidates[0];
+  const urls = new Map<string, string>();
+  const objectUrls: string[] = [];
+  for (const entry of files) {
+    if (entry.name === selected.name) continue;
+    const blob = new Blob([entry.bytes]);
+    const url = URL.createObjectURL(blob);
+    objectUrls.push(url);
+    urls.set(entry.name, url);
+    urls.set(entry.name.replace(/^.*\\//, ''), url);
+  }
+  const modelFile = new File([selected.bytes], selected.name, { type: 'application/octet-stream' });
+  try {
+    onProgress?.({ phase: 'PARSING_MODEL', progress: 0.32, detail: `Opening ${selected.name} and resolving package assets…` });
+    const model = await importGeneral3DFile(modelFile, onProgress, urls);
+    return { ...model, name: archive.name.replace(/\\.zip$/i, '') || model.name };
+  } finally {
+    objectUrls.forEach((url) => URL.revokeObjectURL(url));
+  }
 }
