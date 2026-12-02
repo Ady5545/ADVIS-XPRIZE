@@ -17,6 +17,17 @@ export function areCadComparisonUnitsCompatible(primary: CadModelData, secondary
     && ['STEP', 'STP', 'BREP'].includes(secondary.format);
 }
 
+export function getCadComparisonReferenceDimension(
+  primary: CadModelData,
+  secondary: CadModelData,
+): number | null {
+  if (!primary.bounds || !secondary.bounds) return null;
+  const dimensions = [...primary.bounds.size, ...secondary.bounds.size];
+  if (dimensions.some((value) => !Number.isFinite(value) || value < 0)) return null;
+  const referenceDimension = Math.max(...dimensions);
+  return referenceDimension > 0 ? referenceDimension : null;
+}
+
 export function getCadModelSizeDelta(
   primary: CadModelData,
   secondary: CadModelData,
