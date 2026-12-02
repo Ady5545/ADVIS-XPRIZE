@@ -26,6 +26,7 @@ try {
     getCadModelUnits,
     areCadComparisonUnitsCompatible,
     getCadModelSizeDelta,
+    getCadComparisonReferenceDimension,
   } = await bundle('src/cad/CadModelComparison.ts', 'cad-comparison.cjs');
 
   const row = (name, componentId) => ({
@@ -76,6 +77,23 @@ try {
     ),
     null,
     'size deltas are not produced for unverified mesh units',
+  );
+
+  assert.equal(
+    getCadComparisonReferenceDimension(
+      { format: 'GLB', bounds: { size: [10, 20, 30] } },
+      { format: 'GLB', bounds: { size: [12, 18, 35] } },
+    ),
+    35,
+    'overlay reference scale must use one shared maximum dimension so relative size differences remain visible',
+  );
+  assert.equal(
+    getCadComparisonReferenceDimension(
+      { format: 'GLB', bounds: null },
+      { format: 'GLB', bounds: { size: [12, 18, 35] } },
+    ),
+    null,
+    'overlay must be unavailable when either model lacks reliable bounds',
   );
 
   console.log('CAD comparison contract tests passed: unique-name match, ambiguous duplicates, one-sided parts and unit compatibility.');
