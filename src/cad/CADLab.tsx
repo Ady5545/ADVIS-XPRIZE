@@ -5,6 +5,7 @@ import { CadModelComparisonView } from './CadModelComparisonView';
 import { CadVirtualExperimentPanel } from './CadVirtualExperimentPanel';
 import { importCadFile } from './CadKernelService';
 import type { CadImportProgress, CadModelData } from './CadTypes';
+import './cad-lab.css';
 
 export function CADLab() {
   const [model, setModel] = useState<CadModelData | null>(null);
@@ -104,9 +105,9 @@ export function CADLab() {
       data-cad-workspace="true"
       data-fullscreen={String(isFullscreen)}
       aria-label="CAD model workspace"
-      className={isFullscreen
+      className={`${isFullscreen
         ? 'cad-spatial-workspace flex h-[100dvh] w-screen min-h-0 flex-col gap-3 overflow-hidden bg-[#08090c] p-3 text-white md:p-4'
-        : 'cad-spatial-workspace flex h-full w-full min-h-0 flex-col gap-4'}
+        : 'cad-spatial-workspace flex h-full w-full min-h-0 flex-col gap-4'} cad-reference-lab`}
       style={fullscreenFallback ? { position: 'fixed', inset: 0, zIndex: 10000, width: '100vw', height: '100dvh' } : undefined}
     >
       <div className={`flex shrink-0 items-start justify-between gap-3 border-b pb-3 ${isFullscreen ? 'border-rose-400/20' : 'border-blue-200/20'}`}>
@@ -133,7 +134,7 @@ export function CADLab() {
           {model && (
             <>
               <label className="cursor-pointer rounded-lg border border-cyan-300/30 bg-cyan-500/10 px-3 py-2 text-[10px] font-mono text-cyan-100 hover:bg-cyan-500/20">
-                {comparisonProgress && comparisonProgress.progress < 1 ? 'IMPORTING COMPARISON…' : 'COMPARE WITH…'}
+                {comparisonProgress && comparisonProgress.progress < 1 ? 'IMPORTING COMPARISONâ€¦' : 'COMPARE WITHâ€¦'}
                 <input type="file" aria-label="Import comparison model" accept=".zip,.step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk" className="hidden" onChange={(event) => void loadComparison(event.target.files?.[0])} />
               </label>
               {comparisonModel && (
@@ -177,7 +178,7 @@ export function CADLab() {
             {experimentOpen && <CadVirtualExperimentPanel onClose={() => setExperimentOpen(false)} />}
             <div hidden={comparisonOpen} className={`grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-[10px] ${isFullscreen ? 'shrink-0' : ''}`}>
               <div hidden={!isCadFormat} className={`rounded-lg border p-2 ${isFullscreen ? 'border-slate-700 bg-[#0b1220]' : 'border-blue-200/15 bg-white/80'}`}>
-                <div className={`uppercase ${isFullscreen ? 'text-slate-400' : 'text-blue-700'}`}>Surface accuracy · CAD only</div>
+                <div className={`uppercase ${isFullscreen ? 'text-slate-400' : 'text-blue-700'}`}>Surface accuracy Â· CAD only</div>
                 <div className={`font-bold mt-1 ${isFullscreen ? 'text-slate-100' : 'text-slate-800'}`}>{linearDeflection.toFixed(2)} mm</div>
                 <input
                   aria-label="CAD surface accuracy"
@@ -234,7 +235,7 @@ export function CADLab() {
                   className="mt-2 w-full accent-amber-400"
                   disabled={!sectionEnabled}
                 />
-                <div className="text-right text-[9px] tabular-nums text-amber-100/70">{sectionAxis.toUpperCase()} · {sectionOffset.toFixed(2)} viewer units</div>
+                <div className="text-right text-[9px] tabular-nums text-amber-100/70">{sectionAxis.toUpperCase()} Â· {sectionOffset.toFixed(2)} viewer units</div>
               </div>
               <div className={`rounded-lg border p-2 ${isFullscreen ? 'border-slate-700 bg-[#0b1220]' : 'border-emerald-500/15 bg-white/80'}`}>
                 <div className="text-emerald-300/70 uppercase">Mesh generated</div>
@@ -257,12 +258,12 @@ export function CADLab() {
             <div className="text-[10px] text-blue-700 uppercase tracking-wider">Format</div>
             <div className={`text-xs ${isFullscreen ? 'text-slate-200' : 'text-blue-800'}`}>{model.format}</div>
             <div className="text-[10px] text-blue-700 uppercase tracking-wider">Volume</div>
-            <div className="text-xs text-blue-800">{model.volume !== null ? `${model.volume.toFixed(2)} mm³` : 'Not available for this mesh format'}</div>
+            <div className="text-xs text-blue-800">{model.volume !== null ? `${model.volume.toFixed(2)} mmÂ³` : 'Not available for this mesh format'}</div>
             <div className={`text-[10px] uppercase tracking-wider flex items-center gap-1 ${isFullscreen ? 'text-slate-400' : 'text-blue-700'}`}>
               <Ruler size={11} /> Bounding Size
             </div>
             <div className="text-xs text-blue-800">
-              {model.bounds ? model.bounds.size.map((v) => v.toFixed(2)).join(' × ') + (['STEP', 'STP', 'BREP'].includes(model.format) ? ' mm' : ' source units') : 'Unavailable'}
+              {model.bounds ? model.bounds.size.map((v) => v.toFixed(2)).join(' Ã— ') + (['STEP', 'STP', 'BREP'].includes(model.format) ? ' mm' : ' source units') : 'Unavailable'}
             </div>
             <div className="text-[10px] text-blue-700 uppercase tracking-wider">Inspection depth</div>
             <div className="text-xs text-blue-800">
@@ -300,3 +301,4 @@ export function CADLab() {
     </div>
   );
 }
+
