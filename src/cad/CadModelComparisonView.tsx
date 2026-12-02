@@ -75,7 +75,7 @@ export function CadModelComparisonView({
     : 'Unavailable';
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-xl border border-cyan-300/25 bg-[#07101e] p-3 text-slate-100">
+    <div data-cad-comparison="true" className="flex min-h-0 flex-1 flex-col gap-3 rounded-xl border border-cyan-300/25 bg-[#07101e] p-3 text-slate-100">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <GitCompareArrows size={17} className="text-cyan-200" />
