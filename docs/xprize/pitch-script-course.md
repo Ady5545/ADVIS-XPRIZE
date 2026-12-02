@@ -4,7 +4,7 @@
 **Audience:** XPRIZE Connect course: teacher, classmates, the XP18 gallery
 **Format:** recorded video over a Prize Sketch Deck (XP16 template)
 **Limit:** 8:00 maximum (XP17, slide 16).
-**Runtime:** 812 spoken words, including the two personal lines: **about 6:28** at 130 wpm including planned pauses and about 1 s per cut. About 1:32 of headroom under 8:00. Recount after the prize values are filled.
+**Runtime:** 837 spoken words, including the two personal lines: **about 6:39** at 130 wpm including planned pauses and about 1 s per cut. About 1:21 of headroom under 8:00. Recount after the prize values are filled.
 **Rules:** `pitch-guidelines.md`, §0 (course-video rules) and §6. This pitch proposes a **prize**, not ADVIS, and is mostly about the problem.
 **Shared with the entry script (v4, approved 2 Dec 2026):** the opening classroom story makes the same claims in both scripts. The ASER problem section and the closing mango moment with the personal lines are reused in `pitch-script.md` v4 Seg 1, 2 and 12, with entry-specific wording around them.
 
@@ -16,23 +16,23 @@
 >
 > **How far that goes (from `pitch-strategy.md` §1, Guidelines v1.0):** the Core track asks teams to *minimise* children's direct use of technology, and teacher-led delivery and district scale are part of its criteria too. As read there, it does not *forbid* a device per child (the 1 hour/day cap applies only to the Moonshot track). So the only clearly new requirement here is **whole class at once with no device per child**. Everything else overlaps.
 >
-> **Recording gate.** Before recording, the owners must either (a) confirm that "whole class at once, no device per child" is a challenge worth its own prize, and say so in one spoken line, or (b) redesign the prize. This is a decision, not a fact this document can settle.
+> **Decided (2 Dec 2026): keep the prize.** The owners delegated this decision. The distinction is stated in one spoken line at the end of Seg 4.
 
 ---
 
 ## Running order
 
-Ranges are estimates at 130 wpm from the current word counts (45, 91, 73, 108, 311, 69, 115), plus planned pauses and about 1 s per cut.
+Ranges are estimates at 130 wpm from the current word counts (45, 91, 73, 133, 311, 69, 115), plus planned pauses and about 1 s per cut.
 
 | # | Segment | Course part (XP17) | Deck slide (XP16) | Speaker | Range |
 |---|---|---|---|---|---|
 | 1 | A classroom moment | 1. Start with a story | Cover | AF | 0:00–0:23 |
 | 2 | The problem in numbers | 1. Start with a story | Map your mission (step 3), then What if? (step 2) | AA | 0:23–1:10 |
 | 3 | What it costs if we wait | 3. Raise the risks of inaction | Supporting card (not an XP16 step) | AF | 1:10–1:44 |
-| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA | 1:44–2:35 |
-| 5 | The prize | — | Summary | AF + AA | 2:35–5:00 |
-| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 5:00–5:33 |
-| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 5:33–6:28 |
+| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA | 1:44–2:47 |
+| 5 | The prize | — | Summary | AF + AA | 2:47–5:11 |
+| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 5:11–5:44 |
+| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 5:44–6:39 |
 
 ---
 
@@ -41,7 +41,7 @@ Ranges are estimates at 130 wpm from the current word counts (45, 91, 73, 108, 3
 **Slide (cover, XP16 step 1):**
 - Prize title. Working title: **"The Whole Class Prize"**.
 - One image of a crowded classroom seen from behind, with no faces. Use a free image (Unsplash, Pexels) or your own.
-- **[School name]** and the **[XPRIZE domain]** on the cover. XP16 slide 20 requires both.
+- **[School name]** and the **LEARNING** (XPRIZE domain; decided 2 Dec 2026) on the cover. XP16 slide 20 requires both.
 - Keep the template's fonts, colours and structure unedited.
 
 **AF:** Picture a Standard Three classroom in a village school. One teacher, one blackboard, a room full of children. The teacher writes a simple subtraction and asks who can solve it.
@@ -89,7 +89,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 4 · Why a prize (1:44–2:35) · AA
+## 4 · Why a prize (1:44–2:47) · AA
 
 **Slide:** "What's your why?". Four short reasons, no more (XP16 rule):
 1. A device per child: costly
@@ -109,9 +109,11 @@ Hold the card for 4 seconds of silence.
 
 **AA:** A prize pays only for results, and it can invite teams from anywhere in the world to work on the classroom as it really is.
 
+**AA:** XPRIZE's own learning prize already rewards results like these. Ours asks for something narrower: the whole class at once, with no device for any child.
+
 ---
 
-## 5 · The prize (2:35–5:00) · AF + AA
+## 5 · The prize (2:47–5:11) · AF + AA
 
 **Slide:** "Summary", 1–3 slides (XP16 step 5): The problem · The winning team will · Testing & judging · Prize purse · Timeline.
 
@@ -140,7 +142,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 6 · Impact, if a team succeeds (5:00–5:33) · AA
+## 6 · Impact, if a team succeeds (5:11–5:44) · AA
 
 **Slide:** "Impact". Max three lines, each marked as what *would* happen.
 
@@ -152,7 +154,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 7 · Back to the classroom (5:33–6:28) · AF + AA
+## 7 · Back to the classroom (5:44–6:39) · AF + AA
 
 **Slide:** the cover image again. End on the prize title.
 
@@ -174,7 +176,7 @@ Hold the card for 4 seconds of silence.
 
 - [ ] Both personal lines in Seg 7 checked as true by the speaker
 - [x] All segment 5 values chosen (2 Dec 2026), and the purse adds up
-- [ ] Overlap with XPRIZE Accelerate Learning decided (note at the top)
+- [x] Overlap with XPRIZE Accelerate Learning decided (note at the top; spoken in Seg 4)
 - [ ] Cover has the title, image, school name and XPRIZE domain
 - [ ] Deck uses the XP16 template, fonts and colours unedited
 - [ ] No children's faces or names
