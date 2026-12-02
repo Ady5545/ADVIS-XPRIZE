@@ -170,13 +170,13 @@ function normaliseComponentQuery(value) {
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
-    .split(/\\s+/)
+    .split(/\s+/)
     .filter(Boolean)
     .map(function (token) { return aliases[token] || token; });
 }
 
 function resolveImportedComponentSelection(message, components) {
-  const match = cleanText(message, 400).match(/^\\s*(?:please\\s+)?(?:select|highlight|focus|find|locate)\\s+(?:the\\s+)?(.+?)\\s*$/i);
+  const match = cleanText(message, 400).match(/^\s*(?:please\s+)?(?:select|highlight|focus|find|locate)\s+(?:the\s+)?(.+?)\s*$/i);
   if (!match || !Array.isArray(components) || !components.length) return null;
 
   const ignored = new Set(["a", "an", "the", "this", "that", "component", "part", "assembly", "model", "please", "me", "for"]);
