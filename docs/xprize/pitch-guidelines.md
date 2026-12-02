@@ -3,7 +3,7 @@
 **For:** Affan and Aadyant
 **Applies to:** both videos, with separate rules where they differ:
 - the course Prize Sketch video, `pitch-script-course.md` (§0.1);
-- the XPRIZE entry video, `pitch-script.md` (§0.2 onward, describing the approved v3 at `941dd04` unless stated).
+- the XPRIZE entry video, `pitch-script.md` (§0.2 onward; status lines describe the approved v4, which replaced v3 at `941dd04`).
 
 Sections 2 to 8 apply to both videos unless a line names one.
 **Built from:**
@@ -74,12 +74,12 @@ We make **two videos**. They share the same opening story, problem section and c
 
 **Planned XPRIZE video split** (checked against v4). The ~2:30 opening was a rough target, not a requirement. v4 reaches ~1:50 with sourced content only. Never pad the opening to hit a number: "don't add words to fill time" (script rule) wins.
 
-| Part | Script now | Target |
-|---|---|---|
-| Opening story and problem | ~1:30 | ~2:30, met in v4 by ~1:50 (see note below) |
-| ADVIS as it is today | ~0:50 | ~0:20 |
-| The teaching idea (shared screen, lessons, mastery, safeguards, cost) | ~6:00 | ~5:00 |
-| Where we stand and close | ~0:40 | ~1:00 |
+| Part | v3 (old) | Target | v4 (approved) |
+|---|---|---|---|
+| Opening story and problem (Seg 1–3) | ~1:30 | ~2:30 (rough) | ~1:47 |
+| ADVIS as it is today (Seg 4) | ~0:50 | ~0:20 | ~0:22 |
+| The teaching idea: shared screen, lessons, mastery, safeguards (Seg 5–10) | ~6:00 | ~5:00 | ~5:28 |
+| Cost, where we stand and close (Seg 11–12) | ~0:40 | ~1:00 | ~1:42 |
 
 ---
 
@@ -99,9 +99,9 @@ The course lists three things every XPRIZE pitch must prove (XP17, slide 7). Her
 
 | Must prove | How our pitch proves it | Status |
 |---|---|---|
-| **Audacious** | Every child in the room, not one child per device | In script (Seg 4) |
-| **Right for this moment in history** | By Standard Three, most rural government-school children still lack Standard Two skills (ASER 2024), and XPRIZE now rewards mastery, not screen time | Partly (Seg 2). The script has no explicit "why now" line |
-| **Achievable** | Built platform, honest list of what's next, cost designed below the cap | In script (Seg 3, 10, 11) |
+| **Audacious** | Every child in the room, not one child per device | Met (entry v4 Seg 5) |
+| **Right for this moment in history** | By Standard Three, most rural government-school children still lack Standard Two skills (ASER 2024), and XPRIZE now rewards mastery, not screen time | Partly met (entry v4 Seg 2–3): the timing argument is that XPRIZE now rewards mastery. There is no separate sourced "why now" line; one would strengthen it. |
+| **Achievable** | Built platform, honest list of what's next, cost designed below the cap | Met (entry v4 Seg 4 and 11) |
 
 ---
 
@@ -146,7 +146,7 @@ Every pitch needs these four. Here is each one, what the course says, and where 
 | **Place** | A recorded video watched on laptops and phones. Clean, uncluttered cards; large text; one idea per card. No "next slide, please" (two of the student examples did this) |
 | **Preparation** | Every fact traced to `pitch-strategy.md`. Rehearse aloud with a stopwatch. Prepare short answers to the objections in "People" |
 | **Plan** | Opening (story) → key points that build (problem → idea → lessons → mastery → safeguards → cost) → close (story returns, clear ask) |
-| **Passion** | **Missing today.** Neither of you says *why you care*. The course rubric lists "making it personal", and the Silicate founder's "I started this because…" is the strongest line in that video. Add one honest sentence each |
+| **Passion** | **Done in both scripts:** one honest "why we care" line each in the close (entry v4 Seg 12, course Seg 7), drafted from known facts. Each speaker confirms theirs is true before recording. The Silicate founder's "I started this because…" shows why it matters |
 | **Performance** | Look into the lens, vary your tone, hold the planned pauses. Record a practice take and watch it back before the final |
 
 ---
@@ -159,7 +159,7 @@ Every pitch needs these four. Here is each one, what the course says, and where 
 | **ANA Avatar finalists** (XP17) | The judges' view: the technology should fade into the background, and the point is people | This *is* our positioning. The screen fades; the teacher and the children lead. Say it once, in our own words | — |
 | **Aifred** (XP17, ~30 s) | Problem, its human cost, and the solution, all in about 30 seconds | Test: can each of us say the whole pitch in 30 seconds? | — |
 | **Silicate, carbon removal** (XP17) | Founder's personal why; a place and its people; the users speak; "simple process, hard science"; shows how they **measure** results | Show measurement honestly: observation is not mastery, and IDinsight measures | Don't imply partners or users we don't have |
-| **Urban Green Space** (student) | Opens with "Imagine…"; defines its key term; then data, barriers and the ask | Define "mastery" in plain words before using it (Seg 2 does this) | "Next slide, please"; repeated words |
+| **Urban Green Space** (student) | Opens with "Imagine…"; defines its key term; then data, barriers and the ask | Define "mastery" in plain words before using it (entry v4 Seg 3 does this) | "Next slide, please"; repeated words |
 | **Hydrogen Fuel Storage** (student) | A strong "What if…?" hook and one striking price contrast | One hook plus one contrast beats a list of numbers | A long technical section at the end, with filler words. That's why "React and Three.js" was cut (review §A) |
 | **Regenerative Gardens** (student) | Questions put to the viewer ("How would you cope…?") | One direct question to the judges can work | Navigation mistakes on camera, unrelated statistics, and a maths error in the prize amounts. **Check every number** |
 
@@ -174,7 +174,7 @@ Score each one from 1 to 5 after a practice take.
 1. **Length:** under the limit, with headroom (see §7, decision 1).
 2. **Engagement and excitement:** does energy rise at the mango reveal and the close?
 3. **Slide design and graphics:** one idea per card, readable on a phone, every mock-up labelled.
-4. **Making it personal:** does each of us say why we care? (Currently no.)
+4. **Making it personal:** does each of us say why we care? (Yes: one line each in the close, entry v4 Seg 12 and course Seg 7. Each speaker confirms theirs is true.)
 5. **Details, research and data:** every number sourced, and no number we can't defend.
 
 ---
@@ -205,7 +205,7 @@ The planned changes and what v4 did. v4 is 1,169 words, about 9:19, so it stays 
 | 2 | One honest "why we care" line each (§3, Passion) | Seg 1 or 12 | +30 | Trim Seg 3's feature list |
 | 3 | Close by returning to the opening classroom and the "two more" moment (§2.4) | Seg 12 | +15 | Replace, not add |
 | 4 | One sourced risk-of-inaction sentence (§2.3) | Seg 2 | +20 | Needs a citation first. **v4: no citation found, so reasoning only (Seg 3)** |
-| 5 | One "why now" line (§1 table) | Seg 2 or 4 | +15 | Must be sourced. **v4: covered by "XPRIZE is asking for… mastery" (Seg 3); no separate line** |
+| 5 | One "why now" line (§1 table) | Seg 2 or 4 | +15 | Must be sourced. **v4: partly met by "XPRIZE is asking for… mastery" (Seg 3); no separate sourced line (same status as §1)** |
 
 Changes 1–3 are in v4 (Seg 1 and 12). The ADVIS app section and the lesson segments were cut to make room.
 
