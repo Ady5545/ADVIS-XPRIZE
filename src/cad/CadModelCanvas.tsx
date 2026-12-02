@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Canvas } from '@react-three/fiber';
 import { Bounds, ContactShadows, OrbitControls, TransformControls } from '@react-three/drei';
 import {
@@ -62,6 +61,22 @@ function CadPart({
   );
   useEffect(() => () => geometry.dispose(), [geometry]);
 
+  const displayMaterial = useMemo(() => {
+    const cloneOne = (source?: THREE.Material) => {
+      const material = source?.clone() ?? new THREE.MeshStandardMaterial({ metalness: 0.62, roughness: 0.28 });
+      if ('color' in material) (material as THREE.MeshStandardMaterial).color.set(color);
+      if (material instanceof THREE.MeshStandardMaterial) {
+        material.wireframe = wireframe;
+        material.side = THREE.DoubleSide;
+      }
+      return material;
+    };
+    return Array.isArray(component.material) ? component.material.map(cloneOne) : cloneOne(component.material);
+  }, [component.material, color, wireframe]);
+  useEffect(() => () => {
+    (Array.isArray(displayMaterial) ? displayMaterial : [displayMaterial]).forEach((material) => material.dispose());
+  }, [displayMaterial]);
+
   const clippingPlane = useMemo(
     () => new THREE.Plane(new THREE.Vector3(1, 0, 0), sectionOffset),
     [sectionOffset],
@@ -82,17 +97,7 @@ function CadPart({
       receiveShadow
       onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}
     >
-      <meshStandardMaterial
-        color={color}
-        metalness={0.62}
-        roughness={0.28}
-        wireframe={wireframe}
-        side={THREE.DoubleSide}
-        clippingPlanes={sectionEnabled ? [clippingPlane] : []}
-        clipShadows={sectionEnabled}
-        emissive={selected ? color : '#000000'}
-        emissiveIntensity={selected ? 0.12 : 0}
-      />
+      <primitive object={displayMaterial} attach="material" />
     </mesh>
   );
 }
@@ -137,7 +142,7 @@ function ModelScene({
       <directionalLight position={[4, 6, 4]} intensity={2.2} castShadow />
       <directionalLight position={[-4, 2, -2]} intensity={0.65} />
       <OfflineStudioEnvironment />
-      <Bounds fit clip observe margin={1.35}>
+      <Bounds fit clip margin={1.35}>
         <group ref={groupRef}>
           {components.map((component) => (
             <CadPart
@@ -247,13 +252,22 @@ export function CadModelCanvas({
   }, [model.name]);
 
   useEffect(() => {
-    if (!fullscreen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFullscreen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [fullscreen]);
+    const syncFullscreen = () => setFullscreen(document.fullscreenElement === viewerRef.current);
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    const element = viewerRef.current;
+    if (!element) return;
+    try {
+      if (document.fullscreenElement === element) await document.exitFullscreen();
+      else if (element.requestFullscreen) await element.requestFullscreen();
+      else setFullscreen((value) => !value);
+    } catch (error) {
+      console.error('CAD viewer fullscreen request failed', error);
+    }
+  }, []);
 
   const viewer = (
     <div
@@ -284,7 +298,7 @@ export function CadModelCanvas({
           <button type="button" onClick={() => setWireframe((value) => !value)} title="Toggle wireframe" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10">{wireframe ? <EyeOff size={13} /> : <Eye size={13} />}</button>
           <button type="button" onClick={resetTransform} title="Reset transform" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10"><RotateCcw size={13} /></button>
           <button type="button" onClick={exportObj} className="inline-flex items-center gap-1 rounded border border-rose-400/30 px-2 py-1.5 text-[10px] text-rose-100 hover:bg-rose-400/10"><Download size={12} /> EXPORT OBJ</button>
-          <button type="button" onClick={() => setFullscreen((value) => !value)} aria-label={fullscreen ? 'Exit full screen' : 'Open full screen'} className="rounded border border-rose-400/30 p-1.5 text-rose-100 hover:bg-rose-400/10">{fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}</button>
+          <button type="button" onClick={toggleFullscreen} aria-label={fullscreen ? 'Exit full screen' : 'Open full screen'} className="rounded border border-rose-400/30 p-1.5 text-rose-100 hover:bg-rose-400/10">{fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}</button>
         </div>
       </div>
 
@@ -327,6 +341,7 @@ export function CadModelCanvas({
                 <div key={part.id} className={`mb-1 flex items-center gap-2 rounded-lg border px-2 py-2 ${selectedId === part.id ? 'border-rose-300/50 bg-rose-400/10' : 'border-white/10 bg-white/[0.025]'}`}>
                   <button type="button" onClick={() => setSelectedId(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={part.name}>
                     <span className="mr-2 text-slate-500">{String(index + 1).padStart(2, '0')}</span>{part.name}
+                    <span className="ml-1 text-[9px] text-slate-500">{part.confidence === 'source-defined' ? 'SOURCE' : part.confidence === 'geometry-derived' ? 'AUTO' : 'WHOLE MESH'}</span>
                     {selectedId === part.id && <Check size={11} className="ml-1 inline text-emerald-300" />}
                   </button>
                   <input
@@ -349,7 +364,5 @@ export function CadModelCanvas({
     </div>
   );
 
-  return fullscreen && typeof document !== 'undefined'
-    ? createPortal(viewer, document.body)
-    : viewer;
+  return viewer;
 }
