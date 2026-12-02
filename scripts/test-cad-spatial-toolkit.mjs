@@ -75,6 +75,14 @@ try {
   assert.deepEqual(resolveCadComponentQuery('highlight crank shaft', selectable), {
     status: 'matched', componentId: 'crank-main', componentName: 'Crankshaft',
   });
+  assert.deepEqual(resolveCadComponentQuery('show me the front left wheel', selectable), {
+    status: 'matched', componentId: 'wheel-front-left', componentName: 'Front Left Wheel',
+  }, 'conversational show-me phrasing should resolve to a unique imported component');
+  assert.deepEqual(resolveCadComponentQuery('take me to the crankshaft', selectable), {
+    status: 'matched', componentId: 'crank-main', componentName: 'Crankshaft',
+  }, 'navigation phrasing should resolve to a unique imported component');
+  assert.deepEqual(resolveCadComponentQuery('where is the wheel?', selectable).status, 'ambiguous',
+    'where-is phrasing must surface ambiguous candidates instead of guessing');
   const ambiguous = resolveCadComponentQuery('select the wheel', selectable);
   assert.equal(ambiguous.status, 'ambiguous', 'ambiguous component names should return choices rather than select arbitrarily');
   assert.equal(ambiguous.status === 'ambiguous' ? ambiguous.candidates.length : 0, 2);
