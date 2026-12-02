@@ -326,18 +326,32 @@ export function CadModelCanvas({
   model,
   sectionEnabled = false,
   sectionOffset = 0,
+  sectionAxis = 'x',
+  fullscreen = false,
+  onToggleFullscreen = () => undefined,
 }: {
   model: CadModelData;
   sectionEnabled?: boolean;
   sectionOffset?: number;
+  sectionAxis?: 'x' | 'y' | 'z';
+  fullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }) {
-  const [fullscreen, setFullscreen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [mode, setMode] = useState<TransformMode>('translate');
   const [wireframe, setWireframe] = useState(false);
+  const [xrayEnabled, setXrayEnabled] = useState(false);
   const [explosionFactor, setExplosionFactor] = useState(0);
   const [componentsOpen, setComponentsOpen] = useState(false);
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
+  const [catalogueRows, setCatalogueRows] = useState<CadPartsCatalogueRow[]>([]);
+  const [catalogueScrollTop, setCatalogueScrollTop] = useState(0);
+  const [explorerScrollTop, setExplorerScrollTop] = useState(0);
   const [componentSearch, setComponentSearch] = useState('');
+  const [measurementMode, setMeasurementMode] = useState<CadMeasurementMode | null>(null);
+  const [measurementDraft, setMeasurementDraft] = useState<Array<{ point: CadPoint3; componentId: string }>>([]);
+  const [measurementRecords, setMeasurementRecords] = useState<CadMeasurementRecord[]>([]);
+  const measurementSequence = useRef(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [colors, setColors] = useState<Record<string, string>>({});
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
@@ -350,7 +364,6 @@ export function CadModelCanvas({
   const [transformDraft, setTransformDraft] = useState({ position: [0, 0, 0], rotation: [0, 0, 0], dimensions: [0, 0, 0] });
   const componentRefs = useRef<Map<string, THREE.Group>>(new Map());
   const groupRef = useRef<THREE.Group>(null);
-  const viewerRef = useRef<HTMLDivElement>(null);
 
   const baseComponents = useMemo<CadModelComponent[]>(() => (
     model.components?.length
@@ -392,9 +405,22 @@ export function CadModelCanvas({
   }, []);
 
   const visibleComponents = components.filter((part) => !deletedIds.includes(part.id));
-  const filteredComponents = visibleComponents.filter((part) => (partNames[part.id] || part.name).toLowerCase().includes(componentSearch.trim().toLowerCase())).slice(0, 100);
+  const filteredComponents = visibleComponents.filter((part) => (partNames[part.id] || part.name).toLowerCase().includes(componentSearch.trim().toLowerCase()));
+  const componentIdentityMap = useMemo(() => new Map(components.map((part, index) => {
+    const manualName = partNames[part.id] && partNames[part.id] !== part.name ? partNames[part.id] : undefined;
+    return [part.id, identifyCadComponent(part, index, manualName)] as const;
+  })), [components, partNames]);
+  const explorerRowHeight = 42;
+  const explorerStartIndex = Math.max(0, Math.floor(explorerScrollTop / explorerRowHeight) - 4);
+  const explorerEndIndex = Math.min(filteredComponents.length, explorerStartIndex + 20);
+  const explorerRows = filteredComponents.slice(explorerStartIndex, explorerEndIndex);
+  const catalogueRowHeight = 48;
+  const catalogueStartIndex = Math.max(0, Math.floor(catalogueScrollTop / catalogueRowHeight) - 3);
+  const catalogueEndIndex = Math.min(catalogueRows.length, catalogueStartIndex + 18);
+  const catalogueVisibleRows = catalogueRows.slice(catalogueStartIndex, catalogueEndIndex);
   const canExplode = visibleComponents.length > 1;
   const selectedComponent = visibleComponents.find((part) => part.id === selectedId) || null;
+  const selectedIdentity = selectedComponent ? componentIdentityMap.get(selectedComponent.id) : undefined;
   const selectedGroup = selectedId ? componentRefs.current.get(selectedId) : undefined;
   const selectedBaseSize = useMemo(() => selectedComponent ? meshBounds(selectedComponent.mesh).getSize(new THREE.Vector3()) : new THREE.Vector3(), [selectedComponent]);
 
@@ -411,6 +437,66 @@ export function CadModelCanvas({
   const setPartColor = useCallback((id: string, value: string) => {
     setColors((current) => ({ ...current, [id]: value }));
   }, []);
+
+  const toggleMeasurement = useCallback((mode: CadMeasurementMode) => {
+    setMeasurementMode((current) => current === mode ? null : mode);
+    setMeasurementDraft([]);
+    setComponentsOpen(false);
+    setCatalogueOpen(false);
+    setEditing(false);
+  }, []);
+
+  const addMeasurementPoint = useCallback((point: CadPoint3, componentId: string) => {
+    if (!measurementMode) return;
+    const next = [...measurementDraft, { point, componentId }];
+    const required = measurementMode === 'angle' ? 3 : 2;
+    if (next.length < required) {
+      setMeasurementDraft(next);
+      return;
+    }
+
+    const points = next.map((entry) => entry.point);
+    const result = measurementMode === 'angle'
+      ? measureCadAngle(points[0], points[1], points[2])
+      : measureCadDistance(points[0], points[1]);
+    if (result) {
+      measurementSequence.current += 1;
+      setMeasurementRecords((current) => [...current, {
+        id: measurementSequence.current,
+        kind: measurementMode,
+        value: result.value,
+        units: result.units,
+        points,
+        componentIds: next.map((entry) => entry.componentId),
+      }]);
+    }
+    setMeasurementDraft([]);
+  }, [measurementMode, measurementDraft]);
+
+  const openCatalogue = useCallback(() => {
+    const overrides = Object.fromEntries(components
+      .filter((part) => partNames[part.id] && partNames[part.id] !== part.name)
+      .map((part) => [part.id, partNames[part.id]]));
+    const rows = buildCadPartsCatalogue(visibleComponents, model.format, overrides);
+    setCatalogueRows(rows);
+    setCatalogueScrollTop(0);
+    setCatalogueOpen(true);
+    setComponentsOpen(false);
+    setMeasurementMode(null);
+  }, [components, visibleComponents, partNames, model.format]);
+
+  const exportCatalogue = useCallback((format: 'csv' | 'json') => {
+    const contents = format === 'csv'
+      ? serialiseCadPartsCatalogueCsv(catalogueRows)
+      : JSON.stringify(catalogueRows, null, 2);
+    const blob = new Blob([contents], { type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = model.name.replace(/\.[^.]+$/, '') + '-parts-catalogue.' + format;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }, [catalogueRows, model.name]);
 
   const updateSelectedValue = useCallback((kind: 'position' | 'rotation' | 'dimensions', axis: number, value: number) => {
     if (!selectedGroup || !selectedComponent || !Number.isFinite(value)) return;
