@@ -6,7 +6,7 @@
 **Limit:** 8:00 maximum (XP17, slide 16).
 **Runtime:** 821 spoken words, including the two personal lines: **about 6:32** at 130 wpm including planned pauses and about 1 s per cut. About 1:28 of headroom under 8:00. Recount after the prize values are filled.
 **Rules:** `pitch-guidelines.md`, §0 (course-video rules) and §6. This pitch proposes a **prize**, not ADVIS, and is mostly about the problem.
-**Planned sharing with the entry script:** the opening story (Seg 1), the problem (Seg 2) and the close (Seg 7) are *planned* to be reused once the XPRIZE-entry script (`pitch-script.md`) is restructured. That restructure has not been done, so the approved entry script does not yet share them.
+**Shared with the entry script (v4, approved 2 Dec 2026):** the opening classroom story makes the same claims in both scripts. The ASER problem section and the closing mango moment with the personal lines are reused in `pitch-script.md` v4 Seg 1, 2 and 12, with entry-specific wording around them.
 
 > **Before recording, fill in:**
 > - read the two personal lines in Seg 7 aloud and change any word that isn't true for you (drafted for you, 2 Dec 2026);

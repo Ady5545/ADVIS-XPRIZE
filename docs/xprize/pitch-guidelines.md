@@ -58,9 +58,9 @@ The order of these elements may change only when the story needs it, and the cha
 
 **Both pitches lead with the problem, not with ADVIS.** The example pitches spend their time making the problem real; we will too.
 
-**Current state vs target.** The course script (v3) already follows this. The approved entry script (v3 at `941dd04`) does **not** yet: it still opens with the ADVIS introduction and has no opening story. Everything below about the entry video is the **target** for its restructure.
+**Current state (2 Dec 2026).** Both scripts now follow this direction. The course script (v3) and the entry script (v4, approved 2 Dec 2026, replacing v3 at `941dd04`) share the opening classroom story, the ASER problem and the closing mango moment.
 
-We make **two videos**. They are **planned** to share the same opening story, problem section and close once the entry script is restructured:
+We make **two videos**. They share the same opening story, problem section and close:
 
 | | Course video (XP17/XP18) | XPRIZE entry video |
 |---|---|---|
