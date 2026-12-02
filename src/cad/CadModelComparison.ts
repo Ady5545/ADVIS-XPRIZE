@@ -25,8 +25,8 @@ function normaliseComponentLabel(value: string): string {
  * it does not claim that matched components share geometry or function.
  */
 export function summarizeCadModelComparison(
-  primary: CadPartsCatalogueRow[],
-  secondary: CadPartsCatalogueRow[],
+  primary: Array<Pick<CadPartsCatalogueRow, 'name'>>,
+  secondary: Array<Pick<CadPartsCatalogueRow, 'name'>>,
 ): CadModelComparisonSummary {
   const buildIndex = (rows: CadPartsCatalogueRow[]) => {
     const index = new Map<string, CadPartsCatalogueRow[]>();
