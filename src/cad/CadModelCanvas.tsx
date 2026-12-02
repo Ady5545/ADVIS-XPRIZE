@@ -135,6 +135,7 @@ function ModelScene({
   deletedIds,
   isolateId,
   partNames,
+  syncTransformDraft,
 }: {
   model: CadModelData;
   components: CadModelComponent[];
@@ -152,6 +153,7 @@ function ModelScene({
   deletedIds: string[];
   isolateId: string | null;
   partNames: Record<string, string>;
+  syncTransformDraft: () => void;
 }) {
   const bounds = useMemo(() => meshBounds(model.mesh), [model.mesh]);
   const center = useMemo(() => bounds.getCenter(new THREE.Vector3()), [bounds]);
@@ -466,6 +468,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             deletedIds={deletedIds}
             isolateId={isolateId}
             partNames={partNames}
+            syncTransformDraft={syncTransformDraft}
           />
         </Canvas>
         {componentsOpen && (
