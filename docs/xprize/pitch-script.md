@@ -12,7 +12,7 @@
 - lesson, teacher and safeguard segments are tightened to make room;
 - the closing personal lines are shared with the course script.
 
-**v4 has not been audited yet.**
+**v4 was audited and APPROVED by ChatGPT on 2 Dec 2026, and pushed to `pitch-audit` at `60fc924`.**
 
 > **Recording rule.** Every spoken line must be true on the recording day (2 Dec 2026 at last check), with no first-grade prototype built. Lines marked **⟳ SWAP** have a replacement to use *only* once the stated condition is verified. No spoken line contains a placeholder.
 
