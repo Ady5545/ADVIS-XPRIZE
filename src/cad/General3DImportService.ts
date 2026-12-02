@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CadImportProgress, CadModelData, CadSourceFormat } from './CadTypes';
+import type { CadImportProgress, CadModelComponent, CadModelData, CadSourceFormat } from './CadTypes';
 
 type ParsedObject = THREE.Object3D | THREE.BufferGeometry;
 
@@ -25,7 +25,7 @@ function report(onProgress: ((progress: CadImportProgress) => void) | undefined,
   onProgress?.({ phase: 'PARSING_MODEL', progress: 0.55, detail });
 }
 
-async function parseModel(file: File): Promise<ParsedObject> {
+async function parseModel(file: File, assets?: Map<string, string>): Promise<ParsedObject> {
   const extension = file.name.toLowerCase().split('.').pop() || '';
   const buffer = await file.arrayBuffer();
   const text = () => new TextDecoder().decode(buffer);
@@ -117,9 +117,9 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
   primitive: 'triangles' | 'points';
   components: CollectedComponent[];
 } {
-  const sources: Array<{ geometry: THREE.BufferGeometry; name: string; color?: string }> = [];
+  const sources: Array<{ geometry: THREE.BufferGeometry; name: string; color?: string; material?: THREE.Material | THREE.Material[]; segmentation: CadModelComponent['segmentation']; confidence: CadModelComponent['confidence'] }> = [];
   if (parsed instanceof THREE.BufferGeometry) {
-    sources.push({ geometry: parsed, name: fileName });
+    sources.push({ geometry: parsed, name: fileName, segmentation: 'whole-mesh', confidence: 'unsplit' });
   } else {
     parsed.updateMatrixWorld(true);
     parsed.traverse((child) => {
@@ -155,10 +155,10 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
     const normal = geometry.getAttribute('normal');
     const positions: number[] = [];
     const normals: number[] = [];
-    const indices: number[] = [];
+    const indices: number[] = [];\n    const uv = geometry.getAttribute('uv');\n    const uvs: number[] = [];
     for (let i = 0; i < position.count; i++) {
       positions.push(position.getX(i), position.getY(i), position.getZ(i));
-      normals.push(normal ? normal.getX(i) : 0, normal ? normal.getY(i) : 1, normal ? normal.getZ(i) : 0);
+      normals.push(normal ? normal.getX(i) : 0, normal ? normal.getY(i) : 1, normal ? normal.getZ(i) : 0);\n      if (uv) uvs.push(uv.getX(i), uv.getY(i));
     }
 
     let primitive: 'triangles' | 'points' = 'points';
