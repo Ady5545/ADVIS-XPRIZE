@@ -427,11 +427,22 @@ export function CadModelCanvas({
   }, []);
 
   const visibleComponents = components.filter((part) => !deletedIds.includes(part.id));
-  const filteredComponents = visibleComponents.filter((part) => (partNames[part.id] || part.name).toLowerCase().includes(componentSearch.trim().toLowerCase()));
   const componentIdentityMap = useMemo(() => new Map(components.map((part, index) => {
     const manualName = partNames[part.id] && partNames[part.id] !== part.name ? partNames[part.id] : undefined;
     return [part.id, identifyCadComponent(part, index, manualName)] as const;
   })), [components, partNames]);
+  const searchTerm = componentSearch.trim().toLowerCase();
+  const filteredComponents = visibleComponents.filter((part) => {
+    if (!searchTerm) return true;
+    const identity = componentIdentityMap.get(part.id);
+    return [
+      partNames[part.id] || part.name,
+      identity?.sourceName,
+      identity?.displayName,
+      identity?.category,
+      part.id,
+    ].filter(Boolean).join(' ').toLowerCase().includes(searchTerm);
+  });
   const explorerRowHeight = 42;
   const explorerStartIndex = Math.max(0, Math.floor(explorerScrollTop / explorerRowHeight) - 4);
   const explorerEndIndex = Math.min(filteredComponents.length, explorerStartIndex + 20);
@@ -621,7 +632,7 @@ export function CadModelCanvas({
           <button type="button" onClick={() => { setEditing((value) => !value); setComponentsOpen(true); }} aria-pressed={editing} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${editing ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
             <Pencil size={12} /> {editing ? 'EXIT COMPONENT MODE' : 'COMPONENT EDITOR'}
           </button>
-          <button type="button" onClick={() => { setComponentsOpen((value) => !value); setCatalogueOpen(false); setMeasurementMode(null); }} aria-expanded={componentsOpen} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${componentsOpen ? 'border-rose-300/60 bg-rose-400/15 text-white' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
+          <button type="button" onClick={() => { setComponentsOpen((value) => { const next = !value; if (next) setExplorerScrollTop(0); return next; }); setCatalogueOpen(false); setMeasurementMode(null); }} aria-expanded={componentsOpen} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${componentsOpen ? 'border-rose-300/60 bg-rose-400/15 text-white' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
             <Palette size={12} /> EXPLORER ({visibleComponents.length}) {componentsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
           <button type="button" onClick={() => setXrayEnabled((value) => !value)} aria-pressed={xrayEnabled} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${xrayEnabled ? 'border-cyan-300/60 bg-cyan-400/15 text-cyan-100' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
@@ -735,7 +746,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
               <button type="button" onClick={() => setComponentsOpen(false)} aria-label="Close component colors" className="rounded p-1 text-slate-300 hover:bg-white/10"><Minimize2 size={13} /></button>
             </div>
             <div className="shrink-0 p-2">
-              <input value={componentSearch} onChange={(event) => setComponentSearch(event.target.value)} placeholder="Search component names…" aria-label="Search components" className="w-full rounded border border-white/15 bg-black/30 px-2 py-1.5 text-[10px] text-white placeholder:text-slate-500" />
+              <input value={componentSearch} onChange={(event) => { setComponentSearch(event.target.value); setExplorerScrollTop(0); if (explorerViewportRef.current) explorerViewportRef.current.scrollTop = 0; }} placeholder="Search names, categories or IDs…" aria-label="Search components" className="w-full rounded border border-white/15 bg-black/30 px-2 py-1.5 text-[10px] text-white placeholder:text-slate-500" />
             </div>
             <div
               ref={explorerViewportRef}
