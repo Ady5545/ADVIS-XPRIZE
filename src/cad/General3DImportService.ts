@@ -185,10 +185,14 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
       id: `part-${components.length + 1}`,
       name: source.name || `Component ${components.length + 1}`,
       color: source.color,
+      material: source.material,
+      segmentation: source.segmentation,
+      confidence: source.confidence,
       mesh: {
         positions: new Float32Array(positions),
         normals: new Float32Array(normals),
         indices: new Uint32Array(indices),
+        uvs: new Float32Array(uvs),
         primitive,
         vertexCount: position.count,
         triangleCount: Math.floor(indices.length / 3),
@@ -214,6 +218,7 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
 export async function importGeneral3DFile(
   file: File,
   onProgress?: (progress: CadImportProgress) => void,
+  assets?: Map<string, string>,
 ): Promise<CadModelData> {
   const format = formatFor(file.name);
   onProgress?.({ phase: 'READING_FILE', progress: 0.25, detail: `Reading ${format} model locally…` });
@@ -230,6 +235,7 @@ export async function importGeneral3DFile(
   const model: CadModelData = {
     name: file.name,
     format,
+    components: mesh.components,
     mesh: {
       positions: mesh.positions,
       normals: mesh.normals,
