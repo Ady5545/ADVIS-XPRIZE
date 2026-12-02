@@ -1,16 +1,28 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { OrbitControls, TransformControls } from '@react-three/drei';
+import { Line, OrbitControls, TransformControls } from '@react-three/drei';
 import {
   Expand, Minimize2, Move3D, Rotate3D, Scaling, Download, RotateCcw,
-  Pencil, Eye, EyeOff, Palette, ChevronDown, ChevronUp, Check, Trash2, Crosshair, Undo2, Copy,
+  Pencil, Eye, EyeOff, Palette, ChevronDown, ChevronUp, Check, Trash2, Crosshair, Undo2, Copy, Ruler, BookOpen, ScanEye,
 } from 'lucide-react';
 import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
 import * as THREE from 'three';
 import type { CadMeshData, CadModelComponent, CadModelData } from './CadTypes';
 import { resolveCadExplosionOffset, type CadVector3 } from './CadExplosionMath';
+import { buildCadPartsCatalogue, identifyCadComponent, serialiseCadPartsCatalogueCsv, type CadPartsCatalogueRow } from './CadComponentCatalog';
+import { measureCadAngle, measureCadDistance, type CadPoint3 } from './CadMeasurement';
 
 type TransformMode = 'translate' | 'rotate' | 'scale';
+type CadMeasurementMode = 'distance' | 'angle';
+
+interface CadMeasurementRecord {
+  id: number;
+  kind: CadMeasurementMode;
+  value: number;
+  units: 'viewer units' | 'degrees';
+  points: CadPoint3[];
+  componentIds: string[];
+}
 
 const DEFAULT_PART_COLOR = '#cbd5e1';
 
@@ -45,11 +57,15 @@ function CadPart({
   wireframe,
   sectionEnabled,
   sectionOffset,
+  sectionAxis,
+  xrayEnabled,
+  measurementMode,
   selected,
   visible,
   displayName,
   componentRefs,
   onSelect,
+  onMeasurePoint,
 }: {
   component: CadModelComponent;
   explosionOffset: CadVector3;
@@ -59,11 +75,15 @@ function CadPart({
   wireframe: boolean;
   sectionEnabled: boolean;
   sectionOffset: number;
+  sectionAxis: 'x' | 'y' | 'z';
+  xrayEnabled: boolean;
+  measurementMode: CadMeasurementMode | null;
   selected: boolean;
   visible: boolean;
   displayName: string;
   componentRefs: React.MutableRefObject<Map<string, THREE.Group>>;
   onSelect: (id: string) => void;
+  onMeasurePoint: (point: CadPoint3, componentId: string) => void;
 }) {
   const geometry = useMemo(
     () => makeGeometry(component.mesh, center, scale),
@@ -71,10 +91,14 @@ function CadPart({
   );
   useEffect(() => () => geometry.dispose(), [geometry]);
 
-  const clippingPlane = useMemo(
-    () => new THREE.Plane(new THREE.Vector3(1, 0, 0), sectionOffset),
-    [sectionOffset],
-  );
+  const clippingPlane = useMemo(() => {
+    const normal = new THREE.Vector3(
+      sectionAxis === 'x' ? 1 : 0,
+      sectionAxis === 'y' ? 1 : 0,
+      sectionAxis === 'z' ? 1 : 0,
+    );
+    return new THREE.Plane(normal, sectionOffset);
+  }, [sectionAxis, sectionOffset]);
 
   const displayMaterial = useMemo(() => {
     const cloneOne = (source?: THREE.Material) => {
@@ -85,13 +109,18 @@ function CadPart({
         material.side = THREE.DoubleSide;
         material.clippingPlanes = sectionEnabled ? [clippingPlane] : [];
         material.clipShadows = sectionEnabled;
+        if (xrayEnabled) {
+          material.transparent = true;
+          material.opacity = Math.min(material.opacity, 0.22);
+          material.depthWrite = false;
+        }
         material.emissive.set(selected ? color : '#000000');
         material.emissiveIntensity = selected ? 0.12 : 0;
       }
       return material;
     };
     return Array.isArray(component.material) ? component.material.map(cloneOne) : cloneOne(component.material);
-  }, [component.material, color, wireframe, sectionEnabled, clippingPlane, selected]);
+  }, [component.material, color, wireframe, sectionEnabled, clippingPlane, selected, xrayEnabled]);
   useEffect(() => () => {
     (Array.isArray(displayMaterial) ? displayMaterial : [displayMaterial]).forEach((material) => material.dispose());
   }, [displayMaterial]);
@@ -107,13 +136,24 @@ function CadPart({
         name={displayName}
       >
         {component.mesh.primitive === 'points' ? (
-          <points geometry={geometry} onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}>
-            <pointsMaterial color={color} size={0.025} sizeAttenuation />
+          <points
+            geometry={geometry}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (measurementMode) onMeasurePoint([event.point.x, event.point.y, event.point.z], component.id);
+              else onSelect(component.id);
+            }}
+          >
+            <pointsMaterial color={color} size={0.025} sizeAttenuation transparent={xrayEnabled} opacity={xrayEnabled ? 0.24 : 1} />
           </points>
         ) : (
           <mesh
             geometry={geometry}
-            onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (measurementMode) onMeasurePoint([event.point.x, event.point.y, event.point.z], component.id);
+              else onSelect(component.id);
+            }}
           >
             <primitive object={displayMaterial} attach="material" />
           </mesh>
@@ -131,6 +171,12 @@ function ModelScene({
   onSelect,
   sectionEnabled,
   sectionOffset,
+  sectionAxis,
+  xrayEnabled,
+  measurementMode,
+  measurementDraft,
+  measurementRecords,
+  onMeasurePoint,
   editing,
   mode,
   wireframe,
@@ -150,6 +196,12 @@ function ModelScene({
   onSelect: (id: string) => void;
   sectionEnabled: boolean;
   sectionOffset: number;
+  sectionAxis: 'x' | 'y' | 'z';
+  xrayEnabled: boolean;
+  measurementMode: CadMeasurementMode | null;
+  measurementDraft: Array<{ point: CadPoint3; componentId: string }>;
+  measurementRecords: CadMeasurementRecord[];
+  onMeasurePoint: (point: CadPoint3, componentId: string) => void;
   editing: boolean;
   mode: TransformMode;
   wireframe: boolean;
@@ -206,17 +258,53 @@ function ModelScene({
               wireframe={wireframe}
               sectionEnabled={sectionEnabled}
               sectionOffset={sectionOffset}
+              sectionAxis={sectionAxis}
+              xrayEnabled={xrayEnabled}
+              measurementMode={measurementMode}
               selected={selectedId === component.id}
               visible={!hiddenIds.includes(component.id) && (!isolateId || isolateId === component.id)}
               displayName={partNames[component.id] || component.name}
               componentRefs={componentRefs}
               onSelect={onSelect}
+              onMeasurePoint={onMeasurePoint}
             />
           ))}
         </group>
       {editing && selectedObject && <TransformControls object={selectedObject} mode={mode} size={0.8} onMouseUp={syncTransformDraft} />}
+      {measurementDraft.map((entry, index) => (
+        <mesh key={'draft-' + index} position={entry.point}>
+          <sphereGeometry args={[0.025, 10, 10]} />
+          <meshBasicMaterial color="#22d3ee" depthTest={false} />
+        </mesh>
+      ))}
+      {measurementRecords.map((record) => (
+        <group key={'measurement-' + record.id}>
+          {record.points.map((point, index) => (
+            <mesh key={index} position={point}>
+              <sphereGeometry args={[0.026, 10, 10]} />
+              <meshBasicMaterial color="#22d3ee" depthTest={false} />
+            </mesh>
+          ))}
+          {record.kind === 'distance' ? (
+            <Line points={record.points} color="#22d3ee" lineWidth={2} />
+          ) : (
+            <>
+              <Line points={[record.points[0], record.points[1]]} color="#22d3ee" lineWidth={2} />
+              <Line points={[record.points[1], record.points[2]]} color="#22d3ee" lineWidth={2} />
+            </>
+          )}
+        </group>
+      ))}
       <gridHelper args={[6, 24, '#8b1237', '#3f1020']} position={[0, -1.0, 0]} />
-      <OrbitControls makeDefault enabled={!editing} enableDamping dampingFactor={0.08} minDistance={2.2} maxDistance={12} />
+      <OrbitControls
+        makeDefault
+        enabled={!editing}
+        enableDamping
+        dampingFactor={0.08}
+        zoomSpeed={2.2}
+        minDistance={Math.max(radius * scale * 0.02, 0.025)}
+        maxDistance={Math.max(radius * scale * 18, 20)}
+      />
     </>
   );
 }

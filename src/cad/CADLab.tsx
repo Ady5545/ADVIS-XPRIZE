@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Upload, Cuboid, Ruler, Database, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { CadModelCanvas } from './CadModelCanvas';
 import { importCadFile } from './CadKernelService';
@@ -11,6 +11,10 @@ export function CADLab() {
   const [linearDeflection, setLinearDeflection] = useState(0.05);
   const [sectionEnabled, setSectionEnabled] = useState(false);
   const [sectionOffset, setSectionOffset] = useState(0);
+  const [sectionAxis, setSectionAxis] = useState<'x' | 'y' | 'z'>('x');
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenFallback, setFullscreenFallback] = useState(false);
 
   const load = useCallback(async (file?: File, deflection = linearDeflection) => {
     if (!file) return;
@@ -32,9 +36,54 @@ export function CADLab() {
   };
 
   const isCadFormat = model ? ['STEP', 'STP', 'BREP'].includes(model.format) : false;
+  const isFullscreen = fullscreen || fullscreenFallback;
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      setFullscreen(document.fullscreenElement === workspaceRef.current);
+      setFullscreenFallback(false);
+    };
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    const workspace = workspaceRef.current;
+    if (!workspace) return;
+
+    if (fullscreenFallback) {
+      setFullscreenFallback(false);
+      return;
+    }
+
+    try {
+      if (document.fullscreenElement === workspace) {
+        await document.exitFullscreen();
+        return;
+      }
+      if (document.fullscreenElement) await document.exitFullscreen();
+      if (typeof workspace.requestFullscreen === 'function') {
+        await workspace.requestFullscreen({ navigationUI: 'hide' });
+      } else {
+        setFullscreenFallback(true);
+      }
+    } catch (error) {
+      console.error('CAD workspace fullscreen request failed', error);
+      setFullscreenFallback(true);
+    }
+  }, [fullscreenFallback]);
 
   return (
-    <div className="flex flex-col gap-4 h-full">
+    <div
+      ref={workspaceRef}
+      data-cad-workspace="true"
+      data-fullscreen={String(isFullscreen)}
+      aria-label="CAD model workspace"
+      className={isFullscreen
+        ? 'cad-spatial-workspace flex h-[100dvh] w-screen min-h-0 flex-col gap-3 overflow-hidden bg-[#08090c] p-3 text-white md:p-4'
+        : 'cad-spatial-workspace flex h-full min-h-0 flex-col gap-4'}
+      style={fullscreenFallback ? { position: 'fixed', inset: 0, zIndex: 10000, width: '100vw', height: '100dvh' } : undefined}
+    >
       <div className="flex items-start justify-between gap-3 border-b border-blue-200/20 pb-3">
         <div>
           <h3 className="text-blue-700 font-bold tracking-wider text-base flex items-center gap-2">
@@ -78,8 +127,11 @@ export function CADLab() {
               model={model}
               sectionEnabled={sectionEnabled}
               sectionOffset={sectionOffset}
+              sectionAxis={sectionAxis}
+              fullscreen={isFullscreen}
+              onToggleFullscreen={toggleFullscreen}
             />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-[10px]">
+            <div className={`grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-[10px] ${isFullscreen ? 'shrink-0' : ''}`}>
               <div hidden={!isCadFormat} className="rounded-lg border border-blue-200/15 bg-white/80 p-2">
                 <div className="text-blue-700 uppercase">Surface accuracy · CAD only</div>
                 <div className="text-slate-800 font-bold mt-1">{linearDeflection.toFixed(2)} mm</div>
@@ -101,27 +153,45 @@ export function CADLab() {
                   APPLY TO NEXT IMPORT
                 </button>
               </div>
-              <label className="rounded-lg border border-amber-500/20 bg-white/80 p-2 cursor-pointer">
-                <div className="flex items-center justify-between text-amber-200 uppercase">
-                  <span>Section plane</span>
-                  <input
-                    type="checkbox"
-                    checked={sectionEnabled}
-                    onChange={(event) => setSectionEnabled(event.target.checked)}
-                  />
+              <div className="rounded-lg border border-amber-500/20 bg-[#0b1220] p-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-amber-100 uppercase">
+                  <label className="flex items-center gap-2">
+                    <span>Section plane</span>
+                    <input
+                      type="checkbox"
+                      checked={sectionEnabled}
+                      onChange={(event) => setSectionEnabled(event.target.checked)}
+                    />
+                  </label>
+                  <div className="flex items-center gap-1">
+                    <select
+                      aria-label="Section plane axis"
+                      value={sectionAxis}
+                      onChange={(event) => setSectionAxis(event.target.value as 'x' | 'y' | 'z')}
+                      className="rounded border border-amber-300/25 bg-black/30 px-2 py-1 text-[9px] text-amber-100"
+                      disabled={!sectionEnabled}
+                    >
+                      <option value="x">X AXIS</option>
+                      <option value="y">Y AXIS</option>
+                      <option value="z">Z AXIS</option>
+                    </select>
+                    <button type="button" onClick={() => setSectionOffset((value) => -value)} disabled={!sectionEnabled} className="rounded border border-amber-300/25 px-2 py-1 text-[9px] text-amber-100 disabled:opacity-40">FLIP</button>
+                    <button type="button" onClick={() => { setSectionOffset(0); setSectionEnabled(false); }} className="rounded border border-amber-300/25 px-2 py-1 text-[9px] text-amber-100">RESET</button>
+                  </div>
                 </div>
-                <div className="text-amber-200/60 mt-2">Move the cut through the imported mesh to inspect enclosed regions.</div>
+                <div className="mt-2 text-[10px] text-amber-100/60">Move the cut through the imported mesh to inspect enclosed regions.</div>
                 <input
                   type="range"
-                  min="-2"
-                  max="2"
+                  min="-1.8"
+                  max="1.8"
                   step="0.01"
                   value={sectionOffset}
                   onChange={(event) => setSectionOffset(Number(event.target.value))}
-                  className="w-full accent-amber-400 mt-2"
+                  className="mt-2 w-full accent-amber-400"
                   disabled={!sectionEnabled}
                 />
-              </label>
+                <div className="text-right text-[9px] tabular-nums text-amber-100/70">{sectionAxis.toUpperCase()} · {sectionOffset.toFixed(2)} viewer units</div>
+              </div>
               <div className="rounded-lg border border-emerald-500/15 bg-white/80 p-2">
                 <div className="text-emerald-300/70 uppercase">Mesh generated</div>
                 <div className="text-emerald-100 font-bold mt-1">
