@@ -309,6 +309,25 @@ function ModelScene({
   );
 }
 
+function CanvasCameraZoom({ request }: { request: number }) {
+  const { camera, invalidate } = useThree();
+  const previousRequest = useRef(request);
+  useEffect(() => {
+    if (request === previousRequest.current) return;
+    const zoomingIn = request > previousRequest.current;
+    previousRequest.current = request;
+    const offset = camera.position.clone();
+    const distance = offset.length();
+    const nextDistance = THREE.MathUtils.clamp(distance * (zoomingIn ? 0.62 : 1.6), 0.02, 500);
+    if (distance > 0) offset.setLength(nextDistance);
+    else offset.set(0, 0, nextDistance);
+    camera.position.copy(offset);
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, invalidate, request]);
+  return null;
+}
+
 function CanvasViewportSync() {
   const { camera, size, invalidate } = useThree();
   useEffect(() => {
@@ -326,18 +345,35 @@ export function CadModelCanvas({
   model,
   sectionEnabled = false,
   sectionOffset = 0,
+  sectionAxis = 'x',
+  fullscreen = false,
+  onToggleFullscreen = () => undefined,
 }: {
   model: CadModelData;
   sectionEnabled?: boolean;
   sectionOffset?: number;
+  sectionAxis?: 'x' | 'y' | 'z';
+  fullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }) {
-  const [fullscreen, setFullscreen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [mode, setMode] = useState<TransformMode>('translate');
   const [wireframe, setWireframe] = useState(false);
+  const [xrayEnabled, setXrayEnabled] = useState(false);
+  const [cameraZoomRequest, setCameraZoomRequest] = useState(0);
   const [explosionFactor, setExplosionFactor] = useState(0);
   const [componentsOpen, setComponentsOpen] = useState(false);
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
+  const [catalogueRows, setCatalogueRows] = useState<CadPartsCatalogueRow[]>([]);
+  const [catalogueScrollTop, setCatalogueScrollTop] = useState(0);
+  const [explorerScrollTop, setExplorerScrollTop] = useState(0);
   const [componentSearch, setComponentSearch] = useState('');
+  const explorerViewportRef = useRef<HTMLDivElement>(null);
+  const catalogueViewportRef = useRef<HTMLDivElement>(null);
+  const [measurementMode, setMeasurementMode] = useState<CadMeasurementMode | null>(null);
+  const [measurementDraft, setMeasurementDraft] = useState<Array<{ point: CadPoint3; componentId: string }>>([]);
+  const [measurementRecords, setMeasurementRecords] = useState<CadMeasurementRecord[]>([]);
+  const measurementSequence = useRef(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [colors, setColors] = useState<Record<string, string>>({});
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
@@ -350,7 +386,6 @@ export function CadModelCanvas({
   const [transformDraft, setTransformDraft] = useState({ position: [0, 0, 0], rotation: [0, 0, 0], dimensions: [0, 0, 0] });
   const componentRefs = useRef<Map<string, THREE.Group>>(new Map());
   const groupRef = useRef<THREE.Group>(null);
-  const viewerRef = useRef<HTMLDivElement>(null);
 
   const baseComponents = useMemo<CadModelComponent[]>(() => (
     model.components?.length
@@ -392,9 +427,33 @@ export function CadModelCanvas({
   }, []);
 
   const visibleComponents = components.filter((part) => !deletedIds.includes(part.id));
-  const filteredComponents = visibleComponents.filter((part) => (partNames[part.id] || part.name).toLowerCase().includes(componentSearch.trim().toLowerCase())).slice(0, 100);
+  const componentIdentityMap = useMemo(() => new Map(components.map((part, index) => {
+    const manualName = partNames[part.id] && partNames[part.id] !== part.name ? partNames[part.id] : undefined;
+    return [part.id, identifyCadComponent(part, index, manualName)] as const;
+  })), [components, partNames]);
+  const searchTerm = componentSearch.trim().toLowerCase();
+  const filteredComponents = visibleComponents.filter((part) => {
+    if (!searchTerm) return true;
+    const identity = componentIdentityMap.get(part.id);
+    return [
+      partNames[part.id] || part.name,
+      identity?.sourceName,
+      identity?.displayName,
+      identity?.category,
+      part.id,
+    ].filter(Boolean).join(' ').toLowerCase().includes(searchTerm);
+  });
+  const explorerRowHeight = 42;
+  const explorerStartIndex = Math.max(0, Math.floor(explorerScrollTop / explorerRowHeight) - 4);
+  const explorerEndIndex = Math.min(filteredComponents.length, explorerStartIndex + 20);
+  const explorerRows = filteredComponents.slice(explorerStartIndex, explorerEndIndex);
+  const catalogueRowHeight = 48;
+  const catalogueStartIndex = Math.max(0, Math.floor(catalogueScrollTop / catalogueRowHeight) - 3);
+  const catalogueEndIndex = Math.min(catalogueRows.length, catalogueStartIndex + 18);
+  const catalogueVisibleRows = catalogueRows.slice(catalogueStartIndex, catalogueEndIndex);
   const canExplode = visibleComponents.length > 1;
   const selectedComponent = visibleComponents.find((part) => part.id === selectedId) || null;
+  const selectedIdentity = selectedComponent ? componentIdentityMap.get(selectedComponent.id) : undefined;
   const selectedGroup = selectedId ? componentRefs.current.get(selectedId) : undefined;
   const selectedBaseSize = useMemo(() => selectedComponent ? meshBounds(selectedComponent.mesh).getSize(new THREE.Vector3()) : new THREE.Vector3(), [selectedComponent]);
 
@@ -411,6 +470,66 @@ export function CadModelCanvas({
   const setPartColor = useCallback((id: string, value: string) => {
     setColors((current) => ({ ...current, [id]: value }));
   }, []);
+
+  const toggleMeasurement = useCallback((mode: CadMeasurementMode) => {
+    setMeasurementMode((current) => current === mode ? null : mode);
+    setMeasurementDraft([]);
+    setComponentsOpen(false);
+    setCatalogueOpen(false);
+    setEditing(false);
+  }, []);
+
+  const addMeasurementPoint = useCallback((point: CadPoint3, componentId: string) => {
+    if (!measurementMode) return;
+    const next = [...measurementDraft, { point, componentId }];
+    const required = measurementMode === 'angle' ? 3 : 2;
+    if (next.length < required) {
+      setMeasurementDraft(next);
+      return;
+    }
+
+    const points = next.map((entry) => entry.point);
+    const result = measurementMode === 'angle'
+      ? measureCadAngle(points[0], points[1], points[2])
+      : measureCadDistance(points[0], points[1]);
+    if (result) {
+      measurementSequence.current += 1;
+      setMeasurementRecords((current) => [...current, {
+        id: measurementSequence.current,
+        kind: measurementMode,
+        value: result.value,
+        units: result.units,
+        points,
+        componentIds: next.map((entry) => entry.componentId),
+      }]);
+    }
+    setMeasurementDraft([]);
+  }, [measurementMode, measurementDraft]);
+
+  const openCatalogue = useCallback(() => {
+    const overrides = Object.fromEntries(components
+      .filter((part) => partNames[part.id] && partNames[part.id] !== part.name)
+      .map((part) => [part.id, partNames[part.id]]));
+    const rows = buildCadPartsCatalogue(visibleComponents, model.format, overrides);
+    setCatalogueRows(rows);
+    setCatalogueScrollTop(0);
+    setCatalogueOpen(true);
+    setComponentsOpen(false);
+    setMeasurementMode(null);
+  }, [components, visibleComponents, partNames, model.format]);
+
+  const exportCatalogue = useCallback((format: 'csv' | 'json') => {
+    const contents = format === 'csv'
+      ? serialiseCadPartsCatalogueCsv(catalogueRows)
+      : JSON.stringify(catalogueRows, null, 2);
+    const blob = new Blob([contents], { type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = model.name.replace(/\.[^.]+$/, '') + '-parts-catalogue.' + format;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }, [catalogueRows, model.name]);
 
   const updateSelectedValue = useCallback((kind: 'position' | 'rotation' | 'dimensions', axis: number, value: number) => {
     if (!selectedGroup || !selectedComponent || !Number.isFinite(value)) return;
@@ -500,32 +619,9 @@ export function CadModelCanvas({
     URL.revokeObjectURL(url);
   }, [model.name]);
 
-  useEffect(() => {
-    const syncFullscreen = () => setFullscreen(document.fullscreenElement === viewerRef.current);
-    document.addEventListener('fullscreenchange', syncFullscreen);
-    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
-  }, []);
-
-  const toggleFullscreen = useCallback(async () => {
-    const element = viewerRef.current;
-    if (!element) return;
-    try {
-      if (document.fullscreenElement === element) await document.exitFullscreen();
-      else if (element.requestFullscreen) await element.requestFullscreen();
-      else setFullscreen((value) => !value);
-    } catch (error) {
-      console.error('CAD viewer fullscreen request failed', error);
-    }
-  }, []);
-
   const viewer = (
     <div
-      ref={viewerRef}
-      className={`${fullscreen
-        ? 'fixed inset-0 z-[10000] h-[100dvh] w-screen rounded-none'
-        : 'relative h-full min-h-[420px] w-full rounded-xl'}
-        flex flex-col overflow-hidden border border-rose-500/25 bg-[#020617]`}
-      style={fullscreen ? { height: '100dvh', width: '100vw' } : undefined}
+      className={`relative flex w-full flex-col overflow-hidden border border-rose-500/25 bg-[#020617] ${fullscreen ? 'min-h-0 flex-1 rounded-lg' : 'min-h-[420px] rounded-xl'}`}
     >
       <div className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rose-500/20 bg-[#0b1220] px-3 py-2">
         <div className="flex min-w-0 items-center gap-2 text-[10px] font-mono text-rose-100">
@@ -536,9 +632,23 @@ export function CadModelCanvas({
           <button type="button" onClick={() => { setEditing((value) => !value); setComponentsOpen(true); }} aria-pressed={editing} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${editing ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
             <Pencil size={12} /> {editing ? 'EXIT COMPONENT MODE' : 'COMPONENT EDITOR'}
           </button>
-          <button type="button" onClick={() => setComponentsOpen((value) => !value)} aria-expanded={componentsOpen} className="inline-flex items-center gap-1 rounded border border-rose-400/25 px-2 py-1.5 text-[10px] font-mono text-rose-100 hover:bg-rose-400/10">
-            <Palette size={12} /> PARTS ({visibleComponents.length}) {componentsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          <button type="button" onClick={() => { setComponentsOpen((value) => { const next = !value; if (next) setExplorerScrollTop(0); return next; }); setCatalogueOpen(false); setMeasurementMode(null); }} aria-expanded={componentsOpen} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${componentsOpen ? 'border-rose-300/60 bg-rose-400/15 text-white' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
+            <Palette size={12} /> EXPLORER ({visibleComponents.length}) {componentsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
+          <button type="button" onClick={() => setXrayEnabled((value) => !value)} aria-pressed={xrayEnabled} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${xrayEnabled ? 'border-cyan-300/60 bg-cyan-400/15 text-cyan-100' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
+            <ScanEye size={12} /> X-RAY
+          </button>
+          <button type="button" onClick={openCatalogue} className="inline-flex items-center gap-1 rounded border border-rose-400/25 px-2 py-1.5 text-[10px] font-mono text-rose-100 hover:bg-rose-400/10">
+            <BookOpen size={12} /> PARTS CATALOGUE
+          </button>
+          <button type="button" onClick={() => toggleMeasurement('distance')} aria-pressed={measurementMode === 'distance'} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${measurementMode === 'distance' ? 'border-cyan-300/60 bg-cyan-400/15 text-cyan-100' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
+            <Ruler size={12} /> DISTANCE
+          </button>
+          <button type="button" onClick={() => toggleMeasurement('angle')} aria-pressed={measurementMode === 'angle'} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${measurementMode === 'angle' ? 'border-cyan-300/60 bg-cyan-400/15 text-cyan-100' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
+            ANGLE
+          </button>
+          <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => setCameraZoomRequest((value) => value + 1)} className="rounded border border-rose-400/25 p-1.5 text-rose-100 hover:bg-rose-400/10">+</button>
+          <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => setCameraZoomRequest((value) => value - 1)} className="rounded border border-rose-400/25 p-1.5 text-rose-100 hover:bg-rose-400/10">−</button>
           <div className="flex items-center rounded border border-rose-400/20 p-0.5">
             <button type="button" title="Move selected component" aria-label="Move selected component" onClick={() => { setMode('translate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'translate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Move3D size={13} /></button>
             <button type="button" title="Rotate selected component" aria-label="Rotate selected component" onClick={() => { setMode('rotate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'rotate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Rotate3D size={13} /></button>
@@ -547,7 +657,7 @@ export function CadModelCanvas({
           <button type="button" onClick={() => setWireframe((value) => !value)} title="Toggle wireframe" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10">{wireframe ? <EyeOff size={13} /> : <Eye size={13} />}</button>
           <button type="button" onClick={resetTransform} title="Reset all component transforms" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10"><RotateCcw size={13} /></button>
           <button type="button" onClick={exportObj} className="inline-flex items-center gap-1 rounded border border-rose-400/30 px-2 py-1.5 text-[10px] text-rose-100 hover:bg-rose-400/10"><Download size={12} /> EXPORT OBJ</button>
-          <button type="button" onClick={toggleFullscreen} aria-label={fullscreen ? 'Exit full screen' : 'Open full screen'} className="rounded border border-rose-400/30 p-1.5 text-rose-100 hover:bg-rose-400/10">{fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}</button>
+          <button type="button" onClick={onToggleFullscreen} aria-label={fullscreen ? 'Exit full screen' : 'Open full screen'} className="rounded border border-rose-400/30 p-1.5 text-rose-100 hover:bg-rose-400/10">{fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}</button>
         </div>
       </div>
 
@@ -594,12 +704,13 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
       <div className="relative min-h-0 flex-1">
         <Canvas
           frameloop="demand"
-          resize={{ scroll: false, debounce: { resize: 0 } }}
+          resize={{ scroll: false, debounce: { scroll: 0, resize: 0 } }}
           gl={{ localClippingEnabled: true, antialias: false, powerPreference: 'low-power' }}
-          camera={{ position: [4.8, 3.8, 5.6], fov: 42, near: 0.01, far: 1000 }}
+          camera={{ position: [4.8, 3.8, 5.6], fov: 42, near: 0.001, far: 1000 }}
           dpr={1}
         >
           <CanvasViewportSync />
+          <CanvasCameraZoom request={cameraZoomRequest} />
           <color attach="background" args={['#020617']} />
           <ModelScene
             model={model}
@@ -609,6 +720,12 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             onSelect={setSelectedId}
             sectionEnabled={sectionEnabled}
             sectionOffset={sectionOffset}
+            sectionAxis={sectionAxis}
+            xrayEnabled={xrayEnabled}
+            measurementMode={measurementMode}
+            measurementDraft={measurementDraft}
+            measurementRecords={measurementRecords}
+            onMeasurePoint={addMeasurementPoint}
             editing={editing}
             mode={mode}
             wireframe={wireframe}
@@ -623,34 +740,51 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
           />
         </Canvas>
         {componentsOpen && (
-          <aside className="absolute right-3 top-3 z-10 flex max-h-[min(88%,760px)] w-[min(360px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-rose-400/30 bg-[#080d18]/95 shadow-2xl">
+          <aside className="absolute left-3 top-3 z-20 flex max-h-[min(94%,820px)] w-[min(380px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-rose-400/30 bg-[#080d18]/[.97] shadow-2xl">
             <div className="flex shrink-0 items-center justify-between border-b border-rose-400/20 px-3 py-2">
               <div className="text-[11px] font-mono font-semibold text-rose-100">COMPONENT WORKSPACE</div>
               <button type="button" onClick={() => setComponentsOpen(false)} aria-label="Close component colors" className="rounded p-1 text-slate-300 hover:bg-white/10"><Minimize2 size={13} /></button>
             </div>
             <div className="shrink-0 p-2">
-              <input value={componentSearch} onChange={(event) => setComponentSearch(event.target.value)} placeholder="Search component names…" aria-label="Search components" className="w-full rounded border border-white/15 bg-black/30 px-2 py-1.5 text-[10px] text-white placeholder:text-slate-500" />
+              <input value={componentSearch} onChange={(event) => { setComponentSearch(event.target.value); setExplorerScrollTop(0); if (explorerViewportRef.current) explorerViewportRef.current.scrollTop = 0; }} placeholder="Search names, categories or IDs…" aria-label="Search components" className="w-full rounded border border-white/15 bg-black/30 px-2 py-1.5 text-[10px] text-white placeholder:text-slate-500" />
             </div>
-            <div className="custom-scrollbar min-h-0 overflow-y-auto p-2">
-              {filteredComponents.map((part, index) => (
-                <div key={part.id} className={`mb-1 flex items-center gap-2 rounded-lg border px-2 py-2 ${selectedId === part.id ? 'border-rose-300/50 bg-rose-400/10' : 'border-white/10 bg-white/[0.025]'}`}>
-                  <button type="button" onClick={() => setSelectedId(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={partNames[part.id] || part.name}>
-                    <span className="mr-2 text-slate-500">{String(index + 1).padStart(2, '0')}</span>{partNames[part.id] || part.name}
-                    <span className="ml-1 text-[9px] text-slate-500">{part.confidence === 'source-defined' ? 'SOURCE' : part.confidence === 'geometry-derived' ? 'AUTO' : 'WHOLE MESH'}</span>
-                    {selectedId === part.id && <Check size={11} className="ml-1 inline text-emerald-300" />}
-                  </button>
-                  <button type="button" title={hiddenIds.includes(part.id) ? 'Show component' : 'Hide component'} onClick={() => setHiddenIds((current) => current.includes(part.id) ? current.filter((id) => id !== part.id) : [...current, part.id])} className="rounded p-1 text-slate-400 hover:bg-white/10">{hiddenIds.includes(part.id) ? <EyeOff size={13} /> : <Eye size={13} />}</button>
-                  <button type="button" title={isolateId === part.id ? 'Show all components' : 'Isolate component'} onClick={() => setIsolateId((current) => current === part.id ? null : part.id)} className={`rounded p-1 ${isolateId === part.id ? 'text-emerald-300' : 'text-slate-400 hover:bg-white/10'}`}><Crosshair size={13} /></button>
-                  <input
-                    type="color"
-                    aria-label={`Color for ${part.name}`}
-                    title={`Change ${part.name} color`}
-                    value={colors[part.id] || part.color || DEFAULT_PART_COLOR}
-                    onChange={(event) => setPartColor(part.id, event.target.value)}
-                    className="h-7 w-9 shrink-0 cursor-pointer rounded border border-white/20 bg-transparent p-0.5"
-                  />
-                </div>
-              ))}
+            <div
+              ref={explorerViewportRef}
+              onScroll={(event) => setExplorerScrollTop(event.currentTarget.scrollTop)}
+              className="custom-scrollbar h-[min(42vh,420px)] min-h-0 overflow-y-auto p-2"
+              aria-label="Component list"
+            >
+              <div aria-hidden="true" style={{ height: explorerStartIndex * explorerRowHeight }} />
+              {explorerRows.map((part, index) => {
+                const absoluteIndex = explorerStartIndex + index;
+                const identity = componentIdentityMap.get(part.id);
+                const label = identity?.displayName || part.name;
+                return (
+                  <div
+                    key={part.id}
+                    data-cad-component-id={part.id}
+                    className={`mb-1 flex min-h-[38px] items-center gap-2 rounded-lg border px-2 py-1.5 ${selectedId === part.id ? 'border-rose-300/50 bg-rose-400/10' : 'border-white/10 bg-white/[0.025]'}`}
+                  >
+                    <button type="button" onClick={() => setSelectedId(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={label}>
+                      <span className="mr-2 text-slate-500">{String(absoluteIndex + 1).padStart(3, '0')}</span>{label}
+                      <span className="ml-1 text-[9px] text-cyan-200/70">{identity?.confidence || 'unknown'}</span>
+                      <span className="ml-1 text-[9px] text-slate-500">{identity?.category || 'Unclassified'}</span>
+                      {selectedId === part.id && <Check size={11} className="ml-1 inline text-emerald-300" />}
+                    </button>
+                    <button type="button" title={hiddenIds.includes(part.id) ? 'Show component' : 'Hide component'} aria-label={hiddenIds.includes(part.id) ? 'Show component' : 'Hide component'} onClick={() => setHiddenIds((current) => current.includes(part.id) ? current.filter((id) => id !== part.id) : [...current, part.id])} className="rounded p-1 text-slate-400 hover:bg-white/10">{hiddenIds.includes(part.id) ? <EyeOff size={13} /> : <Eye size={13} />}</button>
+                    <button type="button" title={isolateId === part.id ? 'Show all components' : 'Isolate component'} aria-label={isolateId === part.id ? 'Show all components' : 'Isolate component'} onClick={() => setIsolateId((current) => current === part.id ? null : part.id)} className={`rounded p-1 ${isolateId === part.id ? 'text-emerald-300' : 'text-slate-400 hover:bg-white/10'}`}><Crosshair size={13} /></button>
+                    <input
+                      type="color"
+                      aria-label={`Color for ${label}`}
+                      title={`Change ${label} color`}
+                      value={colors[part.id] || part.color || DEFAULT_PART_COLOR}
+                      onChange={(event) => setPartColor(part.id, event.target.value)}
+                      className="h-7 w-9 shrink-0 cursor-pointer rounded border border-white/20 bg-transparent p-0.5"
+                    />
+                  </div>
+                );
+              })}
+              <div aria-hidden="true" style={{ height: Math.max(0, filteredComponents.length - explorerEndIndex) * explorerRowHeight }} />
             </div>
             <div className="shrink-0 border-t border-rose-400/20 px-3 py-2 text-[10px] text-slate-400">
               {visibleComponents.length} active · {deletedIds.length} deleted · {hiddenIds.length} hidden · showing {filteredComponents.length} of {visibleComponents.length}
@@ -659,6 +793,13 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             {selectedComponent && (
               <div className="shrink-0 space-y-2 border-t border-rose-400/20 p-3">
                 <div className="text-[10px] font-mono font-semibold text-emerald-200">SELECTED COMPONENT</div>
+                <div className="flex flex-wrap items-center gap-2 text-[9px] text-slate-400">
+                  <span>{selectedIdentity?.category || 'Unclassified'}</span>
+                  <span>·</span>
+                  <span>{selectedIdentity?.confidence || 'unknown'} identification</span>
+                  <span>·</span>
+                  <span>{selectedComponent.segmentation}</span>
+                </div>
                 <input value={partNames[selectedComponent.id] || selectedComponent.name} onChange={(event) => setPartNames((current) => ({ ...current, [selectedComponent.id]: event.target.value }))} aria-label="Component name" className="w-full rounded border border-white/15 bg-black/30 px-2 py-1.5 text-[11px] text-white" />
                 <div className="grid grid-cols-3 gap-2">
                   {(['position', 'rotation', 'dimensions'] as const).map((kind) => (
@@ -686,6 +827,78 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
                 </label>
               </div>
             )}
+          </aside>
+        )}
+        {catalogueOpen && (
+          <aside className="absolute right-3 top-3 z-20 flex max-h-[min(94%,820px)] w-[min(440px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-cyan-300/30 bg-[#080d18]/[.97] shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-cyan-300/20 px-3 py-2">
+              <div>
+                <div className="text-[11px] font-mono font-semibold text-cyan-100">AUTOMATIC PARTS CATALOGUE</div>
+                <div className="text-[9px] text-slate-400">{catalogueRows.length.toLocaleString()} catalogue entries · source names and confidence retained</div>
+              </div>
+              <button type="button" onClick={() => setCatalogueOpen(false)} aria-label="Close parts catalogue" className="rounded p-1 text-slate-300 hover:bg-white/10"><Minimize2 size={13} /></button>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2 border-b border-white/10 p-2">
+              <button type="button" onClick={() => exportCatalogue('csv')} className="rounded border border-cyan-300/30 px-2 py-1 text-[9px] font-mono text-cyan-100 hover:bg-cyan-400/10">EXPORT CSV</button>
+              <button type="button" onClick={() => exportCatalogue('json')} className="rounded border border-cyan-300/30 px-2 py-1 text-[9px] font-mono text-cyan-100 hover:bg-cyan-400/10">EXPORT JSON</button>
+            </div>
+            <div className="grid grid-cols-[42px_minmax(0,1fr)_100px] gap-2 px-3 py-2 text-[9px] uppercase tracking-wider text-slate-500">
+              <span>Item</span><span>Component</span><span>Geometry</span>
+            </div>
+            <div
+              ref={catalogueViewportRef}
+              onScroll={(event) => setCatalogueScrollTop(event.currentTarget.scrollTop)}
+              className="custom-scrollbar h-[min(48vh,520px)] min-h-0 overflow-y-auto px-2 pb-2"
+              aria-label="Parts catalogue entries"
+            >
+              <div aria-hidden="true" style={{ height: catalogueStartIndex * catalogueRowHeight }} />
+              {catalogueVisibleRows.map((row) => (
+                <button
+                  type="button"
+                  key={row.componentId}
+                  onClick={() => { setSelectedId(row.componentId); setCatalogueOpen(false); setComponentsOpen(true); }}
+                  className="grid min-h-[44px] w-full grid-cols-[42px_minmax(0,1fr)_100px] items-center gap-2 border-t border-white/[.07] px-2 py-2 text-left hover:bg-cyan-400/[.07]"
+                >
+                  <span className="text-[10px] tabular-nums text-slate-500">{String(row.itemNumber).padStart(3, '0')}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[10px] text-slate-100">{row.name}</span>
+                    <span className="block truncate text-[9px] text-slate-500">{row.category} · {row.identificationConfidence}</span>
+                  </span>
+                  <span className="text-right text-[9px] tabular-nums text-slate-400">{row.vertices.toLocaleString()} v · {row.triangles.toLocaleString()} t</span>
+                </button>
+              ))}
+              <div aria-hidden="true" style={{ height: Math.max(0, catalogueRows.length - catalogueEndIndex) * catalogueRowHeight }} />
+            </div>
+            <div className="shrink-0 border-t border-white/10 px-3 py-2 text-[9px] leading-relaxed text-slate-500">
+              Dimensions use {catalogueRows[0]?.units || 'unverified source units'}. Component names remain suggestions unless source-defined or manually confirmed.
+            </div>
+          </aside>
+        )}
+        {measurementMode && (
+          <aside className="absolute bottom-3 right-3 z-20 w-[min(380px,calc(100%-24px))] rounded-xl border border-cyan-300/30 bg-[#080d18]/[.97] p-3 shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[11px] font-mono font-semibold text-cyan-100">MEASUREMENT TOOLKIT</div>
+              <button type="button" onClick={() => { setMeasurementMode(null); setMeasurementDraft([]); }} aria-label="Close measurement tool" className="rounded p-1 text-slate-300 hover:bg-white/10"><Minimize2 size={13} /></button>
+            </div>
+            <div className="mt-2 text-[10px] text-slate-300">
+              {measurementMode === 'distance' ? 'Select two points on the model to measure their separation.' : 'Select three points in order: first arm, vertex, second arm.'}
+              <span className="ml-1 text-cyan-200">{measurementDraft.length}/{measurementMode === 'distance' ? 2 : 3} points</span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={() => setMeasurementDraft([])} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-300">RESET CURRENT</button>
+              <button type="button" onClick={() => setMeasurementRecords([])} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-300">CLEAR RESULTS</button>
+            </div>
+            {measurementRecords.length > 0 && (
+              <div className="mt-2 max-h-28 space-y-1 overflow-y-auto border-t border-white/10 pt-2">
+                {measurementRecords.map((record) => (
+                  <div key={record.id} className="flex items-center justify-between gap-2 text-[10px]">
+                    <span className="text-slate-200">{record.kind === 'distance' ? 'Distance' : 'Angle'} · <strong className="text-cyan-100">{record.value.toFixed(3)} {record.units}</strong></span>
+                    <button type="button" aria-label="Delete measurement" onClick={() => setMeasurementRecords((current) => current.filter((item) => item.id !== record.id))} className="text-slate-500 hover:text-rose-200">×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="mt-2 text-[9px] leading-relaxed text-slate-500">Measurements are taken in the current viewer coordinate system. They are not labelled millimetres unless the source units have been established.</div>
           </aside>
         )}
       </div>

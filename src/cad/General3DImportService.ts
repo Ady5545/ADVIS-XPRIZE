@@ -67,8 +67,9 @@ async function parseModel(file: File, assets?: Map<string, string>): Promise<Par
     case 'dae': {
       const { ColladaLoader } = await import('three/addons/loaders/ColladaLoader.js');
       const collada = new ColladaLoader().parse(text(), '');
-      if (!collada.scene) throw new Error('The DAE file did not contain a usable scene.');
-      return collada.scene;
+      const scene = collada?.scene;
+      if (!scene) throw new Error('The DAE file did not contain a usable scene.');
+      return scene;
     }
     case 'amf': {
       const { AMFLoader } = await import('three/addons/loaders/AMFLoader.js');
@@ -102,6 +103,7 @@ type CollectedComponent = {
     positions: Float32Array;
     normals: Float32Array;
     indices: Uint32Array;
+    uvs?: Float32Array;
     primitive: 'triangles' | 'points';
     vertexCount: number;
     triangleCount: number;
@@ -251,7 +253,7 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
         groupedGeometry.setIndex(groupIndices);
         groupedGeometry.clearGroups();
         const groupMaterial = Array.isArray(material)
-          ? material[group.materialIndex] || material[0]
+          ? material[group.materialIndex ?? 0] || material[0]
           : material;
         const parts = splitConnectedIslands(groupedGeometry, `${name} · Material ${groupIndex + 1}`);
         if (parts.length === 1 && parts[0].confidence === 'unsplit') {
