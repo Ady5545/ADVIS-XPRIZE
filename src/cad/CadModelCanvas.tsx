@@ -33,18 +33,29 @@ function requestAdvisAboutCad(prompt: string) {
 
 function meshBounds(mesh: CadMeshData) {
   const positions = mesh.positions;
-  const minimum = new THREE.Vector3(Infinity, Infinity, Infinity);
-  const maximum = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+  let minX = Infinity;
+  let minY = Infinity;
+  let minZ = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let maxZ = -Infinity;
   for (let index = 0; index + 2 < positions.length; index += 3) {
     const x = positions[index];
     const y = positions[index + 1];
     const z = positions[index + 2];
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
-    minimum.min(new THREE.Vector3(x, y, z));
-    maximum.max(new THREE.Vector3(x, y, z));
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    minZ = Math.min(minZ, z);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+    maxZ = Math.max(maxZ, z);
   }
-  if (!Number.isFinite(minimum.x) || !Number.isFinite(maximum.x)) return new THREE.Box3();
-  return new THREE.Box3(minimum, maximum);
+  if (![minX, minY, minZ, maxX, maxY, maxZ].every(Number.isFinite)) return new THREE.Box3();
+  return new THREE.Box3(
+    new THREE.Vector3(minX, minY, minZ),
+    new THREE.Vector3(maxX, maxY, maxZ),
+  );
 }
 
 function makeGeometry(mesh: CadMeshData, center: THREE.Vector3, scale: number) {
