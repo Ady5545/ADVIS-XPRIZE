@@ -8,6 +8,7 @@ import {
 import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
 import * as THREE from 'three';
 import type { CadMeshData, CadModelComponent, CadModelData } from './CadTypes';
+import { resolveCadExplosionOffset, type CadVector3 } from './CadExplosionMath';
 
 type TransformMode = 'translate' | 'rotate' | 'scale';
 
@@ -37,6 +38,7 @@ function makeGeometry(mesh: CadMeshData, center: THREE.Vector3, scale: number) {
 
 function CadPart({
   component,
+  explosionOffset,
   center,
   scale,
   color,
@@ -50,6 +52,7 @@ function CadPart({
   onSelect,
 }: {
   component: CadModelComponent;
+  explosionOffset: CadVector3;
   center: THREE.Vector3;
   scale: number;
   color: string;
@@ -94,26 +97,28 @@ function CadPart({
   }, [displayMaterial]);
 
   return (
-    <group
-      ref={(node) => {
-        if (node) componentRefs.current.set(component.id, node);
-        else componentRefs.current.delete(component.id);
-      }}
-      visible={visible}
-      name={displayName}
-    >
-      {component.mesh.primitive === 'points' ? (
-        <points geometry={geometry} onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}>
-          <pointsMaterial color={color} size={0.025} sizeAttenuation />
-        </points>
-      ) : (
-        <mesh
-          geometry={geometry}
-          onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}
-        >
-          <primitive object={displayMaterial} attach="material" />
-        </mesh>
-      )}
+    <group position={explosionOffset}>
+      <group
+        ref={(node) => {
+          if (node) componentRefs.current.set(component.id, node);
+          else componentRefs.current.delete(component.id);
+        }}
+        visible={visible}
+        name={displayName}
+      >
+        {component.mesh.primitive === 'points' ? (
+          <points geometry={geometry} onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}>
+            <pointsMaterial color={color} size={0.025} sizeAttenuation />
+          </points>
+        ) : (
+          <mesh
+            geometry={geometry}
+            onClick={(event) => { event.stopPropagation(); onSelect(component.id); }}
+          >
+            <primitive object={displayMaterial} attach="material" />
+          </mesh>
+        )}
+      </group>
     </group>
   );
 }
@@ -136,6 +141,7 @@ function ModelScene({
   isolateId,
   partNames,
   syncTransformDraft,
+  explosionFactor,
 }: {
   model: CadModelData;
   components: CadModelComponent[];
@@ -154,6 +160,7 @@ function ModelScene({
   isolateId: string | null;
   partNames: Record<string, string>;
   syncTransformDraft: () => void;
+  explosionFactor: number;
 }) {
   const bounds = useMemo(() => meshBounds(model.mesh), [model.mesh]);
   const center = useMemo(() => bounds.getCenter(new THREE.Vector3()), [bounds]);
@@ -163,6 +170,22 @@ function ModelScene({
     return sphere.radius || 1;
   }, [bounds]);
   const scale = 1.8 / radius;
+  const componentCenters = useMemo(
+    () => components.map((component) => meshBounds(component.mesh).getCenter(new THREE.Vector3())),
+    [components],
+  );
+  const explosionOffsets = useMemo(() => new Map(components.map((component, index) => {
+    const partCenter = componentCenters[index];
+    const offset = resolveCadExplosionOffset(
+      [partCenter.x, partCenter.y, partCenter.z],
+      [center.x, center.y, center.z],
+      radius * scale * 0.55,
+      index,
+      components.length,
+      explosionFactor,
+    );
+    return [component.id, offset] as const;
+  })), [components, componentCenters, center, radius, scale, explosionFactor]);
   const selectedObject = selectedId ? componentRefs.current.get(selectedId) : undefined;
 
   return (
@@ -176,6 +199,7 @@ function ModelScene({
             <CadPart
               key={component.id}
               component={component}
+              explosionOffset={explosionOffsets.get(component.id) ?? [0, 0, 0]}
               center={center}
               scale={scale}
               color={colors[component.id] || component.color || DEFAULT_PART_COLOR}
@@ -223,6 +247,7 @@ export function CadModelCanvas({
   const [editing, setEditing] = useState(false);
   const [mode, setMode] = useState<TransformMode>('translate');
   const [wireframe, setWireframe] = useState(false);
+  const [explosionFactor, setExplosionFactor] = useState(0);
   const [componentsOpen, setComponentsOpen] = useState(false);
   const [componentSearch, setComponentSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -252,6 +277,7 @@ export function CadModelCanvas({
     setComponentsOpen(false);
     setComponentSearch('');
     setEditing(false);
+    setExplosionFactor(0);
     setHiddenIds([]);
     setDeletedIds([]);
     setLastDeletedId(null);
@@ -267,6 +293,7 @@ export function CadModelCanvas({
     group.position.set(0, 0, 0);
     group.rotation.set(0, 0, 0);
     group.scale.set(1, 1, 1);
+    setExplosionFactor(0);
     componentRefs.current.forEach((part) => {
       part.position.set(0, 0, 0);
       part.rotation.set(0, 0, 0);
@@ -278,6 +305,7 @@ export function CadModelCanvas({
 
   const visibleComponents = components.filter((part) => !deletedIds.includes(part.id));
   const filteredComponents = visibleComponents.filter((part) => (partNames[part.id] || part.name).toLowerCase().includes(componentSearch.trim().toLowerCase())).slice(0, 100);
+  const canExplode = visibleComponents.length > 1;
   const selectedComponent = visibleComponents.find((part) => part.id === selectedId) || null;
   const selectedGroup = selectedId ? componentRefs.current.get(selectedId) : undefined;
   const selectedBaseSize = useMemo(() => selectedComponent ? meshBounds(selectedComponent.mesh).getSize(new THREE.Vector3()) : new THREE.Vector3(), [selectedComponent]);
@@ -435,6 +463,40 @@ export function CadModelCanvas({
         </div>
       </div>
 
+      <div className="relative z-20 flex shrink-0 flex-wrap items-center gap-3 border-b border-cyan-400/15 bg-[#07101e] px-3 py-2">
+        <div className="flex min-w-[116px] flex-col">
+          <span className="text-[10px] font-mono font-semibold tracking-wider text-cyan-100">EXPLODED VIEW</span>
+          <span className="text-[9px] font-mono text-slate-500">
+            {canExplode ? `${visibleComponents.length} separable parts` : 'Single unsplit mesh'}
+          </span>
+        </div>
+        <input
+          type="range"
+          aria-label="Exploded view amount"
+          min="0"
+          max="100"
+          step="1"
+          value={Math.round(explosionFactor * 100)}
+          onChange={(event) => setExplosionFactor(Number(event.target.value) / 100)}
+          disabled={!canExplode}
+          className="min-w-[100px] flex-1 accent-cyan-400 disabled:opacity-30"
+        />
+        <span className="w-9 text-right text-[10px] font-mono tabular-nums text-cyan-100">{Math.round(explosionFactor * 100)}%</span>
+        <button
+          type="button"
+          disabled={!canExplode}
+          onClick={() => setExplosionFactor((value) => value >= 1 ? 0 : 1)}
+          className="rounded border border-cyan-300/30 px-3 py-1.5 text-[10px] font-mono text-cyan-100 hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-35"
+        >
+          {explosionFactor > 0 ? 'ASSEMBLE' : 'EXPLODE'}
+        </button>
+        {!canExplode && (
+          <span className="basis-full text-[9px] font-mono text-amber-200/75">
+            The importer found one unsplit mesh, so there are no separate parts to spread apart.
+          </span>
+        )}
+      </div>
+
       {editing && (
         <div className="relative z-10 shrink-0 border-b border-emerald-400/20 bg-emerald-400/5 px-3 py-1.5 text-[10px] font-mono text-emerald-100/80">
 Select a part in the model or the parts list. The gizmo and numeric controls now affect only that component.
@@ -469,6 +531,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             isolateId={isolateId}
             partNames={partNames}
             syncTransformDraft={syncTransformDraft}
+            explosionFactor={explosionFactor}
           />
         </Canvas>
         {componentsOpen && (
