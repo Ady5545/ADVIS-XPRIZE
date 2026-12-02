@@ -25,6 +25,7 @@ try {
     summarizeCadModelComparison,
     getCadModelUnits,
     areCadComparisonUnitsCompatible,
+    getCadModelSizeDelta,
   } = await bundle('src/cad/CadModelComparison.ts', 'cad-comparison.cjs');
 
   const row = (name, componentId) => ({
@@ -61,6 +62,21 @@ try {
   assert.equal(areCadComparisonUnitsCompatible(cadModel, { format: 'STP' }), true);
   assert.equal(areCadComparisonUnitsCompatible(cadModel, meshModel), false);
   assert.equal(areCadComparisonUnitsCompatible(meshModel, { format: 'GLB' }), false, 'matching unverified mesh formats do not establish matching physical units');
+  assert.deepEqual(
+    getCadModelSizeDelta(
+      { format: 'STEP', bounds: { size: [10, 20, 30] } },
+      { format: 'STP', bounds: { size: [12, 18, 35] } },
+    ),
+    [2, -2, 5],
+  );
+  assert.equal(
+    getCadModelSizeDelta(
+      { format: 'GLB', bounds: { size: [10, 20, 30] } },
+      { format: 'GLB', bounds: { size: [12, 18, 35] } },
+    ),
+    null,
+    'size deltas are not produced for unverified mesh units',
+  );
 
   console.log('CAD comparison contract tests passed: unique-name match, ambiguous duplicates, one-sided parts and unit compatibility.');
 } catch (error) {
