@@ -729,7 +729,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
           />
         </Canvas>
         {componentsOpen && (
-          <aside className="absolute right-3 top-3 z-10 flex max-h-[min(88%,760px)] w-[min(360px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-rose-400/30 bg-[#080d18]/95 shadow-2xl">
+          <aside className="absolute left-3 top-3 z-20 flex max-h-[min(94%,820px)] w-[min(380px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-rose-400/30 bg-[#080d18]/[.97] shadow-2xl">
             <div className="flex shrink-0 items-center justify-between border-b border-rose-400/20 px-3 py-2">
               <div className="text-[11px] font-mono font-semibold text-rose-100">COMPONENT WORKSPACE</div>
               <button type="button" onClick={() => setComponentsOpen(false)} aria-label="Close component colors" className="rounded p-1 text-slate-300 hover:bg-white/10"><Minimize2 size={13} /></button>
@@ -737,26 +737,43 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             <div className="shrink-0 p-2">
               <input value={componentSearch} onChange={(event) => setComponentSearch(event.target.value)} placeholder="Search component names…" aria-label="Search components" className="w-full rounded border border-white/15 bg-black/30 px-2 py-1.5 text-[10px] text-white placeholder:text-slate-500" />
             </div>
-            <div className="custom-scrollbar min-h-0 overflow-y-auto p-2">
-              {filteredComponents.map((part, index) => (
-                <div key={part.id} className={`mb-1 flex items-center gap-2 rounded-lg border px-2 py-2 ${selectedId === part.id ? 'border-rose-300/50 bg-rose-400/10' : 'border-white/10 bg-white/[0.025]'}`}>
-                  <button type="button" onClick={() => setSelectedId(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={partNames[part.id] || part.name}>
-                    <span className="mr-2 text-slate-500">{String(index + 1).padStart(2, '0')}</span>{partNames[part.id] || part.name}
-                    <span className="ml-1 text-[9px] text-slate-500">{part.confidence === 'source-defined' ? 'SOURCE' : part.confidence === 'geometry-derived' ? 'AUTO' : 'WHOLE MESH'}</span>
-                    {selectedId === part.id && <Check size={11} className="ml-1 inline text-emerald-300" />}
-                  </button>
-                  <button type="button" title={hiddenIds.includes(part.id) ? 'Show component' : 'Hide component'} onClick={() => setHiddenIds((current) => current.includes(part.id) ? current.filter((id) => id !== part.id) : [...current, part.id])} className="rounded p-1 text-slate-400 hover:bg-white/10">{hiddenIds.includes(part.id) ? <EyeOff size={13} /> : <Eye size={13} />}</button>
-                  <button type="button" title={isolateId === part.id ? 'Show all components' : 'Isolate component'} onClick={() => setIsolateId((current) => current === part.id ? null : part.id)} className={`rounded p-1 ${isolateId === part.id ? 'text-emerald-300' : 'text-slate-400 hover:bg-white/10'}`}><Crosshair size={13} /></button>
-                  <input
-                    type="color"
-                    aria-label={`Color for ${part.name}`}
-                    title={`Change ${part.name} color`}
-                    value={colors[part.id] || part.color || DEFAULT_PART_COLOR}
-                    onChange={(event) => setPartColor(part.id, event.target.value)}
-                    className="h-7 w-9 shrink-0 cursor-pointer rounded border border-white/20 bg-transparent p-0.5"
-                  />
-                </div>
-              ))}
+            <div
+              ref={explorerViewportRef}
+              onScroll={(event) => setExplorerScrollTop(event.currentTarget.scrollTop)}
+              className="custom-scrollbar h-[min(42vh,420px)] min-h-0 overflow-y-auto p-2"
+              aria-label="Component list"
+            >
+              <div aria-hidden="true" style={{ height: explorerStartIndex * explorerRowHeight }} />
+              {explorerRows.map((part, index) => {
+                const absoluteIndex = explorerStartIndex + index;
+                const identity = componentIdentityMap.get(part.id);
+                const label = identity?.displayName || part.name;
+                return (
+                  <div
+                    key={part.id}
+                    data-cad-component-id={part.id}
+                    className={`mb-1 flex min-h-[38px] items-center gap-2 rounded-lg border px-2 py-1.5 ${selectedId === part.id ? 'border-rose-300/50 bg-rose-400/10' : 'border-white/10 bg-white/[0.025]'}`}
+                  >
+                    <button type="button" onClick={() => setSelectedId(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={label}>
+                      <span className="mr-2 text-slate-500">{String(absoluteIndex + 1).padStart(3, '0')}</span>{label}
+                      <span className="ml-1 text-[9px] text-cyan-200/70">{identity?.confidence || 'unknown'}</span>
+                      <span className="ml-1 text-[9px] text-slate-500">{identity?.category || 'Unclassified'}</span>
+                      {selectedId === part.id && <Check size={11} className="ml-1 inline text-emerald-300" />}
+                    </button>
+                    <button type="button" title={hiddenIds.includes(part.id) ? 'Show component' : 'Hide component'} aria-label={hiddenIds.includes(part.id) ? 'Show component' : 'Hide component'} onClick={() => setHiddenIds((current) => current.includes(part.id) ? current.filter((id) => id !== part.id) : [...current, part.id])} className="rounded p-1 text-slate-400 hover:bg-white/10">{hiddenIds.includes(part.id) ? <EyeOff size={13} /> : <Eye size={13} />}</button>
+                    <button type="button" title={isolateId === part.id ? 'Show all components' : 'Isolate component'} aria-label={isolateId === part.id ? 'Show all components' : 'Isolate component'} onClick={() => setIsolateId((current) => current === part.id ? null : part.id)} className={`rounded p-1 ${isolateId === part.id ? 'text-emerald-300' : 'text-slate-400 hover:bg-white/10'}`}><Crosshair size={13} /></button>
+                    <input
+                      type="color"
+                      aria-label={`Color for ${label}`}
+                      title={`Change ${label} color`}
+                      value={colors[part.id] || part.color || DEFAULT_PART_COLOR}
+                      onChange={(event) => setPartColor(part.id, event.target.value)}
+                      className="h-7 w-9 shrink-0 cursor-pointer rounded border border-white/20 bg-transparent p-0.5"
+                    />
+                  </div>
+                );
+              })}
+              <div aria-hidden="true" style={{ height: Math.max(0, filteredComponents.length - explorerEndIndex) * explorerRowHeight }} />
             </div>
             <div className="shrink-0 border-t border-rose-400/20 px-3 py-2 text-[10px] text-slate-400">
               {visibleComponents.length} active · {deletedIds.length} deleted · {hiddenIds.length} hidden · showing {filteredComponents.length} of {visibleComponents.length}
@@ -765,6 +782,13 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             {selectedComponent && (
               <div className="shrink-0 space-y-2 border-t border-rose-400/20 p-3">
                 <div className="text-[10px] font-mono font-semibold text-emerald-200">SELECTED COMPONENT</div>
+                <div className="flex flex-wrap items-center gap-2 text-[9px] text-slate-400">
+                  <span>{selectedIdentity?.category || 'Unclassified'}</span>
+                  <span>·</span>
+                  <span>{selectedIdentity?.confidence || 'unknown'} identification</span>
+                  <span>·</span>
+                  <span>{selectedComponent.segmentation}</span>
+                </div>
                 <input value={partNames[selectedComponent.id] || selectedComponent.name} onChange={(event) => setPartNames((current) => ({ ...current, [selectedComponent.id]: event.target.value }))} aria-label="Component name" className="w-full rounded border border-white/15 bg-black/30 px-2 py-1.5 text-[11px] text-white" />
                 <div className="grid grid-cols-3 gap-2">
                   {(['position', 'rotation', 'dimensions'] as const).map((kind) => (
@@ -792,6 +816,78 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
                 </label>
               </div>
             )}
+          </aside>
+        )}
+        {catalogueOpen && (
+          <aside className="absolute right-3 top-3 z-20 flex max-h-[min(94%,820px)] w-[min(440px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-cyan-300/30 bg-[#080d18]/[.97] shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-cyan-300/20 px-3 py-2">
+              <div>
+                <div className="text-[11px] font-mono font-semibold text-cyan-100">AUTOMATIC PARTS CATALOGUE</div>
+                <div className="text-[9px] text-slate-400">{catalogueRows.length.toLocaleString()} catalogue entries · source names and confidence retained</div>
+              </div>
+              <button type="button" onClick={() => setCatalogueOpen(false)} aria-label="Close parts catalogue" className="rounded p-1 text-slate-300 hover:bg-white/10"><Minimize2 size={13} /></button>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2 border-b border-white/10 p-2">
+              <button type="button" onClick={() => exportCatalogue('csv')} className="rounded border border-cyan-300/30 px-2 py-1 text-[9px] font-mono text-cyan-100 hover:bg-cyan-400/10">EXPORT CSV</button>
+              <button type="button" onClick={() => exportCatalogue('json')} className="rounded border border-cyan-300/30 px-2 py-1 text-[9px] font-mono text-cyan-100 hover:bg-cyan-400/10">EXPORT JSON</button>
+            </div>
+            <div className="grid grid-cols-[42px_minmax(0,1fr)_100px] gap-2 px-3 py-2 text-[9px] uppercase tracking-wider text-slate-500">
+              <span>Item</span><span>Component</span><span>Geometry</span>
+            </div>
+            <div
+              ref={catalogueViewportRef}
+              onScroll={(event) => setCatalogueScrollTop(event.currentTarget.scrollTop)}
+              className="custom-scrollbar h-[min(48vh,520px)] min-h-0 overflow-y-auto px-2 pb-2"
+              aria-label="Parts catalogue entries"
+            >
+              <div aria-hidden="true" style={{ height: catalogueStartIndex * catalogueRowHeight }} />
+              {catalogueVisibleRows.map((row) => (
+                <button
+                  type="button"
+                  key={row.componentId}
+                  onClick={() => { setSelectedId(row.componentId); setCatalogueOpen(false); setComponentsOpen(true); }}
+                  className="grid min-h-[44px] w-full grid-cols-[42px_minmax(0,1fr)_100px] items-center gap-2 border-t border-white/[.07] px-2 py-2 text-left hover:bg-cyan-400/[.07]"
+                >
+                  <span className="text-[10px] tabular-nums text-slate-500">{String(row.itemNumber).padStart(3, '0')}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[10px] text-slate-100">{row.name}</span>
+                    <span className="block truncate text-[9px] text-slate-500">{row.category} · {row.identificationConfidence}</span>
+                  </span>
+                  <span className="text-right text-[9px] tabular-nums text-slate-400">{row.vertices.toLocaleString()} v · {row.triangles.toLocaleString()} t</span>
+                </button>
+              ))}
+              <div aria-hidden="true" style={{ height: Math.max(0, catalogueRows.length - catalogueEndIndex) * catalogueRowHeight }} />
+            </div>
+            <div className="shrink-0 border-t border-white/10 px-3 py-2 text-[9px] leading-relaxed text-slate-500">
+              Dimensions use {catalogueRows[0]?.units || 'unverified source units'}. Component names remain suggestions unless source-defined or manually confirmed.
+            </div>
+          </aside>
+        )}
+        {measurementMode && (
+          <aside className="absolute bottom-3 right-3 z-20 w-[min(380px,calc(100%-24px))] rounded-xl border border-cyan-300/30 bg-[#080d18]/[.97] p-3 shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[11px] font-mono font-semibold text-cyan-100">MEASUREMENT TOOLKIT</div>
+              <button type="button" onClick={() => { setMeasurementMode(null); setMeasurementDraft([]); }} aria-label="Close measurement tool" className="rounded p-1 text-slate-300 hover:bg-white/10"><Minimize2 size={13} /></button>
+            </div>
+            <div className="mt-2 text-[10px] text-slate-300">
+              {measurementMode === 'distance' ? 'Select two points on the model to measure their separation.' : 'Select three points in order: first arm, vertex, second arm.'}
+              <span className="ml-1 text-cyan-200">{measurementDraft.length}/{measurementMode === 'distance' ? 2 : 3} points</span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={() => setMeasurementDraft([])} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-300">RESET CURRENT</button>
+              <button type="button" onClick={() => setMeasurementRecords([])} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-300">CLEAR RESULTS</button>
+            </div>
+            {measurementRecords.length > 0 && (
+              <div className="mt-2 max-h-28 space-y-1 overflow-y-auto border-t border-white/10 pt-2">
+                {measurementRecords.map((record) => (
+                  <div key={record.id} className="flex items-center justify-between gap-2 text-[10px]">
+                    <span className="text-slate-200">{record.kind === 'distance' ? 'Distance' : 'Angle'} · <strong className="text-cyan-100">{record.value.toFixed(3)} {record.units}</strong></span>
+                    <button type="button" aria-label="Delete measurement" onClick={() => setMeasurementRecords((current) => current.filter((item) => item.id !== record.id))} className="text-slate-500 hover:text-rose-200">×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="mt-2 text-[9px] leading-relaxed text-slate-500">Measurements are taken in the current viewer coordinate system. They are not labelled millimetres unless the source units have been established.</div>
           </aside>
         )}
       </div>
