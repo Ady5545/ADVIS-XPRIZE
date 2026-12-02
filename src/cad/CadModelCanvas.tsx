@@ -222,6 +222,7 @@ export function CadModelCanvas({
   const [mode, setMode] = useState<TransformMode>('translate');
   const [wireframe, setWireframe] = useState(false);
   const [componentsOpen, setComponentsOpen] = useState(false);
+  const [componentSearch, setComponentSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [colors, setColors] = useState<Record<string, string>>({});
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
@@ -247,6 +248,7 @@ export function CadModelCanvas({
     setColors(Object.fromEntries(baseComponents.map((part) => [part.id, part.color || DEFAULT_PART_COLOR])));
     setSelectedId(baseComponents[0]?.id ?? null);
     setComponentsOpen(false);
+    setComponentSearch('');
     setEditing(false);
     setHiddenIds([]);
     setDeletedIds([]);
@@ -267,6 +269,7 @@ export function CadModelCanvas({
   }, []);
 
   const visibleComponents = components.filter((part) => !deletedIds.includes(part.id));
+  const filteredComponents = visibleComponents.filter((part) => (partNames[part.id] || part.name).toLowerCase().includes(componentSearch.trim().toLowerCase())).slice(0, 100);
   const selectedComponent = visibleComponents.find((part) => part.id === selectedId) || null;
   const selectedGroup = selectedId ? componentRefs.current.get(selectedId) : undefined;
   const selectedBaseSize = useMemo(() => selectedComponent ? meshBounds(selectedComponent.mesh).getSize(new THREE.Vector3()) : new THREE.Vector3(), [selectedComponent]);
@@ -465,8 +468,11 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
               <div className="text-[11px] font-mono font-semibold text-rose-100">COMPONENT WORKSPACE</div>
               <button type="button" onClick={() => setComponentsOpen(false)} aria-label="Close component colors" className="rounded p-1 text-slate-300 hover:bg-white/10"><Minimize2 size={13} /></button>
             </div>
+            <div className="shrink-0 p-2">
+              <input value={componentSearch} onChange={(event) => setComponentSearch(event.target.value)} placeholder="Search component names…" aria-label="Search components" className="w-full rounded border border-white/15 bg-black/30 px-2 py-1.5 text-[10px] text-white placeholder:text-slate-500" />
+            </div>
             <div className="custom-scrollbar min-h-0 overflow-y-auto p-2">
-              {visibleComponents.map((part, index) => (
+              {filteredComponents.map((part, index) => (
                 <div key={part.id} className={`mb-1 flex items-center gap-2 rounded-lg border px-2 py-2 ${selectedId === part.id ? 'border-rose-300/50 bg-rose-400/10' : 'border-white/10 bg-white/[0.025]'}`}>
                   <button type="button" onClick={() => setSelectedId(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={partNames[part.id] || part.name}>
                     <span className="mr-2 text-slate-500">{String(index + 1).padStart(2, '0')}</span>{partNames[part.id] || part.name}
@@ -487,7 +493,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
               ))}
             </div>
             <div className="shrink-0 border-t border-rose-400/20 px-3 py-2 text-[10px] text-slate-400">
-              {visibleComponents.length} active · {deletedIds.length} deleted · {hiddenIds.length} hidden
+              {visibleComponents.length} active · {deletedIds.length} deleted · {hiddenIds.length} hidden · showing {filteredComponents.length} of {visibleComponents.length}
             </div>
             {selectedComponent && (
               <div className="shrink-0 space-y-2 border-t border-rose-400/20 p-3">
