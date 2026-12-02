@@ -233,19 +233,43 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
   components: CollectedComponent[];
 } {
   const sources: Array<{ geometry: THREE.BufferGeometry; name: string; color?: string; material?: THREE.Material | THREE.Material[]; segmentation: CadModelComponent['segmentation']; confidence: CadModelComponent['confidence'] }> = [];
+  const appendParts = (parts: ReturnType<typeof splitConnectedIslands>, material?: THREE.Material | THREE.Material[]) => {
+    for (const part of parts) {
+      sources.push({ ...part, color: materialColor(material), material });
+    }
+  };
   const addSource = (geometry: THREE.BufferGeometry, name: string, material?: THREE.Material | THREE.Material[], sourceDefined = false) => {
-    const islands = splitConnectedIslands(geometry, name);
-    if (sourceDefined && islands.length === 1 && islands[0].confidence === 'unsplit') {
-      islands[0].segmentation = 'scene-object';
-      islands[0].confidence = 'source-defined';
-    }
-    for (const island of islands) {
-      sources.push({
-        ...island,
-        color: materialColor(material),
-        material,
+    if (geometry.groups.length > 1) {
+      const sourceIndex = geometry.getIndex();
+      geometry.groups.forEach((group, groupIndex) => {
+        const groupedGeometry = geometry.clone();
+        const groupIndices: number[] = [];
+        for (let i = 0; i < group.count; i++) {
+          const element = group.start + i;
+          groupIndices.push(sourceIndex ? sourceIndex.getX(element) : element);
+        }
+        groupedGeometry.setIndex(groupIndices);
+        groupedGeometry.clearGroups();
+        const groupMaterial = Array.isArray(material)
+          ? material[group.materialIndex] || material[0]
+          : material;
+        const parts = splitConnectedIslands(groupedGeometry, `${name} · Material ${groupIndex + 1}`);
+        if (parts.length === 1 && parts[0].confidence === 'unsplit') {
+          parts[0].segmentation = 'material-group';
+          parts[0].confidence = 'source-defined';
+        }
+        appendParts(parts, groupMaterial);
       });
+      geometry.dispose();
+      return;
     }
+
+    const parts = splitConnectedIslands(geometry, name);
+    if (sourceDefined && parts.length === 1 && parts[0].confidence === 'unsplit') {
+      parts[0].segmentation = 'scene-object';
+      parts[0].confidence = 'source-defined';
+    }
+    appendParts(parts, material);
   };
   if (parsed instanceof THREE.BufferGeometry) {
     addSource(parsed, fileName);
