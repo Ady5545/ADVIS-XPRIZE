@@ -27,3 +27,9 @@ Identify the art direction phase and load specialized references on demand:
 1. **One Horizontal Image Per Section:** Never generate generic full-page mockups that cram entire websites into a single prompt.
 2. **Composition Variety:** Strictly ban identical repetitive 50/50 left-text/right-image layouts across consecutive sections.
 3. **Shared Palette Spine:** All section prompts in a project must reuse the exact same color hexes and atmosphere rules.
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

@@ -25,3 +25,9 @@ The detector emits JSON with pattern counts, samples, text metrics, and an `ai_t
 - Keep the Apache-2.0 `LICENSE.txt` and the source `NOTICE` with this code.
 
 The detector uses Python's standard library. The upstream test subset under `tests/` uses pytest.
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

@@ -31,3 +31,9 @@ Select the specialized intelligence workflow required for the current task:
 1. **Prefer Knowledge Graphs Over Brute-Force Grep:** Use codebase-memory-mcp tools (search_graph, 	race_path, get_code_snippet, check_index_coverage) first. Fall back to grep/find only for string literals, configuration files, and non-indexed assets.
 2. **Read-Only Invariant for Analysis:** Exploration, health diagnostics, and pre-modification checks are non-destructive and must not alter source files.
 3. **Verify Blast Radius Before Modifying Shared Code:** Always check callers and downstream dependents before refactoring or removing functions.
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

@@ -156,3 +156,9 @@ When inspecting screenshots via `view_file`, check:
 | Testing only 1920×1080 | Missing laptop and mobile constraints | Run Playwright across the 5 viewports in the matrix |
 | First-visit modals blocking hero | Fresh local storage in browser context | Use `addInitScript` to pre-seed dismissed flags in test script |
 | Server unreachable in Windows sandbox | Cross-process local network isolation | Probe in same command or run verify script with bypass sandbox |
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

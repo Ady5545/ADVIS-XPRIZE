@@ -38,3 +38,9 @@ For new writing, write to the brief and the user's voice; do not pretend that a 
 - Never run Sloptrim's `--clean` automatically on source text. Character cleanup can alter meaningful script, typography, or whitespace; only use it on a copy when explicitly requested and after reviewing a diff.
 
 See [pattern overlap](references/pattern-overlap.md), [source audit](references/source-audit.md), and [evaluation cases](references/evaluation-cases.md) for the design rationale and test contract.
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

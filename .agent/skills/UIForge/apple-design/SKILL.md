@@ -26,3 +26,9 @@ Evaluate what aspect of Apple-grade interface design is needed:
 4. **Velocity Handoff:** Preserve pointer release velocity when the target API supports it. Pass absolute velocity to APIs that expect px/s; normalize by `(target - current)` only for APIs that explicitly require target-relative velocity.
 5. **Momentum Projection:** Project momentum to determine snap endpoints rather than snapping from the release position.
 6. **Rubber-Banding:** Never hard-stop at boundaries; provide progressive resistance.
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

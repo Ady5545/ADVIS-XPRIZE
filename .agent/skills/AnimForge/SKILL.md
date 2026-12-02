@@ -80,3 +80,9 @@ Use these realistic requests to verify that routing selects the smallest correct
 ## Context budget
 
 The index should remain the first and usually only file read for routing. Do not load the entire motion family. In most tasks, one specialist skill is sufficient; two is the normal upper bound unless the user explicitly requests a multi-stage audit or production workflow.
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

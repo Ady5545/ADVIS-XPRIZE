@@ -175,3 +175,9 @@ For other systems, show the fix snippets from the audit and guide the user throu
 - Suppress findings below 0.4 confidence threshold
 - Always show fix snippets with recommendations
 - Frame savings as monthly recurring, not one-time
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

@@ -27,3 +27,9 @@ For each material finding, record: severity, exact span, source pattern ID/name,
 - **UNRESOLVED:** a fact, quote, citation, or intended meaning cannot be verified. Do not guess or silently edit it.
 
 Only one correction-and-revalidation loop is permitted. Report raw scores only when requested. A score never establishes authorship.
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

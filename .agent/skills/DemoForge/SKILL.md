@@ -11,7 +11,7 @@ You built it. Now let's brag about it.
 
 Parse all flags before inspecting the project. If `--voice` is present, enable narration for this run only; narration is otherwise off.
 
-**Model dispatch:** On Claude Opus 5.5, Sonnet 5.5 or Fable 5.2, use the bundled Slim workflow unless the invocation requests `--full` / full DemoForge, `--voice`, `--real-sfx`, or `--real-soundtrack`. Read `slim.md` and follow it for the rest of the run; pass through all compatible options and user direction. Never route voice or real-audio requests to Slim or silently drop those flags. Briefly tell the user which path is active and how to request `--full`. For every other model, or when the model is unknown, use full DemoForge.
+**Production path:** Always use the full DemoForge workflow below. There is no model-dependent dispatch or alternate Slim path. Parse every supported option and preserve all user direction; never silently drop a requested flag.
 
 Options: `--tone` (preset/freeform; inferred), `--format` (landscape default, vertical, square), `--duration <seconds>` (auto 15–25s unless explicitly set), `--no-music`, `--no-sfx`, `--title`, `--voice`, `--real-sfx`, `--real-soundtrack`. Parse the complete invocation before inspection; explicit duration overrides the default range and storyboard scene durations must sum to it.
 
@@ -29,7 +29,7 @@ Use progressive disclosure; do not preload the skill tree.
 - Load only the selected tone, music cue JSON, frame preset, template or example. Never read whole asset directories.
 - Run scripts and CLI commands directly; inspect their source only when debugging, auditing or modifying them.
 - Read the narrowest relevant reference section. Do not recursively load a module's references or duplicate documentation into handoffs.
-- Keep the plan/brief as the source of truth. Pass forward concise product facts, approved storyboard, design constraints, chosen assets and unresolved decisions; do not restate established context.
+- Keep the plan/brief as the source of truth. For reproducible composition, use the same captured evidence, local media assets, plan and composition source; avoid runtime network fetches, wall-clock-dependent behavior and unseeded randomness. Seed any intentional randomness and record the seed in the brief. A consistent edit is expected from identical inputs; byte-identical MP4 output is not guaranteed across browser, OS or encoder versions. Pass forward concise product facts, approved storyboard, design constraints, chosen assets and unresolved decisions; do not restate established context.
 - Preserve user approval, licensing, safety and QA gates. Token savings never justify skipping verification.
 
 ## Output directory
@@ -61,7 +61,13 @@ When music is selected, include compact cue guidance. Read only the selected tra
 
 For `--real-sfx`, read `references/earshot/OPENVERSE.md` and `references/earshot/earshot/SKILL.md`; verify licences on original item pages and the exact used trim. For `--real-soundtrack`, also read `references/earshot/real-sound/SKILL.md` and only the references/scripts it routes to. These heavier modules are optional and must not be pulled into normal DemoForge runs; their runtimes are not default dependencies.
 
-Gate: the plan exists and scene durations total 15–25 seconds unless the user specifies otherwise.
+Gate: the plan exists and scene durations total the target duration (15–25 seconds by default). Run the bundled validator before composition:
+
+```bash
+python <skill-dir>/scripts/validate_run.py --plan <output-dir>/demoforge-plan.md
+```
+
+The validator checks storyboard arithmetic and the supported aspect-ratio/export-dimension contract. If the user explicitly requested a duration outside 15–25 seconds, pass `--allow-custom-duration`.
 
 
 ### Optional visual-direction references
@@ -91,15 +97,22 @@ Read [references/step-4-deliver.md](references/step-4-deliver.md).
 
 1. Complete the pre-render check and inspect its snapshots.
 2. Run preview; obtain user approval before rendering.
-3. Render `<output-dir>/demoforge.mp4`.
+3. Render `<output-dir>/demoforge.mp4`. DemoForge's supported delivery container is MP4 (H.264-compatible); `--format` selects aspect ratio, not a container. Do not promise or produce alternate container formats as part of this workflow.
 4. Inspect representative frames from the **exported MP4**, not only the source composition: hook, key product moments, transitions and ending. Check for clipping, overlap, illegible type, missing/black media, flicker and timing defects.
 5. Listen to the final audio mix when audio is present. Check intelligibility, balance, clipping, unwanted silence and sync. Do not claim listening if playback was unavailable; report that limitation.
-6. Pick a settled, shareable poster frame, save `brag.jpg`, and bake it as frame 0 without changing remaining video timing/audio.
+6. Pick a settled, shareable poster frame, save `demoforge.jpg`, and bake it as frame 0 without changing remaining video timing/audio.
 7. Write `share-copy.txt`.
 
 For `--real-sfx`, every used external effect needs item-page licence evidence and an exact-trim realness check. For `--real-soundtrack`, complete the licence audit, credits, final mux and Earshot final-film QA. Never deliver with an unconfirmed/blocked used asset.
 
-Delivery gate: MP4 exists and is non-empty; poster matches the video and is baked as frame 0; share copy exists; visual and audio review is complete or any unavailable check is explicitly disclosed; all applicable licensing gates pass.
+After finalizing the MP4, run the standard-library delivery validator:
+
+```bash
+python <skill-dir>/scripts/validate_run.py --plan <output-dir>/demoforge-plan.md --output-dir <output-dir> --require-rendered
+python -m unittest discover -s <skill-dir>/scripts -p 'test_validate_run.py'
+```
+
+Delivery gate: MP4, poster and share copy exist and are non-empty; ffprobe verifies a video stream when installed; poster matches the video and is baked as frame 0; visual and audio review is complete or unavailable checks are explicitly disclosed; all applicable licensing gates pass. The validator supplements—not replaces—visual/audio review.
 
 ## Creative laws
 
@@ -113,3 +126,9 @@ Delivery gate: MP4 exists and is non-empty; poster matches the video and is bake
 A useful shape is hook → reveal → 2–3 highlights → punchline/outro. Adapt it to the product; it is not a fixed template.
 
 Full tone definitions: [references/tones.md](references/tones.md). Read only when the selected tone needs more detail.
+
+
+## DevForge Orchestration (Mandatory)
+- When this skill is invoked directly, invoke the `AutoForge` skill first to route the task through DevForge's central workflow, approval gates, and verification standards.
+- If invoked within an already active AutoForge workflow, do not re-enter AutoForge; continue within that workflow. This prevents recursive orchestration.
+- `AgentForge` is used only when AutoForge determines that subagents are actually needed. Do not invoke AgentForge for single-agent work.

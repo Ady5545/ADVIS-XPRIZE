@@ -4,10 +4,10 @@
 
 ```bash
 cd <output-dir>/composition
-npx hyperframes check   # brag's single pre-render gate — fix every error it reports
+npx hyperframes check   # DemoForge's single pre-render gate — fix every error it reports
 ```
 
-Fix all errors. `check` is brag's single pre-render gate — run it and fix everything it reports, including WCAG contrast failures (they gate as errors, not warnings). Each contrast finding carries a suggested compliant color, so apply it or adjust within the palette family and re-run `check` — most fixes need no screenshot. There is no per-element contrast escape hatch for real text; the only bypass is `check --no-contrast`, which skips the entire WCAG pass (all-or-nothing), not a way to accept one borderline element. For exact contrast thresholds, layout escape hatches, and reporting details, follow the current hyperframes-cli `check` guidance. `check`'s layout pass backstops the "keep all text readable" creative law — fix any reported overflow.
+Fix all errors. `check` is DemoForge's single pre-render gate — run it and fix everything it reports, including WCAG contrast failures (they gate as errors, not warnings). Each contrast finding carries a suggested compliant color, so apply it or adjust within the palette family and re-run `check` — most fixes need no screenshot. There is no per-element contrast escape hatch for real text; the only bypass is `check --no-contrast`, which skips the entire WCAG pass (all-or-nothing), not a way to accept one borderline element. For exact contrast thresholds, layout escape hatches, and reporting details, follow the current hyperframes-cli `check` guidance. `check`'s layout pass backstops the "keep all text readable" creative law — fix any reported overflow.
 
 Capture and inspect visual evidence before rendering:
 
@@ -32,20 +32,31 @@ If the user approves or asks to render:
 ## Render
 
 ```bash
-npx hyperframes render --output ../brag.mp4
+npx hyperframes render --output ../demoforge.mp4
 ```
 
-This outputs to `<output-dir>/brag.mp4` (one level up from the composition directory).
+This outputs to `<output-dir>/demoforge.mp4` (one level up from the composition directory).
 
 For a faster iteration render:
 ```bash
-npx hyperframes render --quality draft --output ../brag.mp4
+npx hyperframes render --quality draft --output ../demoforge.mp4
 ```
 
 For final delivery:
 ```bash
-npx hyperframes render --quality high --output ../brag.mp4
+npx hyperframes render --quality high --output ../demoforge.mp4
 ```
+
+## Automated delivery check
+
+After rendering and creating `demoforge.jpg` and `share-copy.txt`, run:
+
+```bash
+python <skill-dir>/scripts/validate_run.py --plan <output-dir>/demoforge-plan.md --output-dir <output-dir> --require-rendered
+python -m unittest discover -s <skill-dir>/scripts -p 'test_validate_run.py'
+```
+
+The validator checks storyboard timing, the selected aspect-ratio profile, required non-empty deliverables, and the MP4 video stream through ffprobe when available. For a duration explicitly requested outside 15–25 seconds, pass `--allow-custom-duration` to the plan validation step. A missing ffprobe is reported as a skipped metadata check, not a false pass.
 
 ## Final exported-video QA
 
@@ -180,18 +191,18 @@ must pass the module's QA/master gates. The upstream workflow writes its
 mastered mix to `out/audio/soundtrack.wav`. The video-only render must have
 been copied to `out/film.mp4` before cue extraction (Step 3).
 
-Then mux that soundtrack onto `brag.mp4` (run from `<output-dir>/`):
+Then mux that soundtrack onto `demoforge.mp4` (run from `<output-dir>/`):
 
 ```bash
 node <skill-dir>/references/earshot/real-sound/scripts/mux.mjs \
   --root . \
-  --video brag.mp4 \
+  --video demoforge.mp4 \
   --audio out/audio/soundtrack.wav \
-  --out brag.mp4 \
-  --keep-old out/superseded/brag-video-only.mp4
+  --out demoforge.mp4 \
+  --keep-old out/superseded/demoforge-video-only.mp4
 ```
 
-Run `earshot critique brag.mp4` on the muxed result and resolve critical /
+Run `earshot critique demoforge.mp4` on the muxed result and resolve critical /
 major findings. The mux script stream-copies the video and verifies that both
 streams exist. Only after this gate should you extract and bake the poster
 frame. Keep `CREDITS.md` and `out/CREDITS_description.txt` in the output
@@ -206,7 +217,7 @@ You built this composition, so you already know its strongest moment and exactly
 
 ```bash
 # use the timestamp of your strongest settled beat, e.g. 3.2s
-ffmpeg -ss 3.2 -i ../brag.mp4 -frames:v 1 -q:v 2 ../brag.jpg
+ffmpeg -ss 3.2 -i ../demoforge.mp4 -frames:v 1 -q:v 2 ../demoforge.jpg
 ```
 
 Aim for a frame that's postable on its own (the "show the thing" law — any frozen frame should be shareable). If the pulled frame lands on a transition or mid-animation, nudge the timestamp a few tenths of a second and re-extract.
@@ -215,17 +226,17 @@ Aim for a frame that's postable on its own (the "show the thing" law — any fro
 
 A bare `.mp4` has no `poster` attribute — every player and platform picks its own idle thumbnail, and almost all of them grab **frame 0**. Slack, Twitter/X, and Discord regenerate thumbnails server-side and ignore embedded cover-art metadata, so the *only* reliable way to control the idle image everywhere is to make frame 0 *be* the poster.
 
-Replace **only** the first frame's pixels with `brag.jpg`, leaving every other frame and all timing untouched — same duration, same frame count, audio copied through. At 30fps the poster shows for 1/30s before the intro rolls, so it's imperceptible on playback but it's what every thumbnail grabber sees. From `<output-dir>`:
+Replace **only** the first frame's pixels with `demoforge.jpg`, leaving every other frame and all timing untouched — same duration, same frame count, audio copied through. At 30fps the poster shows for 1/30s before the intro rolls, so it's imperceptible on playback but it's what every thumbnail grabber sees. From `<output-dir>`:
 
 ```bash
-ffmpeg -y -i brag.mp4 -i brag.jpg \
+ffmpeg -y -i demoforge.mp4 -i demoforge.jpg \
   -filter_complex "[0:v][1:v]overlay=0:0:enable='eq(n,0)'[v]" \
   -map "[v]" -map 0:a? -c:v libx264 -crf 18 -preset slow -pix_fmt yuv420p \
-  -c:a copy -movflags +faststart brag.poster.mp4 \
-  && mv brag.poster.mp4 brag.mp4
+  -c:a copy -movflags +faststart demoforge.poster.mp4 \
+  && mv demoforge.poster.mp4 demoforge.mp4
 ```
 
-The poster (`brag.jpg`) matches the video's dimensions because it was pulled from the same render, so the overlay lines up exactly. Keep `brag.jpg` alongside — it's the custom-thumbnail asset for platforms that accept an upload (Instagram, TikTok, YouTube, Facebook, and the LinkedIn post editor) and the `poster="brag.jpg"` image for any `<video>` that embeds the brag (a gallery card, the user's site).
+The poster (`demoforge.jpg`) matches the video's dimensions because it was pulled from the same render, so the overlay lines up exactly. Keep `demoforge.jpg` alongside — it's the custom-thumbnail asset for platforms that accept an upload (Instagram, TikTok, YouTube, Facebook, and the LinkedIn post editor) and the `poster="demoforge.jpg"` image for any `<video>` that embeds the DemoForge (a gallery card, the user's site).
 
 ## Write share copy
 
@@ -235,7 +246,7 @@ The share copy should be:
 - One to three sentences max
 - Postable as-is to Twitter/X, LinkedIn, or Discord
 - Specific to the project — no generic "excited to share" language
-- Tone-matched to the brag video
+- Tone-matched to the DemoForge video
 
 `share-copy.txt` is the canonical single caption. Do not put multi-platform variants, long launch notes, or Product Hunt copy in this file.
 
@@ -306,9 +317,9 @@ After this step, `<output-dir>/` should contain:
 
 ```
 <output-dir>/
-  brag.mp4                — the rendered video
-  brag.jpg                — the poster (best frame, for <video poster>)
-  brag-plan.md            — the plan and storyboard
+  demoforge.mp4                — the rendered video
+  demoforge.jpg                — the poster (best frame, for <video poster>)
+  demoforge-plan.md            — the plan and storyboard
   composition-brief.md    — the Hyperframes handoff brief
   share-copy.txt          — the share caption
   composition/            — the Hyperframes project
@@ -319,7 +330,7 @@ After this step, `<output-dir>/` should contain:
 ## Telling the user
 
 After everything is done, tell the user:
-- Where the video is (`<output-dir>/brag.mp4`)
+- Where the video is (`<output-dir>/demoforge.mp4`)
 - Where the share copy is
 - One sentence on what the video does creatively
 - Optionally: offer to re-roll a scene, change tone, or try a different angle

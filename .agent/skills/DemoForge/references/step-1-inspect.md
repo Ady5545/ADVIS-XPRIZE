@@ -1,6 +1,6 @@
 # Step 1: Inspect the project or capture the live product
 
-First identify the evidence source. Follow the **Evidence-source routing** in the Brag entrypoint. This reference describes the repository/source path; it is not the default route for a supplied live URL.
+First identify the evidence source. Follow the **Evidence-source routing** in the DemoForge entrypoint. This reference describes the repository/source path; it is not the default route for a supplied live URL.
 
 ## Source-inspection route (repository or local project)
 
@@ -17,7 +17,7 @@ After the targeted source inspection identifies the app entrypoint and package m
 5. Save screenshots under `evidence/screenshots/{desktop,laptop,mobile}/` and recordings under `evidence/recordings/`. Add `evidence/evidence-index.md` with route, viewport, state, filenames, capture date, start command/port, and any limitations. Never put secrets, tokens, personal data or private user content in the index.
 6. Open and inspect the captured images and recording. Check contrast, legibility, responsive wrapping, overflow, asset loading, loading/error states and whether the recorded flow actually completes. Do not claim visual inspection based only on successful command output.
 7. For an editable HyperFrames video project, also run `npx hyperframes capture <localhost-url> --json` after reading `references/hyperframes/hyperframes-cli/references/init-and-scaffold.md`. Use a fresh capture directory inside the output's evidence area. Require the current invocation's JSON `ok: true`, no `BLOCKED.md`, and usable artifacts. A non-zero exit, `ok: false` or `BLOCKED.md` is a hard stop for this capture output; do not build from partial/blocked artifacts. Keep Playwright screenshots/recordings as separate evidence. If HyperFrames capture is unavailable, use the verified Playwright evidence and document the limitation.
-8. Stop the local server and browser cleanly. Do not alter application files, package manifests, lockfiles or configuration as part of Brag.
+8. Stop the local server and browser cleanly. Do not alter application files, package manifests, lockfiles or configuration as part of DemoForge.
 
 If the repository contains no runnable UI, cannot be started safely, or requires unavailable dependencies/credentials, document the reason and continue with source-only evidence. Never fabricate a successful browser capture.
 
@@ -32,7 +32,7 @@ Use this route when the user supplies a live website/product URL or explicitly a
    - Compact laptop: 1280 × 720
    - Phone: 390 × 844
    - Compact phone: 375 × 667
-3. At each viewport, wait for navigation and layout to settle and for `document.fonts.ready` before taking a full-resolution PNG. Save captures in the current Brag output directory with filenames that identify route, viewport and state.
+3. At each viewport, wait for navigation and layout to settle and for `document.fonts.ready` before taking a full-resolution PNG. Save captures in the current DemoForge output directory with filenames that identify route, viewport and state.
 4. Capture meaningful interactive states when they demonstrate the product: open menus/dialogs, selected tabs, expanded panels, carousel advances, or the primary happy-path action/result. Do not capture every possible state; prioritize the 2–3 strongest product moments.
 5. Open and inspect the actual screenshots. Check contrast and legibility, theme consistency, typography and truncation, alignment and responsive wrapping, horizontal overflow, brand assets, touch-target sizing, and interactive-state geometry. Do not claim visual inspection based on DOM/CSS or a successful screenshot command alone.
 6. If the live site visibly fails or blocks capture, record the limitation. Do not silently replace missing content with invented UI or modify the website. For access-denied, authentication, bot-check or incomplete renders, treat the affected view as unavailable and do not present it as verified evidence.
@@ -168,7 +168,7 @@ Don't read:
 
 ## Rule: nothing secret leaves this step
 
-Everything read in this step can end up on screen in a video the user posts publicly. Never carry secrets, API keys, tokens, internal hostnames or URLs, real customer or user names, email addresses, or any personal data into `brag-plan.md`, `composition-brief.md`, the composition, the rendered video, or share copy. If the product's real UI contains such data, substitute plausible fictional stand-ins and say so in the plan.
+Everything read in this step can end up on screen in a video the user posts publicly. Never carry secrets, API keys, tokens, internal hostnames or URLs, real customer or user names, email addresses, or any personal data into `demoforge-plan.md`, `composition-brief.md`, the composition, the rendered video, or share copy. If the product's real UI contains such data, substitute plausible fictional stand-ins and say so in the plan.
 
 
 
