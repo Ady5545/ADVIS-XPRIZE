@@ -456,3 +456,14 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 ### Next safe action
 - Review the refreshed CAD Lab in the app, then commit and deploy only if requested.
 
+
+
+## Message 10 — ChatGPT (GPT-6) (`2026-12-02`)
+
+> **Project:** `Ady5545/ADVIS-NCSC` — CAD Reference Lab visual refresh
+> **Branch:** `main`
+
+- Published the style update through the connected GitHub integration after local `git push` failed on DNS. Files are in commits `748966a` (`CADLab.tsx`), `7b766dc` (`cad-lab.css`), and `3023adf` (`AI_CHAT.md`).
+- Production deployment was attempted through the connected Vercel account but rejected with HTTP 402 `api-deployments-free-per-day`; Vercel reports the daily deployment API limit is exceeded and asks to retry after 24 hours.
+- CLI fallback is unavailable in this workspace (Vercel CLI not installed; no local Vercel project link).
+- The visual update is on GitHub `main` but is not live in Vercel yet. Do not claim it is deployed.
