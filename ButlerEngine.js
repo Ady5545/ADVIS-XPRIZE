@@ -408,6 +408,13 @@ function buildContextSummary(butlerContext, resolvedRef, advisMemories, advisPro
         summary += `    - Catalog Specifications: ${Object.entries(part.specifications).map(([key, value]) => `${key}: ${value}`).join('; ')}\n`;
       }
     }
+    if (Array.isArray(modelEvidence.components) && modelEvidence.components.length) {
+      summary += `  - Imported Component Candidates (bounded metadata; names are not proof of function):\\n`;
+      modelEvidence.components.slice(0, 40).forEach((part) => {
+        summary += `    - ${part.name} [${part.id}] | ${part.category || 'Unclassified'} | ${part.identificationConfidence || 'unknown'} | ${part.segmentation || 'whole-mesh'}\\n`;
+      });
+      summary += `  - Component Semantics Rule: Use only supplied component IDs. Treat source/geometry labels as identification clues; do not invent component functions, materials, internal mechanisms, dimensions, or relationships that are not supplied. If the candidate list does not contain a requested component, say it is not present in the supplied context.\\n`;
+    }
     if (Array.isArray(evidence.limitations) && evidence.limitations.length) {
       summary += `  - Explicit Limitations: ${evidence.limitations.join('; ')}\n`;
     }
