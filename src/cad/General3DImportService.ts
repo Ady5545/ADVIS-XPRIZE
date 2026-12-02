@@ -145,13 +145,14 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
   let hasPoints = false;
 
   for (const source of sources) {
-    const geometry = source.geometry.clone();
+    const geometry = source.geometry;
     const position = geometry.getAttribute('position');
     if (!position || position.count === 0) {
       geometry.dispose();
       continue;
     }
-    if (!geometry.getAttribute('normal') && geometry.getIndex()) geometry.computeVertexNormals();
+    const index = geometry.getIndex();
+    if (!geometry.getAttribute('normal') && (index || position.count >= 3 && position.count % 3 === 0)) geometry.computeVertexNormals();
     const normal = geometry.getAttribute('normal');
     const positions: number[] = [];
     const normals: number[] = [];
@@ -161,7 +162,6 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
       normals.push(normal ? normal.getX(i) : 0, normal ? normal.getY(i) : 1, normal ? normal.getZ(i) : 0);
     }
 
-    const index = geometry.getIndex();
     let primitive: 'triangles' | 'points' = 'points';
     if (index && index.count >= 3) {
       primitive = 'triangles';
@@ -178,8 +178,8 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
     }
     hasTriangles ||= primitive === 'triangles';
     hasPoints ||= primitive === 'points';
-    allPositions.push(...positions);
-    allNormals.push(...normals);
+    for (const value of positions) allPositions.push(value);
+    for (const value of normals) allNormals.push(value);
     const offset = allPositions.length / 3 - position.count;
     for (const value of indices) allIndices.push(value + offset);
 
