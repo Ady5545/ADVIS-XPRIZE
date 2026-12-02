@@ -80,7 +80,7 @@ function cleanModelEvidence(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const input = value;
   const evidenceInput = input.evidence && typeof input.evidence === "object" && !Array.isArray(input.evidence) ? input.evidence : {};
-  const allowedKinds = ["PHYSICAL_REFERENCE", "SOURCED_VISUAL_ASSET", "CAD_BREP_ASSEMBLY", "PROCEDURAL_EDUCATIONAL_MODEL", "SCIENTIFIC_CONCEPT_MODEL", "SCHEMATIC"];
+  const allowedKinds = ["PHYSICAL_REFERENCE", "SOURCED_VISUAL_ASSET", "CAD_BREP_ASSEMBLY", "CAD_BREP_GEOMETRY", "PROCEDURAL_EDUCATIONAL_MODEL", "SCIENTIFIC_CONCEPT_MODEL", "SCHEMATIC"];
   const allowedGeometry = ["SOURCE_CAD", "SOURCED_VISUAL", "PROCEDURAL", "SCIENTIFIC_APPROXIMATION", "SCHEMATIC"];
   const allowedDimensions = ["UNSPECIFIED", "NOMINAL", "SOURCE_SUPPORTED", "VALIDATED"];
   const allowedSimulation = ["NONE", "PRESENTATION_ANIMATION", "KINEMATIC", "ANALYTICAL", "NUMERICAL", "BENCHMARK_VALIDATED"];
