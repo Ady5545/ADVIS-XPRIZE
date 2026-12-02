@@ -142,7 +142,6 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
   const allNormals: number[] = [];
   const allIndices: number[] = [];
   let hasTriangles = false;
-  let hasPoints = false;
 
   for (const source of sources) {
     const geometry = source.geometry;
@@ -177,7 +176,6 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
       continue;
     }
     hasTriangles ||= primitive === 'triangles';
-    hasPoints ||= primitive === 'points';
     for (const value of positions) allPositions.push(value);
     for (const value of normals) allNormals.push(value);
     const offset = allPositions.length / 3 - position.count;
