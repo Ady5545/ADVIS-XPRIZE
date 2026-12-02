@@ -182,7 +182,7 @@ export function resolveCadComponentQuery(
   query: string,
   candidates: Array<{ id: string; name: string; sourceName?: string; category?: string }>,
 ): CadComponentQueryResult {
-  const command = query.trim().match(/^(?:please\s+)?(?:select|highlight|focus|find|locate)\s+(?:the\s+)?(.+?)\s*$/i);
+  const command = query.trim().match(/^(?:please\s+)?(?:(?:select|highlight|focus|find|locate)\s+(?:the\s+)?|show\s+me\s+(?:the\s+)?|take\s+me\s+to\s+(?:the\s+)?|bring\s+me\s+to\s+(?:the\s+)?|zoom\s+to\s+(?:the\s+)?|where\s+is\s+(?:the\s+)?|where(?:'s|\s+is)\s+(?:the\s+)?)(.+?)\s*[?.!]*$/i);
   if (!command) return { status: 'not-command' };
 
   const ignored = new Set(['a', 'an', 'the', 'this', 'that', 'component', 'part', 'object', 'assembly', 'model', 'please', 'me', 'for']);
