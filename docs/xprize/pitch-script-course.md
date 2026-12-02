@@ -4,7 +4,7 @@
 **Audience:** XPRIZE Connect course: teacher, classmates, the XP18 gallery
 **Format:** recorded video over a Prize Sketch Deck (XP16 template)
 **Limit:** 8:00 maximum (XP17, slide 16).
-**Runtime:** 837 spoken words, including the two personal lines: **about 6:39** at 130 wpm including planned pauses and about 1 s per cut. About 1:21 of headroom under 8:00. Recount after the prize values are filled.
+**Runtime:** 849 spoken words, including the two personal lines: **about 6:45** at 130 wpm including planned pauses and about 1 s per cut. About 1:15 of headroom under 8:00. Recount with a stopwatch before recording.
 **Rules:** `pitch-guidelines.md`, §0 (course-video rules) and §6. This pitch proposes a **prize**, not ADVIS, and is mostly about the problem.
 **Shared with the entry script (v4, approved 2 Dec 2026):** the opening classroom story makes the same claims in both scripts. The ASER problem section and the closing mango moment with the personal lines are reused in `pitch-script.md` v4 Seg 1, 2 and 12, with entry-specific wording around them.
 
@@ -21,17 +21,17 @@
 
 ## Running order
 
-Ranges are estimates at 130 wpm from the current word counts (45, 91, 73, 133, 311, 69, 115), plus planned pauses and about 1 s per cut.
+Ranges are estimates at 130 wpm from the current word counts (45, 91, 73, 135, 321, 69, 115), plus planned pauses and about 1 s per cut.
 
 | # | Segment | Course part (XP17) | Deck slide (XP16) | Speaker | Range |
 |---|---|---|---|---|---|
 | 1 | A classroom moment | 1. Start with a story | Cover | AF | 0:00–0:23 |
 | 2 | The problem in numbers | 1. Start with a story | Map your mission (step 3), then What if? (step 2) | AA | 0:23–1:10 |
 | 3 | What it costs if we wait | 3. Raise the risks of inaction | Supporting card (not an XP16 step) | AF | 1:10–1:44 |
-| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA | 1:44–2:47 |
-| 5 | The prize | — | Summary | AF + AA | 2:47–5:11 |
-| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 5:11–5:44 |
-| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 5:44–6:39 |
+| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA | 1:44–2:48 |
+| 5 | The prize | — | Summary | AF + AA | 2:48–5:17 |
+| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 5:17–5:50 |
+| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 5:50–6:45 |
 
 ---
 
@@ -88,7 +88,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 4 · Why a prize (1:44–2:47) · AA
+## 4 · Why a prize (1:44–2:48) · AA
 
 **Slide:** "What's your why?". Four short reasons, no more (XP16 rule):
 1. A device per child: costly
@@ -108,11 +108,11 @@ Hold the card for 4 seconds of silence.
 
 **AA:** A prize pays only for results, and it can invite teams from anywhere in the world to work on the classroom as it really is.
 
-**AA:** XPRIZE's own learning prize already rewards results like these. Ours asks for something narrower: the whole class at once, with no device for any child.
+**AA:** XPRIZE's own learning prize already rewards measured gains in foundational learning. Ours asks for something narrower: the whole class at once, with no device for any child.
 
 ---
 
-## 5 · The prize (2:47–5:11) · AF + AA
+## 5 · The prize (2:48–5:17) · AF + AA
 
 **Slide:** "Summary", 1–3 slides (XP16 step 5): The problem · The winning team will · Testing & judging · Prize purse · Timeline.
 
@@ -135,13 +135,13 @@ Hold the card for 4 seconds of silence.
 
 **AA:** **Testing and judging.** Round one: any team can enter with a written plan, and judges pick up to ten to test in a few classrooms. Round two: the strongest move on to a full district. There, an independent team runs a randomised trial, testing each child alone, away from any screen, on questions they've never practised. Teams never grade their own work. To win, a team must clear the bar in both reading and maths, and the largest average of the two gains wins. If no team clears it, there's no winner.
 
-**AF:** **Prize purse:** up to $10 million. Each team chosen for round one gets $100,000, up to ten teams, and $9 million goes to the winner.
+**AF:** **Prize purse:** up to $10 million. Each team chosen for round one gets $100,000, up to ten teams, and the $9 million grand prize goes to the winner, or is split equally in a tie.
 
 **AA:** **Timeline:** three years. One year to build and test in a few classrooms, one year in a full district, and one year to measure and judge.
 
 ---
 
-## 6 · Impact, if a team succeeds (5:11–5:44) · AA
+## 6 · Impact, if a team succeeds (5:17–5:50) · AA
 
 **Slide:** "Impact". Max three lines, each marked as what *would* happen.
 
@@ -153,7 +153,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 7 · Back to the classroom (5:44–6:39) · AF + AA
+## 7 · Back to the classroom (5:50–6:45) · AF + AA
 
 **Slide:** the cover image again. End on the prize title.
 
