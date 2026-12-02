@@ -22,6 +22,7 @@ interface CadMeasurementRecord {
   units: 'viewer units' | 'degrees';
   points: CadPoint3[];
   componentIds: string[];
+  componentNames: string[];
 }
 
 const DEFAULT_PART_COLOR = '#cbd5e1';
@@ -515,7 +516,9 @@ export function CadModelCanvas({
     name: model.name,
     category: 'Imported CAD / 3D Model',
     description: 'A user-imported model. Component labels and geometry are available for inspection; physical functions and material properties are not verified unless supplied by the source.',
-    modelKind: isExactCadFormat ? 'CAD_BREP_ASSEMBLY' : 'SOURCED_VISUAL_ASSET',
+    modelKind: isExactCadFormat
+      ? (components.length > 1 ? 'CAD_BREP_ASSEMBLY' : 'CAD_BREP_GEOMETRY')
+      : 'SOURCED_VISUAL_ASSET',
     unitSystem: isExactCadFormat ? 'SI' : 'UNSPECIFIED',
     evidence: {
       geometryAuthority: isExactCadFormat ? 'SOURCE_CAD' : 'SOURCED_VISUAL',
@@ -659,10 +662,11 @@ export function CadModelCanvas({
         units: result.units,
         points,
         componentIds: next.map((entry) => entry.componentId),
+        componentNames: next.map((entry) => componentIdentityMap.get(entry.componentId)?.displayName || entry.componentId),
       }]);
     }
     setMeasurementDraft([]);
-  }, [measurementMode, measurementDraft]);
+  }, [measurementMode, measurementDraft, componentIdentityMap]);
 
   const openCatalogue = useCallback(() => {
     const overrides = Object.fromEntries(components
@@ -675,6 +679,33 @@ export function CadModelCanvas({
     setComponentsOpen(false);
     setMeasurementMode(null);
   }, [components, visibleComponents, partNames, model.format]);
+
+  const exportMeasurements = useCallback(() => {
+    const escape = (value: unknown) => {
+      const text = value === null || value === undefined ? '' : String(value);
+      return /[",\\n\\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    };
+    const rows = [
+      ['ID', 'Type', 'Value', 'Units', 'Components', 'Component IDs', 'Points'],
+      ...measurementRecords.map((record) => [
+        record.id,
+        record.kind,
+        record.value,
+        record.units,
+        record.componentNames.join(' | '),
+        record.componentIds.join(' | '),
+        record.points.map((point) => point.map((value) => value.toFixed(4)).join(' ')).join(' | '),
+      ]),
+    ];
+    const csv = rows.map((row) => row.map(escape).join(',')).join('\\r\\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = model.name.replace(/\\.[^.]+$/, '') + '-measurements.csv';
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }, [measurementRecords, model.name]);
 
   const exportCatalogue = useCallback((format: 'csv' | 'json') => {
     const contents = format === 'csv'
@@ -1069,15 +1100,25 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
               {measurementMode === 'distance' ? 'Select two points on the model to measure their separation.' : 'Select three points in order: first arm, vertex, second arm.'}
               <span className="ml-1 text-cyan-200">{measurementDraft.length}/{measurementMode === 'distance' ? 2 : 3} points</span>
             </div>
+            {measurementDraft.length > 0 && (
+              <div className="mt-2 space-y-1 rounded border border-cyan-300/10 bg-cyan-300/[.035] p-2">
+                {measurementDraft.map((entry, index) => (
+                  <div key={index} className="text-[9px] text-slate-400">
+                    P{index + 1} · {componentIdentityMap.get(entry.componentId)?.displayName || entry.componentId} · ({entry.point.map((value) => value.toFixed(3)).join(', ')})
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" onClick={() => setMeasurementDraft([])} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-300">RESET CURRENT</button>
               <button type="button" onClick={() => setMeasurementRecords([])} className="rounded border border-white/15 px-2 py-1 text-[9px] text-slate-300">CLEAR RESULTS</button>
+              {measurementRecords.length > 0 && <button type="button" onClick={exportMeasurements} className="inline-flex items-center gap-1 rounded border border-cyan-300/25 px-2 py-1 text-[9px] text-cyan-100"><Download size={11} /> EXPORT CSV</button>}
             </div>
             {measurementRecords.length > 0 && (
               <div className="mt-2 max-h-28 space-y-1 overflow-y-auto border-t border-white/10 pt-2">
                 {measurementRecords.map((record) => (
                   <div key={record.id} className="flex items-center justify-between gap-2 text-[10px]">
-                    <span className="text-slate-200">{record.kind === 'distance' ? 'Distance' : 'Angle'} · <strong className="text-cyan-100">{record.value.toFixed(3)} {record.units}</strong></span>
+                    <span className="min-w-0 text-slate-200" title={record.componentNames.join(' · ')}><strong className="text-cyan-100">{record.value.toFixed(3)} {record.units}</strong><span className="ml-2 text-[9px] text-slate-500">{record.kind === 'distance' ? 'DISTANCE' : 'ANGLE'} · {record.componentNames.join(' / ')}</span></span>
                     <button type="button" aria-label="Delete measurement" onClick={() => setMeasurementRecords((current) => current.filter((item) => item.id !== record.id))} className="text-slate-500 hover:text-rose-200">×</button>
                   </div>
                 ))}

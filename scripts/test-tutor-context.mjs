@@ -62,6 +62,8 @@ assert.equal(sanitized.activeModelEvidence.evidence.limitations.length, 1);
 assert.equal(cleanContext({ activeModelEvidence: 'not an object' }).activeModelEvidence, null);
 assert.equal(cleanContext({ activeModelEvidence: { modelKind: 'MADE_UP', evidence: { simulationStatus: 'PERFECT' } } }).activeModelEvidence.modelKind, null);
 assert.equal(cleanContext({ activeModelEvidence: { modelKind: 'MADE_UP', evidence: { simulationStatus: 'PERFECT' } } }).activeModelEvidence.evidence.simulationStatus, null);
+assert.equal(cleanContext({ activeModelEvidence: { modelKind: 'CAD_BREP_GEOMETRY' } }).activeModelEvidence.modelKind, 'CAD_BREP_GEOMETRY', 'a single CAD solid must remain distinct from an assembly');
+
 
 const importedCandidates = Array.from({ length: 72 }, (_, index) => ({
   id: 'part-' + index,

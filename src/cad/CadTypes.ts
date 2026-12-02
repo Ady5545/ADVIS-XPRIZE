@@ -35,7 +35,7 @@ export interface CadAIModelEvidenceContext {
   name: string;
   category: string;
   description: string;
-  modelKind: 'CAD_BREP_ASSEMBLY' | 'SOURCED_VISUAL_ASSET';
+  modelKind: 'CAD_BREP_ASSEMBLY' | 'CAD_BREP_GEOMETRY' | 'SOURCED_VISUAL_ASSET';
   unitSystem: 'SI' | 'IMPERIAL' | 'MIXED' | 'UNSPECIFIED';
   evidence: {
     geometryAuthority: 'SOURCE_CAD' | 'SOURCED_VISUAL';

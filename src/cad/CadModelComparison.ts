@@ -13,7 +13,20 @@ export function getCadModelUnits(format: CadModelData['format']): string {
 }
 
 export function areCadComparisonUnitsCompatible(primary: CadModelData, secondary: CadModelData): boolean {
-  return getCadModelUnits(primary.format) === getCadModelUnits(secondary.format);
+  return ['STEP', 'STP', 'BREP'].includes(primary.format)
+    && ['STEP', 'STP', 'BREP'].includes(secondary.format);
+}
+
+export function getCadModelSizeDelta(
+  primary: CadModelData,
+  secondary: CadModelData,
+): [number, number, number] | null {
+  if (!areCadComparisonUnitsCompatible(primary, secondary) || !primary.bounds || !secondary.bounds) return null;
+  return [
+    secondary.bounds.size[0] - primary.bounds.size[0],
+    secondary.bounds.size[1] - primary.bounds.size[1],
+    secondary.bounds.size[2] - primary.bounds.size[2],
+  ];
 }
 
 function normaliseComponentLabel(value: string): string {
@@ -29,7 +42,7 @@ export function summarizeCadModelComparison(
   secondary: Array<Pick<CadPartsCatalogueRow, 'name'>>,
 ): CadModelComparisonSummary {
   const buildIndex = (rows: CadPartsCatalogueRow[]) => {
-    const index = new Map<string, CadPartsCatalogueRow[]>();
+    const index = new Map<string, Array<Pick<CadPartsCatalogueRow, 'name'>>>();
     for (const row of rows) {
       const key = normaliseComponentLabel(row.name);
       if (!key) continue;

@@ -5,7 +5,7 @@ import { X, GitCompareArrows, AlertTriangle } from 'lucide-react';
 import * as THREE from 'three';
 import type { CadModelData } from './CadTypes';
 import { identifyCadComponent } from './CadComponentCatalog';
-import { areCadComparisonUnitsCompatible, getCadModelUnits, summarizeCadModelComparison } from './CadModelComparison';
+import { areCadComparisonUnitsCompatible, getCadModelSizeDelta, getCadModelUnits, summarizeCadModelComparison } from './CadModelComparison';
 
 function makeDisplayGeometry(model: CadModelData) {
   const geometry = new THREE.BufferGeometry();
@@ -69,6 +69,10 @@ export function CadModelComparisonView({
   const primaryUnits = getCadModelUnits(primary.format);
   const secondaryUnits = getCadModelUnits(secondary.format);
   const unitsCompatible = areCadComparisonUnitsCompatible(primary, secondary);
+  const sizeDelta = getCadModelSizeDelta(primary, secondary);
+  const formatSize = (model: CadModelData) => model.bounds
+    ? model.bounds.size.map((value) => value.toFixed(3)).join(' × ')
+    : 'Unavailable';
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-xl border border-cyan-300/25 bg-[#07101e] p-3 text-slate-100">
@@ -93,6 +97,7 @@ export function CadModelComparisonView({
           <div className="border-b border-blue-300/15 px-3 py-2">
             <div className="truncate text-[10px] font-mono text-blue-100">{primary.name}</div>
             <div className="text-[9px] text-slate-500">{primary.format} · {primaryComponents.length.toLocaleString()} components · {primaryUnits}</div>
+            <div className="text-[9px] text-slate-500">Bounds: {formatSize(primary)} {primaryUnits}</div>
           </div>
           <div className="relative min-h-[220px] flex-1">
             <Canvas dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
@@ -105,6 +110,7 @@ export function CadModelComparisonView({
           <div className="border-b border-fuchsia-300/15 px-3 py-2">
             <div className="truncate text-[10px] font-mono text-fuchsia-100">{secondary.name}</div>
             <div className="text-[9px] text-slate-500">{secondary.format} · {secondaryComponents.length.toLocaleString()} components · {secondaryUnits}</div>
+            <div className="text-[9px] text-slate-500">Bounds: {formatSize(secondary)} {secondaryUnits}</div>
           </div>
           <div className="relative min-h-[220px] flex-1">
             <Canvas dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
@@ -114,6 +120,11 @@ export function CadModelComparisonView({
           </div>
         </div>
       </div>
+      {sizeDelta && (
+        <div className="rounded-lg border border-cyan-300/20 bg-cyan-300/[.04] px-3 py-2 text-[9px] text-cyan-100/80">
+          Bounding-size delta (comparison − original): {sizeDelta.map((value) => value.toFixed(3)).join(' × ')} mm
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {[
           ['Unique name matches', summary.uniqueNameMatches],

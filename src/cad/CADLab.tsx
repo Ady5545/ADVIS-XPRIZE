@@ -172,7 +172,7 @@ export function CADLab() {
               />
             )}
             {experimentOpen && <CadVirtualExperimentPanel onClose={() => setExperimentOpen(false)} />}
-            <div className={`grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-[10px] ${isFullscreen ? 'shrink-0' : ''}`}>
+            <div hidden={comparisonOpen} className={`grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-[10px] ${isFullscreen ? 'shrink-0' : ''}`}>
               <div hidden={!isCadFormat} className={`rounded-lg border p-2 ${isFullscreen ? 'border-slate-700 bg-[#0b1220]' : 'border-blue-200/15 bg-white/80'}`}>
                 <div className={`uppercase ${isFullscreen ? 'text-slate-400' : 'text-blue-700'}`}>Surface accuracy · CAD only</div>
                 <div className={`font-bold mt-1 ${isFullscreen ? 'text-slate-100' : 'text-slate-800'}`}>{linearDeflection.toFixed(2)} mm</div>
