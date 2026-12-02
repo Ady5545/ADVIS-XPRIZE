@@ -34,6 +34,7 @@ import { V12EngineController } from './components/v12/V12EngineController';
 import { V8EngineController } from './components/v8/V8EngineController';
 const LessonRunner = React.lazy(() => import('./learning/LessonRunner').then((m) => ({ default: m.LessonRunner })));
 import type { LessonAction } from './learning/LessonSchema';
+import type { CadAIModelEvidenceContext } from './cad/CadTypes';
 const PhysicsExplainerWorkspace = React.lazy(() => import('./explainers/physics/PhysicsExplainerWorkspace').then((m) => ({ default: m.PhysicsExplainerWorkspace })));
 const FlowExplainerWorkspace = React.lazy(() => import('./explainers/flow/FlowExplainerWorkspace').then((m) => ({ default: m.FlowExplainerWorkspace })));
 const PracticeIndex = React.lazy(() => import('./practice/PracticeIndex').then((m) => ({ default: m.PracticeIndex })));
@@ -418,6 +419,15 @@ function AppContent() {
   
   // Spatial Object Engine State Management
   const [currentSpatialObject, setCurrentSpatialObject] = useState<string | string[] | null>(null);
+  const [importedCadContext, setImportedCadContext] = useState<CadAIModelEvidenceContext | null>(null);
+  useEffect(() => {
+    const handleCadContext = (event: Event) => {
+      const detail = (event as CustomEvent<CadAIModelEvidenceContext | null>).detail;
+      setImportedCadContext(detail && typeof detail === 'object' ? detail : null);
+    };
+    window.addEventListener('advis:cad-model-context-change', handleCadContext);
+    return () => window.removeEventListener('advis:cad-model-context-change', handleCadContext);
+  }, []);
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
   const [hoveredComponentId, setHoveredComponentId] = useState<string | null>(null);
   const [isExploded, setIsExploded] = useState<boolean>(false);
@@ -1145,6 +1155,9 @@ function AppContent() {
     if ((!text.trim() && !file) || systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING') return;
     
     const lowerText = text.toLowerCase().trim();
+    if (importedCadContext) {
+      window.dispatchEvent(new CustomEvent('advis:cad-component-query', { detail: { query: text } }));
+    }
     if (lowerText === 'open engineering mode' || lowerText.includes('open engineering mode')) {
       setIsEngineeringMode(true);
       setSystemState('ONLINE');
@@ -1463,18 +1476,20 @@ function AppContent() {
       }
     }
 
-    const activeWorkspace = sessionMolecule.isSessionActive
+    const activeWorkspace = importedCadContext
+      ? 'ENGINEERING'
+      : (sessionMolecule.isSessionActive
       ? 'CHEMISTRY'
       : (activeLearningSession 
         ? 'CHEMISTRY' 
-        : (currentSpatialObject 
-          ? (isEngineeringMode ? 'ENGINEERING' : 'SPATIAL') 
-          : 'HUD'));
+        : (currentSpatialObject
+          ? (isEngineeringMode ? 'ENGINEERING' : 'SPATIAL')
+          : 'HUD')));
 
     const tutorModelId = Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject;
     const tutorModel = tutorModelId ? SPATIAL_LIBRARY[tutorModelId] : null;
     const tutorComponent = tutorModel?.components?.find((component) => component.id === selectedComponentId) || null;
-    const activeModelEvidence = tutorModel ? {
+    const libraryModelEvidence = tutorModel ? {
       id: tutorModel.id,
       name: tutorModel.name,
       category: tutorModel.category,
@@ -1504,11 +1519,12 @@ function AppContent() {
         specifications: Object.fromEntries(Object.entries(tutorComponent.specifications || {}).slice(0, 8)),
       } : null,
     } : null;
+    const activeModelEvidence = importedCadContext || libraryModelEvidence;
 
     const butlerContext = {
       activeProjectId,
       activeWorkspace,
-      activeSpatialObject: currentSpatialObject,
+      activeSpatialObject: importedCadContext ? importedCadContext.id : currentSpatialObject,
       activeScientificVisualization: activeLearningSession?.context?.entity || activeLearningSession?.context?.topic || (sessionMolecule.isSessionActive && sessionMolecule.molecule ? sessionMolecule.molecule.metadata?.name : null),
       activeMolecule: sessionMolecule.getMolecularContextForAI(),
       activeModelEvidence,
@@ -1533,7 +1549,7 @@ function AppContent() {
           mode: 'normal', 
           deviceId,
           currentSpatialObject,
-          selectedComponentId,
+          selectedComponentId: importedCadContext?.selectedComponent?.id || selectedComponentId,
           hoveredComponentId,
           activeProjectId,
           butlerContext
@@ -1665,6 +1681,9 @@ function AppContent() {
         } else if (action.type === 'SELECT_COMPONENT') {
           if (action.componentId) {
             setSelectedComponentId(action.componentId);
+            if (importedCadContext) {
+              window.dispatchEvent(new CustomEvent('advis:cad-select-component', { detail: { componentId: action.componentId } }));
+            }
             pushRecentAction('SELECT_COMPONENT', action.componentId, action.componentName || action.componentId);
           }
         } else if (action.type === 'TRACE_FUNCTION') {
@@ -1968,6 +1987,21 @@ function AppContent() {
       sessionActiveRef.current = false;
     }
   };
+
+  const handleSendMessageRef = useRef(handleSendMessage);
+  useEffect(() => {
+    handleSendMessageRef.current = handleSendMessage;
+  }, [handleSendMessage]);
+
+  useEffect(() => {
+    const handleCadAsk = (event: Event) => {
+      const prompt = (event as CustomEvent<{ prompt?: string }>).detail?.prompt;
+      if (typeof prompt !== 'string' || !prompt.trim()) return;
+      void handleSendMessageRef.current(prompt.trim().slice(0, 1000));
+    };
+    window.addEventListener('advis:cad-ask-message', handleCadAsk);
+    return () => window.removeEventListener('advis:cad-ask-message', handleCadAsk);
+  }, []);
 
   useSpeechRecognition(systemState, setSystemState, handleSendMessage, sessionActiveRef, setWakeWordEnergy, micEnabled, setMicEnabled, setVoiceError);
 
