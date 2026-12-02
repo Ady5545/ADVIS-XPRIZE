@@ -960,11 +960,12 @@ export function ViewModal({
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto p-4 font-sans custom-scrollbar sm:p-6">
+          <div className="flex-1 min-h-0 w-full min-w-0 overflow-y-auto p-4 font-sans custom-scrollbar sm:p-6">
             <AnimatePresence mode="wait" initial={false}>
               {currentView !== 'home' && (
                 <motion.div
                   key={currentView}
+                  className="w-full min-w-0"
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -5 }}

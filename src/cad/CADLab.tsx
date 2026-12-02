@@ -106,7 +106,7 @@ export function CADLab() {
       aria-label="CAD model workspace"
       className={isFullscreen
         ? 'cad-spatial-workspace flex h-[100dvh] w-screen min-h-0 flex-col gap-3 overflow-hidden bg-[#08090c] p-3 text-white md:p-4'
-        : 'cad-spatial-workspace flex h-full min-h-0 flex-col gap-4'}
+        : 'cad-spatial-workspace flex h-full w-full min-h-0 flex-col gap-4'}
       style={fullscreenFallback ? { position: 'fixed', inset: 0, zIndex: 10000, width: '100vw', height: '100dvh' } : undefined}
     >
       <div className={`flex shrink-0 items-start justify-between gap-3 border-b pb-3 ${isFullscreen ? 'border-rose-400/20' : 'border-blue-200/20'}`}>

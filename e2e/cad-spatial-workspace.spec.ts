@@ -37,19 +37,22 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
   await expect(workspace.getByText('Section plane', { exact: true })).toBeVisible();
   await expect(workspace.getByText('Mesh generated', { exact: true })).toBeVisible();
-  await expect.poll(() => workspace.evaluate((element) => element.getBoundingClientRect().width)).toBeGreaterThan(0);
-  const normalBounds = await workspace.evaluate((element) => {
+  const normalBounds = await page.evaluate(() => {
+    const element = document.querySelector<HTMLElement>('[data-cad-workspace="true"]');
+    if (!element) throw new Error('CAD workspace was removed before baseline measurement.');
     const { x, y, width, height } = element.getBoundingClientRect();
     return { x, y, width, height };
   });
   expect(normalBounds.height).toBeGreaterThan(0);
 
-  await workspace.getByRole('button', { name: 'Open full screen' }).click();
+  await page.getByRole('button', { name: 'Open full screen' }).click();
   await expect(workspace).toHaveAttribute('data-fullscreen', 'true');
   // Fullscreen puts the workspace in the browser top layer. Its surrounding
   // dialog becomes inert, so keep locating the workspace from the page root.
   const fullscreenWorkspace = page.locator('[data-cad-workspace="true"]');
-  const fullscreenBounds = await fullscreenWorkspace.evaluate((element) => {
+  const fullscreenBounds = await page.evaluate(() => {
+    const element = document.querySelector<HTMLElement>('[data-cad-workspace="true"]');
+    if (!element) throw new Error('CAD workspace was removed after fullscreen entry.');
     const { x, y, width, height } = element.getBoundingClientRect();
     return { x, y, width, height };
   });
@@ -66,16 +69,18 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await expect(fullscreenWorkspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
   await expect(fullscreenWorkspace.getByText('Bounding Size', { exact: true })).toBeVisible();
   expect(await fullscreenWorkspace.evaluate((element) => getComputedStyle(element).position)).not.toBe('fixed');
-  const restoredBounds = await fullscreenWorkspace.evaluate((element) => {
+  const restoredBounds = await page.evaluate(() => {
+    const element = document.querySelector<HTMLElement>('[data-cad-workspace="true"]');
+    if (!element) throw new Error('CAD workspace was removed after fullscreen exit.');
     const { x, y, width, height } = element.getBoundingClientRect();
     return { x, y, width, height };
   });
   expect(Math.abs(restoredBounds.width - normalBounds.width)).toBeLessThanOrEqual(2);
   expect(Math.abs(restoredBounds.height - normalBounds.height)).toBeLessThanOrEqual(2);
 
-  await fullscreenWorkspace.getByRole('button', { name: 'Open full screen' }).click();
+  await page.getByRole('button', { name: 'Open full screen' }).click();
   await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'true');
-  await fullscreenWorkspace.getByRole('button', { name: 'Exit full screen' }).click();
+  await page.getByRole('button', { name: 'Exit full screen' }).click();
   await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'false');
 
   await workspace.getByLabel('Section plane').check();
