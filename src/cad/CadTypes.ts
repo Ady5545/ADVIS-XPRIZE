@@ -4,15 +4,28 @@ export interface CadMeshData {
   positions: Float32Array;
   normals: Float32Array;
   indices: Uint32Array;
+  uvs?: Float32Array;
   vertexCount?: number;
   triangleCount?: number;
   primitive?: 'triangles' | 'points';
 }
 
-export interface CadModelComponent {\n  id: string;\n  name: string;\n  mesh: CadMeshData;\n  color?: string;\n}\n\nexport interface CadModelData {
+export interface CadModelComponent {
+  id: string;
+  name: string;
+  mesh: CadMeshData;
+  color?: string;
+  /** Original imported material, including texture maps. Kept local to this browser session. */
+  material?: import('three').Material | import('three').Material[];
+  segmentation: 'scene-object' | 'material-group' | 'connected-island' | 'whole-mesh';
+  confidence: 'source-defined' | 'geometry-derived' | 'unsplit';
+}
+
+export interface CadModelData {
   name: string;
   format: CadSourceFormat;
   mesh: CadMeshData;
+  components: CadModelComponent[];
   volume: number | null;
   surfaceArea: number | null;
   bounds: {
@@ -29,14 +42,7 @@ export interface CadImportProgress {
 }
 
 export interface CadImportOptions {
-  /**
-   * Maximum allowed chord deviation from the exact B-rep surface, in model units.
-   * Smaller values produce a denser display mesh while preserving the same source geometry.
-   */
   linearDeflection?: number;
-  /**
-   * Maximum angular deviation in radians used by OCCT's tessellator.
-   */
   angularDeflection?: number;
 }
 
