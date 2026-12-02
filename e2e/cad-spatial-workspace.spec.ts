@@ -40,9 +40,7 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   const normalBounds = await workspace.boundingBox();
   expect(normalBounds).not.toBeNull();
 
-  const enterFullscreen = workspace.getByRole('button', { name: 'Open full screen' });
-  await enterFullscreen.focus();
-  await page.keyboard.press('Enter');
+  await workspace.getByRole('button', { name: 'Open full screen' }).click();
   await expect(workspace).toHaveAttribute('data-fullscreen', 'true');
   // Fullscreen puts the workspace in the browser top layer. Its surrounding
   // dialog becomes inert, so keep locating the workspace from the page root.
@@ -67,13 +65,9 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   expect(Math.abs(restoredBounds!.width - normalBounds!.width)).toBeLessThanOrEqual(2);
   expect(Math.abs(restoredBounds!.height - normalBounds!.height)).toBeLessThanOrEqual(2);
 
-  const reenterFullscreen = fullscreenWorkspace.getByRole('button', { name: 'Open full screen' });
-  await reenterFullscreen.focus();
-  await page.keyboard.press('Enter');
+  await fullscreenWorkspace.getByRole('button', { name: 'Open full screen' }).click();
   await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'true');
-  const exitFullscreen = fullscreenWorkspace.getByRole('button', { name: 'Exit full screen' });
-  await exitFullscreen.focus();
-  await page.keyboard.press('Enter');
+  await fullscreenWorkspace.getByRole('button', { name: 'Exit full screen' }).click();
   await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'false');
 
   await workspace.getByLabel('Section plane').check();
