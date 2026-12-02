@@ -3,13 +3,13 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { Line, OrbitControls, TransformControls } from '@react-three/drei';
 import {
   Expand, Minimize2, Move3D, Rotate3D, Scaling, Download, RotateCcw,
-  Pencil, Eye, EyeOff, Palette, ChevronDown, ChevronUp, Check, Trash2, Crosshair, Undo2, Copy, Ruler, BookOpen, ScanEye,
+  Pencil, Eye, EyeOff, Palette, ChevronDown, ChevronUp, Check, Trash2, Crosshair, Undo2, Copy, Ruler, BookOpen, ScanEye, MessageCircle, Sparkles,
 } from 'lucide-react';
 import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
 import * as THREE from 'three';
-import type { CadMeshData, CadModelComponent, CadModelData } from './CadTypes';
+import type { CadAIModelEvidenceContext, CadMeshData, CadModelComponent, CadModelData } from './CadTypes';
 import { resolveCadExplosionOffset, type CadVector3 } from './CadExplosionMath';
-import { buildCadPartsCatalogue, identifyCadComponent, serialiseCadPartsCatalogueCsv, type CadPartsCatalogueRow } from './CadComponentCatalog';
+import { buildCadPartsCatalogue, identifyCadComponent, resolveCadComponentQuery, serialiseCadPartsCatalogueCsv, type CadPartsCatalogueRow } from './CadComponentCatalog';
 import { measureCadAngle, measureCadDistance, type CadPoint3 } from './CadMeasurement';
 
 type TransformMode = 'translate' | 'rotate' | 'scale';
@@ -25,6 +25,11 @@ interface CadMeasurementRecord {
 }
 
 const DEFAULT_PART_COLOR = '#cbd5e1';
+
+function requestAdvisAboutCad(prompt: string) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('advis:cad-ask-message', { detail: { prompt } }));
+}
 
 function meshBounds(mesh: CadMeshData) {
   const geometry = new THREE.BufferGeometry();
@@ -368,6 +373,7 @@ export function CadModelCanvas({
   const [catalogueScrollTop, setCatalogueScrollTop] = useState(0);
   const [explorerScrollTop, setExplorerScrollTop] = useState(0);
   const [componentSearch, setComponentSearch] = useState('');
+  const [selectionSuggestions, setSelectionSuggestions] = useState<Array<{ id: string; name: string; category: string }>>([]);
   const explorerViewportRef = useRef<HTMLDivElement>(null);
   const catalogueViewportRef = useRef<HTMLDivElement>(null);
   const [measurementMode, setMeasurementMode] = useState<CadMeasurementMode | null>(null);
@@ -455,6 +461,78 @@ export function CadModelCanvas({
   const selectedComponent = visibleComponents.find((part) => part.id === selectedId) || null;
   const selectedIdentity = selectedComponent ? componentIdentityMap.get(selectedComponent.id) : undefined;
   const selectedGroup = selectedId ? componentRefs.current.get(selectedId) : undefined;
+  const componentContextCandidates = useMemo(() => {
+    const candidates = components.slice(0, 60).map((part, index) => {
+      const identity = componentIdentityMap.get(part.id) || identifyCadComponent(part, index);
+      return {
+        id: part.id,
+        name: identity.displayName,
+        sourceName: identity.sourceName,
+        category: identity.category,
+        identificationConfidence: identity.confidence,
+        segmentation: part.segmentation,
+      };
+    });
+    if (selectedComponent && !candidates.some((candidate) => candidate.id === selectedComponent.id) && selectedIdentity) {
+      candidates.push({
+        id: selectedComponent.id,
+        name: selectedIdentity.displayName,
+        sourceName: selectedIdentity.sourceName,
+        category: selectedIdentity.category,
+        identificationConfidence: selectedIdentity.confidence,
+        segmentation: selectedComponent.segmentation,
+      });
+    }
+    return candidates;
+  }, [components, componentIdentityMap, selectedComponent, selectedIdentity]);
+  const isExactCadFormat = ['STEP', 'STP', 'BREP'].includes(model.format);
+  const aiModelEvidence = useMemo<CadAIModelEvidenceContext>(() => ({
+    id: 'user-imported-cad-model',
+    name: model.name,
+    category: 'Imported CAD / 3D Model',
+    description: 'A user-imported model. Component labels and geometry are available for inspection; physical functions and material properties are not verified unless supplied by the source.',
+    modelKind: isExactCadFormat ? 'CAD_BREP_ASSEMBLY' : 'SOURCED_VISUAL_ASSET',
+    unitSystem: isExactCadFormat ? 'SI' : 'UNSPECIFIED',
+    evidence: {
+      geometryAuthority: isExactCadFormat ? 'SOURCE_CAD' : 'SOURCED_VISUAL',
+      dimensionsStatus: isExactCadFormat ? 'SOURCE_SUPPORTED' : 'UNSPECIFIED',
+      simulationStatus: 'NONE',
+      limitations: [
+        'Imported component names are source labels or rule-based suggestions, not verified engineering functions.',
+        'General mesh formats are visual references and do not establish exact B-rep topology.',
+        'The imported geometry does not provide a validated physical or kinematic simulation model.',
+        isExactCadFormat ? 'CAD-kernel dimensions are reported in the imported CAD workspace unit convention.' : 'The source units are not verified for this mesh format.',
+      ],
+    },
+    capabilities: {
+      inspect: true,
+      componentHierarchy: false,
+      hideShow: true,
+      isolate: true,
+      explode: components.length > 1,
+      transparency: true,
+      sectionPlane: true,
+      measure: true,
+      kinematics: false,
+      validatedSimulation: false,
+      parameterEditing: false,
+      guidedLessons: false,
+      saveProject: false,
+      exportGlb: false,
+      exportStep: false,
+      deepZoom: true,
+      interiorGeometry: false,
+    },
+    components: componentContextCandidates,
+    selectedComponent: selectedComponent && selectedIdentity ? {
+      id: selectedComponent.id,
+      name: selectedIdentity.displayName,
+      sourceName: selectedIdentity.sourceName,
+      category: selectedIdentity.category,
+      identificationConfidence: selectedIdentity.confidence,
+      segmentation: selectedComponent.segmentation,
+    } : null,
+  }), [model, isExactCadFormat, components.length, componentContextCandidates, selectedComponent, selectedIdentity]);
   const selectedBaseSize = useMemo(() => selectedComponent ? meshBounds(selectedComponent.mesh).getSize(new THREE.Vector3()) : new THREE.Vector3(), [selectedComponent]);
 
   const syncTransformDraft = useCallback(() => {
@@ -466,6 +544,62 @@ export function CadModelCanvas({
     });
   }, [selectedGroup, selectedComponent, selectedBaseSize]);
   useEffect(() => { syncTransformDraft(); }, [syncTransformDraft, selectedId]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(new CustomEvent('advis:cad-model-context-change', { detail: aiModelEvidence }));
+  }, [aiModelEvidence]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleComponentQuery = (event: Event) => {
+      const query = (event as CustomEvent<{ query?: string }>).detail?.query;
+      if (!query) return;
+      const result = resolveCadComponentQuery(query, components.map((part, index) => {
+        const identity = componentIdentityMap.get(part.id) || identifyCadComponent(part, index);
+        return {
+          id: part.id,
+          name: identity.displayName,
+          sourceName: identity.sourceName,
+          category: identity.category,
+        };
+      }));
+      if (result.status === 'matched') {
+        setSelectedId(result.componentId);
+        setSelectionSuggestions([]);
+        setComponentsOpen(true);
+        setCatalogueOpen(false);
+        setMeasurementMode(null);
+        setExplorerScrollTop(0);
+        if (explorerViewportRef.current) explorerViewportRef.current.scrollTop = 0;
+      } else if (result.status === 'ambiguous') {
+        setSelectionSuggestions(result.candidates);
+        setComponentsOpen(false);
+        setCatalogueOpen(false);
+        setMeasurementMode(null);
+      }
+    };
+    const handleExternalSelection = (event: Event) => {
+      const componentId = (event as CustomEvent<{ componentId?: string }>).detail?.componentId;
+      if (!componentId || !components.some((part) => part.id === componentId)) return;
+      setSelectedId(componentId);
+      setSelectionSuggestions([]);
+      setComponentsOpen(true);
+      setCatalogueOpen(false);
+      setMeasurementMode(null);
+      setExplorerScrollTop(0);
+    };
+    window.addEventListener('advis:cad-component-query', handleComponentQuery);
+    window.addEventListener('advis:cad-select-component', handleExternalSelection);
+    return () => {
+      window.removeEventListener('advis:cad-component-query', handleComponentQuery);
+      window.removeEventListener('advis:cad-select-component', handleExternalSelection);
+    };
+  }, [components, componentIdentityMap]);
+
+  useEffect(() => () => {
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('advis:cad-model-context-change', { detail: null }));
+  }, []);
 
   const setPartColor = useCallback((id: string, value: string) => {
     setColors((current) => ({ ...current, [id]: value }));
@@ -637,6 +771,12 @@ export function CadModelCanvas({
           </button>
           <button type="button" onClick={() => setXrayEnabled((value) => !value)} aria-pressed={xrayEnabled} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${xrayEnabled ? 'border-cyan-300/60 bg-cyan-400/15 text-cyan-100' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
             <ScanEye size={12} /> X-RAY
+          </button>
+          <button type="button" onClick={() => requestAdvisAboutCad('Explain the imported model I am inspecting. Describe its structure using the supplied component names, categories, geometry metadata and evidence. Separate source-backed facts from name-based suggestions and unknowns. Do not infer unverified functions or material properties.')} className="inline-flex items-center gap-1 rounded border border-cyan-300/25 px-2 py-1.5 text-[10px] font-mono text-cyan-100 hover:bg-cyan-400/10">
+            <MessageCircle size={12} /> ASK ADVIS
+          </button>
+          <button type="button" onClick={() => requestAdvisAboutCad('Give me a structured, layered explanation of the currently imported model: overall structure, identified subsystems, selected component, and how the supplied labels/metadata relate. Clearly mark what is source-defined, name-derived, geometry-derived or unknown. Do not invent physical behaviour, materials or specifications.')} className="inline-flex items-center gap-1 rounded border border-cyan-300/25 px-2 py-1.5 text-[10px] font-mono text-cyan-100 hover:bg-cyan-400/10">
+            <Sparkles size={12} /> EXPLAIN MODEL
           </button>
           <button type="button" onClick={openCatalogue} className="inline-flex items-center gap-1 rounded border border-rose-400/25 px-2 py-1.5 text-[10px] font-mono text-rose-100 hover:bg-rose-400/10">
             <BookOpen size={12} /> PARTS CATALOGUE
@@ -827,6 +967,26 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
                 </label>
               </div>
             )}
+          </aside>
+        )}
+        {selectionSuggestions.length > 0 && (
+          <aside className="absolute left-1/2 top-3 z-30 w-[min(420px,calc(100%-24px))] -translate-x-1/2 rounded-xl border border-amber-300/35 bg-[#080d18]/[.98] p-3 shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[10px] font-mono font-semibold text-amber-100">MULTIPLE COMPONENTS MATCH</div>
+              <button type="button" onClick={() => setSelectionSuggestions([])} aria-label="Close component suggestions" className="rounded p-1 text-slate-300 hover:bg-white/10">×</button>
+            </div>
+            <p className="mt-1 text-[9px] text-slate-400">Choose the intended component. ADVIS did not select one automatically.</p>
+            <div className="mt-2 max-h-48 space-y-1 overflow-y-auto">
+              {selectionSuggestions.map((candidate) => (
+                <button key={candidate.id} type="button" onClick={() => { setSelectedId(candidate.id); setSelectionSuggestions([]); setComponentsOpen(true); }} className="flex w-full items-center justify-between gap-3 rounded border border-white/10 px-2 py-2 text-left hover:border-cyan-300/35 hover:bg-cyan-400/[.06]">
+                  <span className="min-w-0">
+                    <span className="block truncate text-[10px] text-slate-100">{candidate.name}</span>
+                    <span className="block truncate text-[9px] text-slate-500">{candidate.category} · {candidate.id}</span>
+                  </span>
+                  <span className="shrink-0 text-[9px] text-cyan-200">SELECT</span>
+                </button>
+              ))}
+            </div>
           </aside>
         )}
         {catalogueOpen && (
