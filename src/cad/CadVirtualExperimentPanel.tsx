@@ -163,7 +163,7 @@ export function CadVirtualExperimentPanel({ onClose }: { onClose: () => void }) 
               {phase?.assumptions.slice(0, 4).map((item) => <p key={item}>• {item}</p>)}
             </div>
             <div className="mt-3 border-t border-white/10 pt-2 text-[9px] leading-relaxed text-slate-500">
-              {phase?.limitations.slice(0, 4).join(' ')}
+              {phase?.limitations?.slice(0, 4).join(' ') || 'No additional limitations supplied.'}
             </div>
           </div>
           {engineError && <div role="alert" className="rounded border border-rose-300/30 bg-rose-300/5 p-2 text-[9px] text-rose-100">{engineError}</div>}
