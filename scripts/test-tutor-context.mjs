@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
-const { cleanContext, cleanRecentConversation } = require(resolve('api/advis.js'));
+const { cleanContext, cleanRecentConversation, resolveImportedComponentSelection } = require(resolve('api/advis.js'));
 const { processButlerTurn } = require(resolve('ButlerEngine.js'));
 
 const refs = Array.from({ length: 7 }, (_, index) => ({
@@ -62,6 +62,49 @@ assert.equal(sanitized.activeModelEvidence.evidence.limitations.length, 1);
 assert.equal(cleanContext({ activeModelEvidence: 'not an object' }).activeModelEvidence, null);
 assert.equal(cleanContext({ activeModelEvidence: { modelKind: 'MADE_UP', evidence: { simulationStatus: 'PERFECT' } } }).activeModelEvidence.modelKind, null);
 assert.equal(cleanContext({ activeModelEvidence: { modelKind: 'MADE_UP', evidence: { simulationStatus: 'PERFECT' } } }).activeModelEvidence.evidence.simulationStatus, null);
+
+const importedCandidates = Array.from({ length: 72 }, (_, index) => ({
+  id: 'part-' + index,
+  name: index === 0 ? 'Front Left Wheel' : index === 1 ? 'Rear Left Wheel' : 'Component ' + index,
+  sourceName: index === 0 ? 'wheel_front_left' : index === 1 ? 'wheel_rear_left' : 'Mesh_' + index,
+  category: index < 2 ? 'Wheels & Tyres' : 'Unclassified',
+  identificationConfidence: index < 2 ? 'name-derived' : 'unknown',
+  segmentation: 'scene-object',
+  vertices: 120,
+  triangles: 40,
+  positions: [1, 2, 3],
+}));
+const importedContext = cleanContext({
+  activeModelEvidence: {
+    id: 'cad-import-01',
+    name: 'Porsche reference model',
+    modelKind: 'SOURCED_VISUAL_ASSET',
+    components: importedCandidates,
+    selectedComponent: { id: 'part-0', name: 'Front Left Wheel', category: 'Wheels & Tyres' },
+  },
+});
+assert.equal(importedContext.activeModelEvidence.components.length, 60, 'imported component context must be bounded');
+assert.equal(importedContext.activeModelEvidence.components[0].id, 'part-0');
+assert.equal(importedContext.activeModelEvidence.components[0].sourceName, 'wheel_front_left');
+assert.equal('positions' in importedContext.activeModelEvidence.components[0], false, 'raw geometry must never enter model context');
+assert.equal('vertices' in importedContext.activeModelEvidence.components[0], false, 'unneeded geometry buffers/metrics must not be copied by the client context boundary');
+assert.equal(importedContext.activeModelEvidence.selectedComponent.id, 'part-0');
+
+assert.deepEqual(
+  resolveImportedComponentSelection('select the front left wheel', importedContext.activeModelEvidence.components),
+  { type: 'SELECT_COMPONENT', componentId: 'part-0', componentName: 'Front Left Wheel' },
+  'a unique natural-language component match should resolve to a real imported component ID'
+);
+assert.equal(
+  resolveImportedComponentSelection('select the wheel', importedContext.activeModelEvidence.components),
+  null,
+  'ambiguous natural-language matches must not select an arbitrary component'
+);
+assert.equal(
+  resolveImportedComponentSelection('select the hydraulic pump', importedContext.activeModelEvidence.components),
+  null,
+  'unknown component requests must not produce invented IDs'
+);
 
 // CAND-07: cleanRecentConversation strips leading assistant greeting turns
 const cleanedTurns = cleanRecentConversation([

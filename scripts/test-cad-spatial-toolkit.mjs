@@ -21,7 +21,7 @@ async function bundle(source, output) {
 }
 
 try {
-  const { identifyCadComponent, buildCadPartsCatalogue, serialiseCadPartsCatalogueCsv } =
+  const { identifyCadComponent, buildCadPartsCatalogue, serialiseCadPartsCatalogueCsv, resolveCadComponentQuery } =
     await bundle('src/cad/CadComponentCatalog.ts', 'cad-catalogue.cjs');
   const { measureCadDistance, measureCadAngle } =
     await bundle('src/cad/CadMeasurement.ts', 'cad-measurement.cjs');
@@ -63,6 +63,23 @@ try {
   assert.match(csv, /Component ID,Display Name,Source Name/);
   assert.match(csv, /Front left alloy/);
   assert.match(csv, /source units \(unverified\)/);
+
+  const selectable = [
+    { id: 'wheel-front-left', name: 'Front Left Wheel', sourceName: 'wheel_front_left', category: 'Wheels & Tyres' },
+    { id: 'wheel-rear-left', name: 'Rear Left Wheel', sourceName: 'wheel_rear_left', category: 'Wheels & Tyres' },
+    { id: 'crank-main', name: 'Crankshaft', sourceName: 'crankshaft_main', category: 'Powertrain' },
+  ];
+  assert.deepEqual(resolveCadComponentQuery('select the front left wheel', selectable), {
+    status: 'matched', componentId: 'wheel-front-left', componentName: 'Front Left Wheel',
+  });
+  assert.deepEqual(resolveCadComponentQuery('highlight crank shaft', selectable), {
+    status: 'matched', componentId: 'crank-main', componentName: 'Crankshaft',
+  });
+  const ambiguous = resolveCadComponentQuery('select the wheel', selectable);
+  assert.equal(ambiguous.status, 'ambiguous', 'ambiguous component names should return choices rather than select arbitrarily');
+  assert.equal(ambiguous.status === 'ambiguous' ? ambiguous.candidates.length : 0, 2);
+  assert.equal(resolveCadComponentQuery('select the hydraulic pump', selectable).status, 'not-found');
+  assert.equal(resolveCadComponentQuery('explain the model', selectable).status, 'not-command');
 
   const distance = measureCadDistance([0, 0, 0], [3, 4, 0]);
   assert.equal(distance?.kind, 'distance');

@@ -21,6 +21,33 @@ export interface CadModelComponent {
   confidence: 'source-defined' | 'geometry-derived' | 'unsplit';
 }
 
+export interface CadAIComponentCandidate {
+  id: string;
+  name: string;
+  sourceName?: string;
+  category?: string;
+  identificationConfidence?: 'source-name' | 'name-derived' | 'unknown' | 'user-defined';
+  segmentation?: CadModelComponent['segmentation'];
+}
+
+export interface CadAIModelEvidenceContext {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  modelKind: 'CAD_BREP_ASSEMBLY' | 'SOURCED_VISUAL_ASSET';
+  unitSystem: 'SI' | 'IMPERIAL' | 'MIXED' | 'UNSPECIFIED';
+  evidence: {
+    geometryAuthority: 'SOURCE_CAD' | 'SOURCED_VISUAL';
+    dimensionsStatus: 'SOURCE_SUPPORTED' | 'UNSPECIFIED';
+    simulationStatus: 'NONE';
+    limitations: string[];
+  };
+  capabilities: Record<string, boolean>;
+  components: CadAIComponentCandidate[];
+  selectedComponent: CadAIComponentCandidate | null;
+}
+
 export interface CadModelData {
   name: string;
   format: CadSourceFormat;

@@ -147,3 +147,81 @@ export function serialiseCadPartsCatalogueCsv(rows: CadPartsCatalogueRow[]): str
     ].map(escape).join(',')),
   ].join('\r\n');
 }
+
+export type CadComponentQueryResult =
+  | { status: 'matched'; componentId: string; componentName: string }
+  | { status: 'ambiguous'; candidates: Array<{ id: string; name: string; category: string }> }
+  | { status: 'not-found' | 'not-command' };
+
+function componentQueryTokens(value: string): string[] {
+  const aliases: Record<string, string> = {
+    tyres: 'tire',
+    tyre: 'tire',
+    wheels: 'wheel',
+    rims: 'rim',
+    brakes: 'brake',
+  };
+  return value
+    .toLowerCase()
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\bcrank\s+shaft\b/g, 'crankshaft')
+    .replace(/\bconnecting\s+rods?\b/g, 'connectingrod')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((token) => aliases[token] || token);
+}
+
+/**
+ * Resolves an explicit natural-language selection command only when its target
+ * is unique. It uses source/user labels, derived categories and IDs; it never
+ * infers a component ID or silently chooses between equally plausible parts.
+ */
+export function resolveCadComponentQuery(
+  query: string,
+  candidates: Array<{ id: string; name: string; sourceName?: string; category?: string }>,
+): CadComponentQueryResult {
+  const command = query.trim().match(/^(?:please\s+)?(?:select|highlight|focus|find|locate)\s+(?:the\s+)?(.+?)\s*$/i);
+  if (!command) return { status: 'not-command' };
+
+  const ignored = new Set(['a', 'an', 'the', 'this', 'that', 'component', 'part', 'object', 'assembly', 'model', 'please', 'me', 'for']);
+  const queryTokens = componentQueryTokens(command[1]).filter((token) => !ignored.has(token));
+  if (!queryTokens.length) return { status: 'not-found' };
+  const queryText = queryTokens.join(' ');
+
+  const ranked = candidates.map((candidate) => {
+    const fields = [candidate.name, candidate.sourceName || '', candidate.category || '', candidate.id]
+      .map((field) => componentQueryTokens(field).join(' '))
+      .filter(Boolean);
+    const candidateTokens = new Set(fields.flatMap((field) => field.split(' ')));
+    const matchedTokens = queryTokens.filter((token) => candidateTokens.has(token));
+    const exact = fields.some((field) => field === queryText);
+    const contains = fields.some((field) => field.includes(queryText) || queryText.includes(field));
+    const coverage = matchedTokens.length / queryTokens.length;
+    const score = (exact ? 100 : 0) + (contains ? 20 : 0) + matchedTokens.length * 10 + coverage * 10;
+    return { candidate, score, exact, coverage, matched: matchedTokens.length };
+  }).filter((entry) => entry.exact || (entry.matched > 0 && entry.coverage >= 0.66))
+    .sort((a, b) => b.score - a.score);
+
+  if (!ranked.length) return { status: 'not-found' };
+  if (ranked.length > 1 && ranked[0].score === ranked[1].score) {
+    const candidatesForChoice = ranked
+      .filter((entry) => entry.score === ranked[0].score)
+      .slice(0, 8)
+      .map(({ candidate }) => ({
+        id: candidate.id,
+        name: candidate.name,
+        category: candidate.category || 'Unclassified',
+      }));
+    return { status: 'ambiguous', candidates: candidatesForChoice };
+  }
+
+  const best = ranked[0];
+  if (!best.exact && best.matched < Math.min(2, queryTokens.length)) return { status: 'not-found' };
+  return {
+    status: 'matched',
+    componentId: best.candidate.id,
+    componentName: best.candidate.name,
+  };
+}

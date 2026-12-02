@@ -1,11 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Upload, Cuboid, Ruler, Database, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { CadModelCanvas } from './CadModelCanvas';
+import { CadModelComparisonView } from './CadModelComparisonView';
+import { CadVirtualExperimentPanel } from './CadVirtualExperimentPanel';
 import { importCadFile } from './CadKernelService';
 import type { CadImportProgress, CadModelData } from './CadTypes';
 
 export function CADLab() {
   const [model, setModel] = useState<CadModelData | null>(null);
+  const [comparisonModel, setComparisonModel] = useState<CadModelData | null>(null);
+  const [comparisonProgress, setComparisonProgress] = useState<CadImportProgress | null>(null);
+  const [comparisonError, setComparisonError] = useState<string | null>(null);
+  const [comparisonOpen, setComparisonOpen] = useState(false);
+  const [experimentOpen, setExperimentOpen] = useState(false);
   const [progress, setProgress] = useState<CadImportProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [linearDeflection, setLinearDeflection] = useState(0.05);
@@ -26,6 +33,21 @@ export function CADLab() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'CAD import failed.');
       setProgress(null);
+    }
+  }, [linearDeflection]);
+
+  const loadComparison = useCallback(async (file?: File) => {
+    if (!file) return;
+    setComparisonError(null);
+    setComparisonProgress(null);
+    try {
+      const data = await importCadFile(file, setComparisonProgress, { linearDeflection, angularDeflection: 0.22 });
+      setComparisonModel(data);
+      setComparisonOpen(true);
+      setExperimentOpen(false);
+    } catch (cause) {
+      setComparisonError(cause instanceof Error ? cause.message : 'Comparison model import failed.');
+      setComparisonProgress(null);
     }
   }, [linearDeflection]);
 
@@ -94,16 +116,30 @@ export function CADLab() {
             Import and inspect common 3D models locally. STEP/BREP retain exact CAD-kernel processing; mesh formats are visual references.
           </p>
         </div>
-        <label className={`shrink-0 cursor-pointer flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-mono ${isFullscreen ? 'border-rose-400/30 bg-rose-500/15 text-rose-100 hover:bg-rose-500/25' : 'border-blue-200/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-slate-800'}`}>
-          <Upload size={14} />
-          IMPORT 3D MODEL / ZIP PACKAGE
-          <input
-            type="file"
-            accept=".zip,.step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk"
-            className="hidden"
-            onChange={(event) => load(event.target.files?.[0])}
-          />
-        </label>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <label className={`cursor-pointer flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-mono ${isFullscreen ? 'border-rose-400/30 bg-rose-500/15 text-rose-100 hover:bg-rose-500/25' : 'border-blue-200/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-slate-800'}`}>
+            <Upload size={14} />
+            IMPORT MODEL
+            <input
+              type="file"
+              accept=".zip,.step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk"
+              className="hidden"
+              onChange={(event) => { setComparisonOpen(false); setExperimentOpen(false); void load(event.target.files?.[0]); }}
+            />
+          </label>
+          {model && (
+            <>
+              <label className="cursor-pointer rounded-lg border border-cyan-300/30 bg-cyan-500/10 px-3 py-2 text-[10px] font-mono text-cyan-100 hover:bg-cyan-500/20">
+                {comparisonProgress && comparisonProgress.progress < 1 ? 'IMPORTING COMPARISON…' : 'COMPARE WITH…'}
+                <input type="file" accept=".zip,.step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk" className="hidden" onChange={(event) => void loadComparison(event.target.files?.[0])} />
+              </label>
+              {comparisonModel && (
+                <button type="button" onClick={() => { setComparisonOpen((value) => !value); setExperimentOpen(false); }} className={`rounded-lg border px-3 py-2 text-[10px] font-mono ${comparisonOpen ? 'border-cyan-200/50 bg-cyan-300/15 text-cyan-50' : 'border-cyan-300/30 text-cyan-100'}`}>{comparisonOpen ? 'EXIT COMPARISON' : 'OPEN COMPARISON'}</button>
+              )}
+              <button type="button" onClick={() => { setExperimentOpen((value) => !value); setComparisonOpen(false); }} className={`rounded-lg border px-3 py-2 text-[10px] font-mono ${experimentOpen ? 'border-emerald-200/50 bg-emerald-300/15 text-emerald-50' : 'border-emerald-300/30 text-emerald-100'}`}>VIRTUAL EXPERIMENT</button>
+            </>
+          )}
+        </div>
       </div>
 
       <div className={`shrink-0 rounded-xl border p-3 text-[10px] font-mono ${isFullscreen ? 'border-slate-700 bg-[#0b1220] text-slate-300' : 'border-blue-200/15 bg-white/60 text-blue-700'}`}>
@@ -113,24 +149,29 @@ export function CADLab() {
         </div>
       </div>
 
-      {error && (
+      {(error || comparisonError) && (
         <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
           <AlertTriangle size={15} className="shrink-0 mt-0.5" />
-          <span>{error}</span>
+          <span>{error || comparisonError}</span>
         </div>
       )}
 
       {model && (
         <div className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-3 flex-1 min-h-0 ${isFullscreen ? 'overflow-y-auto lg:overflow-hidden' : ''}`}>
           <div className="flex min-w-0 min-h-0 flex-col gap-3">
-            <CadModelCanvas
-              model={model}
-              sectionEnabled={sectionEnabled}
-              sectionOffset={sectionOffset}
-              sectionAxis={sectionAxis}
-              fullscreen={isFullscreen}
-              onToggleFullscreen={toggleFullscreen}
-            />
+            {comparisonOpen && comparisonModel ? (
+              <CadModelComparisonView primary={model} secondary={comparisonModel} onClose={() => setComparisonOpen(false)} />
+            ) : (
+              <CadModelCanvas
+                model={model}
+                sectionEnabled={sectionEnabled}
+                sectionOffset={sectionOffset}
+                sectionAxis={sectionAxis}
+                fullscreen={isFullscreen}
+                onToggleFullscreen={toggleFullscreen}
+              />
+            )}
+            {experimentOpen && <CadVirtualExperimentPanel onClose={() => setExperimentOpen(false)} />}
             <div className={`grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-[10px] ${isFullscreen ? 'shrink-0' : ''}`}>
               <div hidden={!isCadFormat} className={`rounded-lg border p-2 ${isFullscreen ? 'border-slate-700 bg-[#0b1220]' : 'border-blue-200/15 bg-white/80'}`}>
                 <div className={`uppercase ${isFullscreen ? 'text-slate-400' : 'text-blue-700'}`}>Surface accuracy · CAD only</div>
