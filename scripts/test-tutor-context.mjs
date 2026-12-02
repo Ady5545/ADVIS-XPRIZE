@@ -73,6 +73,7 @@ const importedCandidates = Array.from({ length: 72 }, (_, index) => ({
   identificationConfidence: index < 2 ? 'name-derived' : 'unknown',
   segmentation: 'scene-object',
   vertices: 120,
+  triangles: 40,
   positions: [1, 2, 3],
   indices: [0, 1, 2],
   bounds: [0.12, 0.24, 0.36],
