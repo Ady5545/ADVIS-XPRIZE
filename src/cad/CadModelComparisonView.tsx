@@ -27,29 +27,20 @@ function makeDisplayGeometry(model: CadModelData) {
   return { geometry, size: [size.x, size.y, size.z] as [number, number, number] };
 }
 
-function ComparisonScene({ primary, secondary }: { primary: CadModelData; secondary: CadModelData }) {
-  const left = useMemo(() => makeDisplayGeometry(primary), [primary]);
-  const right = useMemo(() => makeDisplayGeometry(secondary), [secondary]);
-  React.useEffect(() => () => { left.geometry.dispose(); right.geometry.dispose(); }, [left, right]);
-
+function ComparisonScene({ model, color }: { model: CadModelData; color: string }) {
+  const display = useMemo(() => makeDisplayGeometry(model), [model]);
+  React.useEffect(() => () => display.geometry.dispose(), [display]);
   return (
     <>
       <color attach="background" args={['#050914']} />
       <ambientLight intensity={1.8} />
       <directionalLight position={[5, 8, 6]} intensity={2.1} />
       <directionalLight position={[-5, 3, -4]} intensity={0.8} />
-      <group position={[-2.15, 0, 0]}>
-        <mesh geometry={left.geometry}>
-          <meshStandardMaterial color="#60a5fa" metalness={0.35} roughness={0.48} />
-        </mesh>
-      </group>
-      <group position={[2.15, 0, 0]}>
-        <mesh geometry={right.geometry}>
-          <meshStandardMaterial color="#f0abfc" metalness={0.35} roughness={0.48} />
-        </mesh>
-      </group>
-      <gridHelper args={[12, 48, '#334155', '#1e293b']} position={[0, -1.8, 0]} />
-      <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={1} maxDistance={24} />
+      <mesh geometry={display.geometry}>
+        <meshStandardMaterial color={color} metalness={0.35} roughness={0.48} />
+      </mesh>
+      <gridHelper args={[8, 32, '#334155', '#1e293b']} position={[0, -1.8, 0]} />
+      <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.25} maxDistance={24} />
     </>
   );
 }
@@ -125,7 +116,7 @@ export function CadModelComparisonView({
           </div>
           <div className="relative min-h-[220px] flex-1">
             <Canvas dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
-              <ComparisonScene primary={primary} secondary={secondary} />
+              <ComparisonScene model={primary} color="#60a5fa" />
             </Canvas>
             <div className="pointer-events-none absolute bottom-2 left-2 text-[9px] font-mono text-blue-200/70">LEFT · ORIGINAL</div>
           </div>
@@ -137,7 +128,7 @@ export function CadModelComparisonView({
           </div>
           <div className="relative min-h-[220px] flex-1">
             <Canvas dpr={1} camera={{ position: [0, 3.5, 8], fov: 42, near: 0.01, far: 100 }}>
-              <ComparisonScene primary={primary} secondary={secondary} />
+              <ComparisonScene model={secondary} color="#f0abfc" />
             </Canvas>
             <div className="pointer-events-none absolute bottom-2 left-2 text-[9px] font-mono text-fuchsia-200/70">RIGHT · COMPARISON</div>
           </div>
