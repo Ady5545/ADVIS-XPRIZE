@@ -51,7 +51,11 @@ export async function importCadFile(
   onProgress?: (progress: CadImportProgress) => void,
   options: CadImportOptions = {},
 ): Promise<CadModelData> {
-  if (file.name.toLowerCase().endsWith('.zip')) {\n    return importGeneral3DArchive(file, onProgress);\n  }\n\n  if (isGeneral3DFormat(file.name)) {
+  if (file.name.toLowerCase().endsWith('.zip')) {
+    return importGeneral3DArchive(file, onProgress);
+  }
+
+  if (isGeneral3DFormat(file.name)) {
     return importGeneral3DFile(file, onProgress);
   }
 
