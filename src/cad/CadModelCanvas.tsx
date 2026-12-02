@@ -156,7 +156,7 @@ function ModelScene({
         </group>
       </Bounds>
       {editing && <TransformControls object={groupRef} mode={mode} size={0.8} />}
-      <gridHelper args={[6, 24, '#0e7490', '#164e63']} position={[0, -1.0, 0]} />
+      <gridHelper args={[6, 24, '#8b1237', '#3f1020']} position={[0, -1.0, 0]} />
       <ContactShadows position={[0, -1.0, 0]} opacity={0.42} scale={8} blur={2.2} far={4} />
       <OrbitControls makeDefault enabled={!editing} enableDamping dampingFactor={0.08} minDistance={2.2} maxDistance={12} />
     </>
@@ -261,30 +261,30 @@ export function CadModelCanvas({
       className={`${fullscreen
         ? 'fixed inset-0 z-[10000] h-[100dvh] w-screen rounded-none'
         : 'relative h-full min-h-[420px] w-full rounded-xl'}
-        flex flex-col overflow-hidden border border-cyan-500/25 bg-[#020617]`}
+        flex flex-col overflow-hidden border border-rose-500/25 bg-[#020617]`}
       style={fullscreen ? { height: '100dvh', width: '100vw' } : undefined}
     >
-      <div className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#0b1220] px-3 py-2">
-        <div className="flex min-w-0 items-center gap-2 text-[10px] font-mono text-cyan-100">
+      <div className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rose-500/20 bg-[#0b1220] px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2 text-[10px] font-mono text-rose-100">
           <span className="max-w-[220px] truncate">{model.name}</span>
           {editing && <span className="text-emerald-300">EDIT MODE</span>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button" onClick={() => setComponentsOpen((value) => !value)} aria-expanded={componentsOpen} className="inline-flex items-center gap-1 rounded border border-cyan-400/25 px-2 py-1.5 text-[10px] font-mono text-cyan-100 hover:bg-cyan-400/10">
+          <button type="button" onClick={() => setComponentsOpen((value) => !value)} aria-expanded={componentsOpen} className="inline-flex items-center gap-1 rounded border border-rose-400/25 px-2 py-1.5 text-[10px] font-mono text-rose-100 hover:bg-rose-400/10">
             <Palette size={12} /> PART COLORS ({components.length}) {componentsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
-          <button type="button" onClick={() => setEditing((value) => !value)} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${editing ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-cyan-400/25 text-cyan-100 hover:bg-cyan-400/10'}`}>
+          <button type="button" onClick={() => setEditing((value) => !value)} className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-[10px] font-mono ${editing ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-rose-400/25 text-rose-100 hover:bg-rose-400/10'}`}>
             <Pencil size={12} /> {editing ? 'DONE' : 'EDIT'}
           </button>
-          <div className="flex items-center rounded border border-cyan-400/20 p-0.5">
-            <button type="button" title="Move" aria-label="Move model" onClick={() => { setMode('translate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'translate' ? 'bg-cyan-400/20 text-cyan-100' : 'text-slate-400'}`}><Move3D size={13} /></button>
-            <button type="button" title="Rotate" aria-label="Rotate model" onClick={() => { setMode('rotate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'rotate' ? 'bg-cyan-400/20 text-cyan-100' : 'text-slate-400'}`}><Rotate3D size={13} /></button>
-            <button type="button" title="Scale" aria-label="Scale model" onClick={() => { setMode('scale'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'scale' ? 'bg-cyan-400/20 text-cyan-100' : 'text-slate-400'}`}><Scaling size={13} /></button>
+          <div className="flex items-center rounded border border-rose-400/20 p-0.5">
+            <button type="button" title="Move" aria-label="Move model" onClick={() => { setMode('translate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'translate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Move3D size={13} /></button>
+            <button type="button" title="Rotate" aria-label="Rotate model" onClick={() => { setMode('rotate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'rotate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Rotate3D size={13} /></button>
+            <button type="button" title="Scale" aria-label="Scale model" onClick={() => { setMode('scale'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'scale' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Scaling size={13} /></button>
           </div>
-          <button type="button" onClick={() => setWireframe((value) => !value)} title="Toggle wireframe" className="rounded border border-cyan-400/20 p-1.5 text-cyan-100 hover:bg-cyan-400/10">{wireframe ? <EyeOff size={13} /> : <Eye size={13} />}</button>
-          <button type="button" onClick={resetTransform} title="Reset transform" className="rounded border border-cyan-400/20 p-1.5 text-cyan-100 hover:bg-cyan-400/10"><RotateCcw size={13} /></button>
-          <button type="button" onClick={exportObj} className="inline-flex items-center gap-1 rounded border border-cyan-400/30 px-2 py-1.5 text-[10px] text-cyan-100 hover:bg-cyan-400/10"><Download size={12} /> EXPORT OBJ</button>
-          <button type="button" onClick={() => setFullscreen((value) => !value)} aria-label={fullscreen ? 'Exit full screen' : 'Open full screen'} className="rounded border border-cyan-400/30 p-1.5 text-cyan-100 hover:bg-cyan-400/10">{fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}</button>
+          <button type="button" onClick={() => setWireframe((value) => !value)} title="Toggle wireframe" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10">{wireframe ? <EyeOff size={13} /> : <Eye size={13} />}</button>
+          <button type="button" onClick={resetTransform} title="Reset transform" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10"><RotateCcw size={13} /></button>
+          <button type="button" onClick={exportObj} className="inline-flex items-center gap-1 rounded border border-rose-400/30 px-2 py-1.5 text-[10px] text-rose-100 hover:bg-rose-400/10"><Download size={12} /> EXPORT OBJ</button>
+          <button type="button" onClick={() => setFullscreen((value) => !value)} aria-label={fullscreen ? 'Exit full screen' : 'Open full screen'} className="rounded border border-rose-400/30 p-1.5 text-rose-100 hover:bg-rose-400/10">{fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}</button>
         </div>
       </div>
 
@@ -317,14 +317,14 @@ export function CadModelCanvas({
           />
         </Canvas>
         {componentsOpen && (
-          <aside className="absolute right-3 top-3 z-10 flex max-h-[min(70%,620px)] w-[min(340px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-cyan-400/30 bg-[#080d18]/95 shadow-2xl">
-            <div className="flex shrink-0 items-center justify-between border-b border-cyan-400/20 px-3 py-2">
-              <div className="text-[11px] font-mono font-semibold text-cyan-100">INDIVIDUAL COMPONENT COLORS</div>
+          <aside className="absolute right-3 top-3 z-10 flex max-h-[min(70%,620px)] w-[min(340px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-rose-400/30 bg-[#080d18]/95 shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-rose-400/20 px-3 py-2">
+              <div className="text-[11px] font-mono font-semibold text-rose-100">INDIVIDUAL COMPONENT COLORS</div>
               <button type="button" onClick={() => setComponentsOpen(false)} aria-label="Close component colors" className="rounded p-1 text-slate-300 hover:bg-white/10"><Minimize2 size={13} /></button>
             </div>
             <div className="custom-scrollbar min-h-0 overflow-y-auto p-2">
               {components.map((part, index) => (
-                <div key={part.id} className={`mb-1 flex items-center gap-2 rounded-lg border px-2 py-2 ${selectedId === part.id ? 'border-cyan-300/50 bg-cyan-400/10' : 'border-white/10 bg-white/[0.025]'}`}>
+                <div key={part.id} className={`mb-1 flex items-center gap-2 rounded-lg border px-2 py-2 ${selectedId === part.id ? 'border-rose-300/50 bg-rose-400/10' : 'border-white/10 bg-white/[0.025]'}`}>
                   <button type="button" onClick={() => setSelectedId(part.id)} className="min-w-0 flex-1 truncate text-left text-[11px] text-slate-100" title={part.name}>
                     <span className="mr-2 text-slate-500">{String(index + 1).padStart(2, '0')}</span>{part.name}
                     {selectedId === part.id && <Check size={11} className="ml-1 inline text-emerald-300" />}
@@ -340,7 +340,7 @@ export function CadModelCanvas({
                 </div>
               ))}
             </div>
-            <div className="shrink-0 border-t border-cyan-400/20 px-3 py-2 text-[10px] text-slate-400">
+            <div className="shrink-0 border-t border-rose-400/20 px-3 py-2 text-[10px] text-slate-400">
               {components.length} separately editable mesh component{components.length === 1 ? '' : 's'}
             </div>
           </aside>
