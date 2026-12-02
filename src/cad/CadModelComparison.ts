@@ -17,6 +17,18 @@ export function areCadComparisonUnitsCompatible(primary: CadModelData, secondary
     && ['STEP', 'STP', 'BREP'].includes(secondary.format);
 }
 
+export function getCadModelSizeDelta(
+  primary: CadModelData,
+  secondary: CadModelData,
+): [number, number, number] | null {
+  if (!areCadComparisonUnitsCompatible(primary, secondary) || !primary.bounds || !secondary.bounds) return null;
+  return [
+    secondary.bounds.size[0] - primary.bounds.size[0],
+    secondary.bounds.size[1] - primary.bounds.size[1],
+    secondary.bounds.size[2] - primary.bounds.size[2],
+  ];
+}
+
 function normaliseComponentLabel(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
 }
