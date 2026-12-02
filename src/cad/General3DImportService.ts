@@ -116,6 +116,112 @@ function materialColor(material: THREE.Material | THREE.Material[] | undefined):
   return color instanceof THREE.Color ? `#${color.getHexString()}` : undefined;
 }
 
+function splitConnectedIslands(
+  geometry: THREE.BufferGeometry,
+  baseName: string,
+): Array<{ geometry: THREE.BufferGeometry; name: string; segmentation: CadModelComponent['segmentation']; confidence: CadModelComponent['confidence'] }> {
+  const position = geometry.getAttribute('position');
+  if (!position || position.count < 3) return [{ geometry, name: baseName, segmentation: 'whole-mesh', confidence: 'unsplit' }];
+  const sourceIndex = geometry.getIndex();
+  const elementCount = sourceIndex?.count ?? position.count;
+  const triangleCount = Math.floor(elementCount / 3);
+  // Avoid monopolising the main thread on exceptionally dense scans; keep those intact.
+  if (triangleCount < 2 || triangleCount > 400_000 || geometry.groups.length > 1) {
+    return [{ geometry, name: baseName, segmentation: 'whole-mesh', confidence: 'unsplit' }];
+  }
+
+  const bounds = new THREE.Box3().setFromBufferAttribute(position as THREE.BufferAttribute);
+  const epsilon = Math.max(bounds.getSize(new THREE.Vector3()).length() * 1e-7, 1e-9);
+  const vertexKeys = new Array<string>(position.count);
+  for (let i = 0; i < position.count; i++) {
+    vertexKeys[i] = [
+      Math.round(position.getX(i) / epsilon),
+      Math.round(position.getY(i) / epsilon),
+      Math.round(position.getZ(i) / epsilon),
+    ].join(',');
+  }
+
+  const parent = new Int32Array(triangleCount);
+  for (let i = 0; i < triangleCount; i++) parent[i] = i;
+  const find = (value: number): number => {
+    let root = value;
+    while (parent[root] !== root) root = parent[root];
+    while (parent[value] !== value) {
+      const next = parent[value];
+      parent[value] = root;
+      value = next;
+    }
+    return root;
+  };
+  const union = (a: number, b: number) => {
+    const rootA = find(a);
+    const rootB = find(b);
+    if (rootA !== rootB) parent[rootB] = rootA;
+  };
+  const edgeOwners = new Map<string, number>();
+  const triangleVertices = (triangle: number) => {
+    const offset = triangle * 3;
+    return [0, 1, 2].map((corner) => {
+      const element = offset + corner;
+      return sourceIndex ? sourceIndex.getX(element) : element;
+    });
+  };
+  for (let triangle = 0; triangle < triangleCount; triangle++) {
+    const vertices = triangleVertices(triangle);
+    for (const [a, b] of [[vertices[0], vertices[1]], [vertices[1], vertices[2]], [vertices[2], vertices[0]]]) {
+      const ka = vertexKeys[a];
+      const kb = vertexKeys[b];
+      const edge = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+      const owner = edgeOwners.get(edge);
+      if (owner === undefined) edgeOwners.set(edge, triangle);
+      else union(triangle, owner);
+    }
+  }
+
+  const islands = new Map<number, number[]>();
+  for (let triangle = 0; triangle < triangleCount; triangle++) {
+    const root = find(triangle);
+    const list = islands.get(root) || [];
+    list.push(triangle);
+    islands.set(root, list);
+  }
+  if (islands.size <= 1) return [{ geometry, name: baseName, segmentation: 'whole-mesh', confidence: 'unsplit' }];
+
+  const normal = geometry.getAttribute('normal');
+  const uv = geometry.getAttribute('uv');
+  const parts: Array<{ geometry: THREE.BufferGeometry; name: string; segmentation: CadModelComponent['segmentation']; confidence: CadModelComponent['confidence'] }> = [];
+  let islandNumber = 0;
+  for (const triangles of islands.values()) {
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    for (const triangle of triangles) {
+      for (const vertex of triangleVertices(triangle)) {
+        indices.push(indices.length);
+        positions.push(position.getX(vertex), position.getY(vertex), position.getZ(vertex));
+        if (normal) normals.push(normal.getX(vertex), normal.getY(vertex), normal.getZ(vertex));
+        if (uv) uvs.push(uv.getX(vertex), uv.getY(vertex));
+      }
+    }
+    const partGeometry = new THREE.BufferGeometry();
+    partGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    if (normals.length) partGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    else partGeometry.computeVertexNormals();
+    if (uvs.length) partGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    partGeometry.setIndex(indices);
+    islandNumber++;
+    parts.push({
+      geometry: partGeometry,
+      name: `${baseName} · Island ${islandNumber}`,
+      segmentation: 'connected-island',
+      confidence: 'geometry-derived',
+    });
+  }
+  geometry.dispose();
+  return parts;
+}
+
 function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName: string): {
   positions: Float32Array;
   normals: Float32Array;
@@ -124,22 +230,25 @@ function collectGeometry(parsed: ParsedObject, format: CadSourceFormat, fileName
   components: CollectedComponent[];
 } {
   const sources: Array<{ geometry: THREE.BufferGeometry; name: string; color?: string; material?: THREE.Material | THREE.Material[]; segmentation: CadModelComponent['segmentation']; confidence: CadModelComponent['confidence'] }> = [];
+  const addSource = (geometry: THREE.BufferGeometry, name: string, material?: THREE.Material | THREE.Material[]) => {
+    const islands = splitConnectedIslands(geometry, name);
+    for (const island of islands) {
+      sources.push({
+        ...island,
+        color: materialColor(material),
+        material,
+      });
+    }
+  };
   if (parsed instanceof THREE.BufferGeometry) {
-    sources.push({ geometry: parsed, name: fileName, segmentation: 'whole-mesh', confidence: 'unsplit' });
+    addSource(parsed, fileName);
   } else {
     parsed.updateMatrixWorld(true);
     parsed.traverse((child) => {
       if ((child instanceof THREE.Mesh || child instanceof THREE.Points) && child.geometry instanceof THREE.BufferGeometry) {
         const geometry = child.geometry.clone();
         geometry.applyMatrix4(child.matrixWorld);
-        sources.push({
-          geometry,
-          name: child.name?.trim() || `Component ${sources.length + 1}`,
-          color: materialColor(child.material),
-          material: child.material,
-          segmentation: 'scene-object',
-          confidence: 'source-defined',
-        });
+        addSource(geometry, child.name?.trim() || `Component ${sources.length + 1}`, child.material);
       }
     });
   }
