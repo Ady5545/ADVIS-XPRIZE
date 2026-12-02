@@ -2,8 +2,8 @@
 
 **Plan date:** 2026-12-02  
 **Repository:** [Ady5545/ADVIS-NCSC](https://github.com/Ady5545/ADVIS-NCSC)  
-**Target branch:** \`main\`  
-**Planning baseline inspected:** \`1032b634740d9bb529a6df233aa784e309cbda20\`  
+**Target branch:** `main`  
+**Planning baseline inspected:** `1032b634740d9bb529a6df233aa784e309cbda20`  
 **Status:** Planning only — implementation has not been authorised.
 
 > **Approval boundary:** This document is the only change authorised by the current request. Do not edit application code, add dependencies, change deployment settings, or deploy until the user explicitly says to begin implementation.
@@ -34,7 +34,7 @@ These are one connected workstream. The Component Explorer, trustworthy componen
 
 ## 2. Verified baseline and observations
 
-The following findings come from the supplied screenshots and inspection of the current \`main\` source. They are the planning baseline, not a substitute for reproducing the browser behaviour when implementation is authorised.
+The following findings come from the supplied screenshots and inspection of the current `main` source. They are the planning baseline, not a substitute for reproducing the browser behaviour when implementation is authorised.
 
 ### 2.1 Fullscreen does not visibly restore the original workspace
 
@@ -48,10 +48,10 @@ The screenshot evidence demonstrates the reported visual mismatch, but does not 
 
 Relevant current implementation:
 
-- \`src/cad/CadModelCanvas.tsx\` owns a local \`fullscreen\` state, listens for \`fullscreenchange\`, calls \`requestFullscreen()\` / \`exitFullscreen()\` on \`viewerRef\`, and changes the viewer between relative and fixed viewport-sized CSS layouts.
+- `src/cad/CadModelCanvas.tsx` owns a local `fullscreen` state, listens for `fullscreenchange`, calls `requestFullscreen()` / `exitFullscreen()` on `viewerRef`, and changes the viewer between relative and fixed viewport-sized CSS layouts.
 - The Fullscreen API target is the inner viewer element, not the complete CAD Lab workspace.
-- \`src/cad/CADLab.tsx\` owns the import/status area, section-plane checkbox and slider, mesh statistics, and right-side model metadata outside that inner target. Those supporting controls are consequently absent from the fullscreen surface.
-- \`CanvasViewportSync\` updates the camera aspect ratio when R3F reports a size change. The implementation must also verify that the canvas really resizes and renders correctly after both transitions.
+- `src/cad/CADLab.tsx` owns the import/status area, section-plane checkbox and slider, mesh statistics, and right-side model metadata outside that inner target. Those supporting controls are consequently absent from the fullscreen surface.
+- `CanvasViewportSync` updates the camera aspect ratio when R3F reports a size change. The implementation must also verify that the canvas really resizes and renders correctly after both transitions.
 
 **Planning conclusion:** investigate the exit lifecycle rather than assuming a CSS-only defect. Separately, redesign the fullscreen target/layout so the tools and context needed to work with the model are part of the same workspace.
 
@@ -63,32 +63,32 @@ The new fullscreen experience should use the available space for meaningful tool
 
 ### 2.3 Zoom-in is artificially capped
 
-The current \`OrbitControls\` configuration in \`src/cad/CadModelCanvas.tsx\` uses a fixed \`minDistance={2.2}\` and \`maxDistance={12}\`. The lower distance is the current zoom-in floor. The camera is also initialized with a fixed position.
+The current `OrbitControls` configuration in `src/cad/CadModelCanvas.tsx` uses a fixed `minDistance={2.2}` and `maxDistance={12}`. The lower distance is the current zoom-in floor. The camera is also initialized with a fixed position.
 
 The replacement must support substantially closer inspection across different model sizes without allowing the camera to cross through geometry, losing the target, or clipping the model at the camera near plane.
 
 ### 2.4 Existing component and import foundations
 
-- \`src/cad/General3DImportService.ts\` imports scene objects, material groups and connected geometry islands. It preserves source object names where available and records segmentation/confidence metadata.
-- \`CadModelComponent\` already distinguishes \`scene-object\`, \`material-group\`, \`connected-island\` and \`whole-mesh\`, with confidence values \`source-defined\`, \`geometry-derived\` and \`unsplit\`.
-- \`src/cad/CadModelCanvas.tsx\` already supports selecting parts, editing colours and transforms, hide/show, isolate, delete/undo, duplicate, OBJ export and Exploded View. Preserve these behaviours.
-- The current parts overlay is a flat searchable list, not a full parent/child assembly tree. \`filteredComponents\` is sliced to 100 entries before rendering, so the UI does not expose all results in one rendered list.
+- `src/cad/General3DImportService.ts` imports scene objects, material groups and connected geometry islands. It preserves source object names where available and records segmentation/confidence metadata.
+- `CadModelComponent` already distinguishes `scene-object`, `material-group`, `connected-island` and `whole-mesh`, with confidence values `source-defined`, `geometry-derived` and `unsplit`.
+- `src/cad/CadModelCanvas.tsx` already supports selecting parts, editing colours and transforms, hide/show, isolate, delete/undo, duplicate, OBJ export and Exploded View. Preserve these behaviours.
+- The current parts overlay is a flat searchable list, not a full parent/child assembly tree. `filteredComponents` is sliced to 100 entries before rendering, so the UI does not expose all results in one rendered list.
 - The supplied Porsche GLB reports 3,225 separable parts, 1,303,484 vertices and 501,849 triangles. This is the required large-assembly stress case for the new Explorer and workspace.
-- \`src/cad/CadKernelService.ts\` currently represents an imported STEP/STP/BREP result as one \`cad-solid-1\` component after tessellation. Do not promise that Smart Identification can recover a true assembly tree from a single solid when that structure is not present in the source.
+- `src/cad/CadKernelService.ts` currently represents an imported STEP/STP/BREP result as one `cad-solid-1` component after tessellation. Do not promise that Smart Identification can recover a true assembly tree from a single solid when that structure is not present in the source.
 - Generic mesh formats display source units; the current CAD Lab already warns that mesh-format volume may be unavailable. Do not label unknown units as millimetres or imply mesh display is exact B-rep topology or CAD certification.
 
 ### 2.5 Section View is a foundation, not a blank slate
 
-A basic clipping plane already exists in \`CadModelCanvas.tsx\`: it is currently aligned to the X axis and its offset is supplied by \`CADLab.tsx\`. The corresponding checkbox and slider sit outside the fullscreen target.
+A basic clipping plane already exists in `CadModelCanvas.tsx`: it is currently aligned to the X axis and its offset is supplied by `CADLab.tsx`. The corresponding checkbox and slider sit outside the fullscreen target.
 
 The planned work is to make this a complete, discoverable Section / X-Ray tool inside the workspace: orientation controls, usable adjustment, clear on/off/reset states and a complementary X-Ray presentation. Keep the current clipping path where sound; do not replace it without evidence.
 
 ### 2.6 Existing ADVIS foundations to reuse
 
 - The architecture document identifies React 19, Three.js, React Three Fiber, Drei, the CAD import/rendering layer, lazy-loaded workspaces and a Gemini-backed ADVIS conversation path.
-- The implementation status document records partial foundations for component hierarchy, capability metadata, a model-context-grounded tutor, and a bounded SimulationEngine. That status document is dated 2026-10-13, so each claimed foundation must be checked against current \`main\` before it is extended.
+- The implementation status document records partial foundations for component hierarchy, capability metadata, a model-context-grounded tutor, and a bounded SimulationEngine. That status document is dated 2026-10-13, so each claimed foundation must be checked against current `main` before it is extended.
 - The application already has a model comparison/scientific comparison surface. Inspect its current contract before deciding whether any UI or logic is reusable; do not assume it compares arbitrary imported CAD geometry.
-- The current package manifest specifies React \`^19.2.7\`, Three.js \`^0.185.1\`, React Three Fiber \`^9.6.1\`, and Drei \`^10.7.7\`. Keep new work compatible with the installed versions.
+- The current package manifest specifies React `^19.2.7`, Three.js `^0.185.1`, React Three Fiber `^9.6.1`, and Drei `^10.7.7`. Keep new work compatible with the installed versions.
 
 Primary source files:
 
@@ -120,7 +120,7 @@ Primary source files:
 
 Use a structured workspace rather than an enlarged canvas with empty margins.
 
-\`\`\`text
+```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ Model / Import / Undo / View / Explode / Section / Measure / Compare / ⛶ │
 ├──────────────────┬───────────────────────────────┬──────────────────────┤
@@ -133,7 +133,7 @@ Use a structured workspace rather than an enlarged canvas with empty margins.
 ├──────────────────┴───────────────────────────────┴──────────────────────┤
 │ Contextual tool tray: measurement / section / comparison / experiment   │
 └─────────────────────────────────────────────────────────────────────────┘
-\`\`\`
+```
 
 This is a structural direction, not a fixed pixel mockup:
 
@@ -155,9 +155,9 @@ The fullscreen root should contain the tools that the user needs while inspectin
 
 **Goal:** establish the exact failing transition and a trustworthy before-state.
 
-1. Re-read current \`main\` and confirm whether the planning baseline has changed.
-2. Trace the CAD Lab host, modal sizing, \`CADLab\`, \`CadModelCanvas\`, the Fullscreen API target and R3F canvas lifecycle.
-3. Reproduce entry and exit using the in-app fullscreen button and Escape/native browser exit. Record \`document.fullscreenElement\`, relevant React state, target element identity, computed bounds, parent overflow/positioning and R3F canvas dimensions at each boundary.
+1. Re-read current `main` and confirm whether the planning baseline has changed.
+2. Trace the CAD Lab host, modal sizing, `CADLab`, `CadModelCanvas`, the Fullscreen API target and R3F canvas lifecycle.
+3. Reproduce entry and exit using the in-app fullscreen button and Escape/native browser exit. Record `document.fullscreenElement`, relevant React state, target element identity, computed bounds, parent overflow/positioning and R3F canvas dimensions at each boundary.
 4. Check whether the viewer is remounted, whether the target is detached/replaced, whether a parent stacking/overflow context changes, and whether the fullscreen event is delivered.
 5. Capture baseline screenshots and record existing behaviour for model selection, camera pose, edit state, section state, explosion amount, hidden parts and model metadata.
 6. Establish a repeatable browser regression test before editing.
@@ -234,7 +234,7 @@ The fullscreen root should contain the tools that the user needs while inspectin
 2. Use reliable structural metadata and deterministic geometry/material features to suggest categories only when the evidence supports them.
 3. Use AI-assisted suggestions only on demand or in bounded batches; do not issue one AI request per mesh.
 4. Keep the original source name, suggested display name, user override, source type and confidence/provenance separately.
-5. Show an honest fallback such as \`Component 001\` / \`Unknown part\` when identification is uncertain. A suggested “wheel” or “housing” is not a verified fact until its basis is clear or the user confirms it.
+5. Show an honest fallback such as `Component 001` / `Unknown part` when identification is uncertain. A suggested “wheel” or “housing” is not a verified fact until its basis is clear or the user confirms it.
 6. Preserve manual renaming and allow the user to correct a suggestion without losing the imported identity.
 
 **Automatic Parts Catalogue:**
@@ -374,7 +374,7 @@ Test quality must target consumer-visible behaviour, use independently derived e
 
 ## 9. DevForge workflow and skills applied to this plan
 
-DevForge source consulted: [Affan0786isOP/DevForge](https://github.com/Affan0786isOP/DevForge), branch \`main\`.
+DevForge source consulted: [Affan0786isOP/DevForge](https://github.com/Affan0786isOP/DevForge), branch `main`.
 
 The selected workflows are limited to those relevant to this multi-part software/UI/3D task:
 
