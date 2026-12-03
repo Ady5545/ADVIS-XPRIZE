@@ -1054,6 +1054,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             <div className="shrink-0 border-t border-rose-400/20 px-3 py-2 text-[10px] text-slate-400">
               {visibleComponents.length} active · {deletedIds.length} deleted · {hiddenIds.length} hidden · showing {filteredComponents.length} of {visibleComponents.length}
               {lastDeletedId && <button type="button" onClick={undoDelete} className="ml-2 inline-flex items-center gap-1 text-emerald-200"><Undo2 size={11} /> UNDO LAST DELETE</button>}
+              {(hiddenIds.length > 0 || isolateId) && <button type="button" onClick={() => { setHiddenIds([]); setIsolateId(null); }} className="ml-2 inline-flex items-center gap-1 text-cyan-200">SHOW ALL PARTS</button>}
             </div>
             {selectedComponent && (
               <div className="shrink-0 space-y-2 border-t border-rose-400/20 p-3">
