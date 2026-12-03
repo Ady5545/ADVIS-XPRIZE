@@ -530,3 +530,59 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
 - DevForge source: [Affan0786isOP/DevForge](https://github.com/Affan0786isOP/DevForge).
 - Hosted failure run: [46932756931](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/46932756931).
+
+
+## Message 13 — ChatGPT (GPT-6) (`2026-12-03`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` — CAD Reference Lab
+> **Branch:** `main`
+> **Baseline inspected:** `c5d15ed7059fe71aa2e6a6b9d72abc226ac16225`
+> **Latest source commit:** `6bb4e93b3f65514ee3e932c198c30d58a4aa226d`
+> **Scope:** Owner-authorized CAD Reference Lab design and workflow usability overhaul. No production deployment.
+
+### Current state
+- **Verified:** The latest changes are committed directly to `main`.
+- **Verified:** The existing CAD importer, component selection/editing, measurements, parts catalogue, model comparison, virtual experiment panel, AI model context, section plane and export flows were preserved.
+- **Verified:** The previous UI used rose/pink accents, dense wrapping toolbars, small text and overlays with weak workspace hierarchy. The CAD Lab was already function-rich, but important operations were not organized into a coherent workstation surface.
+- **Verified:** Existing project stack uses React 19, Three.js 0.185, React Three Fiber 9.6 and Drei 10.7; no dependencies were added.
+
+### Owner decisions and non-negotiable constraints
+- Redesign the CAD Reference Lab as a whole; improve both visual design and discoverability/usability.
+- Provide direct, visible controls for available operations rather than hiding functionality behind unclear gestures.
+- Preserve existing features and model fidelity. Keep the ADVIS spatial-workstation identity and blue/cyan visual language.
+- Performance remains a correctness requirement; do not add unnecessary 3D effects or dependencies.
+
+### DevForge workflows consulted
+- **Verified:** Consulted `Affan0786isOP/DevForge` on `main` before changing ADVIS.
+- Read AutoForge, UIForge, Visual Redesign, UI Craft craft-floor/layout/polish guidance, frontend design defaults, minimal-robust-engineering rules, screenshot-driven UI, 3DForge/Web 3D and R3F best practices.
+- Used the Visual Redesign behavior-preservation rule: existing state, handlers, data contracts and capabilities remain intact.
+
+### Changes made
+- **Commit `e965ff0059b9c5290ec633ca637b2726b32da5a6`:** Added semantic styling hooks to the CAD Lab header, import/status region, model grid and inspector.
+- **Commit `88f49b4435258f787cba7f32bfe2188f16494397`:** Added semantic labels to the model viewer and primary/assembly toolbars.
+- **Commit `982909eef11e9c04a15ba0611614d6f153d3d0e5`:** Replaced the old CAD Lab stylesheet with a blue precision-workstation visual system: stronger workspace hierarchy, readable tool controls, clearer inspector, model viewport, selection surfaces, responsive layout, focus states, scrollbars and reduced-motion handling.
+- **Commit `baaa1e20cbb13a2734b01a47cd0433622dbb530f`:** Added standard camera views (isometric/front/back/left/right/top/bottom) and a direct reference-grid toggle.
+- **Commit `6bb4e93b3f65514ee3e932c198c30d58a4aa226d`:** Added a one-click Show All Parts action when components are hidden or isolated.
+- No new runtime dependencies were introduced.
+
+### Verification
+- **Verified:** GitHub source checks confirm the semantic hooks, blue theme tokens, responsive breakpoints, reduced-motion rules, camera-view selector, grid state/scene prop and Show All Parts action are present.
+- **Verified:** The diff from the inspected baseline touches only `src/cad/CADLab.tsx`, `src/cad/CadModelCanvas.tsx` and `src/cad/cad-lab.css`.
+- **Not run:** TypeScript, production build, unit tests, Playwright, browser screenshot inspection or physical-device performance profiling. This environment did not provide a local checkout/browser session for the required screenshot-driven loop.
+- **Pending:** A GitHub Actions push workflow run was not returned for the latest source commit. Do not treat source inspection as a passing build or visual QA.
+- **Not deployed:** No Vercel deployment was attempted.
+
+### Open issues and risks
+- The new visual system still needs real-browser screenshot inspection at desktop, compact laptop and mobile widths, including the fullscreen and panel-open states.
+- The existing fullscreen browser regression remains unresolved from Message 12; this redesign did not claim to fix it.
+- Camera preset selection and grid visibility need interactive browser verification.
+- Profile the 3,225-component assembly on representative hardware. No performance improvement is claimed from this CSS/control work.
+- Review the tool density and panel geometry in the actual app before calling the redesign finished.
+
+### Next safe action
+- Run the repository-prescribed build and CAD Playwright suite, then perform the screenshot-driven viewport pass and fix any resulting defects. Deploy only after those checks and explicit release instruction.
+
+### Supersedes / references
+- Extends Message 12 with the owner-authorized CAD Reference Lab redesign. It does not supersede the earlier fullscreen verification caveats or deployment limits.
+- Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
+- DevForge source: [Affan0786isOP/DevForge](https://github.com/Affan0786isOP/DevForge).
