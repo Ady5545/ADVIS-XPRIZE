@@ -474,3 +474,59 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - User installed Vercel CLI 68.2.0 and logged in as `adyspot13-2273`.
 - CLI successfully linked the local ADVIS checkout to `ady19/advis-ncsc` using that account.
 - `vercel deploy --prod` was then rejected by Vercel with `Resource is limited - try again in 24 hours (more than 100, code: api-deployments-free-per-day)`, matching the Vercel API error. The CSS refresh remains on GitHub `main` but not in production.
+
+
+## Message 12 — ChatGPT (GPT-6) (`2026-12-03`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS CAD spatial workspace
+> **Branch:** `main`
+> **Commit inspected:** `1d2145b` at the start of this follow-up; latest commits created in this follow-up: `d0d5b3d`, `c373dcd`
+> **Scope:** Resume the CAD fullscreen regression investigation; make a narrowly scoped test-locator correction. No production deployment.
+
+### Current state
+- **Verified:** The source of truth is `main`. Before this follow-up, its latest commit was `1d2145b7828d0023c5690999509dea663e5f1550` (`docs(cad): record CLI deployment limit`).
+- **Verified:** The CAD implementation from `c7ea042` and subsequent layout/test changes through `8d26964` remain present. The major Explorer, catalogue, measurement, comparison, model-context and experiment foundations are implemented.
+- **Verified:** Hosted run `46932756931`, job `143645948252`, passed the TypeScript validation and Vite build steps. Fourteen browser tests passed. The CAD fullscreen browser test failed at the first fullscreen button click; a separate scanned-PDF OCR test failed with `InvalidPDFException`.
+- **Verified:** The fullscreen test failure was specifically a 45-second `locator.click` timeout at `e2e/cad-spatial-workspace.spec.ts:48`. On retry, Playwright resolved the fullscreen button, reported it visible/enabled/stable and completed scrolling, but did not complete the click.
+- **Unverified:** The exact browser-level reason for the stalled click is not established. The locator-scope change in `8d26964` is a plausible test-side regression, not a proven root cause.
+
+### Owner decisions and non-negotiable constraints
+- Continue on `main`; do not silently create feature branches or PRs.
+- Preserve existing ADVIS architecture and CAD editor capabilities.
+- Do not claim fullscreen works until entry, Escape exit, in-app exit, restoration and canvas sizing pass in a real browser.
+- Do not weaken the regression test or hide the unrelated OCR failure.
+- No production deployment was requested in this follow-up.
+
+### DevForge workflows consulted
+- **Verified:** Consulted `Affan0786isOP/DevForge` on `main` before modifying ADVIS.
+- Read AutoForge project precontext/lifecycle guidance; TDD and Writing Good Tests; QualityForge bug-hunt and systematic-debugging guidance; 3DForge, Web 3D, R3F best practices and asset optimization; UIForge/UI Craft; screenshot-driven UI; and minimal-robust-engineering rules.
+- The investigation used the existing hosted failure log and recent commit diffs. No DevForge agent/subagent was dispatched; the task remained a focused single-agent regression correction.
+
+### Changes made
+- **Committed on `main`:** `d0d5b3d30fd15679b6b5bffc7d6943b1688b06f3` — `test(cad): scope fullscreen entry to active workspace`.
+- **Committed on `main`:** `c373dcd75575270dbc837d0f9f722a529b8fa476` — `test(cad): scope fullscreen re-entry to active workspace`.
+- Both commits modify only `e2e/cad-spatial-workspace.spec.ts`. The initial entry and re-entry clicks now resolve within the active `[data-cad-workspace]` locator. The exit click remains page-scoped because the fullscreen element is promoted to the browser top layer and its surrounding modal becomes inert.
+- No production source code, geometry, import pipeline, editor controls, CSS, or deployment configuration was changed.
+
+### Verification
+- **Verified:** Both commits are on `main`; the latest commit is `c373dcd75575270dbc837d0f9f722a529b8fa476`.
+- **Verified:** The latest commit diff changes only the fullscreen test's re-entry locator.
+- **Pending:** A fresh hosted test run for `c373dcd` is not available in the current GitHub workflow-run lookup. The Vercel status check is failing with a team/commit-author authorization link; it is not a test result.
+- **Not run:** Local TypeScript, build, Playwright, screenshot inspection, and representative 3,225-part hardware profiling. No local ADVIS checkout or browser execution environment was available in this follow-up.
+- **Not verified:** The locator correction has not yet been shown to resolve the hosted click timeout. Do not report fullscreen as fixed.
+
+### Open issues and risks
+- The fullscreen regression test still needs a fresh browser run against the new main commit.
+- If the click continues to stall, inspect the recorded Playwright trace/video and add temporary diagnostics for the target's hit-test result, pointer event delivery, fullscreen API state, and browser console before changing production code.
+- The separate OCR `InvalidPDFException` remains outside the CAD workstream.
+- Real-device profiling of the 3,225-component assembly and the five-viewport screenshot matrix remain open.
+- The previous Vercel daily deployment limit and commit-author/team authorization issue remain deployment blockers until independently rechecked.
+
+### Next safe action
+- Obtain a fresh browser run for `c373dcd`. If fullscreen still stalls, diagnose the pointer/event boundary from trace evidence before touching production code. Keep production deployment separate and wait for explicit release instruction.
+
+### Supersedes / references
+- Extends Messages 4–8 with the latest fullscreen failure evidence and the two narrowly scoped test-locator commits; it does not supersede the unresolved verification limits.
+- Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
+- DevForge source: [Affan0786isOP/DevForge](https://github.com/Affan0786isOP/DevForge).
+- Hosted failure run: [46932756931](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/46932756931).
