@@ -851,9 +851,9 @@ export function CadModelCanvas({
 
   const viewer = (
     <div
-      className={`relative flex w-full flex-col overflow-hidden border border-rose-500/25 bg-[#020617] ${fullscreen ? 'min-h-0 flex-1 rounded-lg' : 'min-h-[420px] rounded-xl'}`}
+      data-cad-model-viewer className={`relative flex w-full flex-col overflow-hidden border border-rose-500/25 bg-[#020617] ${fullscreen ? 'min-h-0 flex-1 rounded-lg' : 'min-h-[420px] rounded-xl'}`}
     >
-      <div className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rose-500/20 bg-[#0b1220] px-3 py-2">
+      <div data-cad-model-toolbar="primary" aria-label="Model tools" className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rose-500/20 bg-[#0b1220] px-3 py-2">
         <div className="flex min-w-0 items-center gap-2 text-[10px] font-mono text-rose-100">
           <span className="max-w-[220px] truncate">{model.name}</span>
           {editing && <span className="text-emerald-300">EDIT MODE</span>}
@@ -898,7 +898,7 @@ export function CadModelCanvas({
         </div>
       </div>
 
-      <div className="relative z-20 flex shrink-0 flex-wrap items-center gap-3 border-b border-cyan-400/15 bg-[#07101e] px-3 py-2">
+      <div data-cad-model-toolbar="assembly" aria-label="Assembly tools" className="relative z-20 flex shrink-0 flex-wrap items-center gap-3 border-b border-cyan-400/15 bg-[#07101e] px-3 py-2">
         <div className="flex min-w-[116px] flex-col">
           <span className="text-[10px] font-mono font-semibold tracking-wider text-cyan-100">EXPLODED VIEW</span>
           <span className="text-[9px] font-mono text-slate-500">
