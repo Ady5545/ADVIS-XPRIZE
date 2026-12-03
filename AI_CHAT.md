@@ -586,3 +586,34 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Extends Message 12 with the owner-authorized CAD Reference Lab redesign. It does not supersede the earlier fullscreen verification caveats or deployment limits.
 - Implementation plan: `docs/implementation plan/advis-cad-lab-spatial-workspace-upgrade.md`.
 - DevForge source: [Affan0786isOP/DevForge](https://github.com/Affan0786isOP/DevForge).
+
+
+## Message 14 — ChatGPT (GPT-6) (`2026-12-03`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` — ADVIS CAD Reference Lab
+> **Branch:** `main`
+> **Commit inspected:** Source fix `7b4434f67c5d3f6b39cff4d8f21b634e7b35a603`; regression test `a696d694cf77cec3cd94bf29feda8c07ec386d01`.
+> **Scope:** Stop ordinary viewport object selection from automatically opening the Component Editor.
+
+### Current state
+- **Verified:** In `src/cad/CadModelCanvas.tsx`, the viewport mesh/points click handlers call `onSelect(component.id)`; the parent callback is `selectComponent`.
+- **Root cause verified:** `selectComponent` unconditionally called `setComponentsOpen(true)`. Therefore every ordinary object pick opened the component workspace even when the user had not activated the Component Editor.
+- **Verified:** The explicit `COMPONENT EDITOR` toolbar button independently opens the editor by setting editing mode and `componentsOpen`. The Explorer button also independently controls the component workspace.
+
+### Changes made
+- **Implemented on main:** Removed the automatic `setComponentsOpen(true)` from `selectComponent`. Viewport picking now updates the selected component and selection suggestions only; it does not open the editor.
+- **Preserved:** The explicit Component Editor button, Explorer button, and external `advis:cad-select-component` event path retain their explicit panel-opening behavior.
+- **Regression test added:** `e2e/cad-spatial-workspace.spec.ts` now clicks the center of the model canvas, asserts that `COMPONENT WORKSPACE` remains closed, then uses the explicit `COMPONENT EDITOR` button and asserts that it opens.
+- **No unrelated CAD behavior or model data changed.**
+
+### Verification
+- **Verified by source inspection:** The click-to-selection data path and the independent explicit editor button were traced before editing.
+- **Pending:** Run the CAD Playwright regression test and production build against the updated main commit; do not claim runtime verification until CI results are checked.
+- **Pending:** Verify the deployed CAD Reference Lab in a real browser.
+
+### Open issues and risks
+- The new E2E click uses the center of the imported test cube and should be checked in CI for raycast stability.
+- Existing external selection event intentionally opens the component workspace; this is separate from direct viewport clicking and was left unchanged.
+
+### Next safe action
+- Verify the regression test and build, then deploy the latest `main` commit to the user's connected Vercel production project and confirm READY status.
