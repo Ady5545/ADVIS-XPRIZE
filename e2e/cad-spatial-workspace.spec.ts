@@ -45,7 +45,7 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   });
   expect(normalBounds.height).toBeGreaterThan(0);
 
-  await page.getByRole('button', { name: 'Open full screen' }).click();
+  await workspace.getByRole('button', { name: 'Open full screen' }).click();
   await expect(workspace).toHaveAttribute('data-fullscreen', 'true');
   // Fullscreen puts the workspace in the browser top layer. Its surrounding
   // dialog becomes inert, so keep locating the workspace from the page root.
