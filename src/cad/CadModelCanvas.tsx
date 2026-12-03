@@ -204,6 +204,7 @@ function ModelScene({
   editing,
   mode,
   wireframe,
+  gridVisible,
   groupRef,
   componentRefs,
   hiddenIds,
@@ -230,6 +231,7 @@ function ModelScene({
   editing: boolean;
   mode: TransformMode;
   wireframe: boolean;
+  gridVisible: boolean;
   groupRef: React.RefObject<THREE.Group | null>;
   componentRefs: React.MutableRefObject<Map<string, THREE.Group>>;
   hiddenIds: string[];
@@ -323,7 +325,7 @@ function ModelScene({
           )}
         </group>
       ))}
-      <gridHelper args={[6, 24, '#8b1237', '#3f1020']} position={[0, -1.0, 0]} />
+      {gridVisible && <gridHelper args={[6, 24, '#28547a', '#17324b']} position={[0, -1.0, 0]} />}
       <OrbitControls
         ref={orbitControlsRef}
         makeDefault
@@ -401,6 +403,7 @@ export function CadModelCanvas({
   const [editing, setEditing] = useState(false);
   const [mode, setMode] = useState<TransformMode>('translate');
   const [wireframe, setWireframe] = useState(false);
+  const [gridVisible, setGridVisible] = useState(true);
   const [xrayEnabled, setXrayEnabled] = useState(false);
   const [cameraZoomRequest, setCameraZoomRequest] = useState(0);
   const [cameraResetRequest, setCameraResetRequest] = useState(0);
@@ -454,6 +457,24 @@ export function CadModelCanvas({
     setExtraComponents([]);
     duplicateCounter.current = 0;
   }, [baseComponents]);
+
+  const setCameraView = useCallback((view: string) => {
+    const controls = orbitControlsRef.current;
+    const camera = controls?.object as THREE.Camera | undefined;
+    const target = controls?.target as THREE.Vector3 | undefined;
+    if (!camera || !target || !(camera instanceof THREE.PerspectiveCamera)) return;
+    const currentDistance = Math.max(camera.position.distanceTo(target), 0.05);
+    const directions: Record<string, [number, number, number]> = {
+      iso: [1, 0.78, 1], front: [0, 0, 1], back: [0, 0, -1],
+      left: [-1, 0, 0], right: [1, 0, 0], top: [0, 1, 0], bottom: [0, -1, 0],
+    };
+    const direction = new THREE.Vector3(...(directions[view] || directions.iso)).normalize();
+    camera.up.set(0, 1, 0);
+    if (view === 'top') camera.up.set(0, 0, -1);
+    if (view === 'bottom') camera.up.set(0, 0, 1);
+    camera.position.copy(target).addScaledVector(direction, currentDistance);
+    controls.update();
+  }, []);
 
   const resetTransform = useCallback(() => {
     const group = groupRef.current;
@@ -886,6 +907,10 @@ export function CadModelCanvas({
           <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => setCameraZoomRequest((value) => value + 1)} className="rounded border border-rose-400/25 p-1.5 text-rose-100 hover:bg-rose-400/10">+</button>
           <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => setCameraZoomRequest((value) => value - 1)} className="rounded border border-rose-400/25 p-1.5 text-rose-100 hover:bg-rose-400/10">−</button>
           <button type="button" title="Fit model and reset camera" aria-label="Fit model and reset camera" onClick={() => setCameraResetRequest((value) => value + 1)} className="rounded border border-rose-400/25 p-1.5 text-rose-100 hover:bg-rose-400/10"><Crosshair size={13} /></button>
+          <select aria-label="Standard camera view" defaultValue="iso" onChange={(event) => setCameraView(event.target.value)} className="rounded border border-rose-400/25 bg-[#0b1220] px-2 py-1.5 text-[10px] text-rose-100">
+            <option value="iso">ISOMETRIC</option><option value="front">FRONT</option><option value="back">BACK</option><option value="left">LEFT</option><option value="right">RIGHT</option><option value="top">TOP</option><option value="bottom">BOTTOM</option>
+          </select>
+          <button type="button" onClick={() => setGridVisible((value) => !value)} aria-pressed={gridVisible} title="Toggle reference grid" className="rounded border border-rose-400/25 px-2 py-1.5 text-[10px] text-rose-100">{gridVisible ? 'GRID ON' : 'GRID OFF'}</button>
           <div className="flex items-center rounded border border-rose-400/20 p-0.5">
             <button type="button" title="Move selected component" aria-label="Move selected component" onClick={() => { setMode('translate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'translate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Move3D size={13} /></button>
             <button type="button" title="Rotate selected component" aria-label="Rotate selected component" onClick={() => { setMode('rotate'); setEditing(true); }} className={`rounded p-1.5 ${mode === 'rotate' ? 'bg-rose-400/20 text-rose-100' : 'text-slate-400'}`}><Rotate3D size={13} /></button>
@@ -975,6 +1000,7 @@ Select a part in the model or the parts list. The gizmo and numeric controls now
             syncTransformDraft={syncTransformDraft}
             explosionFactor={explosionFactor}
             orbitControlsRef={orbitControlsRef}
+            gridVisible={gridVisible}
           />
         </Canvas>
         {componentsOpen && (
