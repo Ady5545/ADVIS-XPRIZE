@@ -88,6 +88,18 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await sectionAxis.selectOption('z');
   await expect(sectionAxis).toHaveValue('z');
 
+  // Clicking a model part selects it without opening the Component Editor.
+  const modelCanvas = workspace.locator('[data-cad-model-viewer] canvas');
+  const canvasBounds = await modelCanvas.boundingBox();
+  if (!canvasBounds) throw new Error('CAD model canvas is not measurable.');
+  await modelCanvas.click({ position: { x: canvasBounds.width / 2, y: canvasBounds.height / 2 } });
+  await expect(workspace.getByText('COMPONENT WORKSPACE', { exact: true })).toHaveCount(0);
+
+  // The editor opens only through its explicit toolbar control.
+  await workspace.getByRole('button', { name: 'COMPONENT EDITOR' }).click();
+  await expect(workspace.getByText('COMPONENT WORKSPACE', { exact: true })).toBeVisible();
+  await workspace.getByRole('button', { name: 'Close component colors' }).click();
+
   await workspace.getByRole('button', { name: /EXPLORER/ }).click();
   await expect(workspace.getByText('COMPONENT WORKSPACE', { exact: true })).toBeVisible();
   await workspace.getByRole('button', { name: 'Close component colors' }).click();
