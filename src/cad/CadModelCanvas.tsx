@@ -523,10 +523,11 @@ export function CadModelCanvas({
     setExplorerScrollTop(top);
     if (explorerViewportRef.current) explorerViewportRef.current.scrollTop = top;
   }, [componentsOpen, selectedExplorerIndex]);
+  // Picking a part in the viewport changes selection only. The Component
+  // Editor is an explicit tool and must stay closed until its button is used.
   const selectComponent = useCallback((id: string) => {
     setSelectedId(id);
     setSelectionSuggestions([]);
-    setComponentsOpen(true);
     setCatalogueOpen(false);
   }, []);
   const catalogueRowHeight = 58;
