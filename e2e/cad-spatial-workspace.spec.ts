@@ -78,7 +78,7 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   expect(Math.abs(restoredBounds.width - normalBounds.width)).toBeLessThanOrEqual(2);
   expect(Math.abs(restoredBounds.height - normalBounds.height)).toBeLessThanOrEqual(2);
 
-  await page.getByRole('button', { name: 'Open full screen' }).click();
+  await workspace.getByRole('button', { name: 'Open full screen' }).click();
   await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'true');
   await page.getByRole('button', { name: 'Exit full screen' }).click();
   await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'false');
