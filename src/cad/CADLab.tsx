@@ -110,7 +110,7 @@ export function CADLab() {
         : 'cad-spatial-workspace flex h-full w-full min-h-0 flex-col gap-4'} cad-reference-lab`}
       style={fullscreenFallback ? { position: 'fixed', inset: 0, zIndex: 10000, width: '100vw', height: '100dvh' } : undefined}
     >
-      <div className={`flex shrink-0 items-start justify-between gap-3 border-b pb-3 ${isFullscreen ? 'border-rose-400/20' : 'border-blue-200/20'}`}>
+      <div data-cad-lab-header className={`flex shrink-0 items-start justify-between gap-3 border-b pb-3 ${isFullscreen ? 'border-rose-400/20' : 'border-blue-200/20'}`}>
         <div>
           <h3 className={`font-bold tracking-wider text-base flex items-center gap-2 ${isFullscreen ? 'text-rose-100' : 'text-blue-700'}`}>
             <Cuboid size={19} />
@@ -146,7 +146,7 @@ export function CADLab() {
         </div>
       </div>
 
-      <div className={`shrink-0 rounded-xl border p-3 text-[10px] font-mono ${isFullscreen ? 'border-slate-700 bg-[#0b1220] text-slate-300' : 'border-blue-200/15 bg-white/60 text-blue-700'}`}>
+      <div data-cad-lab-status className={`shrink-0 rounded-xl border p-3 text-[10px] font-mono ${isFullscreen ? 'border-slate-700 bg-[#0b1220] text-slate-300' : 'border-blue-200/15 bg-white/60 text-blue-700'}`}>
         <div className="flex items-center gap-2">
           {progress && progress.progress < 1 ? <Loader2 size={13} className="animate-spin" /> : <Database size={13} />}
           <span>{progress?.detail || 'No 3D model loaded.'}</span>
@@ -161,7 +161,7 @@ export function CADLab() {
       )}
 
       {model && (
-        <div className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-3 flex-1 min-h-0 ${isFullscreen ? 'overflow-y-auto lg:overflow-hidden' : ''}`}>
+        <div data-cad-lab-model-grid className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-3 flex-1 min-h-0 ${isFullscreen ? 'overflow-y-auto lg:overflow-hidden' : ''}`}>
           <div className="flex min-w-0 min-h-0 flex-col gap-3">
             {comparisonOpen && comparisonModel ? (
               <CadModelComparisonView primary={model} secondary={comparisonModel} onClose={() => setComparisonOpen(false)} />
@@ -248,7 +248,7 @@ export function CADLab() {
               </div>
             </div>
           </div>
-          <div className={`rounded-xl border p-4 font-mono space-y-3 ${isFullscreen ? 'border-slate-700 bg-[#0b1220] text-slate-100' : 'border-blue-200/20 bg-white/75'}`}>
+          <div data-cad-lab-inspector className={`rounded-xl border p-4 font-mono space-y-3 ${isFullscreen ? 'border-slate-700 bg-[#0b1220] text-slate-100' : 'border-blue-200/20 bg-white/75'}`}>
             <div className="flex items-center gap-2 text-emerald-300 font-bold text-xs">
               <CheckCircle2 size={14} />
               MODEL LOADED
