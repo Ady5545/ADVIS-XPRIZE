@@ -48,8 +48,9 @@ for (const [destination, title, close] of destinations) {
       await dialog.getByRole('button', { name: 'Find a visual' }).click();
       await expect(dialog.getByRole('region', { name: 'Results' })).toBeVisible();
     } else if (destination === 'Pattern Studio') {
-      await expect(dialog.getByRole('heading', { name: 'Flat pattern pieces' })).toBeVisible();
       await expect(dialog.getByRole('heading', { name: '3D preview' })).toBeVisible();
+      await dialog.getByRole('button', { name: 'Flat pattern', exact: true }).click();
+      await expect(dialog.getByRole('heading', { name: 'Flat pattern pieces' })).toBeVisible();
       await dialog.getByRole('button', { name: 'Zoom in', exact: true }).click();
       await expect(dialog.getByRole('button', { name: 'Fit to width' })).toHaveAttribute('aria-pressed', 'true');
     } else if (destination === 'Electronics Bench') {

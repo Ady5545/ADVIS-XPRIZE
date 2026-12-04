@@ -1,14 +1,29 @@
+import { Box, ChevronLeft, Columns2, Download, FolderOpen, Layers, Printer, Save, Scissors, Shirt, ZoomIn } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_MEASUREMENTS, DEFAULT_STYLE, MEASUREMENTS, PATTERN_NOTES, STYLE_OPTIONS,
   cm, draftPattern, layoutPattern, pathLength, patternSvg, type Measurements, type Pattern, type PatternPiece, type Style,
 } from './drafting';
+import { PatternDrawing } from './PatternDrawing';
 import { GarmentPreview } from './GarmentPreview';
 import { openTiledPatternPrint } from './print';
 import { FabricMarkerPanel } from './FabricMarkerPanel';
 import { DEFAULT_EASE_SCALE, DEFAULT_FABRIC_WIDTH, PATTERN_PROJECT_KEY, PATTERN_PROJECT_LIMIT, PATTERN_LIBRARY_KEY, PATTERN_LIBRARY_LIMIT, parsePatternDesign, serializePatternDesign, parsePatternLibrary, serializePatternLibrary, type PatternDesignProject } from './PatternDesignProject';
 
-import { FABRIC_SWATCHES,type FabricSwatch } from './FabricSwatches';
+import { FABRIC_SWATCHES, type FabricSwatch } from './FabricSwatches';
+import './pattern-studio.css';
+
+const VIEWS = [
+  { id: 'garment', name: '3D garment', icon: Box },
+  { id: 'pattern', name: 'Flat pattern', icon: Layers },
+  { id: 'split', name: 'Split view', icon: Columns2 },
+  { id: 'cutting', name: 'Cutting layout', icon: Scissors },
+] as const;
+type View = (typeof VIEWS)[number]['id'];
+const INSPECTORS = [
+  { id: 'fabric', name: 'Fabric' }, { id: 'fit', name: 'Fit' }, { id: 'library', name: 'Library' },
+] as const;
+type Inspector = (typeof INSPECTORS)[number]['id'];
 
 function readPatternLibrary(){
   const saved=window.localStorage.getItem(PATTERN_LIBRARY_KEY);
@@ -18,7 +33,7 @@ function readPatternLibrary(){
 }
 
 const FABRICS = [['Crimson', '#b3143f'], ['Navy', '#2c4a7c'], ['Forest', '#2f6b4f'], ['Ochre', '#c08a2e'], ['Ivory', '#e8e2d0']] as const;
-const muted = { color: 'var(--advis-text-muted)' };
+const muted = { color: 'var(--pattern-muted)' };
 
 /** Picker drawing, drafted from the option itself using the default measurements. */
 function Thumbnail({ styleKey, option, style }: { styleKey: keyof Style; option: string; style: Style }) {
@@ -26,11 +41,16 @@ function Thumbnail({ styleKey, option, style }: { styleKey: keyof Style; option:
     { ...style, ...(styleKey === 'sleeve' ? { garment: 'top' } : {}), [styleKey]: option } as Style,
     DEFAULT_MEASUREMENTS,
   );
-  const piece = pattern.pieces.find((item) => item.id === (styleKey === 'sleeve' ? 'sleeve' : 'front'));
-  const viewBox = styleKey === 'neckline' ? '-22 -2 44 30' : styleKey === 'sleeve' ? '-24 -2 48 64' : '-42 -2 84 124';
+  const piece = pattern.pieces.find((item) => item.id === (styleKey === 'sleeve' && option !== 'none' ? 'sleeve' : 'front'));
+  const viewBox = styleKey === 'neckline' ? '-23 -2 46 31'
+    : styleKey === 'sleeve' && option === 'none' ? '-24 -2 48 46'
+    : styleKey === 'sleeve' ? '-26 -2 52 66'
+    : styleKey === 'garment' && option === 'top' ? '-35 -2 70 65'
+    : styleKey === 'garment' && option === 'skirt' ? '-42 -2 84 82' : '-42 -2 84 124';
   return (
-    <svg viewBox={viewBox} aria-hidden="true" className="h-14 w-14">
-      {piece && <path d={`M${piece.outline.join('L')}Z`} fill="none" stroke="currentColor" strokeWidth={1.4} />}
+    <svg viewBox={viewBox} aria-hidden="true" className="pattern-thumbnail">
+      {piece && <path d={`M${piece.outline.join('L')}Z`} fill="currentColor" fillOpacity={0.1}
+        stroke="currentColor" vectorEffect="non-scaling-stroke" strokeWidth={1.25} strokeLinejoin="round" />}
     </svg>
   );
 }
@@ -38,18 +58,17 @@ function Thumbnail({ styleKey, option, style }: { styleKey: keyof Style; option:
 function StylePicker({ style, onChange }: { style: Style; onChange: (style: Style) => void }) {
   const keys = (Object.keys(STYLE_OPTIONS) as Array<keyof Style>).filter((key) =>
     (key !== 'neckline' || style.garment !== 'skirt') && (key !== 'sleeve' || style.garment === 'top'));
-  const legends = { garment: 'Garment', neckline: 'Neckline', length: 'Hem length', flare: 'Flare', sleeve: 'Sleeve' };
+  const legends = { garment: 'Garment', neckline: 'Neckline', length: 'Hem length', flare: 'Silhouette flare', sleeve: 'Sleeve' };
   return (
     <>
       {keys.map((key) => (
-        <fieldset key={key}>
-          <legend className="mb-1 font-semibold">{legends[key]}</legend>
-          <div className="grid grid-cols-3 gap-2">
+        <fieldset key={key} className="pattern-style-group">
+          <legend>{legends[key]}</legend>
+          <div className="pattern-style-options">
             {Object.entries(STYLE_OPTIONS[key]).map(([option, label]) => (
               <label
                 key={option}
-                className="flex min-w-0 cursor-pointer flex-col items-center rounded-lg border-2 p-1 text-center text-xs focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white"
-                style={{ borderColor: style[key] === option ? 'var(--advis-red-bright)' : 'var(--advis-border)' }}
+                className="pattern-style-option" data-selected={style[key] === option}
               >
                 <input
                   type="radio" className="sr-only" name={`pattern-${key}`} value={option} checked={style[key] === option}
@@ -83,6 +102,8 @@ function download(pattern: Pattern, svg: string) {
 
 export function PatternStudio({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [view, setView] = useState<View>('garment');
+  const [inspector, setInspector] = useState<Inspector>('fabric');
   const [style, setStyle] = useState<Style>(DEFAULT_STYLE);
   const [fields, setFields] = useState(() => Object.fromEntries(
     Object.entries(DEFAULT_MEASUREMENTS).map(([key, value]) => [key, String(value)]),
@@ -110,7 +131,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
     return () => dialog?.close();
   }, []);
 
-  const result = useMemo(() => {
+  const draft = useMemo(() => {
     const measurements = Object.fromEntries(
       Object.entries(fields).map(([key, value]) => [key, value.trim() === '' ? NaN : Number(value)]),
     ) as Measurements;
@@ -119,19 +140,19 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
       return {
         pattern,
         layout: layoutPattern(pattern),
-        svg: patternSvg(pattern, { seamAllowanceCm: Number(seamAllowance) }),
         error: null,
       };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      return { pattern: null, layout: null, svg: '', error: error.message };
+      return { pattern: null, layout: null, error: error.message };
     }
-  }, [style, fields, seamAllowance, easeScale]);
+  }, [style, fields, easeScale]);
 
-  const selected = result.pattern?.pieces.find((piece) => piece.id === selectedId);
+  const exportSvg = (pattern: Pattern) => patternSvg(pattern, { seamAllowanceCm: Number(seamAllowance) });
+  const selected = draft.pattern?.pieces.find((piece) => piece.id === selectedId);
   function projectText(){
-    if(!result.pattern)throw new RangeError('Fix the drafting errors before saving.');
-    return serializePatternDesign({schemaVersion:1,name:designName,style,measurements:result.pattern.measurements,fabric,swatch,
+    if(!draft.pattern)throw new RangeError('Fix the drafting errors before saving.');
+    return serializePatternDesign({schemaVersion:1,name:designName,style,measurements:draft.pattern.measurements,fabric,swatch,
       seamAllowanceCm:Number(seamAllowance),easeScale,fabricWidthCm:Number(fabricWidth)});
   }
   function applyProject(project:PatternDesignProject){
@@ -187,49 +208,220 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
       if(window.confirm('Replace the current design with the imported design?'))applyProject(project);
     }catch(e){if(importGeneration.current===generation)report(e);}
   };
+  const garmentName = STYLE_OPTIONS.garment[style.garment];
+  const hasGarment = view === 'garment' || view === 'split';
+  const hasDrawing = view === 'pattern' || view === 'split';
+
+  function openView(next: View, headingId: string) {
+    setView(next);
+    requestAnimationFrame(() => showPatternView(headingId));
+  }
+
+  function openInspector(next: Inspector) {
+    setInspector(next);
+    requestAnimationFrame(() => showPatternView('pattern-inspector-title'));
+  }
+
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="pattern-studio-title"
+    <dialog ref={dialogRef} aria-labelledby="pattern-studio-title"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
-      // Keeps the app's window-level shortcuts from acting behind the dialog.
-      onKeyDown={(event) => event.stopPropagation()}
-      className="fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none overflow-y-auto border-0 p-4 sm:p-6"
-      style={{ background: 'var(--advis-canvas)', color: 'var(--advis-text)' }}
-    >
-      <div className="mx-auto max-w-[100rem] space-y-4">
-        <header className="flex items-start justify-between gap-3">
+      onKeyDown={(event) => event.stopPropagation()} className="pattern-studio">
+      <header className="pattern-topbar">
+        <div className="pattern-identity">
+          <Shirt aria-hidden="true" className="pattern-app-icon" />
           <div>
-            <h2 id="pattern-studio-title" className="text-xl font-semibold">Pattern Studio</h2>
-            <p className="text-sm" style={muted}>Simplified educational block drafting. Not a production sewing pattern.</p>
+            <p className="pattern-brand">ADVIS / Workstations</p>
+            <h2 id="pattern-studio-title">Pattern Studio</h2>
           </div>
-          <button type="button" className="advis-button min-h-11" onClick={onClose}>Close</button>
-        </header>
-        <section aria-label="Garment design project" className="flex flex-wrap items-end gap-2 rounded-xl border p-3" style={{borderColor:'var(--advis-border)',background:'var(--advis-surface)'}}>
-          <label className="min-w-0 flex-1 basis-52 text-sm">Design name<input value={designName} maxLength={80} onChange={e=>setDesignName(e.currentTarget.value)} className="advis-field mt-1 min-h-11 w-full px-3"/></label>
-          <button type="button" className="advis-button min-h-11" disabled={!result.pattern} onClick={saveProject}>Save design locally</button>
-          <label className="min-w-0 flex-1 basis-44 text-sm">Saved designs
-            <select value={savedChoice} onChange={e=>setSavedChoice(e.currentTarget.value)} className="advis-field mt-1 min-h-11 w-full px-2">
-              <option value="" disabled>{savedDesigns.length?'Choose a design':'No saved designs'}</option>
-              {savedDesigns.map(item=><option key={item.name} value={item.name}>{item.name}</option>)}
-            </select>
-          </label>
-          <button type="button" className="advis-button min-h-11" disabled={!savedChoice} onClick={loadProject}>Open saved design</button>
-          <button type="button" className="advis-button min-h-11" disabled={!savedChoice} onClick={removeSavedProject}>Delete saved design</button>
-          <button type="button" className="advis-button min-h-11" disabled={!result.pattern} onClick={exportProject}>Export design JSON</button>
-          <button type="button" className="advis-button min-h-11" onClick={()=>projectFile.current?.click()}>Import design JSON</button>
-          <input ref={projectFile} type="file" accept=".json,application/json" hidden onChange={e=>{const input=e.currentTarget,file=input.files?.[0];input.value='';if(file)void importProject(file);}}/>
-          {projectMessage&&<p role="status" className="basis-full text-xs" style={muted}>{projectMessage}</p>}
+        </div>
+        <label className="pattern-project-name">
+          <span className="sr-only">Design name</span>
+          <input value={designName} maxLength={80} onChange={(event) => setDesignName(event.currentTarget.value)}
+            className="advis-field" />
+        </label>
+        <div className="pattern-project-actions">
+          <button type="button" className="advis-button" aria-label="Open design library" onClick={() => openInspector('library')}>
+            <FolderOpen aria-hidden="true" /> Library
+          </button>
+          <button type="button" className="advis-button pattern-primary" aria-label="Save design locally"
+            disabled={!draft.pattern} onClick={saveProject}>
+            <Save aria-hidden="true" /> Save
+          </button>
+          <button type="button" className="advis-button pattern-close" aria-label="Close" onClick={onClose}>
+            <ChevronLeft aria-hidden="true" /> <span>ADVIS</span>
+          </button>
+        </div>
+      </header>
+
+      {projectMessage && <p role="status" className="pattern-project-message">{projectMessage}</p>}
+
+      <div className="pattern-workbench">
+        <nav className="pattern-mobile-rail" aria-label="Studio tools">
+          <button type="button" className="advis-button" onClick={() => showPatternView('pattern-styles-title')}>Style choices</button>
+          <button type="button" className="advis-button" onClick={() => openInspector('fabric')}>Fabric</button>
+          <button type="button" className="advis-button" onClick={() => openInspector('fit')}>Measurements</button>
+        </nav>
+        <section className="pattern-styles pattern-rail" aria-labelledby="pattern-styles-title">
+          <div className="pattern-rail-header pattern-rail-heading">
+            <div><h3 tabIndex={-1} id="pattern-styles-title">Style library</h3><p>{garmentName}</p></div>
+            <button type="button" className="advis-button pattern-mobile-jump" onClick={() => showPatternView('pattern-canvas-title')}>Back to canvas</button>
+          </div>
+          <StylePicker style={style} onChange={(next) => {
+            if (selectedId === 'sleeve' && (next.garment !== 'top' || next.sleeve === 'none')) setSelectedId(null);
+            setStyle(next);
+          }} />
         </section>
-        <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)_20rem]">
-          <div className="min-w-0 space-y-4">
-            <StylePicker style={style} onChange={(next) => {
-              if (selectedId === 'sleeve' && (next.garment !== 'top' || next.sleeve === 'none')) setSelectedId(null);
-              setStyle(next);
-            }} />
+
+        <main className="pattern-workspace" aria-label="Garment design canvas">
+          <nav className="pattern-viewbar" id="pattern-canvas-title" tabIndex={-1} aria-label="Canvas views">
+            {VIEWS.map(({ id, name, icon: Icon }) =>
+              <button type="button" key={id} aria-pressed={view === id} autoFocus={id === 'garment'} onClick={() => setView(id)}>
+                <Icon aria-hidden="true" /> <span>{name}</span>
+              </button>
+            )}
+          </nav>
+
+          <div className="pattern-canvas" data-view={view}>
+            <section aria-labelledby="pattern-3d-title" className="pattern-view pattern-garment-view" hidden={!hasGarment}>
+              <header className="pattern-view-header">
+                <h3 tabIndex={-1} id="pattern-3d-title">3D preview</h3>
+                <span>{garmentName}</span>
+              </header>
+              {draft.pattern
+                ? <GarmentPreview pattern={draft.pattern} fabric={fabric} swatch={swatch} selected={selected?.id ?? null} onSelect={setSelectedId} active={hasGarment} />
+                : <div className="pattern-empty">Correct the body measurements to see the preview.</div>}
+            </section>
+
+            <section aria-labelledby="pattern-flat-title" className="pattern-view pattern-drawing-view" hidden={!hasDrawing}>
+              <header className="pattern-view-header">
+                <h3 tabIndex={-1} id="pattern-flat-title">Flat pattern pieces</h3>
+                {draft.pattern && <button type="button" className="advis-button pattern-icon-button"
+                  aria-label={zoomed ? 'Fit to width' : 'Zoom in'} aria-pressed={zoomed}
+                  onClick={() => setZoomed((value) => !value)}><ZoomIn aria-hidden="true" /></button>}
+              </header>
+              {draft.pattern ? (
+                <>
+                  <div className="pattern-paper" data-zoomed={zoomed} tabIndex={0} role="region" aria-label="Pattern drawing, scrollable">
+                    <div className="pattern-sheet">
+                      <PatternDrawing layout={draft.layout} seam={Number(seamAllowance)}
+                        selected={selected?.id ?? null} onSelect={setSelectedId} />
+                    </div>
+                  </div>
+                  <p className="pattern-paper-legend">{seamAllowance === '0' ? 'Solid line: stitching. No seam allowance.' : 'Solid line: stitching. Red dashes: cut line.'}</p>
+                </>
+              ) : <div className="pattern-empty">Correct the body measurements to see the draft.</div>}
+            </section>
+
+            {view === 'cutting' && (draft.pattern
+              ? <FabricMarkerPanel pattern={draft.pattern} width={fabricWidth} onWidth={setFabricWidth} seam={Number(seamAllowance)} />
+              : <div className="pattern-empty">Correct the body measurements to lay out the pieces.</div>)}
+          </div>
+
+          {draft.pattern && (
+            <footer className="pattern-canvas-footer">
+              {view === 'cutting' || hasDrawing ? <div className="pattern-export">
+                <label htmlFor="pattern-seam-allowance">Seam allowance</label>
+                <select id="pattern-seam-allowance" className="advis-field" value={seamAllowance}
+                  onChange={(event) => setSeamAllowance(event.currentTarget.value)}>
+                  <option value="0">None (0 cm)</option>
+                  <option value="1">1 cm</option>
+                  <option value="1.5">1.5 cm</option>
+                  <option value="2">2 cm</option>
+                  <option value="2.5">2.5 cm</option>
+                </select>
+                {hasDrawing && (
+                  <>
+                    <button type="button" className="advis-button" onClick={() => download(draft.pattern, exportSvg(draft.pattern))}>
+                      <Download aria-hidden="true" /> Download SVG
+                    </button>
+                    <button type="button" className="advis-button" onClick={() => setPrintMessage(
+                      openTiledPatternPrint(exportSvg(draft.pattern))
+                        ? 'A tiled print document has opened. Choose Print / Save as PDF and keep scale at 100%.'
+                        : 'The print window was blocked. Allow popups for this page and try again.',
+                    )}><Printer aria-hidden="true" /> Print / Save tiled PDF</button>
+                    {printMessage && <p role="status" className="pattern-print-message">{printMessage}</p>}
+                  </>
+                )}
+              </div> : null}
+              {view !== 'cutting' && <div className="pattern-piece-tools">
+                <fieldset>
+                  <legend className="sr-only">Inspect a pattern piece</legend>
+                  <button type="button" className="advis-button" aria-pressed={!selected} onClick={() => setSelectedId(null)}>Whole garment</button>
+                  {draft.pattern.pieces.map((piece) =>
+                    <button key={piece.id} type="button" className="advis-button" aria-pressed={selected?.id === piece.id}
+                      onClick={() => setSelectedId(piece.id)}>{piece.name}</button>
+                  )}
+                </fieldset>
+                {hasGarment && !hasDrawing && <button type="button" className="advis-button pattern-mobile-jump"
+                  onClick={() => openView('pattern', 'pattern-flat-title')}>View flat pieces</button>}
+                {hasDrawing && !hasGarment && <button type="button" className="advis-button pattern-mobile-jump"
+                  onClick={() => openView('garment', 'pattern-3d-title')}>View on mannequin</button>}
+                {selected && <p className="pattern-piece-reading" aria-live="polite">
+                  {selected.name} · {selected.cut} · {selected.widths.map((width) => width.label).join(' · ')}
+                </p>}
+              </div>}
+                <details className="pattern-dimensions">
+                  <summary className="min-h-11 cursor-pointer py-2">Dimensions as text</summary>
+                  <ul className="space-y-2">
+                    {draft.pattern.pieces.map((piece) => (
+                      <li key={piece.id}>
+                        <strong>{piece.name}</strong> ({piece.cut}): {[
+                          ...piece.widths.map((width) => width.label),
+                          ...Object.entries(piece.seams).map(([name, line]) => `${name} seam ${cm(pathLength(line))}`),
+                        ].join(', ')}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2" style={muted}>
+                    Ease added (cm): {Object.entries(draft.pattern.ease).filter(([, value]) => value > 0).map(([name, value]) => `${name} ${value}`).join(', ')}.
+                  </p>
+                </details>
+
+            </footer>
+          )}
+        </main>
+
+        <aside className="pattern-rail pattern-inspector" aria-labelledby="pattern-inspector-title">
+          <div className="pattern-rail-header pattern-rail-heading">
+            <h3 tabIndex={-1} id="pattern-inspector-title">Properties</h3>
+            <button type="button" className="advis-button pattern-mobile-jump" onClick={() => showPatternView('pattern-canvas-title')}>Back to canvas</button>
+          </div>
+          <nav className="pattern-inspector-nav" aria-label="Garment properties">
+            {INSPECTORS.map(({ id, name }) => (
+              <button type="button" key={id} aria-pressed={inspector === id} onClick={() => setInspector(id)}>{name}</button>
+            ))}
+          </nav>
+          {draft.error && <p role="alert" className="pattern-error">{draft.error}
+            {inspector !== 'fit' && <button type="button" className="advis-button" onClick={() => setInspector('fit')}>Edit measurements</button>}
+          </p>}
+          <div className="pattern-inspector-body">
+            {inspector === 'fabric' && <>
+              <fieldset>
+                <legend className="pattern-inspector-label">Fabric colour</legend>
+                <div className="pattern-colours">
+                  {FABRICS.map(([name, colour]) => (
+                    <button key={colour} type="button" aria-label={name} aria-pressed={fabric === colour} title={name}
+                      onClick={() => setFabric(colour)}><span style={{ backgroundColor: colour }} /></button>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="pattern-custom-colour">Custom fabric colour
+                <input type="color" value={fabric} onChange={(event) => setFabric(event.currentTarget.value)} />
+                <span aria-hidden="true">{fabric}</span>
+              </label>
+              <label className="pattern-inspector-label" htmlFor="pattern-fabric-appearance">Fabric appearance</label>
+              <select id="pattern-fabric-appearance" className="advis-field pattern-swatch-select" value={swatch}
+                onChange={(event) => setSwatch(event.currentTarget.value as FabricSwatch)}>
+                {Object.entries(FABRIC_SWATCHES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+              <div aria-hidden="true" className="pattern-fabric-sample" data-swatch={swatch} style={{ backgroundColor: fabric }} />
+              <p className="pattern-help">Colour and texture affect the preview only.</p>
+              <button type="button" className="advis-button pattern-fit-link" onClick={() => setInspector('fit')}>Edit body measurements</button>
+            </>}
+            {inspector === 'fit' && <>
             <fieldset>
-              <legend className="mb-1 font-semibold">Body measurements (cm)</legend>
-              <div className="grid grid-cols-2 gap-2">
+              <legend className="pattern-inspector-label">Body measurements (cm)</legend>
+              <div className="pattern-measurements">
                 {Object.entries(MEASUREMENTS).map(([key, { label, min, max }]) => {
                   const value = Number(fields[key]);
                   const invalid = !(value >= min && value <= max);
@@ -242,7 +434,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
                         className="advis-field min-h-11 px-3"
                         onChange={(event) => { const value=event.currentTarget.value; setFields((current) => ({ ...current, [key]: value })); }}
                       />
-                      <p id={`pattern-${key}-range`} className="mt-0.5 text-xs" style={invalid ? { color: 'var(--advis-red-bright)' } : muted}>
+                      <p id={`pattern-${key}-range`} className="mt-0.5 text-xs" style={invalid ? { color: 'var(--pattern-danger)' } : muted}>
                         {invalid ? `Enter ${min} to ${max}` : `${min} to ${max}`}
                       </p>
                     </div>
@@ -250,148 +442,46 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
                 })}
               </div>
             </fieldset>
-            <fieldset className="space-y-1">
-              <legend className="font-semibold">Garment ease</legend>
+            <fieldset className="pattern-ease">
+              <legend className="pattern-inspector-label">Garment ease</legend>
               <label className="block text-sm">Ease multiplier <output>{easeScale.toFixed(2)}×</output>
-                <input type="range" min=".5" max="2" step=".05" value={easeScale} onChange={e=>setEaseScale(Number(e.currentTarget.value))} className="block w-full accent-cyan-500"/>
+                <input type="range" min=".5" max="2" step=".05" value={easeScale} onChange={e=>setEaseScale(Number(e.currentTarget.value))} className="block w-full"/>
               </label>
-              <p className="text-xs" style={muted}>Adjusts added wearing ease in the drafted pieces. 1× is the original block; this is not a validated fit assessment.</p>
+              <p className="text-xs" style={muted}>Scales the wearing ease added to the draft. The original block uses 1×.</p>
             </fieldset>
-          </div>
-
-          <section aria-labelledby="pattern-flat-title" className="min-w-0 space-y-2">
-            <h3 tabIndex={-1} id="pattern-flat-title" className="font-semibold">Flat pattern pieces</h3>
-            {result.pattern ? (
-              <>
-                <div className="flex flex-wrap items-end gap-2">
-                  <button type="button" className="advis-button min-h-11" aria-pressed={zoomed} onClick={() => setZoomed((value) => !value)}>
-                    {zoomed ? 'Fit to width' : 'Zoom in'}
-                  </button>
-                  <button type="button" className="advis-button advis-button-primary min-h-11" onClick={() => download(result.pattern, result.svg)}>
-                    Download SVG
-                  </button>
-                  <button type="button" className="advis-button min-h-11" onClick={() => setPrintMessage(
-                    openTiledPatternPrint(result.svg)
-                      ? 'A tiled print document has opened. Choose Print / Save as PDF and keep scale at 100%.'
-                      : 'The print window was blocked. Allow popups for this page and try again.',
-                  )}>
-                    Print / Save tiled PDF
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <label htmlFor="pattern-seam-allowance" className="font-semibold">Seam allowance</label>
-                  <select
-                    id="pattern-seam-allowance"
-                    className="advis-field min-h-11 px-3"
-                    value={seamAllowance}
-                    onChange={(event) => setSeamAllowance(event.target.value)}
-                  >
-                    <option value="0">None (0 cm)</option>
-                    <option value="1">1 cm</option>
-                    <option value="1.5">1.5 cm</option>
-                    <option value="2">2 cm</option>
-                    <option value="2.5">2.5 cm</option>
-                  </select>
-                  <span className="text-xs" style={muted}>{seamAllowance === '0' ? 'Black line shows the stitching line.' : 'Black shows the stitching line. Red dashes show the cut line.'}</span>
-                </div>
-                {printMessage && <p role="status" className="text-xs" style={muted}>{printMessage}</p>}
-                <div className="max-h-[70dvh] overflow-auto" tabIndex={0} role="region" aria-label="Pattern drawing, scrollable">
-                  <div className="relative" style={{ width: zoomed ? '300%' : '100%' }}>
-                    <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(result.svg)}`}
-                      alt="Drafted pattern pieces on a centimetre grid" className="block h-auto w-full" />
-                    <svg viewBox={`0 0 ${result.layout.width} ${result.layout.height}`}
-                      className="absolute inset-0 h-full w-full" aria-hidden="true">
-                      {result.layout.panels.map(({ piece, offset }) => (
-                        <polygon key={piece.id} points={piece.outline.join(' ')}
-                          transform={`translate(${offset} ${result.layout.top})`}
-                          fill={piece.id === selected?.id ? '#1687a333' : 'transparent'}
-                          stroke={piece.id === selected?.id ? '#08718a' : 'none'} strokeWidth={0.45}
-                          className="cursor-pointer" onClick={() => setSelectedId(piece.id)} />
-                      ))}
-                    </svg>
-                  </div>
-                </div>
-                <fieldset className="space-y-1">
-                  <legend className="font-semibold text-sm">Inspect a pattern piece</legend>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" className="advis-button min-h-11" aria-pressed={!selected}
-                      onClick={() => setSelectedId(null)}>Whole garment</button>
-                    {result.pattern.pieces.map((piece) => (
-                      <button key={piece.id} type="button" className="advis-button min-h-11"
-                        aria-pressed={selected?.id === piece.id}
-                        style={selected?.id === piece.id ? { borderColor: '#25b8cf' } : undefined}
-                        onClick={() => setSelectedId(piece.id)}>{piece.name}</button>
-                    ))}
-                  </div>
-                  <p className="text-sm" aria-live="polite">{selected
-                    ? `${selected.name} · ${selected.cut} · ${selected.widths.map((width) => width.label).join(' · ')}`
-                    : 'Select a piece here, on the drawing, or on the mannequin.'}</p>
-                  <button type="button" className="advis-button min-h-11 lg:hidden"
-                    onClick={() => showPatternView('pattern-3d-title')}>View on mannequin</button>
-                </fieldset>
-                <details className="text-sm">
-                  <summary className="min-h-11 cursor-pointer py-2">Dimensions as text</summary>
-                  <ul className="space-y-2">
-                    {result.pattern.pieces.map((piece) => (
-                      <li key={piece.id}>
-                        <strong>{piece.name}</strong> ({piece.cut}): {[
-                          ...piece.widths.map((width) => width.label),
-                          ...Object.entries(piece.seams).map(([name, line]) => `${name} seam ${cm(pathLength(line))}`),
-                        ].join(', ')}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-2" style={muted}>
-                    Ease added (cm): {Object.entries(result.pattern.ease).filter(([, value]) => value > 0).map(([name, value]) => `${name} ${value}`).join(', ')}.
-                  </p>
-                </details>
-              </>
-            ) : (
-              <p role="alert" className="border-l-2 pl-3 text-sm" style={{ borderColor: 'var(--advis-red-bright)' }}>
-                No pattern drawn. {result.error}
-              </p>
+            </>}
+            {inspector === 'library' && (
+              <section aria-label="Garment design project" className="pattern-library">
+                <label htmlFor="pattern-saved-designs">Saved designs</label>
+                <select id="pattern-saved-designs" value={savedChoice}
+                  onChange={(event) => setSavedChoice(event.currentTarget.value)} className="advis-field">
+                  <option value="" disabled>{savedDesigns.length ? 'Choose a design' : 'No saved designs'}</option>
+                  {savedDesigns.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+                </select>
+                <button type="button" className="advis-button" disabled={!savedChoice} onClick={loadProject}>Open saved design</button>
+                <button type="button" className="advis-button" disabled={!savedChoice} onClick={removeSavedProject}>Delete saved design</button>
+                <button type="button" className="advis-button" disabled={!draft.pattern} onClick={exportProject}>Export design JSON</button>
+                <button type="button" className="advis-button" onClick={() => projectFile.current?.click()}>Import design JSON</button>
+                <input ref={projectFile} type="file" accept=".json,application/json" hidden onChange={(event) => {
+                  const input = event.currentTarget;
+                  const file = input.files?.[0];
+                  input.value = '';
+                  if (file) void importProject(file);
+                }} />
+              </section>
             )}
-            {result.pattern&&<FabricMarkerPanel pattern={result.pattern} width={fabricWidth} onWidth={setFabricWidth} seam={Number(seamAllowance)}/>}
-            <ul className="list-disc space-y-1 pl-5 text-sm" style={{ color: 'var(--advis-text-secondary)' }}>
-              {PATTERN_NOTES.map((note) => <li key={note}>{note}</li>)}
-            </ul>
-          </section>
-
-          <section aria-labelledby="pattern-3d-title" className="min-w-0 space-y-2">
-            <h3 tabIndex={-1} id="pattern-3d-title" className="font-semibold">3D preview</h3>
-            {result.pattern
-              ? <GarmentPreview pattern={result.pattern} fabric={fabric} swatch={swatch} selected={selected?.id ?? null} onSelect={setSelectedId} />
-              : <p className="text-sm" style={muted}>Fix the measurements to see the preview.</p>}
-            <button type="button" className="advis-button min-h-11 lg:hidden"
-              onClick={() => showPatternView('pattern-flat-title')}>View flat pieces</button>
-            <fieldset>
-              <legend className="mb-1 text-sm">Fabric colour</legend>
-              <div className="flex flex-wrap gap-2">
-                {FABRICS.map(([name, colour]) => (
-                  <button
-                    key={colour} type="button" aria-pressed={fabric === colour} className="advis-button min-h-11"
-                    style={fabric === colour ? { borderColor: 'var(--advis-red-bright)' } : undefined}
-                    onClick={() => setFabric(colour)}
-                  >
-                    <span aria-hidden="true" className="h-3 w-3 rounded-full" style={{ background: colour }} />
-                    {name}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <label className="flex items-center gap-3 text-sm">Custom fabric colour <input type="color" value={fabric} onChange={e=>setFabric(e.currentTarget.value)} className="h-11 w-16 rounded-md border"/><span className="font-mono text-xs">{fabric}</span></label>
-            <label className="block text-sm">Fabric appearance
-              <select className="advis-field mt-1 min-h-11 w-full px-3" value={swatch} onChange={e=>setSwatch(e.currentTarget.value as FabricSwatch)}>
-                {Object.entries(FABRIC_SWATCHES).map(([value,label])=><option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
-            <p className="text-xs" style={muted}>Appearance tiles are visual only; they do not change cloth stiffness, stretch or print matching.</p>
-            <p className="text-sm" style={muted}>
-              Preview from the same drafted outlines. Cloth drape is a simplified gravity simulation below the waist: it does not show fit, stretch or how a particular fabric behaves. Sleeve joins are approximate.
-            </p>
-          </section>
-        </div>
+          </div>
+          <details className="pattern-method">
+            <summary>Drafting &amp; fit limits</summary>
+            <ul>{PATTERN_NOTES.map((note) => <li key={note}>{note}</li>)}</ul>
+            <p>The garment preview uses a simplified drape below the waist with approximate sleeve joins.</p>
+          </details>
+        </aside>
       </div>
+      <footer className="pattern-statusbar">
+        <span>Educational draft · Make a test garment before cutting final fabric.</span>
+        <span>{draft.pattern ? `${draft.pattern.pieces.length} draft pieces · cm` : 'Draft needs valid measurements'}</span>
+      </footer>
     </dialog>
   );
 }

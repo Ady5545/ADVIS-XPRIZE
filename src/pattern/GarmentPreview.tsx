@@ -1,5 +1,6 @@
 // The drafted outlines are wrapped onto elliptical body rings, then optionally draped (see drape.ts).
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Component, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { RotateCcw, RotateCw } from 'lucide-react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -13,6 +14,19 @@ const DEPTH = 0.72;
 const UNIT_PERIMETER = Math.PI * (3 * (1 + DEPTH) - Math.sqrt((3 + DEPTH) * (1 + 3 * DEPTH)));
 const radiusFor = (circumference: number) => circumference / UNIT_PERIMETER;
 const ARM_ANGLE = 0.2;
+const FORM_COLOUR = '#c0b7aa';
+const STAND_COLOUR = '#536879';
+const STAGE_Y = -0.72;
+
+function shapedTube(rings: ReadonlyArray<readonly [number, number, number]>) {
+  const profile = new THREE.CatmullRomCurve3(rings.map(([y, width, depth]) => new THREE.Vector3(y, width, depth)));
+  const samples = profile.getPoints(48);
+  return surface(48, 40, (u, v) => {
+    const { x: y, y: width, z: depth } = samples[Math.round(v * 48)];
+    const angle = u * Math.PI * 2;
+    return [Math.cos(angle) * width, y, Math.sin(angle) * depth];
+  });
+}
 
 function surface(rows: number, columns: number, at: (u: number, v: number) => [number, number, number]) {
   const positions: number[] = [];
@@ -71,21 +85,33 @@ function garmentSurfaces({ pieces, underarmY, waistY, measurements }: Pattern) {
   }));
 }
 
-/** Lets everything below the waist hang under gravity; the fitted bodice stays in place. */
+/** Display form only. The underlying body and drafted measurements remain separate. */
 function mannequinTorso({ measurements: m }: Pattern) {
   const bust = radiusFor(m.bust);
-  // [distance below the neck-shoulder point, half width, half depth]
-  const rings: Array<[number, number, number]> = [
-    [-6, 5, 5], [0, 5.5, 5], [5, (m.shoulder / 2) * 0.9, DEPTH * bust * 0.3],
-    [m.bust / 12 + 13, bust * 0.95, DEPTH * bust * 0.95],
-    [m.backLength, radiusFor(m.waist) * 0.96, DEPTH * radiusFor(m.waist) * 0.96],
-    [m.backLength + HIP_DEPTH, radiusFor(m.hip) * 0.96, DEPTH * radiusFor(m.hip) * 0.96],
-    [m.backLength + HIP_DEPTH + 7, radiusFor(m.hip) * 0.75, DEPTH * radiusFor(m.hip) * 0.7],
-  ];
-  return surface(rings.length - 1, 32, (u, v) => {
-    const [y, a, b] = rings[Math.round(v * (rings.length - 1))];
-    return [a * Math.cos(u * 2 * Math.PI), m.backLength - y, b * Math.sin(u * 2 * Math.PI)];
-  });
+  const waist = radiusFor(m.waist);
+  const hip = radiusFor(m.hip);
+  return shapedTube([
+    [m.backLength + 6, 0, 0], [m.backLength + 5.9, 4.6, 4.3],
+    [m.backLength, 5.2, 4.6],
+    [m.backLength - 5, m.shoulder * 0.42, DEPTH * bust * 0.29],
+    [m.backLength - (m.bust / 12 + 13), bust * 0.94, DEPTH * bust * 0.93],
+    [0, waist * 0.9, DEPTH * waist * 0.9],
+    [-HIP_DEPTH / 2, (waist + hip) * 0.44, DEPTH * (waist + hip) * 0.44],
+    [-HIP_DEPTH, hip * 0.88, DEPTH * hip * 0.88],
+    [-HIP_DEPTH - 9, hip * 0.73, DEPTH * hip * 0.69],
+    [-HIP_DEPTH - 11, 0, 0],
+  ]);
+}
+
+function mannequinArm({ measurements: m }: Pattern) {
+  const upper = m.upperArm / (2 * Math.PI);
+  const length = m.armLength;
+  return shapedTube([
+    [1, 0, 0], [-2, upper * 0.95, upper * 0.97], [-length * 0.2, upper * 0.91, upper * 0.89],
+    [-length * 0.48, upper * 0.71, upper * 0.68], [-length * 0.63, upper * 0.72, upper * 0.66],
+    [-length * 0.85, upper * 0.49, upper * 0.44], [-length, upper * 0.38, upper * 0.31],
+    [-length - 1, 0, 0],
+  ]);
 }
 
 /** A tube hanging from the shoulder, angled slightly away from the body. */
@@ -130,7 +156,8 @@ function Figure({
   useEffect(()=>()=>fabricTexture?.dispose(),[fabricTexture]);
   const baseGarment = useMemo(() => garmentSurfaces(pattern), [pattern]);
   const torso = useMemo(() => mannequinTorso(pattern), [pattern]);
-  const [drapedGarment, setDrapedGarment] = useState<THREE.BufferGeometry[] | null>(null);
+  const arm = useMemo(() => mannequinArm(pattern), [pattern]);
+  const [drapedGarment, setDrapedGarment] = useState<{ source: THREE.BufferGeometry[]; surfaces: THREE.BufferGeometry[] } | null>(null);
 
   // Cloth constraints are solved in a module worker so a pattern edit cannot block the UI thread.
   useEffect(() => {
@@ -177,7 +204,7 @@ function Figure({
           geometry.computeVertexNormals();
           next.push(geometry);
         }
-        setDrapedGarment(next);
+        setDrapedGarment({ source: baseGarment, surfaces: next });
         onDrapeStatus('ready');
       } catch {
         next.forEach((geometry) => geometry.dispose());
@@ -209,31 +236,29 @@ function Figure({
 
   useEffect(() => () => baseGarment.forEach((geometry) => geometry.dispose()), [baseGarment]);
   useEffect(() => () => torso.dispose(), [torso]);
-  useEffect(() => () => drapedGarment?.forEach((geometry) => geometry.dispose()), [drapedGarment]);
+  useEffect(() => () => arm.dispose(), [arm]);
+  useEffect(() => () => drapedGarment?.surfaces.forEach((geometry) => geometry.dispose()), [drapedGarment]);
 
   const { measurements: m, waistY } = pattern;
   const neckY = m.backLength; // world y = 0 is the waist
   const sleeve = pattern.pieces.find((piece) => piece.id === 'sleeve');
-  const skin = '#8d909c';
   const shoulderX = m.shoulder / 2;
-  const legTop = -(HIP_DEPTH + 4);
-  const garment = draped && drapedGarment ? drapedGarment : baseGarment;
+  const garment = draped && drapedGarment?.source === baseGarment ? drapedGarment.surfaces : baseGarment;
 
   return (
     <>
-      <mesh geometry={torso}><meshStandardMaterial color={skin} side={THREE.DoubleSide} /></mesh>
-      <mesh position={[0, neckY + 18, 0]} scale={[1, 1.25, 1]}>
-        <sphereGeometry args={[8.5, 24, 16]} /><meshStandardMaterial color={skin} />
+      <mesh geometry={torso}>
+        <meshStandardMaterial color={FORM_COLOUR} roughness={0.93} side={THREE.DoubleSide} />
       </mesh>
-      <mesh position={[0, neckY + 7, 0]}>
-        <cylinderGeometry args={[4.5, 5, 8, 20]} /><meshStandardMaterial color={skin} />
+      <mesh position={[0, neckY + 6, 0]}>
+        <cylinderGeometry args={[4.1, 4.6, 1.9, 32]} />
+        <meshStandardMaterial color={STAND_COLOUR} metalness={0.35} roughness={0.5} />
       </mesh>
       {[1, -1].map((side) => (
         <group key={side}>
-          <mesh position={[side * radiusFor(m.hip) * 0.4, legTop - 37, 0]}>
-            <cylinderGeometry args={[m.hip / 15, 3.5, 74, 20]} /><meshStandardMaterial color={skin} />
+          <mesh geometry={arm} position={[side * (shoulderX - 0.7), neckY - 7, 0]} rotation={[0, 0, side * ARM_ANGLE]}>
+            <meshStandardMaterial color={FORM_COLOUR} roughness={0.93} side={THREE.DoubleSide} />
           </mesh>
-          <Limb side={side} shoulderX={shoulderX} shoulderY={neckY - 7} length={m.armLength} top={m.upperArm / (2 * Math.PI)} bottom={2.6} color={skin} />
           {sleeve && (
             <Limb
               side={side} shoulderX={shoulderX - 0.5} shoulderY={neckY - 5} open color={selected === 'sleeve' ? INSPECTION_COLOUR : fabric} map={selected==='sleeve'?null:fabricTexture} onSelect={() => onSelect('sleeve')}
@@ -257,10 +282,41 @@ function Figure({
   );
 }
 
-export function GarmentPreview({ pattern, fabric, swatch='solid', selected, onSelect }: {
-  pattern: Pattern; fabric: string; swatch?:FabricSwatch; selected: PieceId | null; onSelect: (piece: PieceId) => void;
+function DisplayStand() {
+  return (
+    <>
+      <mesh position={[0, STAGE_Y + 0.29, 0]}>
+        <cylinderGeometry args={[0.018, 0.019, 0.58, 20]} />
+        <meshStandardMaterial color={STAND_COLOUR} metalness={0.42} roughness={0.48} />
+      </mesh>
+      <mesh position={[0, STAGE_Y, 0]}>
+        <cylinderGeometry args={[0.21, 0.23, 0.028, 48]} />
+        <meshStandardMaterial color={STAND_COLOUR} metalness={0.3} roughness={0.64} />
+      </mesh>
+      {[0.43, 0.7, 1.02].map((radius) => (
+        <mesh key={radius} rotation={[-Math.PI / 2, 0, 0]} position={[0, STAGE_Y - 0.02, 0]}>
+          <ringGeometry args={[radius - 0.0025, radius, 96]} />
+          <meshBasicMaterial color="#507899" transparent opacity={0.45} depthWrite={false} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+const previewFallback = <p className="pattern-preview-fallback">3D preview needs WebGL. Open Flat pattern to see the garment pieces.</p>;
+
+class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() { return { failed: true }; }
+
+  render() { return this.state.failed ? previewFallback : this.props.children; }
+}
+
+export function GarmentPreview({ pattern, fabric, swatch = 'solid', selected, onSelect, active }: {
+  pattern: Pattern; fabric: string; swatch?:FabricSwatch; selected: PieceId | null; onSelect: (piece: PieceId) => void; active: boolean;
 }) {
-  const [turn, setTurn] = useState(0);
+  const [turn, setTurn] = useState(-Math.PI / 10);
   const [draped, setDraped] = useState(true);
   const [drapeStatus, setDrapeStatus] = useState<DrapeStatus>('calculating');
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
@@ -270,37 +326,42 @@ export function GarmentPreview({ pattern, fabric, swatch='solid', selected, onSe
     setTurn(selected === 'back' ? Math.PI : selected === 'sleeve' ? -Math.PI / 3 : 0);
   }, [selected]);
   return (
-    <div className="space-y-2">
-      <div role="img" aria-label={`3D preview of the garment on a mannequin, ${draped ? 'with simulated cloth drape' : 'without drape'}. Selected piece: ${selected ?? 'whole garment'}. Use the rotate buttons or drag.`} className="h-96 w-full" style={{ background: 'var(--advis-canvas-raised)' }}>
-        {/* Renders only on change, so there is no idle animation. */}
-        <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: [0, 0, 2.9], fov: 35 }} fallback={<p>3D preview needs WebGL.</p>}>
-          <hemisphereLight args={['#ffffff', '#333344', 1.6]} />
-          <directionalLight position={[2, 2, 3]} intensity={1.4} />
-          <group rotation={[0, turn, 0]}>
-            <group scale={0.01} position={[0, 0.22, 0]}>
-              <Figure pattern={pattern} fabric={fabric} swatch={swatch} selected={selected} onSelect={onSelect} draped={draped} onDrapeStatus={setDrapeStatus} />
+    <div className="pattern-preview">
+      <div role="img" aria-label={`3D preview of the garment on a mannequin, ${draped ? 'with simulated cloth drape' : 'without drape'}. Selected piece: ${selected ?? 'whole garment'}. Use the rotate buttons or drag.`} className="pattern-preview-viewport">
+        <PreviewBoundary>
+          <Canvas frameloop={active ? 'demand' : 'never'} dpr={[1, 1.5]}
+            camera={{ position: [0, 0.28, 2.75], fov: 35 }} fallback={previewFallback}>
+            <hemisphereLight args={['#eaf4ff', '#586379', 1.45]} />
+            <directionalLight position={[-3, 4, 4]} color="#fff4eb" intensity={2.1} />
+            <directionalLight position={[2, 2, -3]} color="#8dcaff" intensity={2.4} />
+            <DisplayStand />
+            <group rotation={[0, turn, 0]}>
+              <group scale={0.01} position={[0, 0.13, 0]}>
+                <Figure pattern={pattern} fabric={fabric} swatch={swatch} selected={selected} onSelect={onSelect} draped={draped} onDrapeStatus={setDrapeStatus} />
+              </group>
             </group>
-          </group>
-          <OrbitControls ref={controls} enableDamping={false} enablePan={false} enableZoom minDistance={1.7} maxDistance={5} />
-        </Canvas>
+            <OrbitControls ref={controls} enableDamping={false} enablePan={false} enableZoom
+              minDistance={1.6} maxDistance={5} minPolarAngle={Math.PI / 5} maxPolarAngle={Math.PI * 0.56} />
+          </Canvas>
+        </PreviewBoundary>
       </div>
-      <p role="status" aria-live="polite" className="text-xs" style={{ color: 'var(--advis-text-muted)' }}>
-        {drapeStatus === 'calculating' ? 'Preparing cloth drape in the background…'
-          : drapeStatus === 'unavailable' ? 'Cloth drape is unavailable in this browser; the base garment preview remains available.'
-          : drapeStatus === 'ready' ? 'Simplified cloth drape ready. This is an educational preview, not a fabric-accurate fit simulation.'
-          : 'Cloth drape is off.'}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="advis-button min-h-11" onClick={() => setTurn((value) => value - Math.PI / 4)}>Rotate left</button>
-        <button type="button" className="advis-button min-h-11" onClick={() => setTurn((value) => value + Math.PI / 4)}>Rotate right</button>
-        <button type="button" className="advis-button min-h-11" onClick={() => { setTurn(0); controls.current?.reset(); }}>Front view</button>
-        <button type="button" className="advis-button min-h-11" onClick={()=>{setTurn(Math.PI);controls.current?.reset();}}>Back view</button>
-        <button type="button" className="advis-button min-h-11" onClick={()=>{setTurn(Math.PI/2);controls.current?.reset();}}>Side view</button>
-        <label className="flex min-h-11 items-center gap-2 text-sm">
+      <div className="pattern-preview-controls">
+        <button type="button" className="advis-button" onClick={() => setTurn((value) => value - Math.PI / 4)} aria-label="Rotate left" title="Rotate left"><RotateCcw aria-hidden="true" /></button>
+        <button type="button" className="advis-button" onClick={() => setTurn((value) => value + Math.PI / 4)} aria-label="Rotate right" title="Rotate right"><RotateCw aria-hidden="true" /></button>
+        <button type="button" className="advis-button" onClick={() => { setTurn(0); controls.current?.reset(); }} aria-label="Front view">Front</button>
+        <button type="button" className="advis-button" onClick={() => { setTurn(Math.PI); controls.current?.reset(); }} aria-label="Back view">Back</button>
+        <button type="button" className="advis-button" onClick={() => { setTurn(Math.PI / 2); controls.current?.reset(); }} aria-label="Side view">Side</button>
+        <label>
           <input type="checkbox" checked={draped} onChange={(event) => setDraped(event.target.checked)} />
           Cloth drape
         </label>
       </div>
+      <p role="status" aria-live="polite" className="pattern-preview-status">
+        {drapeStatus === 'calculating' ? 'Preparing cloth drape in the background…'
+          : drapeStatus === 'unavailable' ? 'Cloth drape is unavailable in this browser; the base garment preview remains available.'
+          : drapeStatus === 'ready' ? 'Simplified cloth drape ready.'
+          : 'Cloth drape is off.'}
+      </p>
     </div>
   );
 }
