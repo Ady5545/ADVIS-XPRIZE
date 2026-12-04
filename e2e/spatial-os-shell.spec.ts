@@ -280,3 +280,25 @@ test('arbitrary model requests are handled locally and accept explicit assembly 
   await expect(page.getByText('Inspection Fixture', { exact: true }).first()).toBeVisible();
   expect(serviceRequests).toBe(0);
 });
+
+
+test('natural language local design generates shaped geometry and retains inspection controls', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  let remote = 0;
+  await page.route(/\/api\/(?:advis|chemistry|generate-structure)(?:\?|$)/,route=>{remote++;return route.abort();});
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  const command=page.getByRole('textbox',{name:'Ask ADVIS'});
+  const send=page.getByRole('button',{name:'Send command'});
+  await command.fill('build a blue ceramic mug');await send.click();
+  await expect(page.getByText('Ceramic Mug',{exact:true}).first()).toBeVisible();
+  await page.waitForTimeout(1800);
+  await page.screenshot({path:info.outputPath('audit-local-mug.png'),timeout:30000});
+  await page.getByRole('button',{name:'Exploded View',exact:true}).first().click();
+  await expect(page.getByText('EXPLODED',{exact:true}).first()).toBeVisible();
+  await command.fill('generate a table lamp');await send.click();
+  await expect(page.getByText('Table Lamp',{exact:true}).first()).toBeVisible();
+  await page.waitForTimeout(1800);
+  await page.screenshot({path:info.outputPath('audit-local-lamp.png'),timeout:30000});
+  expect(remote).toBe(0);
+});

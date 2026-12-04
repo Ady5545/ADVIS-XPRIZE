@@ -239,7 +239,7 @@ import { ChemistryVisuals } from './LearnEngine/ChemistryVisuals';
 import { MolecularVisuals } from './LearnEngine/MolecularVisuals';
 import { SessionMoleculeProvider, useSessionMolecule } from './LearnEngine/SessionMoleculeContext';
 import { MolecularBuilderHUD } from './LearnEngine/MolecularBuilderHUD';
-import { ModelBuilder, ModelRegistry, hasHeadphoneTarget, hasTharRoxxTarget, getModelRequestTarget, isAssemblySpecCommand } from './AutonomousModelEngine';
+import { ModelBuilder, ModelRegistry, hasHeadphoneTarget, hasTharRoxxTarget, getModelRequestTarget, isAssemblySpecCommand, isLocalDesignRequest } from './AutonomousModelEngine';
 
 import { HolographicCursor } from './HolographicCursor';
 
@@ -1213,7 +1213,8 @@ function AppContent() {
     }
     const specCommand = !file && isAssemblySpecCommand(text);
     const modelTarget = !file && getModelRequestTarget(text);
-    const localAssemblyRequest = !file && (specCommand || !!modelTarget || headphoneTarget || hasTharRoxxTarget(text)) && ModelBuilder.isAutonomousQuery(text);
+    const designCommand = !file && isLocalDesignRequest(text);
+    const localAssemblyRequest = !file && (specCommand || designCommand || !!modelTarget || headphoneTarget || hasTharRoxxTarget(text)) && ModelBuilder.isAutonomousQuery(text);
 
     // Voice control is explicit: only a wake-word session can reach this command path.
     if (lowerCmd === 'turn microphone off' || lowerCmd === 'turn mic off' || lowerCmd === 'disable microphone' || lowerCmd === 'disable mic') {
@@ -1225,7 +1226,7 @@ function AppContent() {
 
     // Explicit molecule requests use the same validated local/PubChem resolver
     // regardless of the compound name or whether ADVIS already knows a lesson for it.
-    if (!file && !specCommand && !headphoneTarget && !hasTharRoxxTarget(text)) {
+    if (!file && !specCommand && !designCommand && !headphoneTarget && !hasTharRoxxTarget(text)) {
       const knownModelCompound = modelTarget && resolveChemicalEntity(modelTarget, true);
       const chemistryTarget = knownModelCompound ? knownModelCompound.name : extractChemistryDisplayTarget(
         displayMessage,
@@ -1254,7 +1255,7 @@ function AppContent() {
     const runLocalModelCommand = async () => {
       const activeObjStr = typeof currentSpatialObject === 'string' ? currentSpatialObject : (Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : null);
       try {
-        const isMutation = !specCommand && ModelBuilder.isMutationQuery(displayMessage);
+        const isMutation = !specCommand && !designCommand && !modelTarget && ModelBuilder.isMutationQuery(displayMessage);
 
         const buildRes = await ModelBuilder.constructFromQuery(displayMessage, {
           activeObjectId: activeObjStr,
@@ -1304,7 +1305,7 @@ function AppContent() {
       }
     };
 
-    if (specCommand) {
+    if (specCommand || designCommand) {
       await runLocalModelCommand();
       return;
     }

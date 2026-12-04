@@ -1,4 +1,5 @@
 import { getModelRequestTarget, isAssemblySpecCommand } from './LocalAssemblySpec';
+import { isLocalDesignRequest } from './LocalDesignRecipes';
 // src/AutonomousModelEngine/ModelBuilder.ts
 // Autonomous 3D Model Construction & Mutation Pipeline Coordinator
 
@@ -46,7 +47,7 @@ export class ModelBuilder {
     context?: { activeObjectId?: string | null; selectedComponentId?: string | null }
   ): Promise<BuildResult> {
     // 1. Check if the query is a mutation of the current model
-    if (!isAssemblySpecCommand(query) && this.isMutationQuery(query) && (context?.activeObjectId || ModelRegistry.getLastModelId())) {
+    if (!isAssemblySpecCommand(query) && !isLocalDesignRequest(query) && !getModelRequestTarget(query) && this.isMutationQuery(query) && (context?.activeObjectId || ModelRegistry.getLastModelId())) {
       const targetId = context?.activeObjectId || ModelRegistry.getLastModelId()!;
       return this.mutateModel({ targetId, command: query, selectedComponentId: context?.selectedComponentId });
     }
@@ -224,8 +225,9 @@ export class ModelBuilder {
       }
     }));
 
-    const dtConnections: Connection[] = this.inferConnections(plan.objectType, assembly.components);
-    const dtFunctions: DigitalTwinFunction[] = this.inferFunctions(plan.objectType, plan.displayName);
+    // A part list alone is not evidence of a mechanical connection or motion.
+    const dtConnections: Connection[] = plan.objectType === 'USER_ASSEMBLY' ? [] : this.inferConnections(plan.objectType, assembly.components);
+    const dtFunctions: DigitalTwinFunction[] = plan.objectType === 'USER_ASSEMBLY' ? [] : this.inferFunctions(plan.objectType, plan.displayName);
 
     const twin: DigitalTwin = {
       id: modelId,
@@ -694,7 +696,7 @@ export class ModelBuilder {
   public static isAutonomousQuery(query: string, activeObjectId?: string | null): boolean {
     const q = query.toLowerCase().trim();
 
-    if (isAssemblySpecCommand(query)) return true;
+    if (isAssemblySpecCommand(query) || isLocalDesignRequest(query)) return true;
 
     // Prevent informational questions from accidentally triggering model construction
     const isInformationalOnly = 

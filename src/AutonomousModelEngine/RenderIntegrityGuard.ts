@@ -64,7 +64,7 @@ export class RenderIntegrityGuard {
       matchedTypeKey = 'AUTOMOBILE';
     }
 
-    if (matchedTypeKey) {
+    if (matchedTypeKey && objTypeUpper !== 'USER_ASSEMBLY') {
       const requiredTokens = REQUIRED_SIGNATURES[matchedTypeKey];
       const compTokens = assembly.components.map(c => `${c.id} ${c.name}`.toLowerCase());
       const missingTokens = requiredTokens.filter(req => !compTokens.some(tok => tok.includes(req)));
@@ -83,15 +83,18 @@ export class RenderIntegrityGuard {
     let hasValidBox = false;
 
     // 2. Condition: Geometry contains valid vertices/faces or valid Three.js primitives
+    const componentIds = new Set<string>();
     for (const comp of assembly.components) {
       if (!comp.id || typeof comp.id !== 'string') {
         errors.push(`Component has invalid or missing 'id'.`);
         continue;
       }
+      if (componentIds.has(comp.id)) errors.push('Duplicate component ID: ' + comp.id);
+      componentIds.add(comp.id);
       if (!comp.name || typeof comp.name !== 'string') {
         errors.push(`Component '${comp.id}' has missing 'name'.`);
       }
-      if (!comp.position || comp.position.length !== 3 || comp.position.some(v => typeof v !== 'number' || isNaN(v))) {
+      if (!comp.position || comp.position.length !== 3 || comp.position.some(v => typeof v !== 'number' || !Number.isFinite(v))) {
         errors.push(`Component '${comp.id}' has non-finite position coordinates: [${comp.position}].`);
       }
 
@@ -102,6 +105,7 @@ export class RenderIntegrityGuard {
         if (!posAttr || posAttr.count === 0) {
           errors.push(`Component '${comp.id}' has geometry with zero vertices.`);
         } else {
+          if (!posAttr.array.every(Number.isFinite)) errors.push('Non-finite mesh positions: ' + comp.id);
           totalVertices += posAttr.count;
           geom.computeBoundingBox();
           if (geom.boundingBox) {

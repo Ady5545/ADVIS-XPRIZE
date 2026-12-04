@@ -3,12 +3,12 @@ import { build } from 'esbuild';
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { ModelBuilder } from './src/AutonomousModelEngine/ModelBuilder'; export { ModelRegistry } from './src/AutonomousModelEngine/ModelRegistry';",
+    contents: "export { ModelBuilder } from './src/AutonomousModelEngine/ModelBuilder'; export { ModelRegistry } from './src/AutonomousModelEngine/ModelRegistry'; export { Mesh, MeshBasicMaterial, DoubleSide, Vector3, Raycaster } from 'three';",
     resolveDir: process.cwd(),
   },
   bundle: true, platform: 'node', format: 'esm', write: false,
 });
-const { ModelBuilder, ModelRegistry } = await import(
+const { ModelBuilder, ModelRegistry, Mesh, MeshBasicMaterial, DoubleSide, Vector3, Raycaster } = await import(
   'data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64')
 );
 const spec = { name: 'Inspection fixture', parts: [
@@ -39,5 +39,49 @@ const single = await ModelBuilder.constructFromQuery('build assembly {"name":"Si
 assert.equal(single.plan.qualityTier, 'ILLUSTRATIVE');
 assert.equal(single.fidelityReport.isFidelityApproved, true);
 assert.notEqual(built.plan.qualityTier, 'VERIFIED');
+const advanced = {name:'Perforated fixture',parts:[
+  {id:'panel',name:'Perforated plate',shape:'extrude',size:[2,2,.15],outline:[[-1,-1],[1,-1],[1,1],[-1,1]],holes:[[[-.3,-.3],[.3,-.3],[.3,.3],[-.3,.3]]]},
+  {id:'tube',name:'Bent tube',shape:'sweep',size:[1,1,.2],path:[[0,0,0],[.8,.2,0],[1,1,0]],radius:.08,position:[2,0,0]},
+  {id:'housing',name:'Shaped housing',shape:'loft',size:[1,1.5,.8],sections:[{y:0,rx:.3,rz:.3},{y:.7,rx:.5,rz:.4},{y:1.5,rx:.2,rz:.2}]},
+]};
+const builtAdvanced=await ModelBuilder.constructFromQuery('build assembly '+JSON.stringify(advanced));
+assert.equal(builtAdvanced.spatialObject.components.length,3);
+assert.equal(builtAdvanced.twin.connections.length,0);
+for(const part of builtAdvanced.spatialObject.components) {
+  const g=ModelRegistry.getGeometry(builtAdvanced.spatialObject.id,part.id);
+  assert.ok(g.getAttribute('position').array.every(Number.isFinite),part.id);
+  assert.ok(g.getAttribute('normal').array.every(Number.isFinite),part.id);
+  const size=g.boundingBox.getSize(new Vector3()).toArray();
+  size.forEach((value,i)=>assert.ok(Math.abs(value-part.size[i])<.0001,part.id));
+}
+const material=new MeshBasicMaterial({side:DoubleSide});
+const plate=new Mesh(ModelRegistry.getGeometry(builtAdvanced.spatialObject.id,'spec_panel'),material);
+plate.updateMatrixWorld(true);
+const hit=(x,y)=>new Raycaster(new Vector3(x,y,2),new Vector3(0,0,-1)).intersectObject(plate).length;
+assert.equal(hit(0,0),0,'Real through-hole');
+assert.ok(hit(.7,.7)>0,'Solid plate around the hole');
+for(const [command,name] of [
+ ['build a blue ceramic mug','Ceramic Mug'],
+ ['show me a flower vase','Sculpted Ceramic Vase'],
+ ['generate a table lamp','Table Lamp'],
+ ['create a wooden stool','Wooden Round Stool'],
+ ['make a bookcase','Wooden Bookcase'],
+]) {
+  assert.equal(ModelBuilder.isAutonomousQuery(command),true);
+  const result=await ModelBuilder.constructFromQuery(command);
+  assert.equal(result.spatialObject.name,name);
+  assert.equal(result.plan.qualityTier,'ILLUSTRATIVE');
+  assert.equal(result.fidelityReport.isFidelityApproved,true);
+  assert.equal(result.twin.connections.length,0);
+}
+const mug=await ModelBuilder.constructFromQuery('build a blue ceramic mug');
+const shell=new Mesh(ModelRegistry.getGeometry(mug.spatialObject.id,'spec_cup_body'),material);
+shell.updateMatrixWorld(true);
+const opening=new Raycaster(new Vector3(0,1,0),new Vector3(0,-1,0)).intersectObject(shell);
+assert.ok(opening.length>0&&opening[0].point.y<-.4,'Mug has an actual hollow cavity with a closed bottom');
+material.dispose();
+const broken={...advanced,parts:[{...advanced.parts[0],holes:[[[2,2],[3,2],[3,3],[2,3]]]}]};
+await assert.rejects(ModelBuilder.constructFromQuery('build assembly '+JSON.stringify(broken)),/inside its outline/);
+await assert.rejects(ModelBuilder.constructFromQuery('build assembly '+JSON.stringify({...advanced,parts:[{...advanced.parts[2],sections:[{y:1,rx:1,rz:1},{y:0,rx:1,rz:1}]}]})),/strictly increasing/);
 assert.deepEqual(calls, []);
 console.log('Catalog lookup, category generation, user-supplied assembly, and unsupported request all passed offline');

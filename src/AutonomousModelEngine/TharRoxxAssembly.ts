@@ -10,7 +10,7 @@ type Vec3 = [number, number, number];
 export const THAR_ROXX = { length: 4.428, width: 1.870, height: 1.923, wheelbase: 2.850, track: 1.580 } as const;
 
 type Finish = readonly [color: string, roughness: number, metalness: number];
-const paint: Finish = ['#3d4549', 0.25, 0.28];
+const paint: Finish = ['#edece6', 0.24, 0.19];
 const trim: Finish = ['#272c30', 0.58, 0.10];
 const rubber: Finish = ['#26282a', 0.85, 0];
 const glass: Finish = ['#253a45', 0.18, 0.28];

@@ -1,4 +1,5 @@
 import { getModelRequestTarget, isAssemblySpecCommand, parseLocalAssemblySpec } from './LocalAssemblySpec';
+import { compileLocalDesign } from './LocalDesignRecipes';
 // src/AutonomousModelEngine/ModelPlanner.ts
 // Semantic Planning & Parameter Extraction Engine for Autonomous 3D Objects
 
@@ -39,9 +40,27 @@ export class ModelPlanner {
         explanation: {
           whatBuilt: 'Built a local assembly from your specified parts, dimensions and placement.',
           whySelected: 'User-supplied assembly definition.', dataSource: 'User input',
-          equationsUsed: [], accuracyDisclosure: 'Geometry reflects the supplied primitives and dimensions.'
+          equationsUsed: [], accuracyDisclosure: 'Geometry reflects the supplied surfaces, profiles, primitives and dimensions.'
         },
         createdAt: Date.now()
+      };
+    }
+
+    const design = compileLocalDesign(query);
+    if (design) {
+      return {
+        planId, targetQuery: query, objectType: 'USER_ASSEMBLY', displayName: design.name,
+        domain: 'Local design', constructionMethod: 'PROCEDURALLY_APPROXIMATED',
+        parameters: { assembly: ModelProvenanceEngine.createProvenanceValue(design, 'GENERATED', 'LIKELY') },
+        requiredInformation: [], missingInformation: ['Product-specific reference geometry and dimensions'],
+        assumptions: ['Original category design using illustrative model units.'],
+        validationRules: [], qualityTier: 'ILLUSTRATIVE', fidelityClassification: 'SIMPLIFIED_ASSEMBLY',
+        explanation: {
+          whatBuilt: 'Generated ' + design.name + ' locally using shaped meshes and independently inspectable components.',
+          whySelected: 'Matched a supported local design recipe.',
+          dataSource: 'ADVIS authored geometric recipe; no external inference service.',
+          equationsUsed: [], accuracyDisclosure: 'Original illustrative design, not a measured or manufacturer-certified product.'
+        }, createdAt: Date.now()
       };
     }
 

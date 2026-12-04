@@ -11,3 +11,5 @@ export * from './ModelBuilder';
 export * from './ReferenceModelArchitecture';
 export * from './RealityTestSuite';
 export { isAssemblySpecCommand, getModelRequestTarget } from './LocalAssemblySpec';
+
+export { isLocalDesignRequest } from './LocalDesignRecipes';
