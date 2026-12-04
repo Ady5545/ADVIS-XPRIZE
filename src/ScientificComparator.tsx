@@ -144,11 +144,12 @@ export const ScientificComparator: React.FC<ScientificComparatorProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Specimen A */}
         <div className="bg-white/80 p-3 rounded-xl border border-blue-200/30">
-          <label className="text-[10px] font-bold text-blue-700 uppercase mb-1.5 block">
+          <label htmlFor="comparison-specimen-a" className="text-[10px] font-bold text-blue-700 uppercase mb-1.5 block">
             Select Specimen A:
           </label>
           {domain === 'chemistry' ? (
             <select
+              id="comparison-specimen-a"
               value={molA}
               onChange={(e) => setMolA(e.target.value)}
               className="w-full bg-white/88 border border-blue-200/40 rounded px-2.5 py-1.5 text-xs text-blue-800 font-mono focus:outline-none focus:border-blue-200"
@@ -161,6 +162,7 @@ export const ScientificComparator: React.FC<ScientificComparatorProps> = ({
             </select>
           ) : (
             <select
+              id="comparison-specimen-a"
               value={engA}
               onChange={(e) => setEngA(e.target.value)}
               className="w-full bg-white/88 border border-blue-200/40 rounded px-2.5 py-1.5 text-xs text-blue-800 font-mono focus:outline-none focus:border-blue-200"
@@ -176,11 +178,12 @@ export const ScientificComparator: React.FC<ScientificComparatorProps> = ({
 
         {/* Specimen B */}
         <div className="bg-white/80 p-3 rounded-xl border border-blue-200/30">
-          <label className="text-[10px] font-bold text-blue-700 uppercase mb-1.5 block">
+          <label htmlFor="comparison-specimen-b" className="text-[10px] font-bold text-blue-700 uppercase mb-1.5 block">
             Select Specimen B:
           </label>
           {domain === 'chemistry' ? (
             <select
+              id="comparison-specimen-b"
               value={molB}
               onChange={(e) => setMolB(e.target.value)}
               className="w-full bg-white/88 border border-blue-200/40 rounded px-2.5 py-1.5 text-xs text-blue-800 font-mono focus:outline-none focus:border-blue-200"
@@ -193,6 +196,7 @@ export const ScientificComparator: React.FC<ScientificComparatorProps> = ({
             </select>
           ) : (
             <select
+              id="comparison-specimen-b"
               value={engB}
               onChange={(e) => setEngB(e.target.value)}
               className="w-full bg-white/88 border border-blue-200/40 rounded px-2.5 py-1.5 text-xs text-blue-800 font-mono focus:outline-none focus:border-blue-200"
@@ -230,8 +234,8 @@ export const ScientificComparator: React.FC<ScientificComparatorProps> = ({
                   <span className="text-slate-800 font-bold">{entityA_chem.geometry}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-blue-200/10">
-                  <span className="text-blue-700">Bond Angle:</span>
-                  <span className="text-slate-800 font-bold">{entityA_chem.bondAngles?.[0] || 'N/A'}</span>
+                  <span className="text-blue-700 shrink-0">Bond Angle:</span>
+                  <span className="ml-2 min-w-0 text-right text-slate-800 font-bold">{entityA_chem.bondAngles || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-blue-200/10">
                   <span className="text-blue-700">Valence Electrons:</span>
@@ -244,7 +248,7 @@ export const ScientificComparator: React.FC<ScientificComparatorProps> = ({
                 <div className="flex justify-between py-1 border-b border-blue-200/10">
                   <span className="text-blue-700">Net Polarity:</span>
                   <span className="text-slate-800 font-bold">
-                    {entityA_chem.dipoleMoment !== undefined && parseFloat(entityA_chem.dipoleMoment as any) > 0 ? `Polar (${entityA_chem.dipoleMoment} D)` : 'Non-Polar'}
+                    {entityA_chem.dipoleMoment !== undefined && parseFloat(entityA_chem.dipoleMoment) > 0 ? `Polar (${entityA_chem.dipoleMoment})` : 'Non-Polar'}
                   </span>
                 </div>
                 {entityA_chem.lewisStructure && (
@@ -290,8 +294,8 @@ export const ScientificComparator: React.FC<ScientificComparatorProps> = ({
                   <span className="text-slate-800 font-bold">{entityB_chem.geometry}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-blue-200/10">
-                  <span className="text-blue-700">Bond Angle:</span>
-                  <span className="text-slate-800 font-bold">{entityB_chem.bondAngles?.[0] || 'N/A'}</span>
+                  <span className="text-blue-700 shrink-0">Bond Angle:</span>
+                  <span className="ml-2 min-w-0 text-right text-slate-800 font-bold">{entityB_chem.bondAngles || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-blue-200/10">
                   <span className="text-blue-700">Valence Electrons:</span>
@@ -304,7 +308,7 @@ export const ScientificComparator: React.FC<ScientificComparatorProps> = ({
                 <div className="flex justify-between py-1 border-b border-blue-200/10">
                   <span className="text-blue-700">Net Polarity:</span>
                   <span className="text-slate-800 font-bold">
-                    {entityB_chem.dipoleMoment !== undefined && parseFloat(entityB_chem.dipoleMoment as any) > 0 ? `Polar (${entityB_chem.dipoleMoment} D)` : 'Non-Polar'}
+                    {entityB_chem.dipoleMoment !== undefined && parseFloat(entityB_chem.dipoleMoment) > 0 ? `Polar (${entityB_chem.dipoleMoment})` : 'Non-Polar'}
                   </span>
                 </div>
                 {entityB_chem.lewisStructure && (
