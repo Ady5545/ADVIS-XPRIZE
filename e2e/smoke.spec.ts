@@ -20,13 +20,15 @@ test('workspace boots and provides a usable canvas or a clear WebGL fallback', a
 });
 
 test('narrow viewport retains the application shell without a startup error', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page).toHaveTitle(/ADVIS/i);
   await expect(page.locator('#root')).not.toBeEmpty();
-  await expect(page.getByRole('alert', { name: /3D rendering unavailable/i })).toHaveCount(0).catch(async () => {
-    // No WebGL error alert is also an acceptable narrow-screen outcome.
-  });
+  await expect(page.getByRole('navigation', { name: 'Mobile primary navigation' })).toBeVisible();
+  await expect.poll(async () => (await page.locator('canvas').count()) > 0 || (await page.getByRole('alert', { name: /3D rendering unavailable/i }).count()) > 0, { timeout: 30_000 }).toBe(true);
   const bootFlag = await page.evaluate(() => Boolean((window as Window & { __ADVIS_BOOT_RENDER_STARTED__?: boolean }).__ADVIS_BOOT_RENDER_STARTED__));
   expect(bootFlag, 'The JavaScript application should mount at a narrow viewport').toBe(true);
+  expect(pageErrors, 'Unexpected mobile browser errors').toEqual([]);
 });

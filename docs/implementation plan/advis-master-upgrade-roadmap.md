@@ -198,3 +198,9 @@ Planning policy: deep / dependency and architecture context / impact verificatio
 
 - CI run [47259388215](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/47259388215) caught missing `Minimize2` import still needed by three existing panels after fullscreen refactor; restored it in `433ab27`. Full browser verification remains pending.
 - 09.1 / 09.2: Study to Visual now scopes asynchronous file reads to the latest selection, clears previous text/results when a new valid scan has no selectable text, preserves existing text after rejected/malformed files, guards OCR updates after cancellation/unmount, and blocks conflicting edits while reading/recognising. Added browser regression covering text -> invalid PDF -> valid scan without cross-document contamination. Hosted verification pending.
+
+### Browser audit expansion — 2026-12-04
+
+- 00.4 / 11.1 / 11.5: add 7 standalone workspace interaction cases and five home viewport captures (1440×900, 1366×768, 1280×720, 390×844, 375×667); retain audit screenshots even when CI succeeds. Correct narrow viewport smoke test to assert usable navigation, canvas or explicit fallback, and uncaught errors instead of swallowing its assertion.
+- 01.5 / 08.5: convert Flow Explainer's manual dialog to native modal with Escape and focus containment; stop Robot Templates playback at its timeline limit or reduced-motion activation, and restart from zero on replay. These are source-grounded fixes; browser verification pending.
+- Ruling: use an isolated verification branch for this increment so the still-running main Chromium suite (47259735385) is not cancelled by another push. No merge or deployment before verification. Direct live-browser access is unavailable in this environment; use hosted Chromium and distinguish screenshots captured from screenshots actually inspected.

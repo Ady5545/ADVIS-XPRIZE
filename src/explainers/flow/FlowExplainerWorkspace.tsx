@@ -6,14 +6,13 @@ import { FlowScene } from './FlowScene';
 import { FLOW_SCENARIOS } from './scenarios';
 
 const STEP_DURATION_MS = 7000;
-const FOCUSABLE = 'button, select, summary';
 
 export function FlowExplainerWorkspace({ onClose, initialScenarioId }: { onClose: () => void; initialScenarioId?: string }) {
   const [scenarioId, setScenarioId] = useState(initialScenarioId ?? FLOW_SCENARIOS[0].id);
   const [stepIndex, setStepIndex] = useState(0);
   const [playRequested, setPlayRequested] = useState(false);
   const reducedMotion = Boolean(useReducedMotion());
-  const dialog = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
 
   const scenario = FLOW_SCENARIOS.find((candidate) => candidate.id === scenarioId) ?? FLOW_SCENARIOS[0];
@@ -23,9 +22,10 @@ export function FlowExplainerWorkspace({ onClose, initialScenarioId }: { onClose
   const nodeLabel = (id: string) => scenario.nodes.find((node) => node.id === id)?.label;
 
   useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null;
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
     closeButton.current?.focus();
-    return () => previousFocus?.focus();
+    return () => element?.close();
   }, []);
 
   useEffect(() => {
@@ -51,32 +51,14 @@ export function FlowExplainerWorkspace({ onClose, initialScenarioId }: { onClose
     setPlayRequested(!playing);
   };
 
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    // Keeps the app's window-level shortcuts from acting behind the dialog.
-    event.stopPropagation();
-    if (event.key === 'Escape') {
-      onClose();
-      return;
-    }
-    if (event.key !== 'Tab' || !dialog.current) return;
-    const items = Array.from(dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE));
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (document.activeElement === (event.shiftKey ? first : last)) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-    }
-  };
 
   return (
-    <div
+    <dialog
       ref={dialog}
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="advis-flow-title"
-      tabIndex={-1}
-      onKeyDown={handleKeyDown}
-      className="pointer-events-auto fixed inset-0 z-[120] overflow-y-auto p-3 sm:p-5"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onKeyDown={(event) => event.stopPropagation()}
+      className="fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none overflow-y-auto border-0 p-3 sm:p-5"
       style={{ background: 'var(--advis-canvas)', color: 'var(--advis-text)' }}
     >
       <div className="mx-auto flex min-h-full max-w-6xl flex-col gap-3">
@@ -171,6 +153,6 @@ export function FlowExplainerWorkspace({ onClose, initialScenarioId }: { onClose
           </ul>
         </details>
       </div>
-    </div>
+    </dialog>
   );
 }

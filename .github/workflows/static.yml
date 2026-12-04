@@ -108,3 +108,12 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Preserve browser audit screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: advis-browser-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/**/audit-*.png
+          if-no-files-found: ignore
+          retention-days: 7
