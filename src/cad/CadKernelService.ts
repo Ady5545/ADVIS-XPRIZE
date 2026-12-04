@@ -28,6 +28,10 @@ async function getKernel(
         detail: 'CAD kernel ready.',
       });
       return kernel;
+    }).catch((error) => {
+      // Initialization failures must not permanently poison later import attempts.
+      kernelPromise = null;
+      throw error;
     });
   }
 

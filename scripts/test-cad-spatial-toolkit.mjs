@@ -21,6 +21,34 @@ async function bundle(source, output) {
 }
 
 try {
+  const { createCadImportGate } = await bundle('src/cad/CadImportLifecycle.ts', 'cad-import-lifecycle.cjs');
+  const gate = createCadImportGate();
+  const firstSource = gate.startSource();
+  const oldComparison = gate.startComparison();
+  const secondSource = gate.startSource();
+  assert.equal(firstSource(), false);
+  assert.equal(oldComparison(), false);
+  assert.equal(secondSource(), true);
+  const firstComparison = gate.startComparison();
+  const secondComparison = gate.startComparison();
+  assert.equal(firstComparison(), false);
+  assert.equal(secondComparison(), true);
+  assert.equal(secondSource(), true);
+  gate.invalidateComparison();
+  assert.equal(secondComparison(), false);
+  assert.equal(secondSource(), true);
+  const pendingComparison = gate.startComparison();
+  gate.invalidateAll();
+  assert.equal(pendingComparison(), false);
+  assert.equal(secondSource(), false);
+
+  const { isGeneral3DFormat } = await bundle('src/cad/General3DImportService.ts', 'cad-import-format.cjs');
+  assert.equal(isGeneral3DFormat('example.GLB'), true);
+  assert.equal(isGeneral3DFormat('example.3mf'), true);
+  assert.equal(isGeneral3DFormat('example.constructor'), false);
+  assert.equal(isGeneral3DFormat('example.__proto__'), false);
+  assert.equal(isGeneral3DFormat('example.unknown'), false);
+
   const { identifyCadComponent, buildCadPartsCatalogue, serialiseCadPartsCatalogueCsv, resolveCadComponentQuery } =
     await bundle('src/cad/CadComponentCatalog.ts', 'cad-catalogue.cjs');
   const { measureCadDistance, measureCadAngle } =

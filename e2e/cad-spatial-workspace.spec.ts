@@ -174,3 +174,19 @@ test('CAD fullscreen fallback fills the viewport and Escape restores the importe
   await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
   await expect(header.getByRole('button', { name: 'Open full screen' })).toBeVisible();
 });
+
+
+test('CAD rejects an invalid replacement without discarding the active model', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: /CAD Reference Lab/i }).click();
+  const workspace = page.locator('[data-cad-workspace="true"]');
+  const sourceInput = workspace.locator('[data-cad-lab-header] input[type="file"]').first();
+  await sourceInput.setInputFiles({ name: 'preserved-cube.obj', mimeType: 'text/plain', buffer: Buffer.from(cubeObj) });
+  await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
+  await sourceInput.setInputFiles({ name: 'empty.obj', mimeType: 'text/plain', buffer: Buffer.from('# no geometry') });
+  await expect(workspace.getByRole('alert')).toContainText(/renderable mesh geometry|vertex positions|triangle faces/i);
+  await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
+  await expect(workspace.locator('[data-cad-lab-inspector]')).toContainText('preserved-cube.obj');
+  await expect(workspace.locator('[data-cad-lab-status]')).toContainText('Previous model retained');
+});

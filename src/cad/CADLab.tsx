@@ -4,6 +4,7 @@ import { CadModelCanvas } from './CadModelCanvas';
 import { CadModelComparisonView } from './CadModelComparisonView';
 import { CadVirtualExperimentPanel } from './CadVirtualExperimentPanel';
 import { importCadFile } from './CadKernelService';
+import { createCadImportGate } from './CadImportLifecycle';
 import type { CadImportProgress, CadModelData } from './CadTypes';
 import './cad-lab.css';
 
@@ -23,34 +24,55 @@ export function CADLab() {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenFallback, setFullscreenFallback] = useState(false);
+  const [importGate] = useState(createCadImportGate);
+  const [sourceImporting, setSourceImporting] = useState(false);
+
+  useEffect(() => () => importGate.invalidateAll(), [importGate]);
 
   const load = useCallback(async (file?: File, deflection = linearDeflection) => {
     if (!file) return;
+    const isCurrent = importGate.startSource();
     setError(null);
-    setModel(null);
+    setProgress(null);
+    setSourceImporting(true);
+    setComparisonProgress(null);
+    setComparisonError(null);
     try {
-      const data = await importCadFile(file, setProgress, { linearDeflection: deflection, angularDeflection: 0.22 });
+      const data = await importCadFile(file, (next) => { if (isCurrent()) setProgress(next); }, { linearDeflection: deflection, angularDeflection: 0.22 });
+      if (!isCurrent()) return;
+      importGate.invalidateComparison();
+      setComparisonModel(null);
+      setComparisonProgress(null);
+      setComparisonError(null);
+      setComparisonOpen(false);
+      setExperimentOpen(false);
       setModel(data);
     } catch (e) {
+      if (!isCurrent()) return;
       setError(e instanceof Error ? e.message : 'CAD import failed.');
       setProgress(null);
+    } finally {
+      if (isCurrent()) setSourceImporting(false);
     }
-  }, [linearDeflection]);
+  }, [importGate, linearDeflection]);
 
   const loadComparison = useCallback(async (file?: File) => {
-    if (!file) return;
+    if (!file || sourceImporting) return;
+    const isCurrent = importGate.startComparison();
     setComparisonError(null);
     setComparisonProgress(null);
     try {
-      const data = await importCadFile(file, setComparisonProgress, { linearDeflection, angularDeflection: 0.22 });
+      const data = await importCadFile(file, (next) => { if (isCurrent()) setComparisonProgress(next); }, { linearDeflection, angularDeflection: 0.22 });
+      if (!isCurrent()) return;
       setComparisonModel(data);
       setComparisonOpen(true);
       setExperimentOpen(false);
     } catch (cause) {
+      if (!isCurrent()) return;
       setComparisonError(cause instanceof Error ? cause.message : 'Comparison model import failed.');
       setComparisonProgress(null);
     }
-  }, [linearDeflection]);
+  }, [importGate, linearDeflection, sourceImporting]);
 
   const reloadAtAccuracy = () => {
     const fileName = model?.name;
@@ -150,14 +172,14 @@ export function CADLab() {
               type="file"
               accept=".zip,.step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk"
               className="hidden"
-              onChange={(event) => { setComparisonOpen(false); setExperimentOpen(false); void load(event.target.files?.[0]); }}
+              onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void load(file); }}
             />
           </label>
           {model && (
             <>
               <label className="cursor-pointer rounded-lg border border-cyan-300/30 bg-cyan-500/10 px-3 py-2 text-[10px] font-mono text-cyan-100 hover:bg-cyan-500/20">
                 {comparisonProgress && comparisonProgress.progress < 1 ? 'IMPORTING COMPARISONâ€¦' : 'COMPARE WITHâ€¦'}
-                <input type="file" aria-label="Import comparison model" accept=".zip,.step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk" className="hidden" onChange={(event) => void loadComparison(event.target.files?.[0])} />
+                <input type="file" aria-label="Import comparison model" disabled={sourceImporting} accept=".zip,.step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void loadComparison(file); }} />
               </label>
               {comparisonModel && (
                 <button type="button" onClick={() => { setComparisonOpen((value) => !value); setExperimentOpen(false); }} className={`rounded-lg border px-3 py-2 text-[10px] font-mono ${comparisonOpen ? 'border-cyan-200/50 bg-cyan-300/15 text-cyan-50' : 'border-cyan-300/30 text-cyan-100'}`}>{comparisonOpen ? 'EXIT COMPARISON' : 'OPEN COMPARISON'}</button>
@@ -168,15 +190,15 @@ export function CADLab() {
         </div>
       </div>
 
-      <div data-cad-lab-status className={`shrink-0 rounded-xl border p-3 text-[10px] font-mono ${isFullscreen ? 'border-slate-700 bg-[#0b1220] text-slate-300' : 'border-blue-200/15 bg-white/60 text-blue-700'}`}>
+      <div data-cad-lab-status role="status" aria-live="polite" className={`shrink-0 rounded-xl border p-3 text-[10px] font-mono ${isFullscreen ? 'border-slate-700 bg-[#0b1220] text-slate-300' : 'border-blue-200/15 bg-white/60 text-blue-700'}`}>
         <div className="flex items-center gap-2">
-          {progress && progress.progress < 1 ? <Loader2 size={13} className="animate-spin" /> : <Database size={13} />}
-          <span>{progress?.detail || 'No 3D model loaded.'}</span>
+          {sourceImporting ? <Loader2 size={13} className="animate-spin" /> : <Database size={13} />}
+          <span>{sourceImporting ? progress?.detail || 'Opening model locally...' : error && model ? 'Previous model retained.' : progress?.detail || (model ? 'Model ready to inspect.' : 'No 3D model loaded.')}</span>
         </div>
       </div>
 
       {(error || comparisonError) && (
-        <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
           <AlertTriangle size={15} className="shrink-0 mt-0.5" />
           <span>{error || comparisonError}</span>
         </div>
@@ -315,7 +337,7 @@ export function CADLab() {
             type="file"
             accept=".step,.stp,.brep,.brp,.glb,.gltf,.obj,.stl,.fbx,.ply,.3mf,.dae,.amf,.3ds,.usdz,.vtk"
             className="hidden"
-            onChange={(event) => void load(event.target.files?.[0])}
+            onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void load(file); }}
           />
         </label>
       )}

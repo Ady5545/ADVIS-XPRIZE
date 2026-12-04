@@ -11,12 +11,12 @@ const FORMAT_BY_EXTENSION: Record<string, CadSourceFormat> = {
 
 export function isGeneral3DFormat(fileName: string): boolean {
   const extension = fileName.toLowerCase().split('.').pop() || '';
-  return extension in FORMAT_BY_EXTENSION;
+  return Object.prototype.hasOwnProperty.call(FORMAT_BY_EXTENSION, extension);
 }
 
 function formatFor(fileName: string): CadSourceFormat {
   const extension = fileName.toLowerCase().split('.').pop() || '';
-  const format = FORMAT_BY_EXTENSION[extension];
+  const format = isGeneral3DFormat(fileName) ? FORMAT_BY_EXTENSION[extension] : undefined;
   if (!format) throw new Error(`Unsupported 3D model format: .${extension || 'unknown'}`);
   return format;
 }
