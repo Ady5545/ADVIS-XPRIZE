@@ -6,6 +6,8 @@ import type { Circuit, CircuitComponent, HoleId } from './CircuitModel';
 import { ProgramPanel } from './ProgramPanel';
 import { CIRCUIT_ASSUMPTIONS, solveCircuit } from './CircuitSolver';
 import { BreadboardView, diagnosticsFor, ledState } from './BreadboardView';
+import { Bench3DView } from './Bench3DView';
+import { BenchInstrumentPanel } from './BenchInstrumentPanel';
 import {
   EXAMPLE_CIRCUITS, PART_INFO, describeStrip, formatQuantity, newPart, nextId, occupantOf, ratingWarnings, traceConnectedNet } from './benchModel';
 import type { PartType } from './benchModel';
@@ -94,6 +96,7 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
   const result = useMemo(() => solveCircuit(circuit), [circuit]);
   const netlist = useMemo(() => buildNetlist(circuit), [circuit]);
   const [traceEnabled, setTraceEnabled] = useState(false);
+  const [boardView,setBoardView]=useState<'2d'|'3d'>('2d');
   const copperTrace = useMemo(() => traceConnectedNet(circuit, cursor), [circuit, cursor]);
 
   // A modal <dialog> supplies the focus trap, Escape handling and focus restore.
@@ -282,7 +285,12 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
               <p className="min-w-0 flex-1 basis-60 text-sm">{promptFor(tool, pending)}</p>
               {pending && <button type="button" className="advis-button min-h-11" onClick={cancelPending}>Cancel placement</button>}
             </div>
-            <BreadboardView
+            <div role="group" aria-label="Bench view" className="flex flex-wrap gap-2">
+              <button type="button" className="advis-button min-h-11" aria-pressed={boardView==='2d'} onClick={()=>setBoardView('2d')}>2D wiring</button>
+              <button type="button" className="advis-button min-h-11" aria-pressed={boardView==='3d'} onClick={()=>setBoardView('3d')}>3D bench</button>
+            </div>
+            {boardView==='3d'?<Bench3DView circuit={circuit} result={result} cursor={cursor} pending={pending} selectedId={selectedId}
+              traced={traceEnabled?copperTrace.holes:undefined} onPick={hole=>{moveCursor(hole);pick(hole);}}/>:<BreadboardView
               circuit={circuit} result={result} cursor={cursor} pending={pending} selectedId={selectedId}
               tracedHoles={traceEnabled ? copperTrace.holes : undefined}
               onCursor={moveCursor} onPick={pick}
@@ -290,7 +298,7 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
                 const occupant = occupantOf(circuit, hole);
                 if (occupant) { setPending(null); remove(occupant.id); }
               }}
-            />
+            />}
             <p role="status" aria-live="polite" className="min-h-10 text-sm" style={{ color: 'var(--advis-text-secondary)' }}>{announcement}</p>
             <div className="flex flex-wrap gap-2">
               {EXAMPLE_CIRCUITS.map((example) => (
@@ -353,6 +361,7 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
               </p>
             </section>
 
+            <BenchInstrumentPanel circuit={circuit} result={result} cursor={cursor}/>
             <section>
               <h3 className="font-semibold">Parts and wires</h3>
               {isEmpty(circuit) && <p style={muted}>Nothing placed yet. Choose a tool or load an example.</p>}

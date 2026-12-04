@@ -160,3 +160,23 @@ test('the current trace ends at the interpreter limit instead of extending held 
   await expect(trace.locator('line').last()).toHaveAttribute('x1', '400');
   await expect(bench.getByText(/^First 1 s of the program;/)).toBeVisible();
 });
+
+
+test('3D bench and two-probe instruments share the existing circuit',async({page},info)=>{
+  const bench=await openWorkspace(page,'Electronics Bench');
+  await bench.getByRole('button',{name:'Example: Series resistors',exact:true}).click();
+  await expect(bench.getByLabel('Measured voltage')).toHaveText('9 V');
+  await bench.getByLabel('Red probe',{exact:true}).selectOption('a3');
+  await bench.getByLabel('Black probe',{exact:true}).selectOption('a9');
+  await expect(bench.getByLabel('Measured voltage')).toHaveText('3 V');
+  await bench.getByRole('button',{name:'3D bench',exact:true}).click();
+  await expect(bench.getByRole('region',{name:'Interactive 3D breadboard'})).toBeVisible();
+  await bench.getByRole('button',{name:'Top view',exact:true}).click();
+  await expect(bench.getByRole('button',{name:'Top view',exact:true})).toHaveAttribute('aria-pressed','true');
+  await page.screenshot({path:info.outputPath('audit-electronics-3d.png'),timeout:30000});
+  await bench.getByRole('button',{name:'2D wiring',exact:true}).click();
+  await expect(bench.locator('[data-hole="a3"]')).toBeVisible();
+  await expect(bench.getByLabel('Measured voltage')).toHaveText('3 V');
+  await bench.getByLabel('Black probe',{exact:true}).selectOption('f1');
+  await expect(bench.getByLabel('Measured voltage')).toHaveText('—');
+});

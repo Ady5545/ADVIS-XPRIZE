@@ -5,6 +5,8 @@ import {
 } from './drafting';
 import { GarmentPreview } from './GarmentPreview';
 import { openTiledPatternPrint } from './print';
+import { FabricMarkerPanel } from './FabricMarkerPanel';
+import { DEFAULT_EASE_SCALE, DEFAULT_FABRIC_WIDTH, PATTERN_PROJECT_KEY, PATTERN_PROJECT_LIMIT, parsePatternDesign, serializePatternDesign, type PatternDesignProject } from './PatternDesignProject';
 
 const FABRICS = [['Crimson', '#b3143f'], ['Navy', '#2c4a7c'], ['Forest', '#2f6b4f'], ['Ochre', '#c08a2e'], ['Ivory', '#e8e2d0']] as const;
 const muted = { color: 'var(--advis-text-muted)' };
@@ -81,6 +83,13 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
   const [zoomed, setZoomed] = useState(false);
   const [seamAllowance, setSeamAllowance] = useState('1.5');
   const [printMessage, setPrintMessage] = useState('');
+  const [designName,setDesignName]=useState('Untitled garment');
+  const [easeScale,setEaseScale]=useState(DEFAULT_EASE_SCALE);
+  const [fabricWidth,setFabricWidth]=useState(String(DEFAULT_FABRIC_WIDTH));
+  const [projectMessage,setProjectMessage]=useState('');
+  const projectFile=useRef<HTMLInputElement>(null);
+  const importGeneration=useRef(0);
+  useEffect(()=>()=>{importGeneration.current++;},[]);
 
   // A modal <dialog> supplies the focus trap, Escape handling and focus restore.
   useEffect(() => {
@@ -94,7 +103,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
       Object.entries(fields).map(([key, value]) => [key, value.trim() === '' ? NaN : Number(value)]),
     ) as Measurements;
     try {
-      const pattern = draftPattern(style, measurements);
+      const pattern = draftPattern(style, measurements,{easeScale});
       return {
         pattern,
         layout: layoutPattern(pattern),
@@ -105,9 +114,50 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
       if (!(error instanceof RangeError)) throw error;
       return { pattern: null, layout: null, svg: '', error: error.message };
     }
-  }, [style, fields, seamAllowance]);
+  }, [style, fields, seamAllowance, easeScale]);
 
   const selected = result.pattern?.pieces.find((piece) => piece.id === selectedId);
+  function projectText(){
+    if(!result.pattern)throw new RangeError('Fix the drafting errors before saving.');
+    return serializePatternDesign({schemaVersion:1,name:designName,style,measurements:result.pattern.measurements,fabric,
+      seamAllowanceCm:Number(seamAllowance),easeScale,fabricWidthCm:Number(fabricWidth)});
+  }
+  function applyProject(project:PatternDesignProject){
+    setDesignName(project.name);setStyle(project.style);
+    setFields(Object.fromEntries(Object.entries(project.measurements).map(([k,v])=>[k,String(v)])));
+    setFabric(project.fabric);setSeamAllowance(String(project.seamAllowanceCm));setEaseScale(project.easeScale);
+    setFabricWidth(String(project.fabricWidthCm));setSelectedId(null);setPrintMessage('');
+    setProjectMessage('Loaded design: '+project.name);
+  }
+  const report=(error:unknown)=>setProjectMessage(error instanceof Error?error.message:'Design operation failed.');
+  const saveProject=()=>{
+    try{const serialized=projectText();window.localStorage.setItem(PATTERN_PROJECT_KEY,serialized);setProjectMessage('Saved locally in this browser. Export JSON for a portable copy.');}
+    catch(e){report(e);}
+  };
+  const loadProject=()=>{
+    try{
+      const saved=window.localStorage.getItem(PATTERN_PROJECT_KEY);
+      if(!saved)throw new RangeError('No saved design yet.');
+      const project=parsePatternDesign(saved);
+      if(window.confirm('Replace the current design with the saved design?')){importGeneration.current++;applyProject(project);}
+    }catch(e){report(e);}
+  };
+  const exportProject=()=>{
+    try{
+      const url=URL.createObjectURL(new Blob([projectText()],{type:'application/json'}));
+      const a=document.createElement('a');a.href=url;a.download='advis-garment-design.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),0);
+      setProjectMessage('Design exported.');
+    }catch(e){report(e);}
+  };
+  const importProject=async(file:File)=>{
+    const generation=++importGeneration.current;
+    try{
+      if(file.size>PATTERN_PROJECT_LIMIT)throw new RangeError('Pattern project exceeds the 16 KB import limit.');
+      const project=parsePatternDesign(await file.text());
+      if(importGeneration.current!==generation)return;
+      if(window.confirm('Replace the current design with the imported design?'))applyProject(project);
+    }catch(e){if(importGeneration.current===generation)report(e);}
+  };
   return (
     <dialog
       ref={dialogRef}
@@ -126,6 +176,15 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
           </div>
           <button type="button" className="advis-button min-h-11" onClick={onClose}>Close</button>
         </header>
+        <section aria-label="Garment design project" className="flex flex-wrap items-end gap-2 rounded-xl border p-3" style={{borderColor:'var(--advis-border)',background:'var(--advis-surface)'}}>
+          <label className="min-w-0 flex-1 basis-52 text-sm">Design name<input value={designName} maxLength={80} onChange={e=>setDesignName(e.currentTarget.value)} className="advis-field mt-1 min-h-11 w-full px-3"/></label>
+          <button type="button" className="advis-button min-h-11" disabled={!result.pattern} onClick={saveProject}>Save design locally</button>
+          <button type="button" className="advis-button min-h-11" onClick={loadProject}>Open saved design</button>
+          <button type="button" className="advis-button min-h-11" disabled={!result.pattern} onClick={exportProject}>Export design JSON</button>
+          <button type="button" className="advis-button min-h-11" onClick={()=>projectFile.current?.click()}>Import design JSON</button>
+          <input ref={projectFile} type="file" accept=".json,application/json" hidden onChange={e=>{const input=e.currentTarget,file=input.files?.[0];input.value='';if(file)void importProject(file);}}/>
+          {projectMessage&&<p role="status" className="basis-full text-xs" style={muted}>{projectMessage}</p>}
+        </section>
         <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-4">
             <StylePicker style={style} onChange={(next) => {
@@ -145,7 +204,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
                         id={`pattern-${key}`} type="number" inputMode="decimal" step="any" min={min} max={max}
                         value={fields[key]} aria-invalid={invalid} aria-describedby={`pattern-${key}-range`}
                         className="advis-field min-h-11 px-3"
-                        onChange={(event) => setFields((current) => ({ ...current, [key]: event.target.value }))}
+                        onChange={(event) => { const value=event.currentTarget.value; setFields((current) => ({ ...current, [key]: value })); }}
                       />
                       <p id={`pattern-${key}-range`} className="mt-0.5 text-xs" style={invalid ? { color: 'var(--advis-red-bright)' } : muted}>
                         {invalid ? `Enter ${min} to ${max}` : `${min} to ${max}`}
@@ -154,6 +213,13 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
                   );
                 })}
               </div>
+            </fieldset>
+            <fieldset className="space-y-1">
+              <legend className="font-semibold">Garment ease</legend>
+              <label className="block text-sm">Ease multiplier <output>{easeScale.toFixed(2)}×</output>
+                <input type="range" min=".5" max="2" step=".05" value={easeScale} onChange={e=>setEaseScale(Number(e.currentTarget.value))} className="block w-full accent-cyan-500"/>
+              </label>
+              <p className="text-xs" style={muted}>Adjusts added wearing ease in the drafted pieces. 1× is the original block; this is not a validated fit assessment.</p>
             </fieldset>
           </div>
 
@@ -249,6 +315,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
                 No pattern drawn. {result.error}
               </p>
             )}
+            {result.pattern&&<FabricMarkerPanel pattern={result.pattern} width={fabricWidth} onWidth={setFabricWidth} seam={Number(seamAllowance)}/>}
             <ul className="list-disc space-y-1 pl-5 text-sm" style={{ color: 'var(--advis-text-secondary)' }}>
               {PATTERN_NOTES.map((note) => <li key={note}>{note}</li>)}
             </ul>
@@ -276,6 +343,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
                 ))}
               </div>
             </fieldset>
+            <label className="flex items-center gap-3 text-sm">Custom fabric colour <input type="color" value={fabric} onChange={e=>setFabric(e.currentTarget.value)} className="h-11 w-16 rounded-md border"/><span className="font-mono text-xs">{fabric}</span></label>
             <p className="text-sm" style={muted}>
               Preview from the same drafted outlines. Cloth drape is a simplified gravity simulation below the waist: it does not show fit, stretch or how a particular fabric behaves. Sleeve joins are approximate.
             </p>

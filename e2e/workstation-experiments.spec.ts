@@ -134,3 +134,30 @@ test('Pattern selection links its drawing and mannequin and clears an unavailabl
   await expect(dialog.getByRole('heading', { name: 'Flat pattern pieces', exact: true })).toBeFocused();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+
+test('fashion project preserves measurements, ease, colour and cut copies',async({page},info)=>{
+  test.setTimeout(120000);
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  await openWorkspace(page,'Pattern Studio');
+  const dialog=page.getByRole('dialog',{name:'Pattern Studio',exact:true});
+  await dialog.getByText('Basic top',{exact:true}).click();
+  await dialog.getByText('Long sleeve',{exact:true}).click();
+  await expect(dialog.getByTestId('marker-pieces')).toContainText('4 cut pieces');
+  await dialog.getByLabel('Design name',{exact:true}).fill('Saved sample');
+  await dialog.getByLabel('Custom fabric colour').fill('#123456');
+  await dialog.getByLabel('Fabric width (cm)').fill('160');
+  await dialog.getByRole('button',{name:'Save design locally',exact:true}).click();
+  await expect(dialog.getByText('Saved locally in this browser.',{exact:false})).toBeVisible();
+  await dialog.getByLabel('Fabric width (cm)').fill('180');
+  page.once('dialog',d=>d.accept());
+  await dialog.getByRole('button',{name:'Open saved design',exact:true}).click();
+  await expect(dialog.getByLabel('Fabric width (cm)')).toHaveValue('160');
+  await expect(dialog.getByLabel('Custom fabric colour')).toHaveValue('#123456');
+  await dialog.getByRole('region',{name:'Fabric cutting layout'}).scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath('audit-fashion-marker.png'),timeout:30000});
+  await page.setViewportSize({width:390,height:844});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({path:info.outputPath('audit-fashion-marker-phone.png'),timeout:30000});
+});

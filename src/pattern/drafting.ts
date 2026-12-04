@@ -138,7 +138,7 @@ function sleevePiece(length: 'short' | 'long', armholes: number, { upperArm, arm
   };
 }
 
-export function draftPattern(style: Style, measurements: Measurements): Pattern {
+export function draftPattern(style: Style, measurements: Measurements, options: { easeScale?: number } = {}): Pattern {
   for (const [key, options] of Object.entries(STYLE_OPTIONS)) {
     if (!Object.keys(options).includes(style[key as keyof Style])) throw new RangeError(`Unknown ${key} option.`);
   }
@@ -150,7 +150,9 @@ export function draftPattern(style: Style, measurements: Measurements): Pattern 
   if (hip < waist) throw new RangeError('This block needs a hip measurement at least as large as the waist.');
 
   const skirt = style.garment === 'skirt';
-  const ease = skirt ? { bust: 0, waist: 2, hip: 4, upperArm: 0 } : { bust: 6, waist: 4, hip: 5, upperArm: 5 };
+  const easeScale=options.easeScale??1;
+  if(!Number.isFinite(easeScale)||easeScale<.5||easeScale>2)throw new RangeError('Ease multiplier must be 0.5 to 2.');
+  const ease = skirt ? { bust: 0, waist: 2*easeScale, hip: 4*easeScale, upperArm: 0 } : { bust: 6*easeScale, waist: 4*easeScale, hip: 5*easeScale, upperArm: 5*easeScale };
   // Each quarter is half of a front or back piece.
   const bustQ = (bust + ease.bust) / 4;
   const waistQ = (waist + ease.waist) / 4;

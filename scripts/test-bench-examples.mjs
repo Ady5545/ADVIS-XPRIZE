@@ -10,7 +10,7 @@ const outfile = join(temporaryDirectory, 'bench.cjs');
 try {
   await build({
     stdin: {
-      contents: "export * from './CircuitModel'; export * from './CircuitSolver'; export * from './benchModel';",
+      contents: "export * from './CircuitModel'; export * from './CircuitSolver'; export * from './benchModel'; export * from './BenchInstruments';",
       resolveDir: resolve('src/electronics'),
       loader: 'ts',
     },
@@ -102,6 +102,27 @@ try {
   assert.deepEqual(ratingWarnings(parts, { solved: false }), []);
 
   console.log('Bench examples and helpers: all checks passed.');
+  const dc=b.solveCircuit(series.circuit);
+  assert.equal(dc.solved,true);
+  let measured=b.measureProbeVoltage(series.circuit,dc,'T+1','T-1');
+  assert.equal(measured.known,true);near(measured.volts,9,'source probe');
+  measured=b.measureProbeVoltage(series.circuit,dc,'a3','a9');
+  assert.equal(measured.known,true);near(measured.volts,3,'resistor differential');
+  measured=b.measureProbeVoltage(series.circuit,dc,'a9','a3');
+  assert.equal(measured.known,true);near(measured.volts,-3,'reversed probe');
+  assert.equal(b.measureProbeVoltage(series.circuit,dc,'f1','T-1').known,false);
+  assert.equal(b.copperContinuity(series.circuit,'T+1','a3'),true);
+  assert.equal(b.copperContinuity(series.circuit,'a3','a9'),false);
+  const separate={components:[{id:'V1',type:'SOURCE',pins:['T+1','T-1'],voltageV:5},{id:'V2',type:'SOURCE',pins:['B+1','B-1'],voltageV:9}],wires:[]};
+  const separateResult=b.solveCircuit(separate);
+  assert.equal(separateResult.solved,true);
+  assert.equal(b.measureProbeVoltage(separate,separateResult,'T+1','B-1').known,false,'cannot subtract independent references');
+  const report=b.benchPartsReport(series.circuit);
+  assert.equal(report.billOfMaterials.reduce((n,x)=>n+x.quantity,0),series.circuit.components.length+series.circuit.wires.length);
+  assert.equal(report.terminals.length,series.circuit.components.length*2);
+  assert.equal(report.terminals.find(t=>t.hole==='a3').net,report.wires.find(w=>w.to==='c3').net);
+  console.log('Differential voltmeter, independent references, copper continuity and BOM/net report contracts passed.');
+
 } finally {
   await rm(temporaryDirectory, { recursive: true, force: true });
 }

@@ -25,6 +25,8 @@ export type CircuitResult =
     /** Keyed by net id (see netAtHole). Undetermined nets are absent. Relative to the nets in referenceNetIds. */
     nodeVoltagesV: Record<string, number>;
     referenceNetIds: string[];
+    /** The reference of each determined net. Separate islands have incomparable voltage origins. */
+    referenceOfNet?: Record<string,string>;
     /** Positive: from pins[0] to pins[1]. SOURCE positive: delivering from its + pin. Floating parts are absent. */
     componentCurrentsA: Record<string, number>;
   });
@@ -125,7 +127,7 @@ function solveState(parts: NetPart[], on: Set<string>, leak: boolean) {
     const current = x[nodeIndex.size + offset];
     currents.set(component.id, component.type === 'SOURCE' ? -current : current);
   });
-  return { voltages, currents, references: [...references].filter((net) => powered.has(islandOf(net))) };
+  return { voltages, currents, references: [...references].filter((net) => powered.has(islandOf(net))), referenceOfNet: Object.fromEntries([...voltages.keys()].map(net=>[net,reference.get(islandOf(net))!])) };
 }
 
 type Edge = { from: string; to: string; gain: number; id: string; reversesLed: boolean };
@@ -298,6 +300,7 @@ export function solveCircuit(input: Circuit, maxIterations?: number): CircuitRes
     diagnostics,
     nodeVoltagesV: Object.fromEntries(final.voltages),
     referenceNetIds: final.references,
+    referenceOfNet: final.referenceOfNet,
     componentCurrentsA: Object.fromEntries([...final.currents].filter(([id]) => !floating.includes(id))),
   };
 }
