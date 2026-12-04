@@ -91,6 +91,10 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
     }
   }, [benchHistory, driveFromBench]);
   useEffect(() => {
+    if (timeMs > activeLimit) setTimeMs(activeLimit);
+    if (running && (reducedMotion || timeMs >= activeLimit)) setRunning(false);
+  }, [activeLimit, reducedMotion, running, timeMs]);
+  useEffect(() => {
     if (!running || reducedMotion) return;
     const timer = window.setInterval(() => setTimeMs((t) => Math.min(activeLimit, t + 100)), 100);
     return () => window.clearInterval(timer);
@@ -157,7 +161,7 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!reducedMotion && <button type="button" className="advis-button min-h-11" onClick={() => setRunning(!running)}>{running ? 'Pause' : 'Run'}</button>}
+          {!reducedMotion && <button type="button" className="advis-button min-h-11" onClick={() => { if (!running && timeMs >= activeLimit) setTimeMs(0); setRunning((value) => !value); }}>{running ? 'Pause' : 'Run'}</button>}
           <button type="button" className="advis-button min-h-11" onClick={() => { setRunning(false); setTimeMs((t) => Math.min(activeLimit, t + 500)); }}>Step 0.5 s</button>
           <button type="button" className="advis-button min-h-11" onClick={restart}>Reset</button>
           <span className="font-mono">t = {(timeMs / 1000).toFixed(1)} s (limit {activeLimit / 1000} s)</span>
