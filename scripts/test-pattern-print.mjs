@@ -33,6 +33,10 @@ try {
   const svgWith = drafting.patternSvg(pattern, { seamAllowanceCm: 1.5 });
   assert.ok(svgWithout.startsWith('<svg'));
   assert.ok(!svgWithout.includes('stroke-dasharray="0.8 0.45"'));
+  assert.match(svgWithout, /No seam allowance selected/);
+  assert.doesNotMatch(svgWithout, /red dashed outer cut line/i);
+  assert.match(svgWith, /Seam allowance: 1.5 cm/);
+  assert.doesNotMatch(svgWith, /No seam allowance or hem allowance/);
   assert.ok(svgWith.includes('stroke="#c02654"'));
   assert.ok(svgWith.includes('stroke-dasharray="0.8 0.45"'));
   assert.throws(() => drafting.patternSvg(pattern, { seamAllowanceCm: 8 }), /between 0 and 5/);
