@@ -197,7 +197,7 @@ export function draftPattern(style: Style, measurements: Measurements): Pattern 
 
 export const PATTERN_NOTES = [
   'Simplified educational block drafting, not a production sewing pattern. Make a test garment first.',
-  'No seam allowance or hem allowance: every line is a stitching line. Add your own (for example 1.5 cm).',
+  'No hem allowance. The base draft shows the stitching line; a selected seam allowance adds a separate cut line.',
   'No darts, closures, facings, notches or grainline. Front and back share the same widths and armhole.',
 ];
 
@@ -247,6 +247,6 @@ export function patternSvg(pattern: Pattern, options: { seamAllowanceCm?: number
     + [title, ...PATTERN_NOTES].map((line, i) => `<text x="16" y="${3 + i * 2.4}">${line}</text>`).join('')
     + '<rect id="scale-reference" x="3" y="2" width="10" height="10" fill="none" stroke="#111" stroke-width="0.2"/>'
     + '<text x="8" y="14" text-anchor="middle">10 x 10 cm</text>'
-    + `<text x="16" y="14">Print at 100%, then check the square measures 10 cm. Grid: 1 cm, bold every 5 cm. Seam allowance: ${seamAllowanceCm} cm (red dashed outer cut line).</text>`
+    + `<text x="16" y="14">Print at 100%, then check the square measures 10 cm. Grid: 1 cm, bold every 5 cm. ${seamAllowanceCm > 0 ? `Seam allowance: ${seamAllowanceCm} cm (red dashed outer cut line).` : 'No seam allowance selected.'}</text>`
     + `${pieces.join('')}</svg>`;
 }
