@@ -9,7 +9,7 @@ const temporaryDirectory = await mkdtemp(join(process.cwd(), '.advis-study-test-
 try {
   const outfile = join(temporaryDirectory, 'matcher.cjs');
   await build({ entryPoints: [resolve('src/study/matcher.ts')], outfile, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent' });
-  const { matchStudyText, checkStudyFile, MAX_STUDY_BYTES } = createRequire(import.meta.url)(outfile);
+  const { matchStudyText, checkStudyFile, MAX_STUDY_BYTES, MAX_PDF_FILE_BYTES } = createRequire(import.meta.url)(outfile);
 
   const only = (text) => {
     const matches = matchStudyText(text);
@@ -26,6 +26,11 @@ try {
   assert.equal(beam.fields[0].evidence[0].sentence, 'A simply supported beam has a span of 6 m.');
   assert.deepEqual(params('A 5 kN point load moves along a 12-m simply supported beam.'), { spanM: 12, loadN: 5000 });
   assert.deepEqual(params('Simply supported beam: span 450 cm, load 1,200 N'), { spanM: 4.5, loadN: 1200 });
+
+  const fromLength = 'A simply supported beam of length 6 m carries a moving point load of 10 kN. Find the support reactions and bending moment.';
+  assert.deepEqual(params(fromLength), { spanM: 6, loadN: 10000 });
+  assert.equal(status(fromLength, 'spanM'), 'found');
+  assert.deepEqual(params('A simply supported beam carries an 800 N load. Its load travels a distance of 2 m.'), { loadN: 800 });
 
   const cone = only('A conical tank has a radius of 150 cm and a height of 3 m. Water flows in at 20 L/s.');
   assert.equal(cone.modelId, 'physics-cone-tank');
@@ -91,7 +96,8 @@ try {
   assert.equal(checkStudyFile({ name: 'notes.TXT', size: 10 }), null);
   assert.equal(checkStudyFile({ name: 'notes.md', size: MAX_STUDY_BYTES }), null);
   assert.equal(checkStudyFile({ name: 'a.pdf', size: 10 }), null);
-  for (const file of [{ name: 'a.pdf', size: 5_000_001 }, { name: 'a.txt.exe', size: 10 }, { name: 'a.docx', size: 10 }, { name: 'a.txt', size: MAX_STUDY_BYTES + 1 }, { name: 'a.txt', size: 0 }]) {
+  assert.equal(checkStudyFile({ name: 'a.pdf', size: MAX_PDF_FILE_BYTES }), null);
+  for (const file of [{ name: 'a.pdf', size: MAX_PDF_FILE_BYTES + 1 }, { name: 'a.txt.exe', size: 10 }, { name: 'a.docx', size: 10 }, { name: 'a.txt', size: MAX_STUDY_BYTES + 1 }, { name: 'a.txt', size: 0 }]) {
     assert.equal(typeof checkStudyFile(file), 'string', file.name);
   }
 
