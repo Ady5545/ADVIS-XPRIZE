@@ -105,3 +105,41 @@ test('local OCR reads an image-only scanned PDF with the bundled English model',
   expect(result.text.toUpperCase()).toContain('BEAM');
   expect(result.text).toMatch(/500/);
 });
+
+
+test('Study to Visual never mixes a previous document with a new scanned PDF', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: /Study to Visual/i }).click();
+  const dialog = page.getByRole('dialog', { name: 'Study material to visual' });
+  const fileInput = dialog.locator('#study-file');
+  const editor = dialog.getByLabel('Or paste your text');
+  await fileInput.setInputFiles({ name: 'previous.txt', mimeType: 'text/plain', buffer: Buffer.from('Previous document: beam load 500 N') });
+  await expect(editor).toHaveValue('Previous document: beam load 500 N');
+  await fileInput.setInputFiles({ name: 'broken.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a PDF') });
+  await expect(dialog.getByRole('status')).toContainText('not a valid PDF');
+  await expect(editor).toHaveValue('Previous document: beam load 500 N');
+
+  // Valid PDF with a single empty page: no selectable text, so it must start a new OCR document.
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>',
+    '<< /Length 0 >>\nstream\n\nendstream',
+  ];
+  let source = '%PDF-1.4\n';
+  const offsets: number[] = [];
+  for (let index = 0; index < objects.length; index++) {
+    offsets.push(Buffer.byteLength(source));
+    source += `${index + 1} 0 obj\n${objects[index]}\nendobj\n`;
+  }
+  const xref = Buffer.byteLength(source);
+  source += 'xref\n0 5\n0000000000 65535 f \n';
+  source += offsets.map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('');
+  source += `trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  await fileInput.setInputFiles({ name: 'new-scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(source) });
+  await expect(dialog.getByRole('status')).toContainText('No reliable selectable text');
+  await expect(editor).toHaveValue('');
+  await expect(dialog.getByRole('button', { name: /Recognise up to/ })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Find a visual' })).toBeDisabled();
+});

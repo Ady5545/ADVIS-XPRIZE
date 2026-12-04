@@ -61,6 +61,8 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
   const [recognising, setRecognising] = useState(false);
   const [ocrLanguage, setOcrLanguage] = useState<OcrLanguage>('eng');
   const abortRef = useRef<AbortController | null>(null);
+  const fileGeneration = useRef(0);
+  const [readingFile, setReadingFile] = useState(false);
 
   const recognise = async (file: File) => {
     const controller = new AbortController();
@@ -72,11 +74,13 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
     try {
       const result = await recognisePdf(
         new Uint8Array(await file.arrayBuffer()),
-        setFileMessage,
+        (message) => { if (abortRef.current === controller && !controller.signal.aborted) setFileMessage(message); },
         ocrLanguage,
         controller.signal,
         selectedPages ?? undefined,
       );
+      if (abortRef.current !== controller) return;
+      if (controller.signal.aborted) throw new DOMException('Recognition cancelled.', 'AbortError');
       if (!result.text) throw new Error('No text was recognised. Try a clearer scan or paste the text instead.');
       const combined = [existingText.trim(), result.text].filter(Boolean).join('\n\n');
       const truncated = combined.length > MAX_STUDY_BYTES;
@@ -92,6 +96,7 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
       setScanned(null);
       setScanPages(null);
     } catch (error) {
+      if (abortRef.current !== controller) return;
       if (error instanceof DOMException && error.name === 'AbortError') {
         setFileMessage('Recognition cancelled. No partial text was added.');
       } else {
@@ -99,8 +104,10 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
         setFileMessage(`Recognition failed: ${detail} You can paste the text instead.`);
       }
     } finally {
-      if (abortRef.current === controller) abortRef.current = null;
-      setRecognising(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setRecognising(false);
+      }
     }
   };
 
@@ -109,6 +116,8 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
     if (dialog && !dialog.open) dialog.showModal();
     return () => {
       abortRef.current?.abort();
+      abortRef.current = null;
+      ++fileGeneration.current;
       dialog?.close();
     };
   }, []);
@@ -120,37 +129,50 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
   };
 
   const loadFile = async (file: File) => {
+    const generation = ++fileGeneration.current;
+    const isCurrent = () => generation === fileGeneration.current;
     setScanned(null);
+    setScanPages(null);
+    setReadingFile(false);
     const rejection = checkStudyFile(file);
     if (rejection) {
       setFileMessage(rejection);
       return;
     }
-    if (/\.pdf$/i.test(file.name)) {
-      try {
-        setFileMessage('Reading the PDF on this device…');
-        const extracted = await readPdfText(new Uint8Array(await file.arrayBuffer()), setFileMessage);
-        changeText(extracted.text.slice(0, MAX_STUDY_BYTES));
-        const skipped = extracted.totalPages > extracted.pages ? ` Only the first ${extracted.pages} of ${extracted.totalPages} pages were checked.` : '';
-        const missing = extracted.unreadablePages.length;
-        setScanned(missing ? file : null);
-        setScanPages(missing ? extracted.unreadablePages : null);
-        const truncated = extracted.text.length > MAX_STUDY_BYTES ? ' Extracted text exceeded 100 kB and was truncated.' : '';
-        const ocrHint = missing ? ` ${missing} page(s) have no reliable selectable text; use OCR below to read only those pages.` : '';
-        setFileMessage(`Read selectable text from ${extracted.pages} page(s) of ${file.name}.${skipped}${truncated}${ocrHint} Check equations, units and reading order before using the result.`);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'The PDF could not be read.';
-        setFileMessage(message);
-        if (/No reliable selectable text/.test(message)) {
-          setScanned(file);
-          setScanPages(null);
-        }
-      }
-      return;
-    }
+    setReadingFile(true);
     try {
+      if (/\.pdf$/i.test(file.name)) {
+        setFileMessage('Reading the PDF on this device…');
+        try {
+          const extracted = await readPdfText(new Uint8Array(await file.arrayBuffer()), (message) => {
+            if (isCurrent()) setFileMessage(message);
+          });
+          if (!isCurrent()) return;
+          changeText(extracted.text.slice(0, MAX_STUDY_BYTES));
+          const skipped = extracted.totalPages > extracted.pages ? ` Only the first ${extracted.pages} of ${extracted.totalPages} pages were checked.` : '';
+          const missing = extracted.unreadablePages.length;
+          setScanned(missing ? file : null);
+          setScanPages(missing ? extracted.unreadablePages : null);
+          const truncated = extracted.text.length > MAX_STUDY_BYTES ? ' Extracted text exceeded 100 kB and was truncated.' : '';
+          const ocrHint = missing ? ` ${missing} page(s) have no reliable selectable text; use OCR below to read only those pages.` : '';
+          setFileMessage(`Read selectable text from ${extracted.pages} page(s) of ${file.name}.${skipped}${truncated}${ocrHint} Check equations, units and reading order before using the result.`);
+        } catch (error) {
+          if (!isCurrent()) return;
+          const message = error instanceof Error ? error.message : 'The PDF could not be read.';
+          setFileMessage(message);
+          if (/No reliable selectable text/.test(message)) {
+            // A successfully opened, wholly scanned document is a new document.
+            // Do not append its recognition to the previous document's text.
+            changeText('');
+            setScanned(file);
+            setScanPages(null);
+          }
+        }
+        return;
+      }
+      setFileMessage('Reading the text file on this device…');
       const content = await file.text();
-      // NUL or undecodable bytes mean this is not UTF-8 text, whatever its name says.
+      if (!isCurrent()) return;
       if (/[\u0000�]/.test(content)) {
         setFileMessage('This file is not readable UTF-8 text, so it was not loaded.');
         return;
@@ -158,7 +180,9 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
       changeText(content);
       setFileMessage(`Loaded ${file.name} into the text box.`);
     } catch {
-      setFileMessage('The file could not be read.');
+      if (isCurrent()) setFileMessage('The file could not be read.');
+    } finally {
+      if (isCurrent()) setReadingFile(false);
     }
   };
 
@@ -239,10 +263,11 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
             rows={8}
             maxLength={MAX_STUDY_BYTES}
             value={text}
+            disabled={readingFile || recognising}
             className="advis-field p-3"
             onChange={(event) => changeText(event.target.value)}
           />
-          <button type="submit" className="advis-button min-h-11" disabled={!text.trim()}>Find a visual</button>
+          <button type="submit" className="advis-button min-h-11" disabled={readingFile || recognising || !text.trim()}>Find a visual</button>
         </form>
 
         <section aria-label="Results" aria-live="polite" className="space-y-3">
