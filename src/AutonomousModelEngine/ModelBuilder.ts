@@ -9,7 +9,7 @@ import {
   ModelValidationReport, 
   MutationRequest 
 } from './ModelTypes';
-import { ModelPlanner, hasHeadphoneTarget } from './ModelPlanner';
+import { ModelPlanner, hasHeadphoneTarget, hasTharRoxxTarget } from './ModelPlanner';
 import { ScientificValidators } from './ScientificValidators';
 import { GeometryGenerator, GeneratedAssemblyPayload } from './GeometryGenerator';
 import { ModelRegistry } from './ModelRegistry';
@@ -55,7 +55,7 @@ export class ModelBuilder {
     }
 
     // 2. Check if query matches a canonical high-fidelity spatial library asset
-    const canonicalObj = hasHeadphoneTarget(query) ? null : this.resolveCanonicalLibraryObject(query);
+    const canonicalObj = (hasHeadphoneTarget(query) || hasTharRoxxTarget(query)) ? null : this.resolveCanonicalLibraryObject(query);
     if (canonicalObj) {
       const modelId = canonicalObj.id;
       const plan: AutonomousModelPlan = {
@@ -707,6 +707,10 @@ export class ModelBuilder {
     }
 
     if (this.isMutationQuery(q) && (activeObjectId || ModelRegistry.getLastModelId())) {
+      return true;
+    }
+
+    if (hasTharRoxxTarget(q) && (/^(?:show|load|open|build|generate|display|render|model|visuali[sz]e)\b/.test(q) || /^(?:mahindra )?thar[\s-]+roxx[.!?]*$/.test(q))) {
       return true;
     }
 

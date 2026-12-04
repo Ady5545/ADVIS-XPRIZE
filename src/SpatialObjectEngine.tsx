@@ -236,13 +236,14 @@ function ProceduralAssemblyAutoFitter({
   // component groups fan out. V12 gets extra breathing room for its two banks.
   const isExplodedLayout = explodedFactor > 0 || isExploded;
   const isHeadphoneAssembly = obj.id.startsWith('model_headphones_');
+  const isTharRoxx = obj.id.startsWith('model_thar_roxx_automobile_');
   const targetViewportFraction = isHeadphoneAssembly && isExplodedLayout
     ? 0.43
     : obj.id === 'v8_engine'
-    ? (isExplodedLayout ? 0.76 : 0.90)
-    : obj.id === 'v12_engine'
-      ? (isExplodedLayout ? 0.62 : 0.78)
-      : 0.75;
+      ? (isExplodedLayout ? 0.76 : 0.90)
+      : obj.id === 'v12_engine'
+        ? (isExplodedLayout ? 0.62 : 0.78)
+        : 0.75;
 
   // Use defaultScale as fallback initial scale
   const [fittedScale, setFittedScale] = useState<number>(() => {
@@ -259,6 +260,12 @@ function ProceduralAssemblyAutoFitter({
     }
     if (isHumanAnatomy) {
       setFittedScale(2.8);
+      return;
+    }
+
+    if (isTharRoxx) {
+      // The authored vehicle is in metres. Fit independently of the entry animation.
+      setFittedScale(isExplodedLayout ? 0.95 : 1.50);
       return;
     }
 
@@ -304,7 +311,7 @@ function ProceduralAssemblyAutoFitter({
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', measureAndFit);
     };
-  }, [obj.id, camera, isMultiObject, isGltf, explodedFactor, isExploded]);
+  }, [obj.id, camera, isMultiObject, isGltf, isTharRoxx, isExplodedLayout, explodedFactor, isExploded]);
 
   return (
     <group position={[offsetX, 0, 0]}>
@@ -2390,6 +2397,7 @@ export function SpatialObjectEngine({
     // Mutations (where ID remains the same) should NOT reset the camera or rescale the object.
     if (primaryId && objMeta && primaryId !== previousPrimaryIdRef.current) {
       previousPrimaryIdRef.current = primaryId;
+      if (primaryId.startsWith('model_thar_roxx_automobile_')) idleRotationRef.current = -0.62;
       
       let maxExt = 1.0;
       if (objMeta.components && objMeta.components.length > 0) {

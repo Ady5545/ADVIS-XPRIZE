@@ -239,7 +239,7 @@ import { ChemistryVisuals } from './LearnEngine/ChemistryVisuals';
 import { MolecularVisuals } from './LearnEngine/MolecularVisuals';
 import { SessionMoleculeProvider, useSessionMolecule } from './LearnEngine/SessionMoleculeContext';
 import { MolecularBuilderHUD } from './LearnEngine/MolecularBuilderHUD';
-import { ModelBuilder, ModelRegistry, hasHeadphoneTarget } from './AutonomousModelEngine';
+import { ModelBuilder, ModelRegistry, hasHeadphoneTarget, hasTharRoxxTarget } from './AutonomousModelEngine';
 
 import { HolographicCursor } from './HolographicCursor';
 
@@ -1211,7 +1211,7 @@ function AppContent() {
       }]);
       return;
     }
-    const localHeadphoneRequest = !file && headphoneTarget && ModelBuilder.isAutonomousQuery(text);
+    const localAssemblyRequest = !file && (headphoneTarget || hasTharRoxxTarget(text)) && ModelBuilder.isAutonomousQuery(text);
 
     // Voice control is explicit: only a wake-word session can reach this command path.
     if (lowerCmd === 'turn microphone off' || lowerCmd === 'turn mic off' || lowerCmd === 'disable microphone' || lowerCmd === 'disable mic') {
@@ -1223,7 +1223,7 @@ function AppContent() {
 
     // Explicit molecule requests use the same validated local/PubChem resolver
     // regardless of the compound name or whether ADVIS already knows a lesson for it.
-    if (!file && !localHeadphoneRequest) {
+    if (!file && !localAssemblyRequest) {
       const chemistryTarget = extractChemistryDisplayTarget(
         displayMessage,
         candidate => Boolean(resolveChemicalEntity(candidate))
@@ -1248,17 +1248,17 @@ function AppContent() {
       }
     }
 
-    const headphoneModel = !file && typeof currentSpatialObject === 'string' && currentSpatialObject.startsWith('model_headphones_')
+    const localAssembly = !file && typeof currentSpatialObject === 'string' && /^model_(?:headphones|thar_roxx_automobile)_/.test(currentSpatialObject)
       ? ModelRegistry.getSpatialObject(currentSpatialObject)
       : null;
-    const headphonePartCommand = headphoneModel && /^(select|isolate) (?:the )?(.+?)[.!?]*$/i.exec(text.trim());
-    const restoreHeadphoneParts = headphoneModel && /^(?:show all parts|clear isolation|unisolate)[.!?]*$/i.test(text.trim());
-    if (headphonePartCommand || restoreHeadphoneParts) {
+    const localPartCommand = localAssembly && /^(select|isolate) (?:the )?(.+?)[.!?]*$/i.exec(text.trim());
+    const restoreLocalParts = localAssembly && /^(?:show all parts|clear isolation|unisolate)[.!?]*$/i.test(text.trim());
+    if (localPartCommand || restoreLocalParts) {
       let reply = 'All assembly parts are visible.';
-      if (headphonePartCommand && headphoneModel) {
-        const [, action, query] = headphonePartCommand;
+      if (localPartCommand && localAssembly) {
+        const [, action, query] = localPartCommand;
         const key = query.toLowerCase().trim();
-        const matches = headphoneModel.components.filter(part => part.name.toLowerCase().includes(key));
+        const matches = localAssembly.components.filter(part => part.name.toLowerCase().includes(key));
         if (matches.length === 1) {
           const [part] = matches;
           setSelectedComponentId(part.id);
@@ -1267,7 +1267,7 @@ function AppContent() {
         } else {
           reply = matches.length
             ? `Which part? ${matches.map(part => part.name).join(', ')}.`
-            : 'No matching part on this assembly. Try “left driver diaphragm” or “right voice coil”.';
+            : 'No matching part on this assembly. Use the part’s label or choose it in the workspace.';
         }
       } else {
         setIsolatedComponentId(null);
@@ -1314,7 +1314,7 @@ function AppContent() {
 
     // Direct molecular-structure intent: bypass the finite lesson catalog and resolve
     // the requested compound through the molecular structure pipeline.
-    if (!file && !localHeadphoneRequest) {
+    if (!file && !localAssemblyRequest) {
       const structureMatch =
         /(?:show|see|display|render|build|create|make|visuali[sz]e|load|open)\s+(?:me\s+)?(?:(?:the|a|an)\s+)?(?:(?:3d|molecular|chemical)\s+)*(?:structure|molecule|model)\s+(?:of\s+)?(.+?)[?.!]*$/i.exec(text.trim()) ||
         /(?:show|see|display|render|build|create|make|visuali[sz]e)\s+(?:me\s+)?(.+?)\s+(?:molecule|structure|molecular model)[?.!]*$/i.exec(text.trim());
@@ -1505,7 +1505,7 @@ function AppContent() {
           }
         ]);
 
-        if (!localHeadphoneRequest && soundEnabled && window.speechSynthesis) {
+        if (!localAssemblyRequest && soundEnabled && window.speechSynthesis) {
           window.speechSynthesis.cancel();
           const spokenModelResponse = isMutation ? `Updated ${buildRes.plan.displayName}.` : `Constructed ${buildRes.plan.displayName}. Mathematical validation complete.`;
           setSpeechCaption(spokenModelResponse);
@@ -1517,9 +1517,9 @@ function AppContent() {
         return;
       } catch (err: any) {
         console.error('Autonomous Model Construction Error:', err);
-        if (localHeadphoneRequest) {
+        if (localAssemblyRequest) {
           setSystemState('ONLINE');
-          setMessages(prev => [...prev, { role: 'assistant', content: 'The local headphone assembly could not be opened. Try again or import a reference asset in CAD Reference Lab.', timestamp: Date.now() }]);
+          setMessages(prev => [...prev, { role: 'assistant', content: 'The local assembly could not be opened. Try again or import a reference asset in CAD Reference Lab.', timestamp: Date.now() }]);
           return;
         }
       }

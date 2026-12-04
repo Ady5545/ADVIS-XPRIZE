@@ -43,3 +43,10 @@ A product name alone supplies no reliable internal geometry. Deep zoom exposes t
 ## Verification and order of delivery
 
 Start with the headphone geometry and local routing. Next ship the shared camera and assembly tools against the headphone and atlas thorax. Then finish the full atlas and the airliner, and widen the local command set while migrating away from the hosted path. Every model release needs fixed wide/close-up screenshots, stable IDs, an import or generation test, a selection/explosion browser test and a source review. Close the earlier CAD fullscreen, simulation-state, chemistry display and cache issues as bounded reliability items alongside the visual program. Treat scientific displays without validated measurements as illustrative.
+
+## Named vehicle prototype
+
+`Show me Thar Roxx` selects a dedicated locally generated vehicle. The model uses AX7L nominal dimensions and wheel proportions and includes independently inspectable bodywork, cabin, lighting, wheels and illustrative engine-bay parts. The source references support exterior dimensions and design cues. Manufacturer CAD and teardown geometry remain necessary for exact surfaces, materials and internal details.
+
+- [Mahindra brochure and dimensions](https://auto.mahindra.com/on/demandware.static/-/Sites-amc-Library/default/dwe05c971f/thar-roxx/THAR-ROXX-Brochure-for-web.pdf#page=22)
+- [Mahindra release and exterior design description](https://www.mahindra.com/sites/default/files/2024-08/SEIntimationUpdatedPressReleaseThar5Door15thAugust2024.pdf#page=4)

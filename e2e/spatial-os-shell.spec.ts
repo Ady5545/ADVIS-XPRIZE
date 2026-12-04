@@ -237,3 +237,19 @@ test('headphone model requests construct a local assembly without hosted reasoni
   await expect(page.getByText('Over-Ear Headphones (Illustrative Assembly)', { exact: true }).first()).toBeVisible();
   expect(remoteRequests).toBe(0);
 });
+
+test('show me Thar Roxx opens the dedicated model without hosted reasoning', async ({ page }) => {
+  let remoteRequests = 0;
+  await page.route(/\/api\/(?:advis|chemistry)(?:\?|$)/, route => {
+    remoteRequests += 1;
+    return route.abort();
+  });
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('SHOW ME THAR ROXX');
+  await page.getByRole('button', { name: 'Send command' }).click();
+  await expect(page.getByText('Mahindra Thar ROXX', { exact: true }).first()).toBeVisible();
+  const explode = page.getByRole('button', { name: 'Exploded View', exact: true }).first();
+  await explode.click();
+  await expect(page.getByText('EXPLODED', { exact: true }).first()).toBeVisible();
+  expect(remoteRequests).toBe(0);
+});

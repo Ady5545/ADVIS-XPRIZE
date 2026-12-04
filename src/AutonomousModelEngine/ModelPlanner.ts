@@ -11,6 +11,8 @@ import { ModelProvenanceEngine } from './ModelProvenance';
 
 export const hasHeadphoneTarget = (query: string): boolean => /\b(?:headphones?|headsets?)\b/i.test(query);
 
+export const hasTharRoxxTarget = (query: string): boolean => /\bthar[\s-]+roxx\b/i.test(query);
+
 export class ModelPlanner {
   /**
    * Plans a scientific model construction workflow from natural language query and context.
@@ -24,6 +26,26 @@ export class ModelPlanner {
   ): AutonomousModelPlan {
     const cleanQuery = query.toLowerCase().trim();
     const planId = `plan_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+
+    if (hasTharRoxxTarget(cleanQuery)) {
+      return {
+        planId, targetQuery: query, objectType: 'THAR_ROXX_AUTOMOBILE',
+        displayName: 'Mahindra Thar ROXX', domain: 'Automotive',
+        constructionMethod: 'PROCEDURALLY_APPROXIMATED', parameters: {},
+        requiredInformation: [], missingInformation: ['Manufacturer CAD and teardown geometry'],
+        assumptions: ['AX7L nominal exterior dimensions and R19 wheel proportions'],
+        validationRules: [], qualityTier: 'ILLUSTRATIVE', fidelityClassification: 'SIMPLIFIED_ASSEMBLY',
+        explanation: {
+          whatBuilt: 'Five-door THAR ROXX visualization with inspectable exterior, cabin, wheels and illustrative engine bay.',
+          whySelected: 'A dedicated local model for this vehicle name.',
+          dataSource: 'Mahindra THAR ROXX brochure and launch press release.',
+          equationsUsed: [], assumedParameters: ['Authored exterior surfaces and simplified internal shapes'],
+          unknownParameters: ['Exact panel contours, materials and component geometry'],
+          accuracyDisclosure: 'Reference-based visual reconstruction from published specifications. Cabin and engine components are illustrative.'
+        },
+        createdAt: Date.now()
+      };
+    }
 
     // Check the audio device family before phone substring matching.
     if (hasHeadphoneTarget(cleanQuery)) {

@@ -1,3 +1,4 @@
+import { generateTharRoxx } from './TharRoxxAssembly';
 // src/AutonomousModelEngine/GeometryGenerator.ts
 // Procedural, Parametric, and Mathematical 3D Geometry Generator
 
@@ -24,6 +25,8 @@ export class GeometryGenerator {
     parameters: Record<string, any>
   ): Promise<GeneratedAssemblyPayload> {
     const normType = objectType.toLowerCase().trim();
+
+    if (normType === 'thar_roxx_automobile') return generateTharRoxx();
 
     // High-Fidelity Universal Semantic Decomposition Assemblies
     if (normType.includes('bicycle') || normType.includes('bike') || normType.includes('cycling')) {
