@@ -78,3 +78,15 @@ test('mobile More menu exposes Junior',async({page})=>{
   await page.getByRole('button',{name:'ADVIS Junior'}).click();
   await expect(page.getByRole('heading',{name:/little discoveries/i})).toBeVisible();
 });
+
+test('Junior offers a demonstration and visual subtraction',async({page})=>{
+  await page.goto('/?junior=1');
+  await page.getByRole('button',{name:/Maths World/}).click();
+  await page.getByRole('button',{name:/Take some away/}).click();
+  const mark=page.getByRole('button',{name:'Mark leaf 1',exact:true});
+  await mark.click();await expect(mark).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('button',{name:'Show me'}).click();
+  await expect(page.getByLabel('Taken away')).toHaveCount(2);
+  await page.getByRole('button',{name:/Next step/}).click();
+  await expect(page.getByRole('button',{name:'Mark star 1',exact:true})).toHaveAttribute('aria-pressed','false');
+});

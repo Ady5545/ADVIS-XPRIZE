@@ -1,7 +1,7 @@
 // Foundational learning content. Authored English prototype; not educator-validated.
 export type Token = 'mango' | 'apple' | 'star' | 'circle' | 'triangle' | 'leaf' | 'seed' | 'water' | 'sprout' | 'flower' | 'bird' | 'sun' | 'book';
 export type Visual =
-  | { kind: 'groups'; groups: readonly (readonly Token[])[]; labels?: readonly string[]; spread?: boolean }
+  | { kind: 'groups'; groups: readonly (readonly Token[])[]; labels?: readonly string[]; spread?: boolean; takeAway?: number }
   | { kind: 'sequence'; items: readonly (Token | number | '?')[] }
   | { kind: 'story'; frames: readonly { token: Token; caption: string }[] };
 export type Stage = 'Watch' | 'Try together' | 'Try on your own';
@@ -17,6 +17,7 @@ export interface Lesson {
 const group = (token: Token, n: number): Token[] => Array.from({ length: n }, () => token);
 const groups = (a: Token[], b?: Token[], spread = false): Visual =>
   ({ kind: 'groups', groups: b ? [a,b] : [a], labels: b ? ['A', 'B'] : undefined, spread });
+const takeAway = (token: Token, n: number, remove: number): Visual => ({kind:'groups',groups:[group(token,n)],takeAway:remove});
 const sequence = (...items: (Token | number | '?')[]): Visual => ({kind:'sequence',items});
 const story = (...frames: {token: Token; caption: string}[]): Visual => ({kind:'story',frames});
 const step = (stage: Stage, prompt: string, visual: Visual, choices: string[], correct: number, explanation: string, hint: string): Step =>
@@ -51,9 +52,9 @@ export const LESSONS: readonly Lesson[] = [
     step('Try together','How many stars altogether?',groups(group('star',4),group('star',2)),['7','5','6'],2,'4 + 2 = 6. Joining makes six.','Start at four and count two more.'),
     step('Try on your own','How many apples altogether?',groups(group('apple',3),group('apple',4)),['7','6','8'],0,'3 + 4 = 7. There are seven apples.','Count the two groups together.')]),
   make('subtract','maths','Take some away','Find how many are left.','Represent subtraction as taking away.','leaf','Use real objects and remove the stated quantity before asking how many remain.',[
-    step('Watch','There are 5 leaves. Imagine taking away 2. How many remain?',groups(group('leaf',5)),['2','3','4'],1,'5 − 2 = 3. Three leaves remain.','Count five, then cover two.'),
-    step('Try together','There are 6 stars. Take away 1. How many remain?',groups(group('star',6)),['7','5','4'],1,'6 − 1 = 5. Five stars remain.','Count back one from six.'),
-    step('Try on your own','There are 8 apples. Take away 3. How many remain?',groups(group('apple',8)),['4','6','5'],2,'8 − 3 = 5. Five apples remain.','Count back three from eight.')]),
+    step('Watch','There are 5 leaves. Imagine taking away 2. How many remain?',takeAway('leaf',5,2),['2','3','4'],1,'5 − 2 = 3. Three leaves remain.','Count five, then cover two.'),
+    step('Try together','There are 6 stars. Take away 1. How many remain?',takeAway('star',6,1),['7','5','4'],1,'6 − 1 = 5. Five stars remain.','Count back one from six.'),
+    step('Try on your own','There are 8 apples. Take away 3. How many remain?',takeAway('apple',8,3),['4','6','5'],2,'8 − 3 = 5. Five apples remain.','Count back three from eight.')]),
   make('pictures','story','A seed grows','Listen and follow a picture story.','Recall and sequence events in an oral story.','sprout','Read the story aloud. Ask children to retell it in their own words; later use a new story and listen for beginning, middle and end.',[
     step('Watch','What does Mina plant?',plantStory,['A flower','A seed','A bird'],1,'Mina plants a seed at the start.','Look at the first picture.'),
     step('Try together','What happens after Mina plants the seed?',plantStory,['She waters it','The sun goes down','She finds a bird'],0,'She waters the seed before the sprout grows.','Look at the middle picture.'),
@@ -87,7 +88,9 @@ export function sanitizeProgress(raw: unknown): Progress {
 export function advanceProgress(progress: Progress, lesson: Lesson, index: number): Progress {
   const canonical = LESSONS.find(l => l.id === lesson.id && l.version === lesson.version);
   if (!canonical || !Number.isInteger(index) || index < 0 || index >= canonical.steps.length) return progress;
-  const existing = progress[lesson.id];
+  const existing = sanitizeProgress(progress)[lesson.id];
+  // Only advance from the next unlocked step; replay never erases completion.
+  if (index > (existing?.next ?? 0)) return progress;
   const complete = index === canonical.steps.length-1 || Boolean(existing?.complete);
   const next = complete ? canonical.steps.length-1 : Math.max(existing?.next ?? 0,index+1);
   return {...progress,[lesson.id]:{version:canonical.version,next,complete}};

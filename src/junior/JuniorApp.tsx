@@ -41,7 +41,7 @@ export default function JuniorApp(){
     if(first.current){first.current=false;return;}
     heading.current?.focus(); window.speechSynthesis?.cancel(); setVoiceNotice('');
   },[world,lesson,index,finished,mode]);
-  function changeMode(next:Mode){setMode(next);setLesson(null);setWorld(null);setFinished(false);setNotice('');}
+  function changeMode(next:Mode){if(next===mode)return;setMode(next);setLesson(null);setWorld(null);setFinished(false);setNotice('');}
   function openLesson(l:Lesson,restart=false){
     setLesson(l);setIndex(mode==='solo'&&!restart&&!progress[l.id]?.complete?(progress[l.id]?.next??0):0);
     setSelected(null);setRevealed(false);setHint(false);setFinished(false);setNotice('');
@@ -119,10 +119,10 @@ export default function JuniorApp(){
           <h1 ref={heading} tabIndex={-1}>{current.prompt}</h1>
           {localVoiceAvailable&&<button type="button" className="jr-secondary" onClick={()=>speak(current.prompt+(current.visual.kind==='story'?' '+current.visual.frames.map(f=>f.caption).join(' '):''))}>Read aloud</button>}
           {voiceNotice&&<p role="status">{voiceNotice}</p>}
-          <ActivityVisual visual={current.visual} paired={paired}/>
+          <ActivityVisual key={lesson.id+":"+index+":"+mode} visual={current.visual} paired={paired} revealed={revealed} interactive={mode==="solo"&&lesson.world==="maths"}/>
           <div className="jr-answers" aria-label="Answer choices">{current.choices.map((choice,i)=><button type="button" key={choice} className={'jr-answer'+(revealed&&i===current.correct?' jr-correct':selected===i&&!revealed?' jr-incorrect':'')} onClick={()=>choose(i)} disabled={revealed||mode==='classroom'}>{choice}</button>)}</div>
-          {mode==='classroom'&&!revealed?<div className="jr-actions"><button type="button" className="jr-primary" onClick={()=>setRevealed(true)}>Reveal answer</button></div>:null}
-          <div className="jr-feedback" role="status" aria-live="polite">{revealed?<><strong>{mode==='classroom'?'Let’s look at why.':'Great work!'}</strong><p>{current.explanation}</p></>:selected!==null?<><strong>Try another answer.</strong><p>{current.hint}</p></>:hint?<p>{current.hint}</p>:null}</div>
+          {!revealed&&(mode==='classroom'||current.stage==='Watch')?<div className="jr-actions"><button type="button" className="jr-primary" onClick={()=>setRevealed(true)}>{mode==='classroom'?'Reveal answer':'Show me'}</button></div>:null}
+          <div className="jr-feedback" role="status" aria-live="polite">{revealed?<><strong>{mode==='classroom'||selected===null?'Let’s look at why.':'Great work!'}</strong><p>{current.explanation}</p></>:selected!==null?<><strong>Try another answer.</strong><p>{current.hint}</p></>:hint?<p>{current.hint}</p>:null}</div>
           <div className="jr-actions">{revealed?<button type="button" className="jr-primary" onClick={next}>{index===lesson.steps.length-1?'Finish activity':'Next step →'}</button>:mode==='solo'?<button type="button" className="jr-secondary" onClick={()=>setHint(true)}>I need a hint</button>:null}</div>
         </article>
         {mode==='classroom'&&<aside className="jr-teacher"><h2>Teacher notes</h2><p>Ask learners to predict and explain before revealing the answer. {lesson.teacher}</p></aside>}

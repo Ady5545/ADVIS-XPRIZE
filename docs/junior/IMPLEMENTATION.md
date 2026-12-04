@@ -15,3 +15,6 @@ No child accounts, ads, freeform AI, camera/mic/geolocation, personal informatio
 
 ## Verification
 Run npm run test:junior, npx tsc --noEmit --pretty false, npm run build, npm run test:e2e, and npm run lint. Production offline and device/accessibility testing remain required. Existing CAD/OCR CI history is not proof of current baseline. Do not merge or deploy without authorization.
+
+## Source review and refinement
+The initial commit was reviewed against the source and corrected to include an explicit Watch-stage demonstration, keyboard-accessible markable counters, crossed-out objects on subtraction reveal, a no-op when reselecting the current mode, and sequential progress protection. Verification is not claimed until checks run.

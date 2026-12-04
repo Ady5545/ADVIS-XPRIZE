@@ -2,7 +2,7 @@ name: A.D.V.I.S. validation
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "feat/advis-junior"]
   pull_request:
   workflow_dispatch:
 
@@ -52,6 +52,9 @@ jobs:
 
       - name: Validate lesson catalog and assessment integrity
         run: npm run validate:lessons
+
+      - name: Test Junior authored learning and progress contracts
+        run: npm run test:junior
 
       - name: Test deterministic simulation contract
         run: npm run test:simulation

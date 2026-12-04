@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { Token, Visual } from './learning.mts';
 
 const names: Record<Token,string> = {mango:'mango',apple:'apple',star:'star',circle:'circle',triangle:'triangle',leaf:'leaf',seed:'seed',water:'watering can',sprout:'sprout',flower:'flower',bird:'bird',sun:'sun',book:'book'};
@@ -38,7 +38,9 @@ export function Mascot() {
     <circle cx="19" cy="79" r="5" fill="#89cbb0"/><circle cx="240" cy="75" r="5" fill="#e99eb1"/>
   </svg>;
 }
-export function ActivityVisual({visual,paired}: {visual:Visual;paired:boolean}) {
+export function ActivityVisual({visual,paired,revealed,interactive}: {visual:Visual;paired:boolean;revealed:boolean;interactive:boolean}) {
+  const [marked,setMarked]=useState<string[]>([]);
+  function toggle(id:string){setMarked(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);}
   if(visual.kind==='story') return <ol className="jr-story">{visual.frames.map((frame,i)=><li key={i}><span className="jr-frame-number">{i+1}</span><Art token={frame.token}/><span>{frame.caption}</span></li>)}</ol>;
   if(visual.kind==='sequence') return <div className="jr-sequence" aria-label="Sequence">{visual.items.map((item,i)=><div key={i} className="jr-sequence-item">{typeof item==='number'||item==='?'?<span className="jr-number">{item}</span>:<Art token={item}/>}</div>)}</div>;
   if(paired && visual.groups.length===2){
@@ -48,5 +50,9 @@ export function ActivityVisual({visual,paired}: {visual:Visual;paired:boolean}) 
       {Array.from({length:Math.max(a.length,b.length)},(_,i)=><div className="jr-pair" key={i}><div>{a[i]?<Art token={a[i]}/>:<span aria-label="No partner">—</span>}</div><span aria-hidden="true" className={a[i]&&b[i]?'jr-link':'jr-unpaired'}>{a[i]&&b[i]?'':'extra'}</span><div>{b[i]?<Art token={b[i]}/>:<span aria-label="No partner">—</span>}</div></div>)}
     </div>;
   }
-  return <div className={'jr-groups'+(visual.groups.length===1?' jr-single':'')}>{visual.groups.map((items,i)=><div key={i} className={'jr-group'+(visual.spread&&i===1?' jr-spread':'')} role="group" aria-label={visual.labels?('Group '+visual.labels[i]):'Objects to count'}>{visual.labels&&<strong>Group {visual.labels[i]}</strong>}<div className="jr-objects">{items.map((token,j)=><Art key={j} token={token}/>)}</div></div>)}</div>;
+  return <div className={'jr-groups'+(visual.groups.length===1?' jr-single':'')}>{visual.groups.map((items,i)=><div key={i} className={'jr-group'+(visual.spread&&i===1?' jr-spread':'')} role="group" aria-label={visual.labels?('Group '+visual.labels[i]):'Objects to count'}>{visual.labels&&<strong>Group {visual.labels[i]}</strong>}<div className="jr-objects">{items.map((token,j)=>{
+    const id=i+':'+j, removed=Boolean(revealed&&visual.takeAway&&j>=items.length-visual.takeAway);
+    const isMarked=marked.includes(id);
+    return interactive&&!revealed?<button type="button" key={id} className={'jr-counter'+(isMarked?' jr-marked':'')} aria-label={'Mark '+token+' '+(j+1)+(visual.labels?' in group '+visual.labels[i]:'')} aria-pressed={isMarked} onClick={()=>toggle(id)}><Art token={token}/></button>:<div key={id} className={'jr-counter-static'+(removed?' jr-removed':'')} aria-label={removed?'Taken away':undefined}><Art token={token}/>{removed&&<span aria-hidden="true" className="jr-cross">×</span>}</div>;
+  })}</div></div>)}</div>;
 }

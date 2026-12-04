@@ -39,3 +39,6 @@ memory.set(STORAGE_KEY,'{bad');assert.deepEqual(readProgress(storage),{});
 assert.equal(writeProgress({setItem(){throw Error('denied');}},progress),false);
 assert.deepEqual(readProgress({getItem(){throw Error('denied');}}),{});
 console.log('Junior: authored content, numeracy, progress, malformed storage and version contracts passed.');
+
+assert.deepEqual(advanceProgress({},LESSONS[0],2),{},'steps cannot be skipped');
+for(const s of LESSONS.find(l=>l.id==='subtract').steps){assert.equal(Number(s.choices[s.correct]),s.visual.groups[0].length-s.visual.takeAway);}
