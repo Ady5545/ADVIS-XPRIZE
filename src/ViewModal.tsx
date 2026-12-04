@@ -930,6 +930,7 @@ export function ViewModal({
       {currentView !== 'home' && (
       <motion.div
         key="advis-module-surface"
+        data-advis-module-surface={currentView}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -938,6 +939,7 @@ export function ViewModal({
       >
         <motion.div
           role="dialog"
+          data-advis-module-dialog
           aria-modal="true"
           aria-labelledby="advis-module-title"
           initial={{ opacity: 0, scale: 0.97, y: 12 }}
@@ -960,11 +962,12 @@ export function ViewModal({
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          <div className="flex-1 min-h-0 w-full min-w-0 overflow-y-auto p-4 font-sans custom-scrollbar sm:p-6">
+          <div data-advis-module-body className="flex-1 min-h-0 w-full min-w-0 overflow-y-auto p-4 font-sans custom-scrollbar sm:p-6">
             <AnimatePresence mode="wait" initial={false}>
               {currentView !== 'home' && (
                 <motion.div
                   key={currentView}
+                  data-advis-module-content
                   className="w-full min-w-0"
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}

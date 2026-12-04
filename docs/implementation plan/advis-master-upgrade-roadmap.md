@@ -185,3 +185,11 @@ Inspect source and dependencies; reproduce defects; write targeted tests first f
 | 2026-12-04 | 00.1 | In progress | Reconcile current main, CI and production deployment; inspect current test workflow before changes. |
 
 Planning policy: deep / dependency and architecture context / impact verification / no subagents dispatched; execution proceeds in bounded increments. Existing DevForge approval and verification gates still apply.
+
+### Execution checkpoint — 2026-12-04
+
+- 00.1: baseline production deployment was READY on `2d47108`; [CI run 47173826445](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/47173826445) passed TypeScript/build and 14/16 browser cases; CAD fullscreen and scanned PDF fixture failed.
+- 00.2 / 09.1: corrected literal escaped line breaks in OCR PDF fixture (`f38454b`); full OCR behavior remains pending CI.
+- 00.3 / 00.4: retained failure traces/screenshots in CI (`a5bd9a7`).
+- 04.1 / 00.2: moved fullscreen action to the CAD workspace header, added Escape handling to the CSS fallback, scoped fallback clipping fixes to CAD modal ancestors, and added a browser regression for the rejected native fullscreen path. The reported initial click stall is not yet proven resolved; no forced clicks or skipped assertions. Fresh CI and five-viewport screenshot inspection remain required.
+- Ruling: the old fullscreen control was last in a crowded toolbar, and fallback had no Escape handler and could be clipped by modal ancestors. The header placement is a scoped usability improvement, not proof of the original timeout cause. Preserve the original native and fallback behavior and model state; do not mark the package complete until actual browser evidence is available.

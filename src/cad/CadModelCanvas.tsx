@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber';
 import { Line, OrbitControls, TransformControls } from '@react-three/drei';
 import {
-  Expand, Minimize2, Move3D, Rotate3D, Scaling, Download, RotateCcw,
+  Move3D, Rotate3D, Scaling, Download, RotateCcw,
   Pencil, Eye, EyeOff, Palette, ChevronDown, ChevronUp, Check, Trash2, Crosshair, Undo2, Copy, Ruler, BookOpen, ScanEye, MessageCircle, Sparkles,
 } from 'lucide-react';
 import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
@@ -391,14 +391,12 @@ export function CadModelCanvas({
   sectionOffset = 0,
   sectionAxis = 'x',
   fullscreen = false,
-  onToggleFullscreen = () => undefined,
 }: {
   model: CadModelData;
   sectionEnabled?: boolean;
   sectionOffset?: number;
   sectionAxis?: 'x' | 'y' | 'z';
   fullscreen?: boolean;
-  onToggleFullscreen?: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [mode, setMode] = useState<TransformMode>('translate');
@@ -920,7 +918,6 @@ export function CadModelCanvas({
           <button type="button" onClick={() => setWireframe((value) => !value)} title="Toggle wireframe" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10">{wireframe ? <EyeOff size={13} /> : <Eye size={13} />}</button>
           <button type="button" onClick={resetTransform} title="Reset all component transforms" className="rounded border border-rose-400/20 p-1.5 text-rose-100 hover:bg-rose-400/10"><RotateCcw size={13} /></button>
           <button type="button" onClick={exportObj} className="inline-flex items-center gap-1 rounded border border-rose-400/30 px-2 py-1.5 text-[10px] text-rose-100 hover:bg-rose-400/10"><Download size={12} /> EXPORT OBJ</button>
-          <button type="button" onClick={onToggleFullscreen} aria-label={fullscreen ? 'Exit full screen' : 'Open full screen'} className="rounded border border-rose-400/30 p-1.5 text-rose-100 hover:bg-rose-400/10">{fullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}</button>
         </div>
       </div>
 

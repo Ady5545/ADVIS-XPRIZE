@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Upload, Cuboid, Ruler, Database, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
+import { Upload, Cuboid, Ruler, Database, AlertTriangle, CheckCircle2, Loader2, Expand, Minimize2 } from 'lucide-react';
 import { CadModelCanvas } from './CadModelCanvas';
 import { CadModelComparisonView } from './CadModelComparisonView';
 import { CadVirtualExperimentPanel } from './CadVirtualExperimentPanel';
@@ -63,12 +63,25 @@ export function CADLab() {
 
   useEffect(() => {
     const syncFullscreen = () => {
-      setFullscreen(document.fullscreenElement === workspaceRef.current);
-      setFullscreenFallback(false);
+      const active = document.fullscreenElement === workspaceRef.current;
+      setFullscreen(active);
+      if (active) setFullscreenFallback(false);
     };
     document.addEventListener('fullscreenchange', syncFullscreen);
     return () => document.removeEventListener('fullscreenchange', syncFullscreen);
   }, []);
+
+  useEffect(() => {
+    if (!fullscreenFallback) return;
+    const exitFallback = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setFullscreenFallback(false);
+    };
+    window.addEventListener('keydown', exitFallback, true);
+    return () => window.removeEventListener('keydown', exitFallback, true);
+  }, [fullscreenFallback]);
 
   const toggleFullscreen = useCallback(async () => {
     const workspace = workspaceRef.current;
@@ -81,11 +94,15 @@ export function CADLab() {
 
     try {
       if (document.fullscreenElement === workspace) {
-        await document.exitFullscreen();
-        setFullscreen(false);
+        try {
+          await document.exitFullscreen();
+          setFullscreen(false);
+        } catch (error) {
+          console.error('CAD workspace fullscreen exit failed', error);
+        }
         return;
       }
-      if (document.fullscreenElement) await document.exitFullscreen();
+      if (document.fullscreenElement) return;
       if (typeof workspace.requestFullscreen === 'function') {
         await workspace.requestFullscreen({ navigationUI: 'hide' });
         setFullscreen(true);
@@ -104,6 +121,7 @@ export function CADLab() {
       ref={workspaceRef}
       data-cad-workspace="true"
       data-fullscreen={String(isFullscreen)}
+      data-cad-fullscreen-mode={fullscreenFallback ? 'fallback' : fullscreen ? 'native' : 'normal'}
       aria-label="CAD model workspace"
       className={`${isFullscreen
         ? 'cad-spatial-workspace flex h-[100dvh] w-screen min-h-0 flex-col gap-3 overflow-hidden bg-[#08090c] p-3 text-white md:p-4'
@@ -121,6 +139,10 @@ export function CADLab() {
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <button type="button" onClick={() => void toggleFullscreen()} aria-label={isFullscreen ? 'Exit full screen' : 'Open full screen'} title={isFullscreen ? 'Exit full screen' : 'Open full screen'} aria-pressed={isFullscreen} className="inline-flex items-center justify-center gap-2 px-3 py-2">
+            {isFullscreen ? <Minimize2 size={16} aria-hidden="true" /> : <Expand size={16} aria-hidden="true" />}
+            <span>{isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}</span>
+          </button>
           <label className={`cursor-pointer flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-mono ${isFullscreen ? 'border-rose-400/30 bg-rose-500/15 text-rose-100 hover:bg-rose-500/25' : 'border-blue-200/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-slate-800'}`}>
             <Upload size={14} />
             IMPORT MODEL
@@ -172,7 +194,6 @@ export function CADLab() {
                 sectionOffset={sectionOffset}
                 sectionAxis={sectionAxis}
                 fullscreen={isFullscreen}
-                onToggleFullscreen={toggleFullscreen}
               />
             )}
             {experimentOpen && <CadVirtualExperimentPanel onClose={() => setExperimentOpen(false)} />}

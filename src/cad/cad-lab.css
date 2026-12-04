@@ -448,3 +448,19 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Keep the CSS fallback outside the clipping/containing blocks of the modal.
+   Native fullscreen already escapes them through the browser top layer. */
+[data-advis-module-surface="cad-lab"]:has([data-cad-fullscreen-mode="fallback"]) {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  padding: 0;
+  backdrop-filter: none;
+}
+[data-advis-module-surface="cad-lab"]:has([data-cad-fullscreen-mode="fallback"]) [data-advis-module-dialog],
+[data-advis-module-surface="cad-lab"]:has([data-cad-fullscreen-mode="fallback"]) [data-advis-module-body],
+[data-advis-module-surface="cad-lab"]:has([data-cad-fullscreen-mode="fallback"]) [data-advis-module-content] {
+  overflow: visible;
+  transform: none !important;
+}

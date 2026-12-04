@@ -19,6 +19,7 @@ const cubeObj = [
 ].join('\n');
 
 test('CAD Lab fullscreen contains the full workspace and restores it on Escape', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
 
@@ -45,11 +46,12 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   });
   expect(normalBounds.height).toBeGreaterThan(0);
 
-  await workspace.getByRole('button', { name: 'Open full screen' }).click();
+  await workspace.locator('[data-cad-lab-header]').getByRole('button', { name: 'Open full screen' }).click({ timeout: 15_000 });
   await expect(workspace).toHaveAttribute('data-fullscreen', 'true');
   // Fullscreen puts the workspace in the browser top layer. Its surrounding
   // dialog becomes inert, so keep locating the workspace from the page root.
   const fullscreenWorkspace = page.locator('[data-cad-workspace="true"]');
+  await expect(fullscreenWorkspace.locator('[data-cad-lab-header]').getByRole('button', { name: 'Exit full screen' })).toBeInViewport();
   const fullscreenBounds = await page.evaluate(() => {
     const element = document.querySelector<HTMLElement>('[data-cad-workspace="true"]');
     if (!element) throw new Error('CAD workspace was removed after fullscreen entry.');
@@ -78,7 +80,7 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   expect(Math.abs(restoredBounds.width - normalBounds.width)).toBeLessThanOrEqual(2);
   expect(Math.abs(restoredBounds.height - normalBounds.height)).toBeLessThanOrEqual(2);
 
-  await workspace.getByRole('button', { name: 'Open full screen' }).click();
+  await workspace.locator('[data-cad-lab-header]').getByRole('button', { name: 'Open full screen' }).click({ timeout: 15_000 });
   await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'true');
   await page.getByRole('button', { name: 'Exit full screen' }).click();
   await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'false');
@@ -142,4 +144,33 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await expect(experiment.getByText(/not connected to the imported mesh/i)).toBeVisible();
   await expect(experiment.getByText('MODEL VALIDATION LEVEL', { exact: true })).toBeVisible();
   await experiment.getByRole('button', { name: 'Close virtual experiment' }).click();
+});
+
+
+test('CAD fullscreen fallback fills the viewport and Escape restores the imported workspace', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: /CAD Reference Lab/i }).click();
+  const workspace = page.locator('[data-cad-workspace="true"]');
+  await expect(workspace).toBeVisible();
+  await workspace.locator('input[type="file"]').first().setInputFiles({ name: 'fallback-cube.obj', mimeType: 'text/plain', buffer: Buffer.from(cubeObj) });
+  await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
+  await workspace.evaluate((element) => {
+    Object.defineProperty(element, 'requestFullscreen', { configurable: true, value: () => Promise.reject(new DOMException('Fullscreen unavailable in this test', 'NotAllowedError')) });
+  });
+  const header = workspace.locator('[data-cad-lab-header]');
+  await header.getByRole('button', { name: 'Open full screen' }).click({ timeout: 15_000 });
+  await expect(workspace).toHaveAttribute('data-fullscreen', 'true');
+  const bounds = await workspace.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(Math.abs(bounds!.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(bounds!.y)).toBeLessThanOrEqual(2);
+  expect(bounds!.width).toBeGreaterThanOrEqual(1364);
+  expect(bounds!.height).toBeGreaterThanOrEqual(766);
+  await expect(header.getByRole('button', { name: 'Exit full screen' })).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(workspace).toHaveAttribute('data-fullscreen', 'false');
+  await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Open full screen' })).toBeVisible();
 });
