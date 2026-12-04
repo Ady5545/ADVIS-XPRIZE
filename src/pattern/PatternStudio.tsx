@@ -178,7 +178,11 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
                     <option value="2">2 cm</option>
                     <option value="2.5">2.5 cm</option>
                   </select>
-                  <span className="text-xs" style={muted}>Black line: stitching line. Red dashed line: cut line.</span>
+                  <span className="text-xs" style={muted}>
+                    {Number(seamAllowance) > 0
+                      ? 'Black line: stitching line. Red dashed line: cut line.'
+                      : 'Black line: stitching line. No seam allowance selected.'}
+                  </span>
                 </div>
                 {printMessage && <p role="status" className="text-xs" style={muted}>{printMessage}</p>}
                 <div className="max-h-[70dvh] overflow-auto" tabIndex={0} role="region" aria-label="Pattern drawing, scrollable">
