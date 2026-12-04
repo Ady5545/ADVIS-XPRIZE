@@ -91,85 +91,14 @@ function normalize(s: string): string {
   return s.toLowerCase().trim().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-/**
- * Exact/substring keyword pass across the FULL catalog. A single-word keyword (e.g. "turbo")
- * must match a WHOLE token in the query -- plain substring matching would let "turbo" wrongly
- * match inside "turbofan" and misroute a jet-engine query to the turbocharger. A multi-word
- * keyword phrase (e.g. "rack and pinion") is checked as a substring, since false hits from a
- * multi-word phrase are far less likely than from a single short word.
- */
-function keywordMatch(query: string): ObjectMetadata | null {
-  const q = normalize(query);
-  if (!q) return null;
-  const qTokens = q.split(' ');
-  for (const { id, words } of KEYWORDS) {
-    for (const w of words) {
-      const isSingleWord = !w.includes(' ');
-      const hit = isSingleWord ? qTokens.includes(w) : (q === w || q.includes(w));
-      if (hit) {
-        const obj = SPATIAL_LIBRARY[id];
-        if (obj) return obj;
-      }
-    }
-  }
-  return null;
-}
-
-function tokenize(s: string): Set<string> {
-  return new Set(normalize(s).split(' ').filter((t) => t.length > 2));
-}
-
-/**
- * Fuzzy fallback: score every canonical object's id/name/keywords/category against the query by
- * token overlap and return the best match above a low threshold. This is deliberately generous
- * -- the point is "closest real model found" rather than "nothing found", per the product
- * requirement that a query should always surface *something* real whenever it plausibly can.
- */
-function fuzzyMatch(query: string): ObjectMetadata | null {
-  const qTokens = tokenize(query);
-  if (qTokens.size === 0) return null;
-
-  let best: { obj: ObjectMetadata; score: number } | null = null;
-  const seen = new Set<string>();
-
-  const scoreAgainst = (obj: ObjectMetadata, extraWords: string[]) => {
-    const candidateTokens = tokenize([obj.id, obj.name, obj.category, ...extraWords].join(' '));
-    let overlap = 0;
-    for (const t of qTokens) {
-      if (candidateTokens.has(t)) overlap++;
-      else {
-        // partial/substring credit (e.g. "cylinder" vs "cylinders", "esp" vs "esp32")
-        for (const c of candidateTokens) {
-          if (c.includes(t) || t.includes(c)) { overlap += 0.5; break; }
-        }
-      }
-    }
-    const score = overlap / Math.max(qTokens.size, 1);
-    if (score > 0 && (!best || score > best.score)) best = { obj, score };
-  };
-
-  for (const { id, words } of KEYWORDS) {
-    const obj = SPATIAL_LIBRARY[id];
-    if (!obj || seen.has(id)) continue;
-    seen.add(id);
-    scoreAgainst(obj, words);
-  }
-  // Also sweep any catalog entries not represented in KEYWORDS, so the fallback still covers
-  // the whole library even if this list drifts out of sync with SPATIAL_LIBRARY in the future.
-  for (const id of Object.keys(SPATIAL_LIBRARY)) {
-    if (seen.has(id)) continue;
-    seen.add(id);
-    scoreAgainst(SPATIAL_LIBRARY[id], []);
-  }
-
-  // Require only a genuine, nonzero overlap -- a query with ANY real signal toward a catalog
-  // entry should surface that entry rather than fall through to a blank placeholder, per the
-  // product requirement that a recognisable query always shows a real, detailed model. A query
-  // with truly zero overlap against the entire catalog (score stays exactly 0) still returns
-  // null here, which is the only case that should fall through to open-ended AI generation.
-  return best !== null ? (best as { obj: ObjectMetadata; score: number }).obj : null;
-}
-
-export function resolveCanonicalQuery(query: string): ObjectMetadata | null {
-  return keywordMatch(query) ?? fuzzyMatch(query);
+/** Match a complete named object or an authored alias, including normalized IDs. */
+export function resolveCanonicalQuery(target: string): ObjectMetadata | null {
+  const key = normalize(target);
+  if (!key) return null;
+  const byName = Object.values(SPATIAL_LIBRARY).find(model =>
+    normalize(model.name) === key || normalize(model.id) === key
+  );
+  if (byName) return byName;
+  const alias = KEYWORDS.find(entry => entry.words.some(word => normalize(word) === key));
+  return alias ? SPATIAL_LIBRARY[alias.id] ?? null : null;
 }

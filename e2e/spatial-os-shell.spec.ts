@@ -253,3 +253,22 @@ test('show me Thar Roxx opens the dedicated model without hosted reasoning', asy
   await expect(page.getByText('EXPLODED', { exact: true }).first()).toBeVisible();
   expect(remoteRequests).toBe(0);
 });
+
+test('arbitrary model requests are handled locally and accept explicit assembly geometry', async ({ page }) => {
+  let serviceRequests = 0;
+  await page.route(/\/api\/(?:advis|chemistry|generate-structure)(?:\?|$)/, route => {
+    serviceRequests += 1;
+    return route.abort();
+  });
+  await page.goto('/');
+  const command = page.getByRole('textbox', { name: 'Ask ADVIS' });
+  const send = page.getByRole('button', { name: 'Send command' });
+  await command.fill('show me the Zytheron Pro Mk 7');
+  await send.click();
+  await expect(page.getByText(/No local model or category template matched/).first()).toBeVisible();
+
+  await command.fill('build assembly {"name":"Inspection Fixture","parts":[{"id":"base","name":"Base plate","shape":"rounded-box","size":[3,0.2,2]},{"id":"pin","name":"Locating pin","shape":"cylinder","size":[0.25,1,0.25],"position":[0,0.6,0],"explode":[0,1,0]}]}');
+  await send.click();
+  await expect(page.getByText('Inspection Fixture', { exact: true }).first()).toBeVisible();
+  expect(serviceRequests).toBe(0);
+});

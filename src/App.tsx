@@ -239,7 +239,7 @@ import { ChemistryVisuals } from './LearnEngine/ChemistryVisuals';
 import { MolecularVisuals } from './LearnEngine/MolecularVisuals';
 import { SessionMoleculeProvider, useSessionMolecule } from './LearnEngine/SessionMoleculeContext';
 import { MolecularBuilderHUD } from './LearnEngine/MolecularBuilderHUD';
-import { ModelBuilder, ModelRegistry, hasHeadphoneTarget, hasTharRoxxTarget } from './AutonomousModelEngine';
+import { ModelBuilder, ModelRegistry, hasHeadphoneTarget, hasTharRoxxTarget, getModelRequestTarget, isAssemblySpecCommand } from './AutonomousModelEngine';
 
 import { HolographicCursor } from './HolographicCursor';
 
@@ -1211,7 +1211,9 @@ function AppContent() {
       }]);
       return;
     }
-    const localAssemblyRequest = !file && (headphoneTarget || hasTharRoxxTarget(text)) && ModelBuilder.isAutonomousQuery(text);
+    const specCommand = !file && isAssemblySpecCommand(text);
+    const modelTarget = !file && getModelRequestTarget(text);
+    const localAssemblyRequest = !file && (specCommand || !!modelTarget || headphoneTarget || hasTharRoxxTarget(text)) && ModelBuilder.isAutonomousQuery(text);
 
     // Voice control is explicit: only a wake-word session can reach this command path.
     if (lowerCmd === 'turn microphone off' || lowerCmd === 'turn mic off' || lowerCmd === 'disable microphone' || lowerCmd === 'disable mic') {
@@ -1223,10 +1225,11 @@ function AppContent() {
 
     // Explicit molecule requests use the same validated local/PubChem resolver
     // regardless of the compound name or whether ADVIS already knows a lesson for it.
-    if (!file && !localAssemblyRequest) {
-      const chemistryTarget = extractChemistryDisplayTarget(
+    if (!file && !specCommand && !headphoneTarget && !hasTharRoxxTarget(text)) {
+      const knownModelCompound = modelTarget && resolveChemicalEntity(modelTarget, true);
+      const chemistryTarget = knownModelCompound ? knownModelCompound.name : extractChemistryDisplayTarget(
         displayMessage,
-        candidate => Boolean(resolveChemicalEntity(candidate))
+        candidate => Boolean(resolveChemicalEntity(candidate, true))
       );
       if (chemistryTarget) {
         const knownEntity = resolveChemicalEntity(chemistryTarget);
@@ -1248,7 +1251,65 @@ function AppContent() {
       }
     }
 
-    const localAssembly = !file && typeof currentSpatialObject === 'string' && /^model_(?:headphones|thar_roxx_automobile)_/.test(currentSpatialObject)
+    const runLocalModelCommand = async () => {
+      const activeObjStr = typeof currentSpatialObject === 'string' ? currentSpatialObject : (Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : null);
+      try {
+        const isMutation = !specCommand && ModelBuilder.isMutationQuery(displayMessage);
+
+        const buildRes = await ModelBuilder.constructFromQuery(displayMessage, {
+          activeObjectId: activeObjStr,
+          selectedComponentId: selectedComponentId
+        });
+
+        if (!isMutation) {
+          closeMolecularWorkspace();
+          setActiveLearningSession(null);
+          setCurrentSpatialObject(buildRes.spatialObject.id);
+          setSelectedComponentId(null);
+          setIsolatedComponentId(null);
+          setHoveredComponentId(null);
+          changeSpatialMode('INSPECTION');
+        } else {
+          setCurrentSpatialObject(buildRes.spatialObject.id);
+        }
+
+        pushRecentAction(isMutation ? 'AUTONOMOUS_MODEL_MUTATE' : 'AUTONOMOUS_MODEL_CONSTRUCT', buildRes.spatialObject.id, buildRes.plan.displayName);
+
+        setSystemState('ONLINE');
+        setMessages(prev => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: buildRes.userExplanation,
+            timestamp: Date.now()
+          }
+        ]);
+
+        if (!localAssemblyRequest && soundEnabled && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+          const spokenModelResponse = isMutation ? `Updated ${buildRes.plan.displayName}.` : `Constructed ${buildRes.plan.displayName}. Mathematical validation complete.`;
+          setSpeechCaption(spokenModelResponse);
+          const u = new SpeechSynthesisUtterance(spokenModelResponse);
+          u.rate = speechRate;
+          u.pitch = 1.0;
+          window.speechSynthesis.speak(u);
+        }
+        return;
+      } catch (err: any) {
+        const reply = err instanceof Error ? err.message : 'The local assembly could not be opened.';
+        setSpeechCaption(reply);
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: reply, timestamp: Date.now() }]);
+        return;
+      }
+    };
+
+    if (specCommand) {
+      await runLocalModelCommand();
+      return;
+    }
+
+    const localAssembly = !file && typeof currentSpatialObject === 'string'
       ? ModelRegistry.getSpatialObject(currentSpatialObject)
       : null;
     const localPartCommand = localAssembly && /^(select|isolate) (?:the )?(.+?)[.!?]*$/i.exec(text.trim());
@@ -1467,62 +1528,11 @@ function AppContent() {
       return;
     }
 
-    // Step 0: Check for Autonomous Scientific Model Construction / Mutation Intent
+    // Existing local generation and mutation commands.
     const activeObjStr = typeof currentSpatialObject === 'string' ? currentSpatialObject : (Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : null);
     if (!file && ModelBuilder.isAutonomousQuery(displayMessage, activeObjStr)) {
-      try {
-        const isMutation = ModelBuilder.isMutationQuery(displayMessage);
-        
-        if (!isMutation) {
-          closeMolecularWorkspace();
-          setActiveLearningSession(null);
-        }
-        
-        const buildRes = await ModelBuilder.constructFromQuery(displayMessage, {
-          activeObjectId: activeObjStr,
-          selectedComponentId: selectedComponentId
-        });
-
-        if (!isMutation) {
-          setCurrentSpatialObject(buildRes.spatialObject.id);
-          setSelectedComponentId(null);
-          setIsolatedComponentId(null);
-          setHoveredComponentId(null);
-          changeSpatialMode('INSPECTION');
-        } else {
-          setCurrentSpatialObject(buildRes.spatialObject.id);
-        }
-
-        pushRecentAction(isMutation ? 'AUTONOMOUS_MODEL_MUTATE' : 'AUTONOMOUS_MODEL_CONSTRUCT', buildRes.spatialObject.id, buildRes.plan.displayName);
-
-        setSystemState('ONLINE');
-        setMessages(prev => [
-          ...prev,
-          {
-            role: 'assistant',
-            content: buildRes.userExplanation,
-            timestamp: Date.now()
-          }
-        ]);
-
-        if (!localAssemblyRequest && soundEnabled && window.speechSynthesis) {
-          window.speechSynthesis.cancel();
-          const spokenModelResponse = isMutation ? `Updated ${buildRes.plan.displayName}.` : `Constructed ${buildRes.plan.displayName}. Mathematical validation complete.`;
-          setSpeechCaption(spokenModelResponse);
-          const u = new SpeechSynthesisUtterance(spokenModelResponse);
-          u.rate = speechRate;
-          u.pitch = 1.0;
-          window.speechSynthesis.speak(u);
-        }
-        return;
-      } catch (err: any) {
-        console.error('Autonomous Model Construction Error:', err);
-        if (localAssemblyRequest) {
-          setSystemState('ONLINE');
-          setMessages(prev => [...prev, { role: 'assistant', content: 'The local assembly could not be opened. Try again or import a reference asset in CAD Reference Lab.', timestamp: Date.now() }]);
-          return;
-        }
-      }
+      await runLocalModelCommand();
+      return;
     }
 
     const activeWorkspace = importedCadContext

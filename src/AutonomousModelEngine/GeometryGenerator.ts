@@ -8,7 +8,7 @@ import { ProceduralMeshSpecification } from './ModelTypes';
 import { ManufacturedObjectGenerators } from './ManufacturedObjectGenerators';
 import { UniversalDecomposition } from './UniversalDecomposition';
 import { HighFidelityGenerators } from './HighFidelityGenerators';
-import { UniversalSemanticAssembler } from './UniversalSemanticAssembler';
+import { generateLocalAssembly } from './LocalAssemblySpec';
 
 export interface GeneratedAssemblyPayload {
   components: ComponentMetadata[];
@@ -26,6 +26,7 @@ export class GeometryGenerator {
   ): Promise<GeneratedAssemblyPayload> {
     const normType = objectType.toLowerCase().trim();
 
+    if (normType === 'user_assembly') return generateLocalAssembly(parameters.assembly);
     if (normType === 'thar_roxx_automobile') return generateTharRoxx();
 
     // High-Fidelity Universal Semantic Decomposition Assemblies
@@ -168,8 +169,7 @@ export class GeometryGenerator {
       return ManufacturedObjectGenerators.generateGameController(parameters);
     }
 
-    // Common manufactured / physical object query composition fallback
-    return await UniversalSemanticAssembler.assemble(objectType, parameters);
+    throw new Error('No local generator supports this assembly.');
   }
 
   // =========================================================================

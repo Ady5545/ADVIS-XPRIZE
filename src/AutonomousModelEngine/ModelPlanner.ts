@@ -1,3 +1,4 @@
+import { getModelRequestTarget, isAssemblySpecCommand, parseLocalAssemblySpec } from './LocalAssemblySpec';
 // src/AutonomousModelEngine/ModelPlanner.ts
 // Semantic Planning & Parameter Extraction Engine for Autonomous 3D Objects
 
@@ -24,8 +25,25 @@ export class ModelPlanner {
       existingPlan?: AutonomousModelPlan | null;
     }
   ): AutonomousModelPlan {
-    const cleanQuery = query.toLowerCase().trim();
+    const cleanQuery = (getModelRequestTarget(query) || query).toLowerCase().trim();
     const planId = `plan_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+
+    if (isAssemblySpecCommand(query)) {
+      const assembly = parseLocalAssemblySpec(query);
+      return {
+        planId, targetQuery: query, objectType: 'USER_ASSEMBLY', displayName: assembly.name,
+        domain: 'Custom assembly', constructionMethod: 'PARAMETRIC',
+        parameters: { assembly: ModelProvenanceEngine.createProvenanceValue(assembly, 'USER', 'LIKELY') },
+        requiredInformation: [], missingInformation: [], assumptions: [],
+        validationRules: [], qualityTier: 'ILLUSTRATIVE', fidelityClassification: 'SIMPLIFIED_ASSEMBLY',
+        explanation: {
+          whatBuilt: 'Built a local assembly from your specified parts, dimensions and placement.',
+          whySelected: 'User-supplied assembly definition.', dataSource: 'User input',
+          equationsUsed: [], accuracyDisclosure: 'Geometry reflects the supplied primitives and dimensions.'
+        },
+        createdAt: Date.now()
+      };
+    }
 
     if (hasTharRoxxTarget(cleanQuery)) {
       return {
@@ -242,8 +260,7 @@ export class ModelPlanner {
       return this.planGameController(cleanQuery, planId);
     }
 
-    // Default Fallback Plan for Any Physical / Manufactured Object
-    return this.planGenericObject(query, planId);
+    throw new Error('No local model or category template matched this request. Import a reference in CAD Reference Lab or use “build assembly” with a JSON part definition.');
   }
 
   // --- PLAN: PARAMETRIC GEAR ---
@@ -1731,35 +1748,4 @@ export class ModelPlanner {
   }
 
   // --- PLAN: GENERIC OBJECT ---
-  private static planGenericObject(query: string, planId: string): AutonomousModelPlan {
-    const parameters: Record<string, ProvenanceValue<any>> = {
-      radius: ModelProvenanceEngine.createProvenanceValue(1.4, 'ESTIMATED', 'LIKELY')
-    };
-
-    return {
-      planId,
-      targetQuery: query,
-      objectType: `GENERIC_${query.replace(/[^a-zA-Z0-9]/g, '_').toUpperCase()}`,
-      displayName: `Procedural ${query}`,
-      domain: 'SCIENTIFIC_3D',
-      constructionMethod: 'PROCEDURALLY_APPROXIMATED',
-      parameters,
-      requiredInformation: ['Exact geometric specification'],
-      missingInformation: ['Detailed dimensional tolerances or CAD dataset'],
-      assumptions: [`Constructing a procedural multi-component 3D model representing '${query}'.`],
-      validationRules: ['POSITIVE_DIMENSIONS'],
-      qualityTier: 'ILLUSTRATIVE',
-      fidelityClassification: 'APPROXIMATE_ANALOG',
-      explanation: {
-        whatBuilt: `Multi-component procedural 3D solid assembly representing '${query}'.`,
-        whySelected: 'Exact CAD or dataset is unavailable; procedural multi-part solid generated with structural chassis, interface surfaces, and mounting elements.',
-        dataSource: 'Procedural geometric assembly synthesis.',
-        equationsUsed: ['Volumetric Composition: V = Σ V_components'],
-        assumedParameters: ['Normalized bounding volume [1.4m scale]'],
-        unknownParameters: ['Exact real-world engineering dimensions'],
-        accuracyDisclosure: 'Illustrative 3D representation only.'
-      },
-      createdAt: Date.now()
-    };
-  }
 }

@@ -712,7 +712,7 @@ const ALIAS_MAP: Record<string, string> = {
   "n2": "N2"
 };
 
-export function resolveChemicalEntity(input: string): ChemicalEntity | null {
+export function resolveChemicalEntity(input: string, exactOnly = false): ChemicalEntity | null {
   if (!input) return null;
   const clean = normalizeChemicalInput(input);
   const lower = clean.toLowerCase();
@@ -734,6 +734,8 @@ export function resolveChemicalEntity(input: string): ChemicalEntity | null {
     k => CHEMISTRY_DATABASE[k].name.toLowerCase() === lower
   );
   if (dbNameKey) return CHEMISTRY_DATABASE[dbNameKey];
+
+  if (exactOnly) return null;
 
   // 4. Substring Match inside Name/Formula
   const subKey = Object.keys(CHEMISTRY_DATABASE).find(

@@ -10,3 +10,4 @@ export * from './ModelRegistry';
 export * from './ModelBuilder';
 export * from './ReferenceModelArchitecture';
 export * from './RealityTestSuite';
+export { isAssemblySpecCommand, getModelRequestTarget } from './LocalAssemblySpec';

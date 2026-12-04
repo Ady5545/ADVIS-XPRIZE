@@ -56,8 +56,8 @@ jobs:
       - name: Test deterministic simulation contract
         run: npm run test:simulation
 
-      - name: Test local headphone and THAR ROXX assemblies
-        run: npm run test:headphone-assembly && node scripts/test-thar-roxx-assembly.mjs
+      - name: Test local model generation and assembly geometry
+        run: npm run test:headphone-assembly && node scripts/test-thar-roxx-assembly.mjs && node scripts/test-local-assembly.mjs
 
       - name: Test staged explosion transform contract
         run: npm run test:explosion

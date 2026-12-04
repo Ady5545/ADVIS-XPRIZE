@@ -1,3 +1,4 @@
+import { getModelRequestTarget, isAssemblySpecCommand } from './LocalAssemblySpec';
 // src/AutonomousModelEngine/ModelBuilder.ts
 // Autonomous 3D Model Construction & Mutation Pipeline Coordinator
 
@@ -34,11 +35,7 @@ export class ModelBuilder {
    * Resolves query to an existing pre-authored high-fidelity canonical library asset if available.
    */
   public static resolveCanonicalLibraryObject(query: string): ObjectMetadata | null {
-    // Delegates to CanonicalResolver.ts, which covers every SPATIAL_LIBRARY id (not a partial
-    // subset) and falls back to fuzzy token-overlap matching so a recognisable query always
-    // reaches a real canonical model instead of silently falling through to a blank AI-generated
-    // placeholder. See that file for the full keyword map and the fuzzy-match rationale.
-    return resolveCanonicalQuery(query);
+    return resolveCanonicalQuery(getModelRequestTarget(query) || query);
   }
 
   /**
@@ -49,13 +46,13 @@ export class ModelBuilder {
     context?: { activeObjectId?: string | null; selectedComponentId?: string | null }
   ): Promise<BuildResult> {
     // 1. Check if the query is a mutation of the current model
-    if (this.isMutationQuery(query) && (context?.activeObjectId || ModelRegistry.getLastModelId())) {
+    if (!isAssemblySpecCommand(query) && this.isMutationQuery(query) && (context?.activeObjectId || ModelRegistry.getLastModelId())) {
       const targetId = context?.activeObjectId || ModelRegistry.getLastModelId()!;
       return this.mutateModel({ targetId, command: query, selectedComponentId: context?.selectedComponentId });
     }
 
     // 2. Check if query matches a canonical high-fidelity spatial library asset
-    const canonicalObj = (hasHeadphoneTarget(query) || hasTharRoxxTarget(query)) ? null : this.resolveCanonicalLibraryObject(query);
+    const canonicalObj = (isAssemblySpecCommand(query) || hasHeadphoneTarget(query) || hasTharRoxxTarget(query)) ? null : this.resolveCanonicalLibraryObject(query);
     if (canonicalObj) {
       const modelId = canonicalObj.id;
       const plan: AutonomousModelPlan = {
@@ -688,6 +685,8 @@ export class ModelBuilder {
   public static isAutonomousQuery(query: string, activeObjectId?: string | null): boolean {
     const q = query.toLowerCase().trim();
 
+    if (isAssemblySpecCommand(query)) return true;
+
     // Prevent informational questions from accidentally triggering model construction
     const isInformationalOnly = 
       q.startsWith('how does') || 
@@ -740,6 +739,7 @@ export class ModelBuilder {
     ];
 
     // Explicit 3D construction intent (e.g. "Build a 3D model of X", "Show me a 3D model of X", "3D model of X")
+    if (getModelRequestTarget(query)) return true;
     if (q.includes('3d model') || q.includes('model of') || q.startsWith('build a') || q.startsWith('build an') || q.startsWith('create a') || q.startsWith('generate a') || q.startsWith('construct a') || q.startsWith('show me a') || q.startsWith('show me the')) {
       return true;
     }
@@ -757,6 +757,7 @@ export class ModelBuilder {
   private static formatSpecsForSpatial(params: Record<string, any>): Record<string, string> {
     const specs: Record<string, string> = {};
     for (const [k, v] of Object.entries(params)) {
+      if (k === 'assembly') continue;
       specs[k] = typeof v.value === 'object' ? JSON.stringify(v.value) : String(v.value);
     }
     return specs;

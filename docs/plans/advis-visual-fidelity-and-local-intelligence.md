@@ -50,3 +50,13 @@ Start with the headphone geometry and local routing. Next ship the shared camera
 
 - [Mahindra brochure and dimensions](https://auto.mahindra.com/on/demandware.static/-/Sites-amc-Library/default/dwe05c971f/thar-roxx/THAR-ROXX-Brochure-for-web.pdf#page=22)
 - [Mahindra release and exterior design description](https://www.mahindra.com/sites/default/files/2024-08/SEIntimationUpdatedPressReleaseThar5Door15thAugust2024.pdf#page=4)
+
+## Building an arbitrary assembly locally
+
+Use the command dock with a name and part definition. Coordinates are in model units and rotation is in degrees. Each part has a stable ID and can be selected individually. Set an explicit explode offset to control how the part separates.
+
+```text
+build assembly {"name":"Inspection fixture","parts":[{"id":"base","name":"Base plate","shape":"rounded-box","size":[3,0.2,2],"color":"#768391"},{"id":"pin","name":"Locating pin","shape":"cylinder","size":[0.25,1,0.25],"position":[0,0.6,0],"explode":[0,1,0]}]}
+```
+
+Supported primitive shapes are box, rounded-box, cylinder, sphere, cone and torus. Import authored meshes or CAD through CAD Reference Lab for complex curvature, scans, or exact source geometry. For a name without a local reference or applicable template, ADVIS reports that the reference is missing instead of constructing unrelated geometry. Model construction runs locally, including unsupported-command handling.
