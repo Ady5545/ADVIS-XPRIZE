@@ -4,6 +4,7 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { HIP_DEPTH, spanAt, type Pattern, type PatternPiece } from './drafting';
+import { fabricSwatchPixels,type FabricSwatch } from './FabricSwatches';
 
 type PieceId = PatternPiece['id'];
 const INSPECTION_COLOUR = '#25b8cf';
@@ -16,8 +17,11 @@ const ARM_ANGLE = 0.2;
 function surface(rows: number, columns: number, at: (u: number, v: number) => [number, number, number]) {
   const positions: number[] = [];
   const indices: number[] = [];
+  const uvs:number[]=[];
   for (let r = 0; r <= rows; r += 1) {
-    for (let c = 0; c <= columns; c += 1) positions.push(...at(c / columns, r / rows));
+    for (let c = 0; c <= columns; c += 1) {
+      const u=c/columns,v=r/rows;positions.push(...at(u,v));uvs.push(u,1-v);
+    }
   }
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < columns; c += 1) {
@@ -28,6 +32,7 @@ function surface(rows: number, columns: number, at: (u: number, v: number) => [n
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
@@ -84,8 +89,8 @@ function mannequinTorso({ measurements: m }: Pattern) {
 }
 
 /** A tube hanging from the shoulder, angled slightly away from the body. */
-function Limb({ side, shoulderX, shoulderY, length, top, bottom, color, open, onSelect }: {
-  side: number; shoulderX: number; shoulderY: number; length: number; top: number; bottom: number; color: string; open?: boolean; onSelect?: () => void;
+function Limb({ side, shoulderX, shoulderY, length, top, bottom, color, open, onSelect, map }: {
+  side: number; shoulderX: number; shoulderY: number; length: number; top: number; bottom: number; color: string; open?: boolean; onSelect?: () => void; map?: THREE.Texture|null;
 }) {
   return (
     <mesh
@@ -94,7 +99,7 @@ function Limb({ side, shoulderX, shoulderY, length, top, bottom, color, open, on
       onClick={onSelect && ((event) => { if (event.delta < 5) { event.stopPropagation(); onSelect(); } })}
     >
       <cylinderGeometry args={[top, bottom, length, 24, 1, open]} />
-      <meshStandardMaterial color={color} roughness={0.85} side={THREE.DoubleSide} />
+      <meshStandardMaterial color={color} map={map??null} roughness={0.85} side={THREE.DoubleSide} />
     </mesh>
   );
 }
@@ -102,15 +107,27 @@ function Limb({ side, shoulderX, shoulderY, length, top, bottom, color, open, on
 type DrapeStatus = 'off' | 'calculating' | 'ready' | 'unavailable';
 
 function Figure({
-  pattern, fabric, draped, onDrapeStatus, selected, onSelect,
+  pattern, fabric, swatch, draped, onDrapeStatus, selected, onSelect,
 }: {
   pattern: Pattern;
   fabric: string;
+  swatch: FabricSwatch;
   draped: boolean;
   selected: PieceId | null;
   onSelect: (piece: PieceId) => void;
   onDrapeStatus: (status: DrapeStatus) => void;
 }) {
+  const fabricTexture=useMemo(()=>{
+    if(swatch==='solid')return null;
+    const {pixels,width,height}=fabricSwatchPixels(swatch);
+    const texture=new THREE.DataTexture(pixels,width,height,THREE.RGBAFormat);
+    texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
+    texture.repeat.set(3,6);texture.colorSpace=THREE.SRGBColorSpace;
+    texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;
+    texture.generateMipmaps=true;texture.needsUpdate=true;
+    return texture;
+  },[swatch]);
+  useEffect(()=>()=>fabricTexture?.dispose(),[fabricTexture]);
   const baseGarment = useMemo(() => garmentSurfaces(pattern), [pattern]);
   const torso = useMemo(() => mannequinTorso(pattern), [pattern]);
   const [drapedGarment, setDrapedGarment] = useState<THREE.BufferGeometry[] | null>(null);
@@ -219,7 +236,7 @@ function Figure({
           <Limb side={side} shoulderX={shoulderX} shoulderY={neckY - 7} length={m.armLength} top={m.upperArm / (2 * Math.PI)} bottom={2.6} color={skin} />
           {sleeve && (
             <Limb
-              side={side} shoulderX={shoulderX - 0.5} shoulderY={neckY - 5} open color={selected === 'sleeve' ? INSPECTION_COLOUR : fabric} onSelect={() => onSelect('sleeve')}
+              side={side} shoulderX={shoulderX - 0.5} shoulderY={neckY - 5} open color={selected === 'sleeve' ? INSPECTION_COLOUR : fabric} map={selected==='sleeve'?null:fabricTexture} onSelect={() => onSelect('sleeve')}
               length={Math.max(...sleeve.outline.map(([, y]) => y)) - sleeve.widths[0].y / 2}
               top={(sleeve.widths[0].to - sleeve.widths[0].from) / (2 * Math.PI)}
               bottom={(sleeve.widths[1].to - sleeve.widths[1].from) / (2 * Math.PI)}
@@ -233,15 +250,15 @@ function Figure({
             const pieceId = geometry.userData.pieceId as PieceId | undefined;
             if (pieceId && event.delta < 5) { event.stopPropagation(); onSelect(pieceId); }
           }}>
-          <meshStandardMaterial color={selected && selected === geometry.userData.pieceId ? INSPECTION_COLOUR : fabric} roughness={0.85} side={THREE.DoubleSide} />
+          <meshStandardMaterial color={selected && selected === geometry.userData.pieceId ? INSPECTION_COLOUR : fabric} map={selected===geometry.userData.pieceId?null:fabricTexture} roughness={0.85} side={THREE.DoubleSide} />
         </mesh>
       ))}
     </>
   );
 }
 
-export function GarmentPreview({ pattern, fabric, selected, onSelect }: {
-  pattern: Pattern; fabric: string; selected: PieceId | null; onSelect: (piece: PieceId) => void;
+export function GarmentPreview({ pattern, fabric, swatch='solid', selected, onSelect }: {
+  pattern: Pattern; fabric: string; swatch?:FabricSwatch; selected: PieceId | null; onSelect: (piece: PieceId) => void;
 }) {
   const [turn, setTurn] = useState(0);
   const [draped, setDraped] = useState(true);
@@ -261,10 +278,10 @@ export function GarmentPreview({ pattern, fabric, selected, onSelect }: {
           <directionalLight position={[2, 2, 3]} intensity={1.4} />
           <group rotation={[0, turn, 0]}>
             <group scale={0.01} position={[0, 0.22, 0]}>
-              <Figure pattern={pattern} fabric={fabric} selected={selected} onSelect={onSelect} draped={draped} onDrapeStatus={setDrapeStatus} />
+              <Figure pattern={pattern} fabric={fabric} swatch={swatch} selected={selected} onSelect={onSelect} draped={draped} onDrapeStatus={setDrapeStatus} />
             </group>
           </group>
-          <OrbitControls ref={controls} enableDamping={false} enablePan={false} enableZoom={false} />
+          <OrbitControls ref={controls} enableDamping={false} enablePan={false} enableZoom minDistance={1.7} maxDistance={5} />
         </Canvas>
       </div>
       <p role="status" aria-live="polite" className="text-xs" style={{ color: 'var(--advis-text-muted)' }}>
@@ -277,6 +294,8 @@ export function GarmentPreview({ pattern, fabric, selected, onSelect }: {
         <button type="button" className="advis-button min-h-11" onClick={() => setTurn((value) => value - Math.PI / 4)}>Rotate left</button>
         <button type="button" className="advis-button min-h-11" onClick={() => setTurn((value) => value + Math.PI / 4)}>Rotate right</button>
         <button type="button" className="advis-button min-h-11" onClick={() => { setTurn(0); controls.current?.reset(); }}>Front view</button>
+        <button type="button" className="advis-button min-h-11" onClick={()=>{setTurn(Math.PI);controls.current?.reset();}}>Back view</button>
+        <button type="button" className="advis-button min-h-11" onClick={()=>{setTurn(Math.PI/2);controls.current?.reset();}}>Side view</button>
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" checked={draped} onChange={(event) => setDraped(event.target.checked)} />
           Cloth drape

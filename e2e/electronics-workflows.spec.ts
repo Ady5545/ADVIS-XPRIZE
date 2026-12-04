@@ -173,7 +173,27 @@ test('3D bench and two-probe instruments share the existing circuit',async({page
   await expect(bench.getByRole('region',{name:'Interactive 3D breadboard'})).toBeVisible();
   await bench.getByRole('button',{name:'Top view',exact:true}).click();
   await expect(bench.getByRole('button',{name:'Top view',exact:true})).toHaveAttribute('aria-pressed','true');
-  await page.screenshot({path:info.outputPath('audit-electronics-3d.png'),timeout:30000});
+  const region=bench.getByRole('region',{name:'Interactive 3D breadboard'});
+  const canvas=region.locator('canvas');
+  await expect(canvas).toBeVisible();
+  // Top view projects the logical hole grid in the same coordinate system.
+  // Verify actual canvas picking, not merely the presence of a 3D toggle.
+  const box=await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  if(!box)throw new Error('Missing 3D canvas bounds');
+  const fit=Math.max(1,box.height/box.width);
+  const scale=box.height/(2*Math.tan(42*Math.PI/360)*(54*fit-.24));
+  const x=box.x+box.width/2+(40+24-760/2)/24*scale;
+  const y=box.y+box.height/2+(82-404/2)/24*scale;
+  await canvas.click({position:{x:x-box.x,y:y-box.y}});
+  await expect(bench.getByRole('heading',{name:'Hole probe: a2',exact:true})).toBeVisible();
+  for(const [width,height] of [[1440,900],[1366,768],[1280,720],[390,844],[375,667]]){
+    await page.setViewportSize({width,height});
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await region.scrollIntoViewIfNeeded();
+    await page.screenshot({path:info.outputPath('audit-electronics-3d-'+width+'.png'),timeout:30000});
+  }
+  await page.setViewportSize({width:1366,height:900});
   await bench.getByRole('button',{name:'2D wiring',exact:true}).click();
   await expect(bench.locator('[data-hole="a3"]')).toBeVisible();
   await expect(bench.getByLabel('Measured voltage')).toHaveText('3 V');

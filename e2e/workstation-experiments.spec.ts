@@ -147,6 +147,7 @@ test('fashion project preserves measurements, ease, colour and cut copies',async
   await expect(dialog.getByTestId('marker-pieces')).toContainText('4 cut pieces');
   await dialog.getByLabel('Design name',{exact:true}).fill('Saved sample');
   await dialog.getByLabel('Custom fabric colour').fill('#123456');
+  await dialog.getByLabel('Fabric appearance',{exact:true}).selectOption('gingham');
   await dialog.getByLabel('Fabric width (cm)').fill('160');
   await dialog.getByRole('button',{name:'Save design locally',exact:true}).click();
   await expect(dialog.getByText('Saved locally in this browser.',{exact:false})).toBeVisible();
@@ -155,9 +156,21 @@ test('fashion project preserves measurements, ease, colour and cut copies',async
   await dialog.getByRole('button',{name:'Open saved design',exact:true}).click();
   await expect(dialog.getByLabel('Fabric width (cm)')).toHaveValue('160');
   await expect(dialog.getByLabel('Custom fabric colour')).toHaveValue('#123456');
+  await expect(dialog.getByLabel('Fabric appearance',{exact:true})).toHaveValue('gingham');
+  await dialog.getByLabel('Design name',{exact:true}).fill('Another sample');
+  await dialog.getByRole('button',{name:'Save design locally',exact:true}).click();
+  await expect(dialog.getByLabel('Saved designs',{exact:true}).locator('option')).toHaveCount(3);
+  await dialog.getByLabel('Saved designs',{exact:true}).selectOption('Saved sample');
+  page.once('dialog',d=>d.accept());
+  await dialog.getByRole('button',{name:'Open saved design',exact:true}).click();
+  await expect(dialog.getByLabel('Design name',{exact:true})).toHaveValue('Saved sample');
   await dialog.getByRole('region',{name:'Fabric cutting layout'}).scrollIntoViewIfNeeded();
-  await page.screenshot({path:info.outputPath('audit-fashion-marker.png'),timeout:30000});
-  await page.setViewportSize({width:390,height:844});
-  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.screenshot({path:info.outputPath('audit-fashion-marker-phone.png'),timeout:30000});
+  for(const [width,height] of [[1440,900],[1366,768],[1280,720],[390,844],[375,667]]){
+    await page.setViewportSize({width,height});
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await dialog.getByRole('region',{name:'Fabric cutting layout'}).scrollIntoViewIfNeeded();
+    await page.screenshot({path:info.outputPath('audit-fashion-marker-'+width+'.png'),timeout:30000});
+    await dialog.getByRole('img',{name:/3D preview of the garment/}).scrollIntoViewIfNeeded();
+    await page.screenshot({path:info.outputPath('audit-fashion-appearance-'+width+'.png'),timeout:30000});
+  }
 });

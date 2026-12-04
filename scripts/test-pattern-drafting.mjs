@@ -8,7 +8,7 @@ const temporaryDirectory = await mkdtemp(join(process.cwd(), '.advis-pattern-tes
 const output = join(temporaryDirectory, 'drafting.cjs');
 
 try {
-  await build({ stdin:{contents:"export * from './drafting'; export * from './FabricMarker'; export * from './PatternDesignProject';",resolveDir:resolve('src/pattern'),loader:'ts'}, outfile: output, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent' });
+  await build({ stdin:{contents:"export * from './drafting'; export * from './FabricMarker'; export * from './PatternDesignProject'; export * from './FabricSwatches';",resolveDir:resolve('src/pattern'),loader:'ts'}, outfile: output, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent' });
   const p = createRequire(import.meta.url)(output);
   const close = (a, b, tolerance = 0.05) => assert.ok(Math.abs(a - b) <= tolerance, `${a} != ${b}`);
   const body = p.DEFAULT_MEASUREMENTS;
@@ -97,12 +97,24 @@ try {
   assert.match(p.fabricMarkerSvg(marker),/width="150cm"/);
   assert.throws(()=>p.buildFabricMarker(p.draftPattern({...p.DEFAULT_STYLE,flare:'wide'},body),60,2.5),/too wide/);
   assert.throws(()=>p.draftPattern(p.DEFAULT_STYLE,body,{easeScale:3}),/Ease multiplier/);
-  const design={schemaVersion:1,name:'Custom top',style:custom.style,measurements:body,fabric:'#123456',seamAllowanceCm:1.5,easeScale:1.5,fabricWidthCm:150};
+  const design={schemaVersion:1,name:'Custom top',style:custom.style,measurements:body,fabric:'#123456',swatch:'gingham',seamAllowanceCm:1.5,easeScale:1.5,fabricWidthCm:150};
   assert.deepEqual(p.parsePatternDesign(p.serializePatternDesign(design)),design);
   assert.throws(()=>p.parsePatternDesign(JSON.stringify({...design,measurements:{...body,bust:'90'}})),/Bust/);
   assert.throws(()=>p.parsePatternDesign(JSON.stringify({...design,style:{...custom.style,garment:'unknown'}})),/Unknown garment/);
   assert.throws(()=>p.parsePatternDesign('x'.repeat(20000)),/16 KB/);
-  console.log('Fabric marker, adjustable ease and validated design-project contracts passed.');
+  assert.deepEqual(p.parsePatternLibrary(p.serializePatternLibrary([design,{...design,name:'Second top'}])),[design,{...design,name:'Second top'}]);
+  assert.throws(()=>p.serializePatternLibrary([design,{...design,name:'CUSTOM TOP'}]),/unique/);
+  assert.throws(()=>p.serializePatternLibrary(Array.from({length:13},(_,i)=>({...design,name:'Design '+i}))),/collection/);
+  const legacy={...design};delete legacy.swatch;
+  assert.equal(p.parsePatternDesign(JSON.stringify(legacy)).swatch,'solid');
+  assert.throws(()=>p.parsePatternDesign(JSON.stringify({...design,swatch:'unsupported'})),/fabric appearance/);
+  for(const name of Object.keys(p.FABRIC_SWATCHES)){
+    const tile=p.fabricSwatchPixels(name);
+    assert.equal(tile.pixels.length,tile.width*tile.height*4);
+    for(let i=3;i<tile.pixels.length;i+=4)assert.equal(tile.pixels[i],255);
+    assert.equal(new Set(tile.pixels).size>1,name!=='solid');
+  }
+  console.log('Fabric marker, adjustable ease, swatch and design-library contracts passed.');
 
 } finally {
   await rm(temporaryDirectory, { recursive: true, force: true });

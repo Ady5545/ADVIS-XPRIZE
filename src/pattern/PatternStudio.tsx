@@ -6,7 +6,16 @@ import {
 import { GarmentPreview } from './GarmentPreview';
 import { openTiledPatternPrint } from './print';
 import { FabricMarkerPanel } from './FabricMarkerPanel';
-import { DEFAULT_EASE_SCALE, DEFAULT_FABRIC_WIDTH, PATTERN_PROJECT_KEY, PATTERN_PROJECT_LIMIT, parsePatternDesign, serializePatternDesign, type PatternDesignProject } from './PatternDesignProject';
+import { DEFAULT_EASE_SCALE, DEFAULT_FABRIC_WIDTH, PATTERN_PROJECT_KEY, PATTERN_PROJECT_LIMIT, PATTERN_LIBRARY_KEY, PATTERN_LIBRARY_LIMIT, parsePatternDesign, serializePatternDesign, parsePatternLibrary, serializePatternLibrary, type PatternDesignProject } from './PatternDesignProject';
+
+import { FABRIC_SWATCHES,type FabricSwatch } from './FabricSwatches';
+
+function readPatternLibrary(){
+  const saved=window.localStorage.getItem(PATTERN_LIBRARY_KEY);
+  if(saved!==null)return parsePatternLibrary(saved);
+  const legacy=window.localStorage.getItem(PATTERN_PROJECT_KEY);
+  return legacy?[parsePatternDesign(legacy)]:[];
+}
 
 const FABRICS = [['Crimson', '#b3143f'], ['Navy', '#2c4a7c'], ['Forest', '#2f6b4f'], ['Ochre', '#c08a2e'], ['Ivory', '#e8e2d0']] as const;
 const muted = { color: 'var(--advis-text-muted)' };
@@ -84,6 +93,9 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
   const [seamAllowance, setSeamAllowance] = useState('1.5');
   const [printMessage, setPrintMessage] = useState('');
   const [designName,setDesignName]=useState('Untitled garment');
+  const [swatch,setSwatch]=useState<FabricSwatch>('solid');
+  const [savedDesigns,setSavedDesigns]=useState<PatternDesignProject[]>(()=>{try{return readPatternLibrary();}catch{return [];}});
+  const [savedChoice,setSavedChoice]=useState(()=>savedDesigns[0]?.name??'');
   const [easeScale,setEaseScale]=useState(DEFAULT_EASE_SCALE);
   const [fabricWidth,setFabricWidth]=useState(String(DEFAULT_FABRIC_WIDTH));
   const [projectMessage,setProjectMessage]=useState('');
@@ -119,27 +131,44 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
   const selected = result.pattern?.pieces.find((piece) => piece.id === selectedId);
   function projectText(){
     if(!result.pattern)throw new RangeError('Fix the drafting errors before saving.');
-    return serializePatternDesign({schemaVersion:1,name:designName,style,measurements:result.pattern.measurements,fabric,
+    return serializePatternDesign({schemaVersion:1,name:designName,style,measurements:result.pattern.measurements,fabric,swatch,
       seamAllowanceCm:Number(seamAllowance),easeScale,fabricWidthCm:Number(fabricWidth)});
   }
   function applyProject(project:PatternDesignProject){
     setDesignName(project.name);setStyle(project.style);
     setFields(Object.fromEntries(Object.entries(project.measurements).map(([k,v])=>[k,String(v)])));
-    setFabric(project.fabric);setSeamAllowance(String(project.seamAllowanceCm));setEaseScale(project.easeScale);
+    setFabric(project.fabric);setSwatch(project.swatch);setSeamAllowance(String(project.seamAllowanceCm));setEaseScale(project.easeScale);
     setFabricWidth(String(project.fabricWidthCm));setSelectedId(null);setPrintMessage('');
     setProjectMessage('Loaded design: '+project.name);
   }
   const report=(error:unknown)=>setProjectMessage(error instanceof Error?error.message:'Design operation failed.');
   const saveProject=()=>{
-    try{const serialized=projectText();window.localStorage.setItem(PATTERN_PROJECT_KEY,serialized);setProjectMessage('Saved locally in this browser. Export JSON for a portable copy.');}
-    catch(e){report(e);}
+    try{
+      const project=parsePatternDesign(projectText()),existing=readPatternLibrary();
+      const index=existing.findIndex(item=>item.name.toLowerCase()===project.name.toLowerCase());
+      if(index>=0&&!window.confirm('Replace the saved design "'+existing[index].name+'"?'))return;
+      if(index<0&&existing.length>=PATTERN_LIBRARY_LIMIT)throw new RangeError('The local collection is full. Export a design and delete it before saving another.');
+      const next=index<0?[...existing,project]:existing.map((item,i)=>i===index?project:item);
+      window.localStorage.setItem(PATTERN_LIBRARY_KEY,serializePatternLibrary(next));
+      setSavedDesigns(next);setSavedChoice(project.name);setProjectMessage('Saved locally in this browser. Export JSON for a portable copy.');
+    }catch(e){report(e);}
   };
   const loadProject=()=>{
     try{
-      const saved=window.localStorage.getItem(PATTERN_PROJECT_KEY);
-      if(!saved)throw new RangeError('No saved design yet.');
-      const project=parsePatternDesign(saved);
+      const projects=readPatternLibrary();
+      const project=projects.find(item=>item.name===savedChoice);
+      if(!project)throw new RangeError('Choose a saved design first.');
       if(window.confirm('Replace the current design with the saved design?')){importGeneration.current++;applyProject(project);}
+    }catch(e){report(e);}
+  };
+  const removeSavedProject=()=>{
+    try{
+      const projects=readPatternLibrary();
+      if(!projects.some(item=>item.name===savedChoice))throw new RangeError('Choose a saved design first.');
+      if(!window.confirm('Delete saved design "'+savedChoice+'"? The open design is unchanged.'))return;
+      const next=projects.filter(item=>item.name!==savedChoice);
+      window.localStorage.setItem(PATTERN_LIBRARY_KEY,serializePatternLibrary(next));
+      setSavedDesigns(next);setSavedChoice(next[0]?.name??'');setProjectMessage('Removed the saved copy. The open design is unchanged.');
     }catch(e){report(e);}
   };
   const exportProject=()=>{
@@ -179,7 +208,14 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
         <section aria-label="Garment design project" className="flex flex-wrap items-end gap-2 rounded-xl border p-3" style={{borderColor:'var(--advis-border)',background:'var(--advis-surface)'}}>
           <label className="min-w-0 flex-1 basis-52 text-sm">Design name<input value={designName} maxLength={80} onChange={e=>setDesignName(e.currentTarget.value)} className="advis-field mt-1 min-h-11 w-full px-3"/></label>
           <button type="button" className="advis-button min-h-11" disabled={!result.pattern} onClick={saveProject}>Save design locally</button>
-          <button type="button" className="advis-button min-h-11" onClick={loadProject}>Open saved design</button>
+          <label className="min-w-0 flex-1 basis-44 text-sm">Saved designs
+            <select value={savedChoice} onChange={e=>setSavedChoice(e.currentTarget.value)} className="advis-field mt-1 min-h-11 w-full px-2">
+              <option value="" disabled>{savedDesigns.length?'Choose a design':'No saved designs'}</option>
+              {savedDesigns.map(item=><option key={item.name} value={item.name}>{item.name}</option>)}
+            </select>
+          </label>
+          <button type="button" className="advis-button min-h-11" disabled={!savedChoice} onClick={loadProject}>Open saved design</button>
+          <button type="button" className="advis-button min-h-11" disabled={!savedChoice} onClick={removeSavedProject}>Delete saved design</button>
           <button type="button" className="advis-button min-h-11" disabled={!result.pattern} onClick={exportProject}>Export design JSON</button>
           <button type="button" className="advis-button min-h-11" onClick={()=>projectFile.current?.click()}>Import design JSON</button>
           <input ref={projectFile} type="file" accept=".json,application/json" hidden onChange={e=>{const input=e.currentTarget,file=input.files?.[0];input.value='';if(file)void importProject(file);}}/>
@@ -324,7 +360,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
           <section aria-labelledby="pattern-3d-title" className="min-w-0 space-y-2">
             <h3 tabIndex={-1} id="pattern-3d-title" className="font-semibold">3D preview</h3>
             {result.pattern
-              ? <GarmentPreview pattern={result.pattern} fabric={fabric} selected={selected?.id ?? null} onSelect={setSelectedId} />
+              ? <GarmentPreview pattern={result.pattern} fabric={fabric} swatch={swatch} selected={selected?.id ?? null} onSelect={setSelectedId} />
               : <p className="text-sm" style={muted}>Fix the measurements to see the preview.</p>}
             <button type="button" className="advis-button min-h-11 lg:hidden"
               onClick={() => showPatternView('pattern-flat-title')}>View flat pieces</button>
@@ -344,6 +380,12 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
               </div>
             </fieldset>
             <label className="flex items-center gap-3 text-sm">Custom fabric colour <input type="color" value={fabric} onChange={e=>setFabric(e.currentTarget.value)} className="h-11 w-16 rounded-md border"/><span className="font-mono text-xs">{fabric}</span></label>
+            <label className="block text-sm">Fabric appearance
+              <select className="advis-field mt-1 min-h-11 w-full px-3" value={swatch} onChange={e=>setSwatch(e.currentTarget.value as FabricSwatch)}>
+                {Object.entries(FABRIC_SWATCHES).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <p className="text-xs" style={muted}>Appearance tiles are visual only; they do not change cloth stiffness, stretch or print matching.</p>
             <p className="text-sm" style={muted}>
               Preview from the same drafted outlines. Cloth drape is a simplified gravity simulation below the waist: it does not show fit, stretch or how a particular fabric behaves. Sleeve joins are approximate.
             </p>
