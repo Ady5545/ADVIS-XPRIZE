@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber';
 import { Line, OrbitControls, TransformControls } from '@react-three/drei';
 import {
-  Move3D, Rotate3D, Scaling, Download, RotateCcw,
+  Minimize2, Move3D, Rotate3D, Scaling, Download, RotateCcw,
   Pencil, Eye, EyeOff, Palette, ChevronDown, ChevronUp, Check, Trash2, Crosshair, Undo2, Copy, Ruler, BookOpen, ScanEye, MessageCircle, Sparkles,
 } from 'lucide-react';
 import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
