@@ -12,6 +12,7 @@
     "validate:catalog": "node scripts/validate-model-catalog.mjs && node scripts/test-cad-certification-evidence.mjs",
     "validate:lessons": "node scripts/validate-lessons.mjs",
     "test:simulation": "node scripts/test-simulation-engine.mjs",
+    "test:headphone-assembly": "node scripts/test-headphone-assembly.mjs",
     "test:explosion": "node scripts/test-explosion-math.mjs && node scripts/test-cad-explosion-math.mjs && node scripts/test-cad-spatial-toolkit.mjs && node scripts/test-cad-model-comparison.mjs && node scripts/test-cad-virtual-experiment.mjs && node scripts/test-model-explosion-contract.mjs && node scripts/test-v8-hierarchy-contract.mjs",
     "test:study-project": "node scripts/test-study-project.mjs",
     "test:tutor-context": "node scripts/test-tutor-context.mjs",

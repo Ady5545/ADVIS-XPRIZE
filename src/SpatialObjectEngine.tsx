@@ -235,7 +235,10 @@ function ProceduralAssemblyAutoFitter({
   // Keep both long automotive assemblies framed when all of their independent
   // component groups fan out. V12 gets extra breathing room for its two banks.
   const isExplodedLayout = explodedFactor > 0 || isExploded;
-  const targetViewportFraction = obj.id === 'v8_engine'
+  const isHeadphoneAssembly = obj.id.startsWith('model_headphones_');
+  const targetViewportFraction = isHeadphoneAssembly && isExplodedLayout
+    ? 0.43
+    : obj.id === 'v8_engine'
     ? (isExplodedLayout ? 0.76 : 0.90)
     : obj.id === 'v12_engine'
       ? (isExplodedLayout ? 0.62 : 0.78)

@@ -137,6 +137,9 @@ export class GeometryGenerator {
     if (normType.includes('saddle') || normType.includes('surface')) {
       return this.generateSaddleSurface(parameters);
     }
+    if (normType.includes('headphone') || normType.includes('headset')) {
+      return ManufacturedObjectGenerators.generateHeadphones(parameters);
+    }
     if (normType.includes('phone') || normType.includes('smartphone') || normType.includes('mobile') || normType.includes('cell')) {
       return ManufacturedObjectGenerators.generateSmartphone(parameters);
     }
@@ -157,9 +160,6 @@ export class GeometryGenerator {
     }
     if (normType.includes('smartwatch') || normType.includes('watch')) {
       return ManufacturedObjectGenerators.generateSmartwatch(parameters);
-    }
-    if (normType.includes('headphone') || normType.includes('headset')) {
-      return ManufacturedObjectGenerators.generateHeadphones(parameters);
     }
     if (normType.includes('controller') || normType.includes('gamepad') || normType.includes('joystick')) {
       return ManufacturedObjectGenerators.generateGameController(parameters);

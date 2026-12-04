@@ -1,0 +1,45 @@
+# ADVIS visual fidelity and on-device intelligence
+
+Date 2026-12-04 · Baseline `31c548c` · Companion to the master upgrade roadmap
+
+## Product goal
+
+A learner can ask for an object, open a convincing model, peel away its systems or housings, select one part, and zoom close enough to understand how it fits and works. ADVIS interprets commands and builds supported assemblies on the device. Visual credibility, depth of inspection and responsive controls carry the prototype. Keep calculation labels and scientific provenance accurate at the level needed to understand what is on screen.
+
+The supplied recording shows an atlas with a searchable parts view and individual pieces, and a V8 with animated internals synchronized with diagrams. The anatomy still shows a second exploration mode in which entire systems separate. The airplane still shows a whole-aircraft hierarchy that can also break down at subsystem level. Use those interactions and the visible depth of the parts as acceptance references. Use original or appropriately licensed asset files for the shipped geometry.
+
+## What ADVIS already has
+
+- `HumanAnatomyModel.ts` and `HumanAnatomyLayers.ts` supply a selectable procedural atlas. Replace visible forms incrementally behind stable anatomy IDs and keep the teaching content attached.
+- `SpatialObjectEngine.tsx`, the scientific registry and CAD Lab already render assemblies and support inspection. Extend those paths for detailed models and reuse their existing controls.
+- `ModelBuilder`, `ModelPlanner` and the geometry generators already construct models locally. Existing headphone internals were described in text but absent from the three-piece geometry.
+- `App.tsx` currently routes some commands locally and also has a hosted chat path. KnowledgeEngine.js has network retrieval. Local-only must become a property of the default runtime, with explicit boundaries and offline browser tests.
+
+## Implementation sequence
+
+| Phase | Build | Acceptance |
+|---|---|---|
+| 0. First local assembly | Enhance the existing headphone generator with a separate headband pad, pivots, hollow rear shells, cushions, electronics, baffles, coils, magnets, driver diaphragms and acoustic screens. Route headphone build commands past generic chemistry matching. Ask which object the user means for the ambiguous example name. | Generate the model with blocked network. Confirm independent geometry and picking for both drivers. Explode both cups, isolate a coil and reassemble. Record a full silhouette and two close-ups. |
+| 1. Visual assembly contract | Define manifest fields for persistent part ID, parent/system, authored origin, local bounds, material, source, LOD variants and explode direction/stage. Use existing component metadata and asset loader. Add selection outline, hierarchy search, focus, hide, isolate, restore, system explosion and section plane. | Stable selection across LOD changes and explode/reassemble. A nested child can be found through search and clicked in the viewport. Reset recovers the original transforms. |
+| 2. Inspection camera and lighting | Use bounds-relative fit, focus pivot on selected component, adaptive near/far clipping and a camera speed proportional to distance. Provide explicit orbit, zoom, section and reset controls. Create a studio lighting preset with lighting and materials that reveal shape at close and wide views. | Inspect a small part from a whole-body or whole-aircraft view with no visible near-plane cutting through the selected part. Keyboard, mouse and touch all support the path. |
+| 3. Anatomy flagship | Source or commission a licensed, registered full-body atlas. Begin with skeleton and thorax. Add musculature, organs, vessels and nerves in that order once registration is proven. Assign structure names, laterality and system IDs. Deliver intact, exploded-by-system and exploded-within-region views. | Whole-body to rib, muscle or vessel in three deliberate actions. Isolate paired left/right structures separately. Verify overlap, seams, naming, material appearance and mesh credit with an anatomy reviewer. Start with one complete thorax before expanding. |
+| 4. Aircraft and V8 flagships | Build an educational airliner with fuselage frames, wing spars and ribs, cabin, landing gear and an independently explodable turbofan. Refine V8 surfaces, valves, fasteners and cutaways and synchronize visible motion to the existing crank-angle state. | Airliner separates first by subsystem, then by real visible parts. V8 overview, exploded pose and valve close-up remain readable and consistent. Geometry and motion are judged independently from prototype telemetry. |
+| 5. On-device command brain | Route all typed commands through the local resolver first. Index aliases, local notes, models, hierarchies and part labels. Parse model, part and desired action into typed commands. Dispatch deterministic actions before introducing an optional downloaded on-device interpreter for paraphrases. Restrict its output to validated actions and local evidence. | With all outbound service routes blocked, run show, select, isolate, section, explode, zoom, reset and explain on at least three model families. Cancel stale requests and keep ambiguous commands inert until clarified. |
+| 6. Local geometry expansion | Resolve an exact asset when its identity and source are known. Use authored category templates for missing objects and constrain composition by attachment points, dimensions, symmetry and part relationships. Save editable variants with separate source and modification history. Import user-supplied CAD/references offline to close product-specific gaps. | A JBL request resolves to the correct product/variant when in a sourced pack, or gives an explicit category option when unknown. A generated model has inspectable interiors and is reproducible from its template, parameters and version. |
+| 7. Offline runtime migration | Move tutor retrieval to bundled/indexed knowledge packs. Replace the live chat dependency, remote lookups and history sync in the default flow with local providers. Bundle or explicitly install packs in advance. Gate speech recognition on local support and keep typed commands available. Surface install/storage status and purge controls. | Fresh install followed by airplane mode supports model construction, anatomy browsing, typed commands, local explanations, saving and reopening. Browser traces show zero calls to hosted AI, external search, speech recognition or account services during offline operation. |
+| 8. Scale and release | Stream by region, part and detail level. Batch repeated fasteners when helpful and keep part IDs available to picking. Make high detail available on demand, release discarded GPU resources, and recover from context loss without losing the project. Carry the prior audit fixes through release checks. | Record cold and warm time-to-model, orbit response, frame times, GPU memory where available and repeated open/close on reference laptop and phone. Compare against the same asset revisions and capture wide, exploded and isolated close-up views. |
+
+## Fidelity tiers and user feedback
+
+| Model source | What the workspace can say |
+|---|---|
+| Licensed reference geometry | Exact variant only where the manifest identifies it and the source covers the relevant geometry. Label unavailable internals separately. |
+| Reconstructed from references | List known reference views and identify inferred parts or dimensions. |
+| Local procedural assembly | Describe the category and modeled systems. Preserve the requested name separately from the assembly title. |
+| Unknown category or missing essential references | Ask a short clarifying question, offer a supported category or open an imported asset. |
+
+A product name alone supplies no reliable internal geometry. Deep zoom exposes the finest detail in the loaded source, with inspection camera limits adapted to the selected object. Offer higher-resolution assets and mesh variants where the current source is visibly exhausted.
+
+## Verification and order of delivery
+
+Start with the headphone geometry and local routing. Next ship the shared camera and assembly tools against the headphone and atlas thorax. Then finish the full atlas and the airliner, and widen the local command set while migrating away from the hosted path. Every model release needs fixed wide/close-up screenshots, stable IDs, an import or generation test, a selection/explosion browser test and a source review. Close the earlier CAD fullscreen, simulation-state, chemistry display and cache issues as bounded reliability items alongside the visual program. Treat scientific displays without validated measurements as illustrative.

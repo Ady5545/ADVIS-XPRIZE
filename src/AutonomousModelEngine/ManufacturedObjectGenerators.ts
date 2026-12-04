@@ -918,69 +918,103 @@ export class ManufacturedObjectGenerators {
   // 8. HEADPHONES (Headband Arch, Left/Right Earcups, Cushions, Yokes)
   // =========================================================================
   public static generateHeadphones(params: Record<string, any>): GeneratedAssemblyPayload {
-    const scale = Number(params.scale || 1.0);
-    const width = Number(params.width || 2.4) * scale;
-    const height = Number(params.height || 2.8) * scale;
-
+    const scale = Number(params.scale || 1);
+    const width = Number(params.width || 2.4);
+    const height = Number(params.height || 2.8);
+    const cupCenter = width * 0.48;
+    const cupY = -height * 0.15;
     const components: ComponentMetadata[] = [];
     const geometries: Record<string, THREE.BufferGeometry> = {};
     const meshSpecs: Record<string, ProceduralMeshSpecification> = {};
 
-    // 1. Spring Steel Arch Headband
-    const bandComp: ComponentMetadata = {
-      id: 'headphones_headband',
-      name: 'Spring Steel Canopy Headband',
-      description: 'Breathable knit mesh canopy wrapped in stainless steel frame distributing weight evenly.',
-      position: [0, height * 0.28, 0],
-      size: [width * 0.95, height * 0.45, 0.3],
-      explodedOffset: [0, 0.4, 0],
-      shape: 'box',
-      color: '#475569',
-      specifications: { 'Material': 'Stainless Steel with Memory Foam Canopy' }
-    };
-    components.push(bandComp);
-    const bandGeom = new THREE.TorusGeometry(width * 0.45, 0.08, 20, 64, Math.PI);
-    bandGeom.rotateZ(-Math.PI / 2);
-    geometries['headphones_headband'] = bandGeom;
-    meshSpecs['headphones_headband'] = { id: 'headphones_headband', name: bandComp.name, meshType: 'CUSTOM_PRIMITIVE', parameters: {}, color: '#475569', materialType: 'PBR_METALLIC' };
+    function addPart(
+      id: string, name: string, description: string, geometry: THREE.BufferGeometry,
+      position: [number, number, number], offset: [number, number, number],
+      color: string, materialType: ProceduralMeshSpecification['materialType'],
+    ) {
+      geometry.scale(scale, scale, scale);
+      const tint = new THREE.Color(color);
+      const colors = new Float32Array(geometry.getAttribute('position').count * 3);
+      for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geometry.userData.pbr = materialType === 'PBR_METALLIC'
+        ? { roughness: 0.34, metalness: 0.68, clearcoat: 0.18 }
+        : { roughness: 0.72, metalness: 0.05, sheen: 0.26 };
+      geometry.computeBoundingBox();
+      const bounds = geometry.boundingBox!.getSize(new THREE.Vector3());
+      components.push({
+        id, name, description, color, shape: 'custom',
+        position: [position[0] * scale, position[1] * scale, position[2] * scale],
+        size: [bounds.x, bounds.y, bounds.z],
+        explodedOffset: [offset[0] * scale, offset[1] * scale, offset[2] * scale],
+      });
+      geometries[id] = geometry;
+      meshSpecs[id] = { id, name, meshType: 'CUSTOM_PRIMITIVE', parameters: {}, color, materialType };
+    }
 
-    // 2. Left Acoustic Earcup & Cushion
-    const cupR = 0.55 * scale;
-    const cupD = 0.45 * scale;
-    const cupLeftComp: ComponentMetadata = {
-      id: 'headphones_earcup_left',
-      name: 'Left Anodized Acoustic Earcup (40mm Driver)',
-      description: 'Custom 40mm dynamic driver with dual neodymium ring magnet motor and active noise cancellation mic array.',
-      position: [-width * 0.45, -height * 0.1, 0],
-      size: [cupD, cupR * 2, cupR * 2],
-      explodedOffset: [-0.6, 0, 0],
-      shape: 'cylinder',
-      color: '#0284c7',
-      specifications: { 'Driver': '40mm Custom Dynamic Transducer', 'THD': '< 0.1% at 1 kHz' }
-    };
-    components.push(cupLeftComp);
-    const cupLeftGeom = new THREE.CylinderGeometry(cupR, cupR, cupD, 40);
-    cupLeftGeom.rotateZ(Math.PI / 2);
-    geometries['headphones_earcup_left'] = cupLeftGeom;
-    meshSpecs['headphones_earcup_left'] = { id: 'headphones_earcup_left', name: cupLeftComp.name, meshType: 'CUSTOM_PRIMITIVE', parameters: {}, color: '#0284c7', materialType: 'PBR_METALLIC' };
+    function cupProfile(points: [number, number][]) {
+      return new THREE.LatheGeometry(points.map(([radius, depth]) => new THREE.Vector2(radius, depth)), 80)
+        .rotateZ(-Math.PI / 2);
+    }
 
-    // 3. Right Acoustic Earcup & Cushion
-    const cupRightComp: ComponentMetadata = {
-      id: 'headphones_earcup_right',
-      name: 'Right Anodized Acoustic Earcup',
-      description: 'Houses H1/H2 computational audio processing chip, battery, and digital crown volume control.',
-      position: [width * 0.45, -height * 0.1, 0],
-      size: [cupD, cupR * 2, cupR * 2],
-      explodedOffset: [0.6, 0, 0],
-      shape: 'cylinder',
-      color: '#0284c7',
-      specifications: { 'ANC': 'Active Noise Cancellation with Transparency Mode' }
-    };
-    components.push(cupRightComp);
-    const cupRightGeom = new THREE.CylinderGeometry(cupR, cupR, cupD, 40);
-    cupRightGeom.rotateZ(Math.PI / 2);
-    geometries['headphones_earcup_right'] = cupRightGeom;
-    meshSpecs['headphones_earcup_right'] = { id: 'headphones_earcup_right', name: cupRightComp.name, meshType: 'CUSTOM_PRIMITIVE', parameters: {}, color: '#0284c7', materialType: 'PBR_METALLIC' };
+    const bandRadius = cupCenter;
+    const band = new THREE.TorusGeometry(bandRadius, 0.075, 16, 80, Math.PI).scale(1, 1, 2.3);
+    addPart('headphones_headband', 'Headband', 'Curved outer headband structure.',
+      band, [0, cupY + height * 0.17, 0], [0, 0.6, 0], '#343e49', 'PBR_METALLIC');
+    const pad = new THREE.TorusGeometry(bandRadius - 0.075, 0.09, 18, 64, Math.PI * 0.66)
+      .rotateZ(Math.PI * 0.17).scale(1, 1, 2.1);
+    addPart('headphones_band_pad', 'Headband padding', 'Soft support on the inside of the headband.',
+      pad, [0, cupY + height * 0.17, 0], [0, 0.36, 0], '#20252b', 'PBR_MATTE');
+
+    for (const side of [-1, 1]) {
+      const label = side === -1 ? 'Left' : 'Right';
+      const prefix = 'headphones_' + label.toLowerCase();
+
+      function layer(
+        key: string, name: string, description: string, geometry: THREE.BufferGeometry,
+        depth: number, separation: number, color: string,
+        material: ProceduralMeshSpecification['materialType'], verticalOffset = 0, z = 0,
+      ) {
+        addPart(key === 'shell' ? 'headphones_earcup_' + label.toLowerCase() : prefix + '_' + key, label + ' ' + name, description, geometry,
+          [side * (cupCenter + depth), cupY + verticalOffset, z],
+          [side * separation, 0, 0], color, material);
+      }
+
+      layer('pivot', 'earcup pivot', 'Swiveling connection between the band and the earcup.',
+        new THREE.CylinderGeometry(0.115, 0.12, 0.36, 32), 0.15, 0.26, '#697783', 'PBR_METALLIC', height * 0.175);
+      layer('shell', 'outer shell', 'Contoured rear enclosure with a recessed inner surface.',
+        cupProfile([[0, 0.19], [0.35, 0.19], [0.5, 0.15], [0.53, 0.02], [0.56, 0.04], [0.55, 0.14], [0.49, 0.21], [0.36, 0.24], [0, 0.24]]),
+        0, 2.04, '#344857', 'PBR_METALLIC');
+      layer('electronics', 'electronics board', 'Illustrative audio electronics board.',
+        new THREE.BoxGeometry(0.024, 0.33, 0.40), 0.145, 1.76, '#315b4b', 'PBR_MATTE', 0.12);
+      layer('module', 'audio module', 'Component package on the electronics board.',
+        new THREE.BoxGeometry(0.031, 0.12, 0.15), 0.127, 1.60, '#262d32', 'PBR_MATTE', 0.12);
+      layer('magnet', 'driver magnet', 'Ring behind the diaphragm in this illustrative dynamic driver.',
+        cupProfile([[0.13, -0.04], [0.29, -0.04], [0.29, 0.04], [0.13, 0.04], [0.13, -0.04]]),
+        0.05, 1.34, '#59616a', 'PBR_METALLIC');
+      layer('coil', 'voice coil', 'Copper-colored winding attached to the driver diaphragm.',
+        new THREE.TorusGeometry(0.145, 0.022, 12, 48).rotateY(Math.PI / 2),
+        0.008, 1.12, '#ac653c', 'PBR_METALLIC');
+      layer('driver', 'driver diaphragm', 'Shallow diaphragm and center dome that move air.',
+        cupProfile([[0, -0.052], [0.065, -0.047], [0.135, -0.02], [0.28, -0.006], [0.34, 0], [0.375, -0.018], [0.39, 0]]),
+        -0.07, 0.9, '#545963', 'PBR_METALLIC');
+      layer('baffle', 'driver baffle', 'Annular support between the driver and cushion.',
+        cupProfile([[0.38, -0.025], [0.49, -0.025], [0.51, 0], [0.49, 0.025], [0.38, 0.025], [0.38, -0.025]]),
+        -0.115, 0.69, '#272f37', 'PBR_MATTE');
+      layer('screen', 'acoustic screen', 'Thin cover between the diaphragm and the listener.',
+        new THREE.CylinderGeometry(0.381, 0.381, 0.014, 64).rotateZ(-Math.PI / 2),
+        -0.156, 0.47, '#404a50', 'PBR_MATTE');
+      layer('pad', 'ear cushion', 'Rounded cushion that surrounds the opening.',
+        cupProfile([[0.34, -0.12], [0.37, -0.19], [0.46, -0.21], [0.52, -0.17], [0.54, -0.08], [0.51, 0], [0.39, 0.01], [0.34, -0.05], [0.34, -0.12]]),
+        -0.177, 0.15, '#232931', 'PBR_MATTE');
+
+      // Mirror the axial profile so the interior faces the wearer on both cups.
+      if (side === -1) {
+        for (const [id, geometry] of Object.entries(geometries)) {
+          if (id.startsWith(prefix + '_') || id === 'headphones_earcup_left') geometry.rotateY(Math.PI);
+        }
+      }
+    }
 
     return { components, meshSpecs, geometries };
   }

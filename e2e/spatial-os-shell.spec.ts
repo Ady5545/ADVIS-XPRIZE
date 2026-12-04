@@ -222,3 +222,18 @@ test('Engineering catalog displays every spatial model and its derived disciplin
   await expect(dialog.getByRole('button', { name: /Inspect .* 3D model/ })).toHaveCount(53);
   await expect(dialog.getByRole('button', { name: 'Astronomy', exact: true })).toBeVisible();
 });
+
+test('headphone model requests construct a local assembly without hosted reasoning', async ({ page }) => {
+  let remoteRequests = 0;
+  await page.route(/\/api\/(?:advis|chemistry)(?:\?|$)/, route => {
+    remoteRequests += 1;
+    return route.abort();
+  });
+  await page.goto('/');
+  const command = page.getByRole('textbox', { name: 'Ask ADVIS' });
+  await command.fill('show me JBL 500 Pro headphones');
+  await page.getByRole('button', { name: 'Send command' }).click();
+
+  await expect(page.getByText('Over-Ear Headphones (Illustrative Assembly)', { exact: true }).first()).toBeVisible();
+  expect(remoteRequests).toBe(0);
+});

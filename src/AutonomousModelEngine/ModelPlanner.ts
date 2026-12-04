@@ -9,6 +9,8 @@ import {
 } from './ModelTypes';
 import { ModelProvenanceEngine } from './ModelProvenance';
 
+export const hasHeadphoneTarget = (query: string): boolean => /\b(?:headphones?|headsets?)\b/i.test(query);
+
 export class ModelPlanner {
   /**
    * Plans a scientific model construction workflow from natural language query and context.
@@ -22,6 +24,11 @@ export class ModelPlanner {
   ): AutonomousModelPlan {
     const cleanQuery = query.toLowerCase().trim();
     const planId = `plan_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+
+    // Check the audio device family before phone substring matching.
+    if (hasHeadphoneTarget(cleanQuery)) {
+      return this.planHeadphones(cleanQuery, planId);
+    }
 
     // 1. Check for Parametric Gear
     if (cleanQuery.includes('gear') && !cleanQuery.includes('planetary') && !cleanQuery.includes('box')) {
@@ -206,11 +213,6 @@ export class ModelPlanner {
     // 37. Check for Smartwatch
     if (cleanQuery.includes('smartwatch') || cleanQuery.includes('watch')) {
       return this.planSmartwatch(cleanQuery, planId);
-    }
-
-    // 38. Check for Headphones
-    if (cleanQuery.includes('headphone') || cleanQuery.includes('headset')) {
-      return this.planHeadphones(cleanQuery, planId);
     }
 
     // 39. Check for Game Controller
@@ -1372,24 +1374,24 @@ export class ModelPlanner {
       planId,
       targetQuery: query,
       objectType: 'HEADPHONES',
-      displayName: 'Over-Ear Active Noise-Cancelling Headphones',
+      displayName: 'Over-Ear Headphones (Illustrative Assembly)',
       domain: 'AUDIO_ENGINEERING',
       constructionMethod: 'PROCEDURALLY_APPROXIMATED',
       parameters,
       requiredInformation: ['Driver size', 'Earcup dimensions'],
-      missingInformation: [],
-      assumptions: ['Over-ear circumaural acoustic earcups with knit mesh headband and 40mm dynamic drivers.'],
+      missingInformation: ['Product-specific dimensions and internal layout'],
+      assumptions: ['Generic over-ear geometry with representative dynamic drivers.'],
       validationRules: ['POSITIVE_DIMENSIONS'],
       qualityTier: 'ILLUSTRATIVE',
       fidelityClassification: 'SIMPLIFIED_ASSEMBLY',
       explanation: {
-        whatBuilt: 'Circumaural headphones with stainless steel canopy headband, dual anodized aluminum earcups, and memory foam acoustic cushions.',
+        whatBuilt: 'A headband and two earcups with separate shell, cushion, baffle, driver, and electronics parts.',
         whySelected: 'Procedural 3D model representing electroacoustic audio reproduction hardware.',
-        dataSource: 'IEC 60268-7 Sound System Equipment - Headphones and Earphones.',
-        equationsUsed: ['Acoustic Wave Superposition (ANC): P_net = P_noise + P_anti = 0'],
-        assumedParameters: ['Circumaural over-ear 40mm driver geometry'],
-        unknownParameters: [],
-        accuracyDisclosure: 'Representative 3D ANC headphones digital twin.'
+        dataSource: 'ADVIS authored category template.',
+        equationsUsed: [],
+        assumedParameters: ['Illustrative proportions and materials'],
+        unknownParameters: ['Exact design, dimensions, and components of any named product'],
+        accuracyDisclosure: 'Educational assembly based on a generic over-ear design. Manufacturer internals are unverified.'
       },
       createdAt: Date.now()
     };
