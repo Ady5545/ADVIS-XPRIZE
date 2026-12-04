@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { GeneratedAssemblyPayload } from './GeometryGenerator';
 import { measureAssemblyBounds } from './AssemblyBounds';
+import { inspectTriangleMesh } from './MeshQuality';
 import { buildAdvancedGeometry, isAdvancedShape, parseAdvancedDefinition, type AdvancedShape, type AdvancedDefinition } from './AdvancedGeometry';
 
 type Vector = [number, number, number];
@@ -129,11 +130,14 @@ export function generateLocalAssembly(spec: LocalAssemblySpec): GeneratedAssembl
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     const position = geometry.getAttribute('position');
-    const normal = geometry.getAttribute('normal');
     totalVertices += position.count;
-    if (!position.array.every(Number.isFinite) || !normal || !normal.array.every(Number.isFinite))
-      throw new Error(part.name + ' generated invalid vertices or normals.');
     if (totalVertices > 500000) throw new Error('Assembly exceeds the 500,000 vertex local generation budget.');
+    const quality=inspectTriangleMesh(geometry,part.shape==='sweep');
+    if(quality.issues.length)throw new Error(part.name+' failed mesh integrity: '+quality.issues.join(' '));
+    if(part.shape==='sweep'&&(quality.boundaryEdges||quality.nonManifoldEdges||quality.inconsistentEdges||
+        quality.degenerateTriangles||!(Number(quality.signedVolume)>0)))
+      throw new Error(part.name+' failed closed sweep edge and winding validation.');
+    geometry.userData.meshQuality=quality;
     const tint = new THREE.Color(part.color);
     const colors = new Float32Array(geometry.getAttribute('position').count * 3);
     for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
@@ -154,6 +158,7 @@ export function generateLocalAssembly(spec: LocalAssemblySpec): GeneratedAssembl
     for(const part of result.components) {
       const g=result.geometries[part.id];
       g.scale(factor,factor,factor);g.computeBoundingBox();g.computeBoundingSphere();
+      if(typeof g.userData.meshQuality?.signedVolume==='number')g.userData.meshQuality.signedVolume*=factor**3;
       part.position=part.position.map(v=>v*factor) as Vector;
       part.size=part.size.map(v=>v*factor) as Vector;
       part.explodedOffset=part.explodedOffset.map(v=>v*factor) as Vector;

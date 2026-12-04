@@ -6,6 +6,7 @@ import { GeneratedAssemblyPayload } from './GeometryGenerator';
 import { AutonomousModelPlan } from './ModelTypes';
 import { ComponentMetadata, ObjectMetadata, SPATIAL_LIBRARY } from '../SpatialLibrary';
 import { ModelRegistry } from './ModelRegistry';
+import { measureAssemblyBounds } from './AssemblyBounds';
 
 export interface IntegrityValidationReport {
   isValid: boolean;
@@ -76,6 +77,7 @@ export class RenderIntegrityGuard {
       }
     }
 
+    const ownsLocalGeometry=objTypeUpper==='USER_ASSEMBLY';
     let totalVertices = 0;
     let geometryCount = 0;
 
@@ -98,7 +100,15 @@ export class RenderIntegrityGuard {
         errors.push(`Component '${comp.id}' has non-finite position coordinates: [${comp.position}].`);
       }
 
-      const geom = assembly.geometries?.[comp.id] || ModelRegistry.getGeometry(plan.planId, comp.id);
+      if(comp.rotation&&(!Array.isArray(comp.rotation)||comp.rotation.length!==3||comp.rotation.some(v=>!Number.isFinite(v)))) {
+        errors.push('Non-finite component rotation: '+comp.id);
+        continue;
+      }
+      const geom = assembly.geometries?.[comp.id] || (ownsLocalGeometry ? undefined : ModelRegistry.getGeometry(plan.planId, comp.id));
+      if(ownsLocalGeometry&&!geom) {
+        errors.push('Missing model-owned mesh: '+comp.id);
+        continue;
+      }
       if (geom) {
         geometryCount++;
         const posAttr = geom.getAttribute('position');
@@ -149,11 +159,12 @@ export class RenderIntegrityGuard {
     }
 
     // 3. Condition: Bounding box has non-zero dimensions
+    if(ownsLocalGeometry)box3.copy(measureAssemblyBounds(assembly.components.map(part=>({geometry:assembly.geometries[part.id],position:part.position,rotation:part.rotation}))));
     const size = new THREE.Vector3();
     box3.getSize(size);
     const radius = box3.getBoundingSphere(new THREE.Sphere()).radius;
 
-    if (size.x <= 0.0001 && size.y <= 0.0001 && size.z <= 0.0001) {
+    if (!size.toArray().every(Number.isFinite) || !hasValidBox || (size.x <= 0.0001 && size.y <= 0.0001 && size.z <= 0.0001)) {
       throw new Error(
         `RENDER INTEGRITY VIOLATION [ZERO_BOUNDING_BOX]: Model '${plan.displayName}' has zero dimensions (${size.x.toFixed(4)}, ${size.y.toFixed(4)}, ${size.z.toFixed(4)}). Geometry cannot be displayed.`
       );

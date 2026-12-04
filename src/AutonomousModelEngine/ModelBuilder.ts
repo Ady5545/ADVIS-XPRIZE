@@ -161,7 +161,13 @@ export class ModelBuilder {
     const assembly: GeneratedAssemblyPayload = await GeometryGenerator.generateGeometry(plan.objectType, rawParams);
 
     // 7. Universal Render-Integrity Guard Verification
-    RenderIntegrityGuard.validateAssembly(assembly, plan);
+    try {
+      RenderIntegrityGuard.validateAssembly(assembly, plan);
+    } catch(error) {
+      // A rejected local assembly was never registered or rendered.
+      if(plan.objectType==='USER_ASSEMBLY')for(const geometry of Object.values(assembly.geometries))geometry.dispose();
+      throw error;
+    }
 
     // 7b. Evaluate Structural Fidelity
     const fidelityReport = ModelFidelity.evaluateFidelity(plan.objectType, assembly, rawParams);

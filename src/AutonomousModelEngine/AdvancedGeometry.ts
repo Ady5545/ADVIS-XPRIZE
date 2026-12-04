@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 type Point2 = [number, number];
 type Point3 = [number, number, number];
@@ -8,7 +7,7 @@ export type AdvancedShape = 'lathe' | 'extrude' | 'sweep' | 'loft';
 export type AdvancedDefinition =
   | { kind: 'lathe'; profile: Point2[] }
   | { kind: 'extrude'; outline: Point2[]; holes: Point2[][] }
-  | { kind: 'sweep'; path: Point3[]; radius: number }
+  | { kind: 'sweep'; path: Point3[]; radius: number; innerRadius?: number }
   | { kind: 'loft'; sections: Section[]; smooth: boolean };
 
 const EPS = 1e-7;
@@ -126,7 +125,12 @@ export function parseAdvancedDefinition(shape: AdvancedShape, raw: Record<string
     const radius = number(raw.radius,label + ' tube radius',0.0001);
     if (path.some((p,i)=>i>0 && distance(p,path[i-1])<EPS))
       throw new Error(label + ' sweep path has repeated consecutive points.');
-    return { kind: shape, path, radius };
+    const innerRadius=number(raw.innerRadius??0,label+' inner radius',0);
+    if(innerRadius>=radius||radius-innerRadius<radius*1e-4)
+      throw new Error(label+' inner radius must be smaller than outer radius with a positive wall thickness.');
+    if(distance(path[0],path[path.length-1])<EPS)
+      throw new Error(label+' sweep must have distinct open endpoints.');
+    return { kind: shape, path, radius, innerRadius };
   }
   if (!Array.isArray(raw.sections) || raw.sections.length<2 || raw.sections.length>64)
     throw new Error(label + ' loft requires 2 to 64 sections.');
@@ -228,21 +232,56 @@ export function buildAdvancedGeometry(definition: AdvancedDefinition): THREE.Buf
       return new THREE.ExtrudeGeometry(shape,{depth:1,steps:1,bevelEnabled:false});
     }
     case 'loft':return makeLoft(definition.sections,definition.smooth);
-    case 'sweep': {
-      const p=definition.path.map(v=>new THREE.Vector3(...v));
-      const curve: THREE.Curve<THREE.Vector3>=p.length===2?new THREE.LineCurve3(p[0],p[1]):new THREE.CatmullRomCurve3(p,false,'centripetal');
-      const tube=new THREE.TubeGeometry(curve,Math.max(48,p.length*8),definition.radius,20,false);
-      const caps=[0,1].map(t=>{
-        const cap=new THREE.CircleGeometry(definition.radius,20);
-        const tangent=curve.getTangentAt(t).normalize().multiplyScalar(t===0?-1:1);
-        cap.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),tangent));
-        cap.translate(...curve.getPointAt(t).toArray());
-        return cap;
-      });
-      const merged=mergeGeometries([tube,...caps]);
-      tube.dispose();caps.forEach(cap=>cap.dispose());
-      if(!merged)throw new Error('Tube and end-cap geometry could not be merged.');
-      return merged;
+    case 'sweep': return makeSweep(definition);
+  }
+}
+
+/** Solid or hollow sweep with common side and cap perimeter coordinates. */
+function makeSweep(definition: Extract<AdvancedDefinition,{kind:'sweep'}>):THREE.BufferGeometry {
+  const points=definition.path.map(v=>new THREE.Vector3(...v));
+  const curve:THREE.Curve<THREE.Vector3>=points.length===2?new THREE.LineCurve3(points[0],points[1]):new THREE.CatmullRomCurve3(points,false,'centripetal');
+  const segments=Math.max(48,points.length*8), sides=32;
+  const frames=curve.computeFrenetFrames(segments,false);
+  const centers=Array.from({length:segments+1},(_,i)=>curve.getPointAt(i/segments));
+  const inner=definition.innerRadius??0,outer=definition.radius;
+  const vertices:number[]=[],indices:number[]=[];
+  function ring(i:number,radius:number) {
+    const base=vertices.length/3,p=centers[i],n=frames.normals[i],b=frames.binormals[i];
+    for(let j=0;j<sides;j++){
+      const t=j*Math.PI*2/sides,c=Math.cos(t)*radius,s=Math.sin(t)*radius;
+      vertices.push(p.x+n.x*c+b.x*s,p.y+n.y*c+b.y*s,p.z+n.z*c+b.z*s);
+    }
+    return base;
+  }
+  function surface(radius:number,inward:boolean) {
+    const base=vertices.length/3;
+    for(let i=0;i<=segments;i++)ring(i,radius);
+    for(let i=0;i<segments;i++)for(let j=0;j<sides;j++){
+      const a=base+i*sides+j,b=base+i*sides+(j+1)%sides,c=a+sides,d=b+sides;
+      if(inward)indices.push(a,c,b,b,c,d);else indices.push(a,b,c,b,d,c);
     }
   }
+  surface(outer,false);if(inner>0)surface(inner,true);
+  for(const atEnd of [false,true]){
+    const station=atEnd?segments:0;
+    // Copy the exact same ring positions; separate vertices give sharp cap normals.
+    const outerBase=ring(station,outer);
+    if(inner>0){
+      const innerBase=ring(station,inner);
+      for(let j=0;j<sides;j++){
+        const k=(j+1)%sides,a=outerBase+j,b=outerBase+k,c=innerBase+j,d=innerBase+k;
+        if(atEnd)indices.push(a,b,d,a,d,c);else indices.push(a,d,b,a,c,d);
+      }
+    }else{
+      const center=vertices.length/3;vertices.push(...centers[station].toArray());
+      for(let j=0;j<sides;j++){
+        const a=outerBase+j,b=outerBase+(j+1)%sides;
+        if(atEnd)indices.push(center,a,b);else indices.push(center,b,a);
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  return geometry;
 }

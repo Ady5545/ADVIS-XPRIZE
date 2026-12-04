@@ -1,6 +1,6 @@
 import { getModelRequestTarget, parseLocalAssemblySpec, type LocalAssemblySpec, type RequestedDimension } from './LocalAssemblySpec';
 
-type Design = 'mug' | 'vase' | 'lamp' | 'stool' | 'bookcase' | 'bottle' | 'mouse' | 'suitcase';
+type Design = 'mug' | 'vase' | 'lamp' | 'stool' | 'bookcase' | 'bottle' | 'mouse' | 'suitcase' | 'pipe' | 'elbow';
 type Request = {design:Design; color?:string; targetDimension?:RequestedDimension};
 const palette: Record<string,string> = {
   white:'#eee9df',black:'#25292c',blue:'#376b9b',red:'#ab4947',
@@ -16,6 +16,8 @@ const aliases: Record<Design,string[]> = {
   bottle:['water bottle','reusable bottle','sports bottle','bottle'],
   mouse:['computer mouse','wireless mouse','ergonomic mouse','mouse'],
   suitcase:['suitcase','rolling suitcase','carry-on suitcase','travel suitcase'],
+  pipe:['hollow pipe','straight pipe','metal pipe','steel pipe'],
+  elbow:['elbow pipe','curved pipe','pipe elbow'],
 };
 export function getLocalDesignRequest(query:string): Request | null {
   let target=(getModelRequestTarget(query) ??
@@ -133,6 +135,15 @@ export function compileLocalDesign(query:string): LocalAssemblySpec | null {
     parts.push({...primitive('wheel','Scroll wheel','cylinder',[.30,.15,.30],[0,.27,.60],[0,.70,.1],'#25292d',finish.fabric,'Controls'),rotation:[0,0,90]});
     parts.push(primitive('sensor','Optical sensor window','rounded-box',[.22,.025,.30],[0,-.327,.02],[0,-.56,0],'#bc7767',finish.ceramic,'Electronics'));
     for(const side of [-1,1])parts.push(primitive(side<0?'rear_glide':'front_glide','Low-friction glide pad','rounded-box',[.70,.035,.22],[0,-.33,side*.67],[0,-.43,side*.13],'#c7c8c4',finish.fabric,'Housing'));
+  } else if(design==='pipe'||design==='elbow') {
+    const curved=design==='elbow';
+    name=curved?'Hollow Elbow Pipe':'Hollow Straight Pipe';
+    const radius=.20,innerRadius=.155;
+    const path=curved?Array.from({length:7},(_,i)=>{
+      const a=i*Math.PI/12;
+      return [.8*(1-Math.cos(a)),.8*Math.sin(a),0];
+    }):[[0,-1,0],[0,1,0]];
+    parts.push({...primitive('pipe','Continuous hollow pipe wall','sweep',curved?[1,1,.4]:[.4,2,.4],[0,0,0],[0,.2,0],color??'#9da9af',finish.metal,'Pipe wall'),path,radius,innerRadius});
   } else {
     name='Rolling Travel Suitcase';
     const tint=color??'#546b83';

@@ -3,12 +3,12 @@ import { build } from 'esbuild';
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { ModelBuilder } from './src/AutonomousModelEngine/ModelBuilder'; export { ModelRegistry } from './src/AutonomousModelEngine/ModelRegistry'; export { describeEditableModel, initialModelEditHistory, applyModelEdit, modelDimensions, parseModelEditCommand } from './src/AutonomousModelEngine/GeneratedModelEdits'; export { Mesh, MeshBasicMaterial, DoubleSide, Vector3, Raycaster } from 'three';",
+    contents: "export { ModelBuilder } from './src/AutonomousModelEngine/ModelBuilder'; export { ModelRegistry } from './src/AutonomousModelEngine/ModelRegistry'; export { inspectTriangleMesh } from './src/AutonomousModelEngine/MeshQuality'; export { RenderIntegrityGuard } from './src/AutonomousModelEngine/RenderIntegrityGuard'; export { generateLocalAssembly, parseLocalAssemblySpec } from './src/AutonomousModelEngine/LocalAssemblySpec'; export { describeEditableModel, initialModelEditHistory, applyModelEdit, modelDimensions, parseModelEditCommand } from './src/AutonomousModelEngine/GeneratedModelEdits'; export { Mesh, MeshBasicMaterial, DoubleSide, Vector3, Raycaster } from 'three';",
     resolveDir: process.cwd(),
   },
   bundle: true, platform: 'node', format: 'esm', write: false,
 });
-const { ModelBuilder, ModelRegistry, describeEditableModel, initialModelEditHistory, applyModelEdit, modelDimensions, parseModelEditCommand, Mesh, MeshBasicMaterial, DoubleSide, Vector3, Raycaster } = await import(
+const { ModelBuilder, ModelRegistry, inspectTriangleMesh, RenderIntegrityGuard, generateLocalAssembly, parseLocalAssemblySpec, describeEditableModel, initialModelEditHistory, applyModelEdit, modelDimensions, parseModelEditCommand, Mesh, MeshBasicMaterial, DoubleSide, Vector3, Raycaster } = await import(
   'data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64')
 );
 const spec = { name: 'Inspection fixture', parts: [
@@ -156,5 +156,46 @@ assert.ok(signedVolume>0,'Closed outward-wound loft has positive signed volume')
 const volumeBounds=g.boundingBox.getSize(new Vector3());
 assert.ok(signedVolume<volumeBounds.x*volumeBounds.y*volumeBounds.z);
 await assert.rejects(ModelBuilder.constructFromQuery('build assembly '+JSON.stringify({...contoured,parts:[{...contoured.parts[0],sections:[{y:0,rx:1,rz:1,exponent:20},{y:1,rx:1,rz:1}]}]})),/exponent/);
+// Both tube types share exact end-ring coordinates, including oblique curved paths.
+const tubeSpec={name:'Sweep integrity fixture',parts:[
+  {id:'solid',name:'Curved solid',shape:'sweep',size:[1,1.3,1],path:[[0,0,0],[.6,.3,.15],[.9,.8,.4]],radius:.08},
+  {id:'hollow',name:'Hollow pipe',shape:'sweep',size:[.4,2,.4],position:[2,0,0],path:[[0,-1,0],[0,1,0]],radius:.2,innerRadius:.15}
+]};
+const tubes=await ModelBuilder.constructFromQuery('build assembly '+JSON.stringify(tubeSpec));
+for(const part of tubes.spatialObject.components) {
+  const geometry=ModelRegistry.getOwnGeometry(tubes.spatialObject.id,part.id);
+  const q=inspectTriangleMesh(geometry,true);
+  assert.deepEqual(q.issues,[],part.name);
+  assert.equal(q.boundaryEdges,0,part.name+' watertight edges');
+  assert.equal(q.nonManifoldEdges,0);
+  assert.equal(q.inconsistentEdges,0);
+  assert.equal(q.degenerateTriangles,0);
+  assert.ok(q.signedVolume>0);
+}
+const pipeGeometry=ModelRegistry.getOwnGeometry(tubes.spatialObject.id,'spec_hollow');
+const pipeMaterial=new MeshBasicMaterial({side:DoubleSide});
+const pipeMesh=new Mesh(pipeGeometry,pipeMaterial);pipeMesh.updateMatrixWorld(true);
+const boreRay=x=>new Raycaster(new Vector3(x,3,0),new Vector3(0,-1,0)).intersectObject(pipeMesh).length;
+assert.equal(boreRay(0),0,'Bore stays open through the entire pipe');
+assert.ok(boreRay(.175)>0,'Annular end contains wall material');
+pipeMaterial.dispose();
+const corrupt=pipeGeometry.clone();corrupt.getIndex().setX(0,corrupt.getAttribute('position').count);
+assert.match(inspectTriangleMesh(corrupt).issues.join(' '),/outside the vertex array/);corrupt.dispose();
+const reversed=pipeGeometry.clone(),reversedIndex=reversed.getIndex();
+for(let i=0;i<reversedIndex.count;i+=3){const second=reversedIndex.getX(i+1);reversedIndex.setX(i+1,reversedIndex.getX(i+2));reversedIndex.setX(i+2,second);}
+assert.ok(inspectTriangleMesh(reversed,true).signedVolume<0);reversed.dispose();
+await assert.rejects(ModelBuilder.constructFromQuery('build assembly '+JSON.stringify({...tubeSpec,parts:[{...tubeSpec.parts[1],innerRadius:.2}]})),/inner radius/);
+await assert.rejects(ModelBuilder.constructFromQuery('build assembly '+JSON.stringify({...tubeSpec,parts:[{...tubeSpec.parts[0],path:[[0,0,0],[1,0,0],[0,0,0]]}]})),/distinct open endpoints/);
+const curvedPipe=await ModelBuilder.constructFromQuery('generate a silver elbow pipe 30 cm tall');
+const curvedDescription=describeEditableModel(curvedPipe.spatialObject.id);
+assert.equal(curvedDescription.units,'m');
+assert.ok(Math.abs(modelDimensions(curvedDescription,initialModelEditHistory().present,null)[1]-.3)<1e-6);
+// The guard must not substitute an identically named part from a prior model.
+const fixture=generateLocalAssembly(parseLocalAssemblySpec(command));
+const fixtureReport=RenderIntegrityGuard.validateAssembly(fixture,built.plan);
+assert.ok(fixtureReport.boundingBox.dimensions[2]>=2);
+const missing={...fixture,geometries:{...fixture.geometries}};delete missing.geometries.spec_pin;
+assert.throws(()=>RenderIntegrityGuard.validateAssembly(missing,built.plan),/Missing model-owned mesh/);
+for(const geometry of Object.values(fixture.geometries))geometry.dispose();
 assert.deepEqual(calls, []);
 console.log('Catalog lookup, category generation, user-supplied assembly, and unsupported request all passed offline');
