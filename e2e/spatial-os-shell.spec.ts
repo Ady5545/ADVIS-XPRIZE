@@ -238,7 +238,9 @@ test('headphone model requests construct a local assembly without hosted reasoni
   expect(remoteRequests).toBe(0);
 });
 
-test('show me Thar Roxx opens the dedicated model without hosted reasoning', async ({ page }) => {
+test('show me Thar Roxx opens the dedicated model without hosted reasoning', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
   let remoteRequests = 0;
   await page.route(/\/api\/(?:advis|chemistry)(?:\?|$)/, route => {
     remoteRequests += 1;
@@ -248,9 +250,15 @@ test('show me Thar Roxx opens the dedicated model without hosted reasoning', asy
   await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('SHOW ME THAR ROXX');
   await page.getByRole('button', { name: 'Send command' }).click();
   await expect(page.getByText('Mahindra Thar ROXX', { exact: true }).first()).toBeVisible();
+  await expect(page.locator('canvas').first()).toBeVisible();
+  // Capture after the model-entry choreography, not just after its title appears.
+  await page.waitForTimeout(1800);
+  await page.screenshot({ path: info.outputPath('audit-thar-assembled.png'), timeout: 30_000 });
   const explode = page.getByRole('button', { name: 'Exploded View', exact: true }).first();
   await explode.click();
   await expect(page.getByText('EXPLODED', { exact: true }).first()).toBeVisible();
+  await page.waitForTimeout(1800);
+  await page.screenshot({ path: info.outputPath('audit-thar-exploded.png'), timeout: 30_000 });
   expect(remoteRequests).toBe(0);
 });
 

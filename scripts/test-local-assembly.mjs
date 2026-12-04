@@ -35,5 +35,9 @@ assert.equal((await ModelBuilder.constructFromQuery('show me a 3D model of over-
 await assert.rejects(ModelBuilder.constructFromQuery('show me the Zytheron Pro Mk 7'), /No local model or category template/);
 await assert.rejects(ModelBuilder.constructFromQuery('build assembly ' + JSON.stringify({ ...spec, parts: [spec.parts[0], spec.parts[0]] })), /unique ID/);
 await assert.rejects(ModelBuilder.constructFromQuery('build assembly {"name":"Bad","parts":[{"id":"x","name":"x","shape":"box","size":[-1,1,1]}]}'), /three finite numbers/);
+const single = await ModelBuilder.constructFromQuery('build assembly {"name":"Single plate","parts":[{"id":"plate","name":"Plate","shape":"box","size":[1,0.2,1]}]}');
+assert.equal(single.plan.qualityTier, 'ILLUSTRATIVE');
+assert.equal(single.fidelityReport.isFidelityApproved, true);
+assert.notEqual(built.plan.qualityTier, 'VERIFIED');
 assert.deepEqual(calls, []);
 console.log('Catalog lookup, category generation, user-supplied assembly, and unsupported request all passed offline');

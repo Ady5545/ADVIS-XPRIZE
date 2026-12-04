@@ -123,20 +123,14 @@ export class ModelFidelity {
     }
 
     // Determine Final Approval & Quality Tier
-    const isFidelityApproved = errors.length === 0 && signatureRatio >= 0.7;
-    let qualityTier: ModelQualityTier = 'VERIFIED';
-    let fidelityClassification: FidelityClassification = 'ENGINEERING_SPECIFICATION';
-
-    if (!isFidelityApproved) {
-      qualityTier = 'INCOMPLETE';
-      fidelityClassification = 'ILLUSTRATIVE_VISUALIZATION';
-    } else if (signatureRatio >= 0.95 && totalVertices > 2000) {
-      qualityTier = 'VERIFIED';
-      fidelityClassification = 'ENGINEERING_SPECIFICATION';
-    } else {
-      qualityTier = 'APPROXIMATE';
-      fidelityClassification = 'SIMPLIFIED_ASSEMBLY';
-    }
+    // Structural completeness is not reference fidelity. Vertex count, part
+    // labels and position spread cannot certify dimensional or visual accuracy.
+    const requiredRatio = normType === 'THAR_ROXX_AUTOMOBILE' ? 1 : 0.7;
+    const isFidelityApproved = errors.length === 0 && signatureRatio >= requiredRatio;
+    const qualityTier: ModelQualityTier = !isFidelityApproved ? 'INCOMPLETE'
+      : normType === 'USER_ASSEMBLY' ? 'ILLUSTRATIVE' : 'APPROXIMATE';
+    const fidelityClassification: FidelityClassification = isFidelityApproved
+      ? 'SIMPLIFIED_ASSEMBLY' : 'ILLUSTRATIVE_VISUALIZATION';
 
     const score = Math.max(0, Math.min(1.0, (signatureRatio * 0.5) + (Math.min(totalVertices, 3000) / 3000 * 0.3) + (spatialArrangementScore * 0.2)));
 
@@ -378,6 +372,23 @@ export class ModelFidelity {
           minimumVertexCount: 800
         };
 
+      case 'THAR_ROXX_AUTOMOBILE':
+        return {
+          requiredComponentCountMin: 55,
+          expectedStructuralSignatures: ['bonnet', 'hardtop roof', 'windscreen', 'front door', 'rear door',
+            'quarter window', 'grille mesh insert', 'headlamp projector', 'running light', 'trapezoidal arch cladding',
+            'tailgate', 'spare wheel', 'steering wheel', 'chassis'],
+          requiredSubsystems: ['Body', 'Glazing', 'Lighting', 'Chassis', 'Cabin', 'Wheels'],
+          minimumVertexCount: 2000
+        };
+      case 'USER_ASSEMBLY':
+        return {
+          requiredComponentCountMin: 1,
+          expectedStructuralSignatures: [],
+          requiredSubsystems: [],
+          minimumVertexCount: 3,
+          allowGenericPrimitives: true
+        };
       case 'HEADPHONES':
       case 'HEADSET':
         return {

@@ -170,12 +170,21 @@ export class ModelBuilder {
         validation.warnings.push(...fidelityReport.errors);
       }
     }
-    if (fidelityReport.qualityTier) {
-      plan.qualityTier = fidelityReport.qualityTier;
-    }
-    if (fidelityReport.fidelityClassification) {
+    // Do not let a structural checklist promote illustrative geometry to a
+    // verified engineering specification. Keep independently validated tiers.
+    if (!fidelityReport.isFidelityApproved || !validation.isValid) {
+      plan.qualityTier = 'INCOMPLETE';
+      plan.fidelityClassification = 'ILLUSTRATIVE_VISUALIZATION';
+    } else if (plan.objectType === 'USER_ASSEMBLY') {
+      plan.qualityTier = 'ILLUSTRATIVE';
+      plan.fidelityClassification = 'SIMPLIFIED_ASSEMBLY';
+    } else if (plan.constructionMethod === 'PROCEDURALLY_APPROXIMATED') {
+      plan.qualityTier = 'APPROXIMATE';
+      plan.fidelityClassification = 'SIMPLIFIED_ASSEMBLY';
+    } else if (!plan.fidelityClassification) {
       plan.fidelityClassification = fidelityReport.fidelityClassification;
     }
+    validation.qualityTier = plan.qualityTier;
 
     // 8. Build ID & Spatial Object Metadata
     const modelId = `model_${plan.objectType.toLowerCase()}_${Date.now().toString(36)}`;
@@ -796,6 +805,7 @@ export class ModelBuilder {
     lines.push(`**${plan.displayName}** (${plan.constructionMethod} Model — Quality Tier: **${plan.qualityTier}**${fidelityTag})`);
     lines.push(`\n${plan.explanation.whatBuilt}`);
     lines.push(`*Basis:* ${plan.explanation.dataSource}`);
+    if (plan.explanation.accuracyDisclosure) lines.push(`*Accuracy:* ${plan.explanation.accuracyDisclosure}`);
 
     if (plan.explanation.equationsUsed.length > 0) {
       lines.push(`\n**Governing Equations:**\n` + plan.explanation.equationsUsed.map(e => `• \`${e}\``).join('\n'));
