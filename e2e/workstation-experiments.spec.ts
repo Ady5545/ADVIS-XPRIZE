@@ -139,7 +139,8 @@ test('Pattern selection links its drawing and mannequin and clears an unavailabl
 
 
 test('fashion project preserves measurements, ease, colour and cut copies',async({page},info)=>{
-  test.setTimeout(120000);
+  // This flow also captures both WebGL and cutting views at five viewport sizes.
+  test.setTimeout(360_000);
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/');
   await openWorkspace(page,'Pattern Studio');
