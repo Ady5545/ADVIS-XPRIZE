@@ -342,3 +342,20 @@ test('generated model editor supports reversible dimensions and part appearance'
   await expect(panel).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+
+test('dimension-aware local model generation remains editable', async ({page},info) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  const command=page.getByRole('textbox',{name:'Ask ADVIS'});
+  await command.fill('build a blue ceramic mug 12 cm tall');
+  await page.getByRole('button',{name:'Send command'}).click();
+  await expect(page.getByText('Ceramic Mug',{exact:true}).first()).toBeVisible();
+  await expect(page.locator('canvas').first()).toBeVisible();
+  await page.getByRole('button',{name:'Edit model',exact:true}).click();
+  const editor=page.getByRole('region',{name:'Model editor'});
+  await expect(editor).toBeVisible();
+  await expect.poll(async()=>Number(await editor.getByLabel('Height (Y)',{exact:true}).inputValue())).toBeCloseTo(.12,4);
+  await page.screenshot({path:info.outputPath('audit-metric-mug.png'),timeout:30000});
+});

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ModelRegistry } from './ModelRegistry';
+import { measureAssemblyBounds } from './AssemblyBounds';
 
 export type EditVector = [number, number, number];
 export type EditTransform = { position: EditVector; rotation: EditVector; scale: EditVector };
@@ -43,7 +44,7 @@ export function describeEditableModel(modelId: string | null): EditableModel | n
       finish:{roughness:coefficient(pbr.roughness,.42),metalness:coefficient(pbr.metalness,.22),clearcoat:coefficient(pbr.clearcoat,0)},
       transform:{position:tuple(part.position),rotation:tuple(part.rotation ?? [0,0,0]),scale:[1,1,1]} });
   }
-  return { id:modelId,name:record.spatialObject.name,units:record.plan.objectType === 'THAR_ROXX_AUTOMOBILE'?'m':'model units',parts };
+  return { id:modelId,name:record.spatialObject.name,units:record.plan.objectType === 'THAR_ROXX_AUTOMOBILE'||record.plan.parameters.assembly?.value?.units==='m'?'m':'model units',parts };
 }
 
 export function getPartTransform(part: EditablePart, snapshot: ModelEditSnapshot): EditTransform {
@@ -58,19 +59,7 @@ export function modelDimensions(model: EditableModel, snapshot: ModelEditSnapsho
   }
   // Measure actual vertex positions in assembled model coordinates, before
   // camera fitting, gesture manipulation and explosion. This includes rotated parts.
-  const bounds=new THREE.Box3(), matrix=new THREE.Matrix4(), q=new THREE.Quaternion();
-  const point=new THREE.Vector3(), translation=new THREE.Vector3(), scale=new THREE.Vector3(), assemblyScale=new THREE.Vector3(...snapshot.scale);
-  for (const part of model.parts) {
-    const t=getPartTransform(part,snapshot);
-    q.setFromEuler(new THREE.Euler(...t.rotation));
-    matrix.compose(translation.set(...t.position),q,scale.set(...t.scale));
-    const p=part.geometry.getAttribute('position');
-    for(let i=0;i<p.count;i++) {
-      point.fromBufferAttribute(p,i).applyMatrix4(matrix);
-      point.multiply(assemblyScale);
-      bounds.expandByPoint(point);
-    }
-  }
+  const bounds=measureAssemblyBounds(model.parts.map(part=>({geometry:part.geometry,...getPartTransform(part,snapshot)})),snapshot.scale);
   return tuple(bounds.getSize(new THREE.Vector3()).toArray());
 }
 

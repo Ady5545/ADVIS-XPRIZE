@@ -53,7 +53,7 @@ export class ModelBuilder {
     }
 
     // 2. Check if query matches a canonical high-fidelity spatial library asset
-    const canonicalObj = (isAssemblySpecCommand(query) || hasHeadphoneTarget(query) || hasTharRoxxTarget(query)) ? null : this.resolveCanonicalLibraryObject(query);
+    const canonicalObj = (isAssemblySpecCommand(query) || isLocalDesignRequest(query) || hasHeadphoneTarget(query) || hasTharRoxxTarget(query)) ? null : this.resolveCanonicalLibraryObject(query);
     if (canonicalObj) {
       const modelId = canonicalObj.id;
       const plan: AutonomousModelPlan = {
@@ -188,7 +188,7 @@ export class ModelBuilder {
     validation.qualityTier = plan.qualityTier;
 
     // 8. Build ID & Spatial Object Metadata
-    const modelId = `model_${plan.objectType.toLowerCase()}_${Date.now().toString(36)}`;
+    const modelId = `model_${plan.objectType.toLowerCase()}_${plan.planId.replace(/^plan_/, '')}`;
     const spatialObject: ObjectMetadata = {
       id: modelId,
       name: plan.displayName,

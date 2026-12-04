@@ -53,13 +53,13 @@ export class ModelPlanner {
         domain: 'Local design', constructionMethod: 'PROCEDURALLY_APPROXIMATED',
         parameters: { assembly: ModelProvenanceEngine.createProvenanceValue(design, 'GENERATED', 'LIKELY') },
         requiredInformation: [], missingInformation: ['Product-specific reference geometry and dimensions'],
-        assumptions: ['Original category design using illustrative model units.'],
+        assumptions: [design.targetDimension ? 'Original category design uniformly sized to the supplied physical measurement; remaining dimensions are illustrative.' : 'Original category design using illustrative model units.'],
         validationRules: [], qualityTier: 'ILLUSTRATIVE', fidelityClassification: 'SIMPLIFIED_ASSEMBLY',
         explanation: {
           whatBuilt: 'Generated ' + design.name + ' locally using shaped meshes and independently inspectable components.',
           whySelected: 'Matched a supported local design recipe.',
           dataSource: 'ADVIS authored geometric recipe; no external inference service.',
-          equationsUsed: [], accuracyDisclosure: 'Original illustrative design, not a measured or manufacturer-certified product.'
+          equationsUsed: [], accuracyDisclosure: design.targetDimension ? 'The requested axis uses the supplied physical size in metres. Other proportions are illustrative, not measured or manufacturer-certified.' : 'Original illustrative design, not a measured or manufacturer-certified product.'
         }, createdAt: Date.now()
       };
     }

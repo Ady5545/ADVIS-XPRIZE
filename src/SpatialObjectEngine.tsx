@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { ModelRegistry } from './AutonomousModelEngine';
 import type { ModelEditHistory, PartEdit } from './AutonomousModelEngine/GeneratedModelEdits';
 import { calculateAutoFitScale } from './autoFitViewport';
+import { measureAssemblyBounds } from './AutonomousModelEngine/AssemblyBounds';
 import { v12PresentationFrame } from './theatre/TheatreV12Bridge';
 
 class GLTFErrorBoundary extends React.Component<{children: React.ReactNode}, {hasError: boolean}> {
@@ -268,6 +269,34 @@ function ProceduralAssemblyAutoFitter({
       // The authored vehicle is in metres. Fit independently of the entry animation.
       setFittedScale(isExplodedLayout ? 0.95 : 1.50);
       return;
+    }
+
+    // Local designs may be authored in physical metres (a 12 cm mug)
+    // or abstract units. Never derive their fit from the parent's entry
+    // animation or mutate the source coordinates to fill the viewport.
+    if (obj.id.startsWith('model_user_assembly_') && !isMultiObject) {
+      const fitLocal=()=>{
+        const parts=obj.components.flatMap(part=>{
+          const geometry=ModelRegistry.getOwnGeometry(obj.id,part.id);
+          if(!geometry)return [];
+          const factor=isExplodedLayout?Math.max(explodedFactor,isExploded?1:0):0;
+          const position=part.position.map((v,i)=>v+(part.explodedOffset?.[i]??0)*factor) as [number,number,number];
+          return [{geometry,position,rotation:part.rotation}];
+        });
+        if(parts.length!==obj.components.length)return;
+        const bounds=measureAssemblyBounds(parts);
+        const diagonal=bounds.getSize(new THREE.Vector3()).length();
+        const perspective=camera as THREE.PerspectiveCamera;
+        const height=2*Math.tan(THREE.MathUtils.degToRad(perspective.fov||45)/2)*Math.max(1,camera.position.length());
+        let radius=1;
+        for(const part of obj.components)radius=Math.max(radius,Math.hypot(...part.position.map((v,i)=>Math.abs(v)+part.size[i]/2)));
+        const parentScale=(obj.defaultScale||1)*(radius>3?2.2/radius:1);
+        const scale=height*Math.min(1,perspective.aspect||1)*.78/(diagonal*parentScale);
+        if(Number.isFinite(scale)&&scale>0)setFittedScale(scale);
+      };
+      fitLocal();
+      window.addEventListener('resize',fitLocal);
+      return ()=>window.removeEventListener('resize',fitLocal);
     }
 
     if (!containerRef.current) return;

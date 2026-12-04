@@ -119,5 +119,42 @@ const secondSource=describeEditableModel(second.spatialObject.id);
 assert.ok(secondSource);
 assert.equal(secondSource.parts[0].color,'#ab4947');
 assert.notEqual(secondSource.parts[0].geometry,source.parts[0].geometry);
+// Exact physical size uses the assembled mesh, including rotated handles.
+const metricMug=await ModelBuilder.constructFromQuery('build a blue ceramic mug 12 cm tall');
+const metric=describeEditableModel(metricMug.spatialObject.id);
+assert.equal(metric.units,'m');
+assert.ok(Math.abs(modelDimensions(metric,initialModelEditHistory().present,null)[1]-.12)<1e-6);
+const originalRatio=originalSize[0]/originalSize[1], metricSize=modelDimensions(metric,initialModelEditHistory().present,null);
+assert.ok(Math.abs(metricSize[0]/metricSize[1]-originalRatio)<1e-5);
+const travel=await ModelBuilder.constructFromQuery('generate a red rolling suitcase 55 cm tall');
+const travelModel=describeEditableModel(travel.spatialObject.id);
+assert.equal(travelModel.units,'m');
+assert.ok(Math.abs(modelDimensions(travelModel,initialModelEditHistory().present,null)[1]-.55)<1e-6);
+assert.ok(travelModel.parts.length>=15);
+for(const [query,name] of [['create a black ergonomic mouse','Ergonomic Computer Mouse'],['build a green water bottle','Reusable Water Bottle']]) {
+  const r=await ModelBuilder.constructFromQuery(query);
+  assert.equal(r.spatialObject.name,name);
+  assert.equal(r.plan.qualityTier,'ILLUSTRATIVE');
+  assert.ok(describeEditableModel(r.spatialObject.id));
+}
+await assert.rejects(ModelBuilder.constructFromQuery('build a ceramic mug 0 cm tall'),/physical size/);
+const contoured={name:'Offset rounded housing',parts:[{id:'body',name:'Curved housing',shape:'loft',size:[2,3,1.5],smooth:true,sections:[
+  {y:0,rx:.45,rz:.25,exponent:4},{y:.5,rx:.75,rz:.5,exponent:5,cx:.12,twist:10},{y:2,rx:1,rz:.75,exponent:5,cx:.2,twist:20},{y:3,rx:.5,rz:.35,exponent:3,twist:30}
+]}]};
+const smooth=await ModelBuilder.constructFromQuery('build assembly '+JSON.stringify(contoured));
+const g=ModelRegistry.getOwnGeometry(smooth.spatialObject.id,'spec_body');
+assert.ok(g.getAttribute('position').count>2000);
+assert.ok(g.getAttribute('normal').array.every(Number.isFinite));
+const p=g.getAttribute('position'), index=g.getIndex();
+let signedVolume=0;
+const a=new Vector3(),b=new Vector3(),c=new Vector3(),cross=new Vector3();
+for(let i=0;i<index.count;i+=3) {
+  a.fromBufferAttribute(p,index.getX(i));b.fromBufferAttribute(p,index.getX(i+1));c.fromBufferAttribute(p,index.getX(i+2));
+  signedVolume+=a.dot(cross.crossVectors(b,c))/6;
+}
+assert.ok(signedVolume>0,'Closed outward-wound loft has positive signed volume');
+const volumeBounds=g.boundingBox.getSize(new Vector3());
+assert.ok(signedVolume<volumeBounds.x*volumeBounds.y*volumeBounds.z);
+await assert.rejects(ModelBuilder.constructFromQuery('build assembly '+JSON.stringify({...contoured,parts:[{...contoured.parts[0],sections:[{y:0,rx:1,rz:1,exponent:20},{y:1,rx:1,rz:1}]}]})),/exponent/);
 assert.deepEqual(calls, []);
 console.log('Catalog lookup, category generation, user-supplied assembly, and unsupported request all passed offline');

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { GeneratedAssemblyPayload } from './GeometryGenerator';
+import { measureAssemblyBounds } from './AssemblyBounds';
 import { buildAdvancedGeometry, isAdvancedShape, parseAdvancedDefinition, type AdvancedShape, type AdvancedDefinition } from './AdvancedGeometry';
 
 type Vector = [number, number, number];
@@ -18,7 +19,8 @@ type Part = {
   finish: { roughness: number; metalness: number; clearcoat: number };
   category: string;
 };
-export type LocalAssemblySpec = { name: string; parts: Part[] };
+export type RequestedDimension = { axis: 0 | 1 | 2; metres: number };
+export type LocalAssemblySpec = { name: string; parts: Part[]; units?: 'm' | 'model units'; targetDimension?: RequestedDimension };
 
 const shapes = new Set<Shape>(['box', 'rounded-box', 'cylinder', 'sphere', 'cone', 'torus']);
 const prefix = /^(?:build|generate|create)\s+(?:an?\s+)?assembly\s*(?=\{|$)/i;
@@ -86,7 +88,18 @@ export function parseLocalAssemblySpec(query: string): LocalAssemblySpec {
       color,
     };
   });
-  return { name: spec.name.trim(), parts };
+  const units=spec.units??'model units';
+  if(units!=='m'&&units!=='model units')throw new Error('Assembly units must be m or model units.');
+  let targetDimension: RequestedDimension|undefined;
+  if(spec.targetDimension!==undefined) {
+    const target=record(spec.targetDimension);
+    if((target.axis!==0&&target.axis!==1&&target.axis!==2)||typeof target.metres!=='number'||
+      !Number.isFinite(target.metres)||target.metres<.01||target.metres>100)
+      throw new Error('Requested physical size must be between 0.01 and 100 metres on one axis.');
+    if(units!=='m')throw new Error('A requested physical size requires metre units.');
+    targetDimension={axis:target.axis,metres:target.metres};
+  }
+  return { name: spec.name.trim(), parts,units,targetDimension };
 }
 
 export function generateLocalAssembly(spec: LocalAssemblySpec): GeneratedAssemblyPayload {
@@ -130,6 +143,22 @@ export function generateLocalAssembly(spec: LocalAssemblySpec): GeneratedAssembl
       shape: 'custom', position: part.position, rotation: part.rotation.map(THREE.MathUtils.degToRad) as Vector,
       size: part.size, explodedOffset: part.explode, color: part.color });
     result.meshSpecs[id] = { id, name: part.name, meshType: 'CUSTOM_PRIMITIVE', parameters: { shape: part.shape, size: part.size, feature: part.feature }, color: part.color };
+  }
+  // Scale the entire assembled design uniformly, not individual parts in
+  // isolation. Thus handles, seams, rotations and fit relationships survive.
+  if(spec.targetDimension) {
+    const box=measureAssemblyBounds(result.components.map(part=>({geometry:result.geometries[part.id],position:part.position,rotation:part.rotation})));
+    const extent=box.getSize(new THREE.Vector3()).getComponent(spec.targetDimension.axis);
+    const factor=spec.targetDimension.metres/extent;
+    if(!Number.isFinite(factor)||factor<=0)throw new Error('Cannot fit requested physical size.');
+    for(const part of result.components) {
+      const g=result.geometries[part.id];
+      g.scale(factor,factor,factor);g.computeBoundingBox();g.computeBoundingSphere();
+      part.position=part.position.map(v=>v*factor) as Vector;
+      part.size=part.size.map(v=>v*factor) as Vector;
+      part.explodedOffset=part.explodedOffset.map(v=>v*factor) as Vector;
+      result.meshSpecs[part.id].parameters={...result.meshSpecs[part.id].parameters,size:part.size,uniformDesignScale:factor};
+    }
   }
   return result;
   } catch (error) {

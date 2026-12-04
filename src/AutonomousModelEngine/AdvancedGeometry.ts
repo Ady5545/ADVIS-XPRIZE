@@ -3,13 +3,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 type Point2 = [number, number];
 type Point3 = [number, number, number];
-type Section = { y: number; rx: number; rz: number };
+type Section = { y: number; rx: number; rz: number; cx: number; cz: number; exponent: number; twist: number };
 export type AdvancedShape = 'lathe' | 'extrude' | 'sweep' | 'loft';
 export type AdvancedDefinition =
   | { kind: 'lathe'; profile: Point2[] }
   | { kind: 'extrude'; outline: Point2[]; holes: Point2[][] }
   | { kind: 'sweep'; path: Point3[]; radius: number }
-  | { kind: 'loft'; sections: Section[] };
+  | { kind: 'loft'; sections: Section[]; smooth: boolean };
 
 const EPS = 1e-7;
 const MAX_COORD = 10000;
@@ -111,7 +111,15 @@ export function parseAdvancedDefinition(shape: AdvancedShape, raw: Record<string
       if (intersects(profile[i],profile[i+1],profile[j],profile[j+1]))
         throw new Error(label + ' radial profile self-intersects.');
     }
-    return { kind: shape, profile };
+    // Three's lathe expects a bottom-to-top exterior profile. Normalize either
+    // winding supplied by the author without changing its silhouette.
+    let area=0;
+    for(let i=0;i<profile.length;i++) {
+      const a=profile[i], b=profile[(i+1)%profile.length];
+      area+=a[0]*b[1]-b[0]*a[1];
+    }
+    if(Math.abs(area)<EPS)throw new Error(label+' radial profile encloses zero area.');
+    return { kind: shape, profile: area<0?[...profile].reverse():profile };
   }
   if (shape === 'sweep') {
     const path = points(raw.path,3,label + ' sweep path',2,64);
@@ -125,30 +133,82 @@ export function parseAdvancedDefinition(shape: AdvancedShape, raw: Record<string
   const sections = raw.sections.map((section,i) => {
     if (!section || typeof section !== 'object' || Array.isArray(section)) throw new Error(label + ' invalid loft section.');
     const s = section as Record<string,unknown>;
-    return {y:number(s.y,label+' section height'),rx:number(s.rx,label+' section x radius',0.0001),rz:number(s.rz,label+' section z radius',0.0001)};
+    const exponent=number(s.exponent??2,label+' section exponent',2);
+    if(exponent>12)throw new Error(label+' section exponent must be from 2 to 12.');
+    const angle=number(s.twist??0,label+' section twist',-720);
+    if(angle>720)throw new Error(label+' section twist must be from -720 to 720 degrees.');
+    return {y:number(s.y,label+' section height'),rx:number(s.rx,label+' section x radius',0.0001),rz:number(s.rz,label+' section z radius',0.0001),
+      cx:number(s.cx??0,label+' section x offset'),cz:number(s.cz??0,label+' section z offset'),
+      exponent,twist:THREE.MathUtils.degToRad(angle)};
   });
   if(sections.some((s,i)=>i>0 && s.y<=sections[i-1].y))
     throw new Error(label + ' loft section heights must be strictly increasing.');
-  return {kind:shape,sections};
+  if(raw.smooth!==undefined && typeof raw.smooth!=='boolean')throw new Error(label+' smooth must be a boolean.');
+  return {kind:shape,sections,smooth:raw.smooth===true};
 }
 
-function makeLoft(sections: Section[]): THREE.BufferGeometry {
-  const n=64, vertices:number[]=[], indices:number[]=[];
-  for(const s of sections) for(let i=0;i<n;i++) {
-    const a=i*Math.PI*2/n;
-    vertices.push(s.rx*Math.cos(a),s.y,s.rz*Math.sin(a));
+// Monotone cubic Hermite interpolation preserves station values and does
+// not overshoot radius/shape extrema. Tangents use physical station spacing.
+const interpolatedKeys=['rx','rz','cx','cz','exponent','twist'] as const;
+type SectionKey=typeof interpolatedKeys[number];
+function sampleSections(sections:Section[],smooth:boolean):Section[] {
+  if(!smooth||sections.length<3)return sections;
+  const tangents=(key:SectionKey)=>{
+    const slopes=sections.slice(1).map((s,i)=>(s[key]-sections[i][key])/(s.y-sections[i].y));
+    return sections.map((s,i)=>{
+      if(i===0)return slopes[0];
+      if(i===sections.length-1)return slopes[slopes.length-1];
+      const left=slopes[i-1],right=slopes[i];
+      if(left*right<=0)return 0;
+      const h0=s.y-sections[i-1].y,h1=sections[i+1].y-s.y;
+      const w0=2*h1+h0,w1=h1+2*h0;
+      return (w0+w1)/(w0/left+w1/right);
+    });
+  };
+  const derivatives=Object.fromEntries(interpolatedKeys.map(key=>[key,tangents(key)])) as Record<SectionKey,number[]>;
+  const result:Section[]=[];
+  // Limit total ring count even for densely specified profiles.
+  const steps=Math.max(2,Math.min(8,Math.floor(384/(sections.length-1))));
+  for(let i=0;i<sections.length-1;i++) {
+    const a=sections[i],b=sections[i+1],h=b.y-a.y;
+    for(let j=0;j<steps;j++) {
+      const t=j/steps,t2=t*t,t3=t2*t;
+      const row={...a,y:a.y+h*t};
+      for(const key of interpolatedKeys) {
+        const v=(2*t3-3*t2+1)*a[key]+(t3-2*t2+t)*h*derivatives[key][i]+
+          (-2*t3+3*t2)*b[key]+(t3-t2)*h*derivatives[key][i+1];
+        row[key]=THREE.MathUtils.clamp(v,Math.min(a[key],b[key]),Math.max(a[key],b[key]));
+      }
+      result.push(row);
+    }
   }
-  for(let j=0;j<sections.length-1;j++) for(let i=0;i<n;i++) {
+  result.push(sections[sections.length-1]);return result;
+}
+
+function makeLoft(sections: Section[],smooth:boolean): THREE.BufferGeometry {
+  const rings=sampleSections(sections,smooth);
+  // More angular samples keep rounded-square sections smooth. The same
+  // perimeter correspondence is preserved across every section.
+  const n=rings.some(s=>s.exponent>2)?96:64, vertices:number[]=[], indices:number[]=[];
+  const signedPower=(v:number,p:number)=>Math.sign(v)*Math.pow(Math.abs(v)<1e-12?0:Math.abs(v),p);
+  function ring(s:Section) {
+    const c=Math.cos(s.twist), d=Math.sin(s.twist);
+    for(let i=0;i<n;i++) {
+      const a=i*Math.PI*2/n;
+      const x=s.rx*signedPower(Math.cos(a),2/s.exponent),z=s.rz*signedPower(Math.sin(a),2/s.exponent);
+      vertices.push(s.cx+x*c+z*d,s.y,s.cz-x*d+z*c);
+    }
+  }
+  rings.forEach(ring);
+  for(let j=0;j<rings.length-1;j++) for(let i=0;i<n;i++) {
     const a=j*n+i,b=j*n+(i+1)%n;
     indices.push(a,a+n,b,b,a+n,b+n);
   }
-  // Separate cap vertices keep the cap normals from smoothing into the side wall.
+  // Separate caps provide hard end normals, while the side surface is smooth.
   for(const top of [false,true]) {
-    const section=sections[top?sections.length-1:0], base=vertices.length/3;
-    for(let i=0;i<n;i++) {
-      const a=i*Math.PI*2/n;vertices.push(section.rx*Math.cos(a),section.y,section.rz*Math.sin(a));
-    }
-    const center=vertices.length/3;vertices.push(0,section.y,0);
+    const section=rings[top?rings.length-1:0], base=vertices.length/3;
+    ring(section);
+    const center=vertices.length/3;vertices.push(section.cx,section.y,section.cz);
     for(let i=0;i<n;i++) {
       const a=base+i,b=base+(i+1)%n;
       if(top)indices.push(center,b,a);else indices.push(center,a,b);
@@ -167,7 +227,7 @@ export function buildAdvancedGeometry(definition: AdvancedDefinition): THREE.Buf
       shape.holes=definition.holes.map(h=>new THREE.Path(h.map(p=>new THREE.Vector2(...p))));
       return new THREE.ExtrudeGeometry(shape,{depth:1,steps:1,bevelEnabled:false});
     }
-    case 'loft':return makeLoft(definition.sections);
+    case 'loft':return makeLoft(definition.sections,definition.smooth);
     case 'sweep': {
       const p=definition.path.map(v=>new THREE.Vector3(...v));
       const curve: THREE.Curve<THREE.Vector3>=p.length===2?new THREE.LineCurve3(p[0],p[1]):new THREE.CatmullRomCurve3(p,false,'centripetal');
