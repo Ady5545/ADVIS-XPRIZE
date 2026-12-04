@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { RecallPractice } from './RecallPractice';
 import { X } from 'lucide-react';
 import { getLessonById } from '../learning/LessonCatalog';
 import { buildPracticeRows, buildWorksheet, domainLabel, filterPracticeRows, resumeLessonAt, type PracticeQuestion, type PracticeRow } from './practiceRows';
@@ -145,6 +146,8 @@ export function PracticeIndex({ onClose, onOpenLesson, explainers = {} }: Practi
         </label>
       </div>
       <p role="status" className={`mt-2 text-xs ${muted}`}>{rows.length ? `${rows.length} of ${allRows.length} lessons` : 'No lessons match this search.'}</p>
+
+      <RecallPractice key={JSON.stringify([query, domain])} rows={rows} />
 
       <ul className="sm:hidden mt-4 space-y-3">
         {rows.map((row) => (

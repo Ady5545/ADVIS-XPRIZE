@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useReducedMotion } from 'framer-motion';
 import { compileProgram } from './sketch';
 import { HexLoader, type LoadedHex } from './HexLoader';
 import { MAX_ROBOT_MS, ROBOT_TEMPLATES, poseAt, type Pose, type RobotTemplate } from './robot';
 import { readRobotPinHistory, robotPinsAt, subscribeRobotPinHistory, type RobotPinHistory } from './robotBridge';
+import { clampPlaybackMs, playbackLimitMs } from './playback';
 
 const color = (on: boolean) => (on ? '#ff426f' : '#4b4d5a');
 const wrap = (value: number) => (((value + 3) % 6) + 6) % 6 - 3;
@@ -16,6 +17,27 @@ function Box({ at, size, tint = '#c9cbd4' }: { at: [number, number, number]; siz
 
 function Wheel({ at, on }: { at: [number, number, number]; on: boolean }) {
   return <mesh position={at} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.3, 0.3, 0.18, 24]} /><meshStandardMaterial color={color(on)} /></mesh>;
+}
+
+function RobotCameraControls({ resetKey }: { resetKey: number }) {
+  const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
+  const { camera, invalidate, size } = useThree();
+  // Narrow canvases need more distance to keep the fully extended arm in view.
+  const fitScale = Math.max(1, 1.1 * size.height / Math.max(size.width, 1));
+  useEffect(() => {
+    camera.position.set(4 * fitScale, 0.9 + 2.3 * fitScale, 4 * fitScale);
+    controls.current?.target.set(0, 0.9, 0);
+    controls.current?.update();
+    invalidate();
+  }, [camera, invalidate, resetKey, fitScale]);
+  return <OrbitControls ref={controls} target={[0, 0.9, 0]} minDistance={1.1} maxDistance={12} />;
+}
+
+function Pivot({ radius }: { radius: number }) {
+  return <group rotation={[Math.PI / 2, 0, 0]}>
+    <mesh><cylinderGeometry args={[radius, radius, 0.31, 32]} /><meshStandardMaterial color="#67798e" metalness={0.65} roughness={0.35} /></mesh>
+    <mesh position={[0, 0.17, 0]}><cylinderGeometry args={[radius * 0.48, radius * 0.48, 0.04, 6]} /><meshStandardMaterial color="#dbe3eb" metalness={0.6} roughness={0.38} /></mesh>
+  </group>;
 }
 
 function Robot({ id, pose }: { id: RobotTemplate['id']; pose: Pose }) {
@@ -43,12 +65,23 @@ function Robot({ id, pose }: { id: RobotTemplate['id']; pose: Pose }) {
   );
   return (
     <group>
+      {[-0.34, 0.34].flatMap((x) => [-0.34, 0.34].map((z) => (
+        <mesh key={x + ',' + z} position={[x, 0.31, z]}>
+          <cylinderGeometry args={[0.05, 0.05, 0.04, 6]} />
+          <meshStandardMaterial color="#c4d0db" metalness={0.55} roughness={0.35} />
+        </mesh>
+      )))}
       <Box at={[0, 0.15, 0]} size={[0.9, 0.3, 0.9]} tint="#3a3c49" />
       <group position={[0, 0.35, 0]} rotation={[0, 0, -pose.shoulder]}>
+        <Pivot radius={0.21} />
         <Box at={[0, 0.6, 0]} size={[0.22, 1.2, 0.22]} tint={color(!!pins.D9)} />
+        {[-0.13, 0.13].map((z) => <Box key={z} at={[0, 0.6, z]} size={[0.12, 0.89, 0.035]} tint="#9baebc" />)}
         <group position={[0, 1.2, 0]} rotation={[0, 0, -pose.elbow]}>
+          <Pivot radius={0.15} />
           <Box at={[0, 0.45, 0]} size={[0.16, 0.9, 0.16]} tint={color(!!pins.D10)} />
+          {[-0.095, 0.095].map((z) => <Box key={z} at={[0, 0.45, z]} size={[0.09, 0.6, 0.03]} tint="#9baebc" />)}
           <Box at={[0, 0.95, 0]} size={[0.35, 0.1, 0.2]} />
+          {[-0.14, 0.14].map((x) => <Box key={x} at={[x, 1.08, 0]} size={[0.07, 0.22, 0.15]} tint="#8293a8" />)}
         </group>
       </group>
     </group>
@@ -65,14 +98,19 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
   const [hex, setHex] = useState<LoadedHex | null>(null);
   const [benchHistory, setBenchHistory] = useState<RobotPinHistory | null>(null);
   const [driveFromBench, setDriveFromBench] = useState(false);
+  const [manualJoints, setManualJoints] = useState<{ shoulder: number; elbow: number } | null>(null);
+  const [cameraResetKey, setCameraResetKey] = useState(0);
+  const manualMode = template.id === 'arm' && manualJoints !== null;
   const compiled = useMemo(() => hex?.program ?? compileProgram(code), [hex, code]);
   const activeLimit = driveFromBench && benchHistory
     ? Math.min(MAX_ROBOT_MS, benchHistory.durationMs)
-    : MAX_ROBOT_MS;
-  const pose = useMemo(() => {
+    : playbackLimitMs(compiled) ?? 0;
+  const signalPose = useMemo(() => {
     if (driveFromBench) return benchHistory ? poseAt((time) => robotPinsAt(benchHistory, time), timeMs) : null;
     return compiled.error === null ? poseAt(compiled.pinsAt, timeMs) : null;
   }, [benchHistory, compiled, driveFromBench, timeMs]);
+  const pose: Pose | null = manualMode ? { ...manualJoints, x: 0, z: 0, heading: 0, pins: {} } : signalPose;
+  const canPlay = signalPose !== null && activeLimit > 0 && !manualMode;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -92,15 +130,15 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
   }, [benchHistory, driveFromBench]);
   useEffect(() => {
     if (timeMs > activeLimit) setTimeMs(activeLimit);
-    if (running && (reducedMotion || timeMs >= activeLimit)) setRunning(false);
-  }, [activeLimit, reducedMotion, running, timeMs]);
+    if (running && (!canPlay || reducedMotion || timeMs >= activeLimit)) setRunning(false);
+  }, [activeLimit, canPlay, reducedMotion, running, timeMs]);
   useEffect(() => {
-    if (!running || reducedMotion) return;
-    const timer = window.setInterval(() => setTimeMs((t) => Math.min(activeLimit, t + 100)), 100);
+    if (!running || !canPlay || reducedMotion) return;
+    const timer = window.setInterval(() => setTimeMs((t) => clampPlaybackMs(t + 100, activeLimit)), 100);
     return () => window.clearInterval(timer);
-  }, [activeLimit, running, reducedMotion]);
+  }, [activeLimit, canPlay, running, reducedMotion]);
 
-  const restart = () => { setRunning(false); setTimeMs(0); };
+  const restart = () => { setRunning(false); setTimeMs(0); setManualJoints(null); };
 
   return (
     <dialog ref={dialogRef} aria-labelledby="robot-templates-title"
@@ -125,44 +163,84 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
           </label>
           <p role="status" aria-live="polite" className="text-xs" style={{ color: 'var(--advis-text-muted)' }}>
             {benchHistory
-              ? `A validated ${(benchHistory.durationMs / 1000).toFixed(1)}-second pin timeline is available from the Electronics Bench. This uses digital HIGH/LOW signals only.`
-              : 'No valid bench pin timeline is available. Open Electronics Bench and run a valid program with valid pin-to-hole wiring; the latest signal sequence will be saved locally.'}
+              ? `${benchHistory.sourceLabel ?? 'Saved bench program'}: ${(benchHistory.durationMs / 1000).toFixed(1)} seconds, sampled every ${benchHistory.stepMs} ms. Digital HIGH/LOW signals only.${benchHistory.connectedPins ? ` Wired outputs: ${benchHistory.connectedPins.join(', ')}.` : ''}`
+              : 'No bench sequence has been sent. Open Electronics Bench, connect the digital outputs, then choose “Send signals to Robot Templates”.'}
           </p>
           {driveFromBench && benchHistory && (
             <button type="button" className="advis-button min-h-11" onClick={restart}>Restart bench-driven animation</button>
+          )}
+          {driveFromBench && benchHistory?.connectedPins && template.pinMap.some(([pin]) => !benchHistory.connectedPins!.includes(pin)) && (
+            <p className="text-xs">This template uses {template.pinMap.map(([pin]) => pin).join(', ')}. Outputs absent from the sent wiring stay LOW.</p>
           )}
         </section>
         <div role="group" aria-label="Template" className="flex flex-wrap gap-2">
           {ROBOT_TEMPLATES.map((t) => (
             <button key={t.id} type="button" aria-pressed={t.id === template.id} className={`advis-button min-h-11 ${t.id === template.id ? 'advis-button-primary' : ''}`}
-              onClick={() => { setTemplate(t); setCode(t.program); setHex(null); restart(); }}>{t.title}</button>
+              onClick={() => { setTemplate(t); setCode(t.program); setHex(null); setCameraResetKey((key) => key + 1); restart(); }}>{t.title}</button>
           ))}
         </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="space-y-2">
           <div className="h-[46dvh] min-h-64" aria-hidden="true">
             <Canvas camera={{ position: [4, 3.2, 4], fov: 40 }} frameloop="demand">
               <ambientLight intensity={1.2} />
               <directionalLight position={[3, 6, 4]} intensity={1.5} />
               <gridHelper args={[7, 14, '#4b4d5a', '#2a2c36']} />
               {pose && <Robot id={template.id} pose={pose} />}
-              <OrbitControls enableZoom={false} enablePan={false} />
+              <RobotCameraControls resetKey={cameraResetKey} />
             </Canvas>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span>Drag to orbit · scroll or pinch to zoom · right-drag to pan</span>
+            <button type="button" className="advis-button min-h-11" onClick={() => setCameraResetKey((key) => key + 1)}>Reset camera</button>
+          </div>
+          {!pose && <p role="status">No pose is available. Correct the program to resume signal playback.</p>}
           </div>
           <div className="space-y-2">
             <label className="block">Arduino sketch (subset)
-              <textarea rows={14} spellCheck={false} className="advis-field mt-1 w-full p-2 font-mono" value={code} onChange={(e) => { setCode(e.target.value); restart(); }} />
+              <textarea rows={14} spellCheck={false} disabled={driveFromBench || manualMode || hex !== null} className="advis-field mt-1 w-full p-2 font-mono" value={code} onChange={(e) => { setCode(e.target.value); restart(); }} />
             </label>
-            {!driveFromBench && compiled.error !== null && <p role="alert">{compiled.error}</p>}
+            {!driveFromBench && !manualMode && compiled.error !== null && <p role="alert">{compiled.error}</p>}
             {driveFromBench && <p className="text-xs" style={{ color: 'var(--advis-text-muted)' }}>The local sketch editor is paused while Electronics Bench pin signals drive this model.</p>}
-            <HexLoader loaded={hex} onChange={(next) => { setHex(next); restart(); }} />
+            {!driveFromBench && !manualMode && <HexLoader loaded={hex} onChange={(next) => { setHex(next); restart(); }} />}
+            {template.id === 'arm' && <fieldset className="advis-panel-subtle space-y-2 p-3">
+              <legend className="px-1 font-semibold">Arm joints</legend>
+              <label className="flex min-h-11 items-center gap-2">
+                <input type="checkbox" checked={manualMode} onChange={(event) => {
+                  setRunning(false);
+                  if (event.target.checked) {
+                    setDriveFromBench(false);
+                    setManualJoints({ shoulder: signalPose?.shoulder ?? 0.3, elbow: signalPose?.elbow ?? 0.2 });
+                  } else setManualJoints(null);
+                }} />
+                Explore joints manually
+              </label>
+              {manualMode && <p className="text-xs">Manual pose: signal playback is paused. These angles do not simulate a servo or a physical joint limit.</p>}
+              {(['shoulder', 'elbow'] as const).map((joint) => {
+                const degrees = Math.round((pose?.[joint] ?? 0) * 180 / Math.PI);
+                return <label key={joint} className="block capitalize">{joint} · {pose ? `${degrees}°` : 'unavailable'}
+                  <input type="range" min={0} max={80} step={1} value={Math.min(80, degrees)} disabled={!manualMode}
+                    aria-label={joint + ' angle'} aria-valuetext={`${degrees} degrees`} className="block w-full" onChange={(event) => {
+                      const value = Number(event.target.value) * Math.PI / 180;
+                      setManualJoints((current) => current ? { ...current, [joint]: value } : current);
+                    }} />
+                </label>;
+              })}
+            </fieldset>}
             <ul className="font-mono text-xs">
-              {template.pinMap.map(([pin, role]) => <li key={pin}>{pin} {role}: {pose?.pins[pin] ? 'HIGH' : 'LOW'}</li>)}
+              {template.pinMap.map(([pin, role]) => <li key={pin}>{pin} {role}: {manualMode ? 'manual pose' : !signalPose ? 'unavailable' : signalPose.pins[pin] ? 'HIGH' : 'LOW'}</li>)}
             </ul>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!reducedMotion && <button type="button" className="advis-button min-h-11" onClick={() => { if (!running && timeMs >= activeLimit) setTimeMs(0); setRunning((value) => !value); }}>{running ? 'Pause' : 'Run'}</button>}
-          <button type="button" className="advis-button min-h-11" onClick={() => { setRunning(false); setTimeMs((t) => Math.min(activeLimit, t + 500)); }}>Step 0.5 s</button>
+          {(!hex || driveFromBench) && <label className="flex w-full items-center gap-3">
+            Playback position
+            <input type="range" min={0} max={activeLimit} step={50} value={timeMs} disabled={!canPlay}
+              aria-valuetext={(timeMs / 1000).toFixed(2) + ' seconds'} className="min-w-0 flex-1"
+              onChange={(event) => { setRunning(false); setTimeMs(clampPlaybackMs(Number(event.target.value), activeLimit)); }} />
+          </label>}
+          {!reducedMotion && <button type="button" className="advis-button min-h-11" disabled={!canPlay} onClick={() => { if (!running && timeMs >= activeLimit) setTimeMs(0); setRunning((value) => !value); }}>{running ? 'Pause' : 'Run'}</button>}
+          <button type="button" className="advis-button min-h-11" disabled={!canPlay || timeMs >= activeLimit} onClick={() => { setRunning(false); setTimeMs((t) => clampPlaybackMs(t + 500, activeLimit)); }}>Step 0.5 s</button>
           <button type="button" className="advis-button min-h-11" onClick={restart}>Reset</button>
           <span className="font-mono">t = {(timeMs / 1000).toFixed(1)} s (limit {activeLimit / 1000} s)</span>
         </div>

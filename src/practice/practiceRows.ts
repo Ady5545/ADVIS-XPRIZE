@@ -1,5 +1,6 @@
 import { LEARNING_LESSONS } from '../learning/LessonCatalog';
 import { loadLessonProgress, saveLessonProgress } from '../learning/LessonProgress';
+import { restoreLessonProgress } from '../learning/LessonSession';
 import type { LearningLesson, LessonProgress } from '../learning/LessonSchema';
 
 export interface PracticeQuestion {
@@ -26,7 +27,7 @@ export interface PracticeRow {
 }
 
 function readProgress(lesson: LearningLesson): LessonProgress | null {
-  // LessonProgress touches window.localStorage outside its try, which throws when storage is blocked.
+  // Progress remains optional when browser storage is unavailable.
   try {
     return loadLessonProgress(lesson.id, lesson.version);
   } catch {
@@ -60,7 +61,7 @@ export function buildWorksheet(lesson: LearningLesson): string {
 
 export function buildPracticeRows(lessons: LearningLesson[] = LEARNING_LESSONS): PracticeRow[] {
   return lessons.map((lesson) => {
-    const progress = readProgress(lesson);
+    const progress = restoreLessonProgress(lesson, readProgress(lesson));
     const completed = new Set(progress?.completedStepIds);
     const completedCount = lesson.steps.filter((step) => completed.has(step.id)).length;
     const resumeStepIndex = Math.min(lesson.steps.length, Math.max(0, Math.floor(progress?.currentStepIndex ?? 0)));

@@ -184,7 +184,7 @@ Inspect source and dependencies; reproduce defects; write targeted tests first f
 | 2026-12-04 | Roadmap | Saved | Initial consolidated 15-phase / 75-package plan. |
 | 2026-12-04 | 00.1 | In progress | Reconcile current main, CI and production deployment; inspect current test workflow before changes. |
 
-Planning policy: deep / dependency and architecture context / impact verification / no subagents dispatched; execution proceeds in bounded increments. Existing DevForge approval and verification gates still apply.
+Planning policy: inspect dependencies and architecture, implement bounded increments, and verify their actual impact. The 2026-12-04 workstation audit uses independent source reviewers with non-overlapping implementation ownership; integration and release evidence remain coordinator-owned.
 
 ### Execution checkpoint — 2026-12-04
 
@@ -204,3 +204,111 @@ Planning policy: deep / dependency and architecture context / impact verificatio
 - 00.4 / 11.1 / 11.5: add 7 standalone workspace interaction cases and five home viewport captures (1440×900, 1366×768, 1280×720, 390×844, 375×667); retain audit screenshots even when CI succeeds. Correct narrow viewport smoke test to assert usable navigation, canvas or explicit fallback, and uncaught errors instead of swallowing its assertion.
 - 01.5 / 08.5: convert Flow Explainer's manual dialog to native modal with Escape and focus containment; stop Robot Templates playback at its timeline limit or reduced-motion activation, and restart from zero on replay. These are source-grounded fixes; browser verification pending.
 - Ruling: use an isolated verification branch for this increment so the still-running main Chromium suite (47259735385) is not cancelled by another push. No merge or deployment before verification. Direct live-browser access is unavailable in this environment; use hosted Chromium and distinguish screenshots captured from screenshots actually inspected.
+
+## Active implementation plan — the ten Learn & Experiment workstations
+
+**Updated:** 2026-12-04 (Asia/Kolkata). **Owner instruction:** open ADVIS in a browser, check all ten features in the supplied screenshot, establish what each should do, make a concrete implementation plan, and start implementing it. This section refines phases 07–11; it does not replace the wider platform roadmap or claim that all 75 packages are complete.
+
+### Audit baseline and evidence
+
+- Source reviewed: `main` at `a47581e6be145a40e7ddb4aaa7e54c5e80649662`. Current files were checked by Git blob hash before edits. Existing local drafts were preserved separately and reviewed as proposals.
+- Live browser: `https://advis-ncsc.vercel.app/`. Vercel resolves this production alias to READY deployment `dpl_C878pzpezVSWJt1FiCufwqWSCykF`, source `0ab5a979c30e2153dee0f77d03d4929ae978980e`. Production therefore predates current main. The older `advis-ncsc-ady19.vercel.app` address returns `DEPLOYMENT_NOT_FOUND`.
+- All ten named workstations were opened in the live browser and their controls and layouts inspected. The cloud browser reports disabled WebGL; blank 3D areas in that browser are an environment limitation, not proof that deployed geometry is blank on supported devices. A rendering-capable local Chromium pass is required for changed 3D views.
+- Latest pre-change CI at `a47581e6`: [run 47324227724](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/47324227724), TypeScript/build/contracts successful; Chromium **36/38**. Two CAD fullscreen cases remain failing. PDF extraction/OCR and the seven existing standalone-workspace smoke cases passed. Those smoke cases do not constitute a complete feature audit.
+- Independently executed existing contract suites for lessons, practice, innovation projects, physics, flow, patterns, drape, circuits, examples, robot motion/bridge, sketch, sequencer and AVR passed. The study-matcher suite has a stale 5 MB PDF boundary assertion against the supported 20 MB constant; update the test to the actual shared bound.
+
+### Product destination
+
+These features form a connected learning and experimentation workspace. A learner should be able to bring a question or document, find a relevant explanation, manipulate its model, test a prediction, practise the concept, and keep a reproducible record. A maker should be able to move from a circuit or parameter study to an observable result without losing the original design or mistaking illustrative output for validated physical behavior.
+
+The finished interface keeps the ADVIS dark spatial identity. Each workstation has a clear title, a short purpose, an example or starting state, a primary working canvas, contextual controls, and an explanation of the current result. Desktop layouts give the canvas useful space with inspectable side panels. Narrow layouts retain the same actions through stacked panels and explicit view controls. Keyboard alternatives accompany canvas picking. Loading, unsupported rendering, invalid input and storage failures are visible and recoverable.
+
+### Current findings and final feature contracts
+
+| Workstation | Current evidence and main gap | Intended complete workflow and final surface |
+|---|---|---|
+| **Innovation Lab** | Five-parameter planetary study with calculation, undo, save/load and comparison. Live test: mark baseline 24 teeth, change to 26, Save silently changes baseline to 26. Source: import/load discards exported baseline. Preview uses a solid ring, inconsistent gear plane and double module scaling. | Select a bounded study; set variables; inspect named parts and assumptions; mark a reference design; compare consequences; save/reopen/export parameters and reference together. Central model, compact variable panel, consequence/comparison panel. Later extend to more validated studies and experiment records. |
+| **Demonstrations** | Five authored sequences, step navigation and autoplay. Opening one automatically changes the spatial model; the resulting modal sits over a crowded HUD. Descriptions claim synchronized parameters but stage strings do not drive model phase. | Choose a clear topic; play/pause/step/replay one controlled sequence; inspect an explanatory diagram synchronized to the cursor; deliberately project its model. Show educational values as illustration until backed by a typed model-state connection. Retain captions and reduced-motion controls. |
+| **Lessons** | Sidebar exposes four curated cards while a separate ten-lesson catalog exists. Live V12 launch returns home. Practice opens the V8 runner, whose full overlay obscures the model; its block-identification step enables Next without the learner selecting the block. | One discoverable authored catalog plus preserved chemistry guided sessions; objectives, level, duration, evidence status and progress. A lesson combines explanation, a real task, feedback and persistence. An Inspect model coach exposes the scene while retaining the current step. No automatic answer selection. |
+| **Physics Explainers** | Beam and cone-tank models already have inputs, equations, diagrams, stepping and limitations. Live beam step moves load to 0.8 m and produces 900/100 N reactions and 720 N·m moment. No comparison record. | Predict, vary inputs, step through the model, pin a reference reading, compare results and export a reproducible experiment. Keep equations, units and assumptions beside the measurements. Add further models only with reference cases. |
+| **Flow Explainer** | Eight authored scenarios and a working step timeline; live Next reaches the publish-message stage. Diagram requires WebGL. No component/path inspection; detailed narrative depends on an overlay inside the scene. | Select a process, step through events, inspect a node and its related steps/paths, and read the explanation independently of the 3D scene. A keyboard selector mirrors picking. Later add validated scenario authoring and portable export. Timing remains illustrative. |
+| **Practice Index** | Ten searchable lessons with domain filters, question links, worked solutions and worksheets. Live V8 lesson link works. It is an index rather than an active practice session. | Start a recall round from the current filter, submit before seeing feedback, view a score and retry missed questions, then return to the relevant lesson/explainer. Practice answers must not falsely complete model-manipulation tasks. Keep existing worksheets and solutions. |
+| **Study to Visual** | Local text/PDF/OCR and rule-based matching already disclose source sentences and defaults. Live ambiguous 6 m/9 m spans fall back to 8 m, but the user cannot correct the value before opening. | Import/paste, review extraction, correct each bounded value, inspect the source evidence, preview/open the supported visual and retain provenance. Explicit arrow sequences may become editable diagrams without inventing links. Broad semantic interpretation remains a separate future capability. |
+| **Pattern Studio** | Three garment types, measurements/style options, 2D drawing, allowance, SVG/tiled PDF and simplified mannequin drape. Live UI simultaneously shows 1.5 cm allowance and a “No seam allowance” note. | Adjust measurements/style; select a front/back/sleeve piece in either view; inspect its dimensions and seams; compare mannequin and flat pieces; save the project and export consistently labeled true-scale drawings. Later add appropriate drafting features and validation; never imply production fit from the simple drape model. |
+| **Electronics Bench** | Board, components, DC solver, probes, examples, undo/import/export, subset sketch/HEX and robot bridge. Live series circuit reports 3 mA. Invalid program still advances to 0.1 s. Program edits implicitly replace the robot timeline. | Build or choose an experiment, inspect connected board strips/wires, solve and explain faults, run a bounded valid program, probe signals, deliberately send a validated timeline to Robots, and reopen circuit/code/wiring together. Keep source/reference and ideal-model limits clear. |
+| **Robot Templates** | Car, motor-check quadcopter and two-joint arm with code and bench-signal input. Live invalid sketch still steps to 0.5 s and reports unknown pins as LOW. Zoom/pan disabled. | Choose a template and explicit control source; run/step/scrub a bounded valid timeline; inspect pins and pose; orbit/zoom/reset; explore arm joints manually without confusing that mode with signal playback. Later save projects and record paths/readings. No unsupported flight or hardware-accuracy claim. |
+
+### Implementation sequence
+
+#### Wave 1 — Repair the broken workflows and make the tools usable
+
+This is the first implementation increment authorized by the current instruction. Preserve existing models, parsers, solvers and exports; use reviewed drafts only where they satisfy the contracts below.
+
+| ID | Bounded change | Owned source | Acceptance |
+|---|---|---|---|
+| W1.1 | Preserve innovation baseline through save/load/import; catch read errors; repair educational gear preview and clarify normalized scale/assumptions. | `cad/StudyProject`, `cad/ParametricInnovationLab`, focused preview component | A→B→save→C→load restores B with reference A; malformed import preserves work; hollow ring and gears remain framed at supported limits. |
+| W1.2 | Remove automatic/duplicate demo projection; use explicit projection; add coherent replay and stage diagram with honest labels. | `DemonstrationMode`, focused diagram component | Next/Previous changes the sequence once, does not reset workspace; play pauses; replay begins at first stage; diagram and caption agree. |
+| W1.3 | Expose authored lesson catalog; fix V12 launch; allow model inspection; prevent automatic task completion; guard corrupt/unavailable storage. | `ViewModal`, `App`, `learning/*` | Sidebar authored lesson opens; chemistry sessions remain reachable; selection tasks require actual selection; coach preserves state; blocked storage does not crash. |
+| W1.4 | Pin and compare physics readings with their inputs and clock position. | `explainers/physics/*` | Pin remains immutable after changing current inputs; each model owns its reference; displayed quantities retain units and assumptions. |
+| W1.5 | Add accessible flow node inspection, related steps/paths and persistent narrative. | `explainers/flow/*` | Selecting a node pauses playback; related steps are correct; scenario switch clears selection; first/last controls are truly disabled. |
+| W1.6 | Add a filtered recall round with feedback and missed-question retry. | `practice/*` | Score each submission once; hide answer until submission; retry only missed questions; do not alter interactive lesson completion. |
+| W1.7 | Add reviewed numeric inputs and explicit-arrow sequence editing; fix PDF boundary test and page-count copy. | `study/*`, matcher test | Blank/nonfinite/out-of-range values cannot open; opened physics values equal reviewed inputs; source change clears old results; no unstated relationships inferred. |
+| W1.8 | Correct allowance guidance and link 2D/3D piece selection, including keyboard/mobile alternatives. | `pattern/*` | Front/back/sleeve selection agrees in both views; unavailable sleeve selection clears; print geometry/scale is preserved; allowance text matches actual cut line. |
+| W1.9 | Gate/clamp electronics and robot playback; pause on edits; make bench-to-robot sending explicit; preserve the last valid timeline. | `electronics/ProgramPanel`, `RobotTemplates`, `robotBridge` | Invalid program/wiring cannot run or send; absent pins say unavailable; time never exceeds represented data; opening/editing Bench cannot overwrite sent signals. |
+| W1.10 | Add connected-net inspection and bounded robot exploration controls. | `electronics/ElectronicsBench`, `BreadboardView`, `RobotTemplates` | Wire/strip highlighting matches the netlist; camera reset recovers framing; manual arm mode is explicit; scrubber respects source limits. |
+
+#### Wave 2 — Complete persistence and the learning loop
+
+1. Define versioned experiment records for physics, patterns, electronics and robots, including inputs, units, source provenance, reference state and observations. Preserve compatibility with existing circuit and innovation JSON files.
+2. Make close/reopen behavior consistent and visible. Add import validation, latest-request ownership, storage-denial handling and clear recoverable errors before claiming durable project persistence.
+3. Connect Study → Explainer → Lesson → Practice without losing document evidence or falsely equating a correct recall answer with a completed practical task.
+4. Add portable data/diagram/worksheet reports with actual settings and explicit educational limits. Offline packs must state which assets they contain.
+5. Review all authored scientific statements and references; retain draft status where review is incomplete.
+
+#### Wave 3 — Extend capability depth
+
+1. Add further innovation studies and physics models only with bounded inputs, independent reference cases, and meaningful comparison/recording workflows.
+2. Add validated flow authoring, pattern project history and sewing-construction metadata, circuit fault exercises, robot observations and template customization.
+3. Evaluate inference-assisted document interpretation separately from deterministic matching. Show source evidence, confidence, editable assumptions and unsupported cases.
+4. Add learner mistake history and reviewed adaptive sequencing; assess educational effectiveness with an explicit protocol.
+5. Profile startup, WebGL recovery, parse/emulation responsiveness and memory on representative devices before expanding visual complexity.
+
+### Verification and delivery gates for this increment
+
+- First verify each changed pure contract, then TypeScript and a production build. Do not rerun unrelated expensive work merely to accumulate test counts.
+- Add meaningful browser regressions for lost baseline, sidebar lesson routing/task integrity, numeric review, recall scoring, flow inspection, pattern selection, invalid playback and explicit signal sending.
+- Capture and inspect real local browser renders at 1440×900, 1366×768, 1280×720, 390×844 and 375×667 for changed layouts. Respect reduced motion and preserve keyboard navigation.
+- Record source-only checks, live-production observations, local build tests and hosted CI separately. Local source is newer than the production baseline.
+- Update this section and the next numbered `AI_CHAT.md` handoff with actual files, results and remaining work. Commit the reviewed increment on `main` with a compare-and-swap guard; never overwrite a concurrent update.
+- Existing CAD fullscreen failures remain a release issue outside the ten-workstation increment. A green build alone does not clear them. Any deployment must use the verified connected project/alias and available authorization, and must reach READY before being reported live.
+
+### Wave 1 execution record
+
+**Status:** W1.1–W1.10 are implemented. The implementation has passed the relevant functional checks below and the five-size visual review of all ten workstations. Waves 2 and 3 remain planned work.
+
+- [x] Innovation: independent comparison baseline persists through save/load/import; normalized hollow-ring preview supports selection, isolation and explosion.
+- [x] Demonstrations: deliberate model projection, synchronized illustrative cycle diagram, scrubbing/replay and reduced-motion controls.
+- [x] Lessons: ten authored lessons are discoverable alongside the preserved chemistry guides; model inspection retains the step; learner selection and answers gate advancement; corrupt/unavailable progress storage is handled consistently.
+- [x] Physics: immutable, per-model pinned readings retain their inputs and position/time.
+- [x] Flow: component tracing, related steps, active paths and persistent narrative; labels use the main DOM tree with camera-projected positions, avoiding independent-root teardown errors.
+- [x] Practice: filtered recall, single scoring, submitted-answer feedback and missed-only retry, without writing lesson completion.
+- [x] Study: bounded editable values retain evidence/defaults; repeated edits are safe; explicit-arrow diagrams can be edited/reordered/reset without inventing relationships.
+- [x] Pattern: linked flat/mannequin piece selection, available-piece reconciliation, accurate allowance guidance and mobile view navigation.
+- [x] Electronics: connected-net inspection, invalid-program/circuit gating, bounded playback and current traces, explicit cancellable signal sending, and preservation of the previous successful send.
+- [x] Robots: invalid outputs remain unavailable; playback follows the selected source's limit; scrubber, camera controls and explicit manual arm mode are available. Initial/reset camera distance accounts for narrow canvas aspect ratios without moving the camera on joint edits.
+- [x] Shared navigation: the global microphone badge no longer covers workspace close controls, and the mobile navigation's transformed wrapper stacks above the home explorer.
+
+#### Verification record
+
+- `npm run lint`: passed the full existing catalog/science/learning/simulation/electronics/pattern regression chain. The stale PDF-boundary assertion now uses the actual shared 20 MB limit.
+- TypeScript: passed after the final application changes, including the portrait robot-camera correction.
+- `npm run build`: passed for an isolated copy of the final application source, including its chemistry/CAD build gates, Vite bundle and server bundle. The final application files were hash-compared against that copy. Existing OCCT browser-externalization, PDF-worker chunking and large-chunk warnings remain; no new dependency was added.
+- **31 relevant browser checks passed across completed local runs:** 19 new workflows/regressions plus the seven existing standalone-workspace and five home-viewport checks. An interrupted run is not counted as a successful full-suite run; only completed cases and their successful targeted rechecks are included. Regression coverage includes actual V8 part selection, repeated numeric edits, retained baselines, explicit robot sending, Flow resize/close/reopen, and phone navigation at both 390×844 and 375×667.
+- The independent review and browser tests found and corrected a trace extending beyond the interpreter's valid time, a deferred React input-event read, Flow label teardown, a microphone/close-button overlap, a mobile menu stacking defect and arm clipping in the taller phone canvas. Test selectors now operate on the visible garment labels and accessible roles; no forced clicks or skipped behavioral assertions were introduced.
+- The two pre-existing **CAD fullscreen release blockers remain**. Both clicks now reach fullscreen entry after the microphone stacking correction, but the native case fails a height comparison (768 px fullscreen versus about 908 px normal scroll content), and the CSS fallback remains offset about 172 px from the viewport's left edge. CAD production code and those assertions were not altered in this ten-workstation increment.
+- **Visual review:** all ten workstations were captured and visually inspected at 1440×900, 1366×768, 1280×720, 390×844 and 375×667: **50 representative states**, with top/detail frames and additional Study numeric-review and phone control frames. These are real software-WebGL renders using reduced motion and paused, settled scenes for layout inspection. The final Robot 390×844 retake confirms the complete gripper fits after Reset camera at the same 80° shoulder / 0° elbow pose. No material clipping, blank/error frames or unintended page-level horizontal overflow remains; the phone breadboard deliberately scrolls internally. Minor readable Flow selection-ring/label and Bench source-label/lead overlaps remain as spacing follow-ups. This is not a device-performance claim.
+- Hosted CI and any deployment must be checked against the resulting remote commit. Production was audited at the older deployment recorded above; this record does not claim the new implementation is live.
+
+#### Next work
+
+Complete the Wave 2 versioned project records and connected learning handoffs, then the Wave 3 depth extensions. Resolve the separately recorded CAD fullscreen bounds/fallback defects before calling the overall release gate green. Keep authored lessons marked draft until scientific content review and references are complete.

@@ -63,7 +63,50 @@ try {
   assert.equal(clearLessonProgress(initial.lessonId, 1), true, 'progress should be clearable');
   assert.equal(loadLessonProgress(initial.lessonId, 1), null, 'cleared progress should not resume');
 
-  console.log('Lesson progress tests passed: resume persistence, version isolation, deduplication, clamping, malformed data and clear.');
+  for (const patch of [
+    { currentStepIndex: null }, { currentStepIndex: '2' },
+    { completedStepIds: [42] }, { answersByQuestionId: 'junk' },
+    { answersByQuestionId: [] }, { answersByQuestionId: { q: 4 } },
+  ]) {
+    storage.set(storeKey, JSON.stringify({ 'v8-four-stroke-explorer@1': { ...initial, ...patch } }));
+    assert.equal(loadLessonProgress(initial.lessonId, 1), null, 'invalid stored shapes must not reach the runner');
+  }
+  const usableWindow = globalThis.window;
+  globalThis.window = { get localStorage() { throw new Error('SecurityError'); } };
+  assert.equal(loadLessonProgress(initial.lessonId, 1), null);
+  assert.equal(saveLessonProgress(initial), false);
+  assert.equal(clearLessonProgress(initial.lessonId, 1), false);
+  globalThis.window = usableWindow;
+
+  const sessionModule = join(temporaryDirectory, 'lesson-session.cjs');
+  await build({ entryPoints: [resolve('src/learning/LessonSession.ts')], outfile: sessionModule, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent' });
+  const { createLessonProgress, restoreLessonProgress, lessonSetupAction, canAdvanceLessonStep } = require(sessionModule);
+  const identify = { id: 'identify', action: { type: 'SELECT_COMPONENT', componentId: 'block' }, completionRule: { type: 'SELECT_COMPONENT', componentId: 'block' } };
+  const question = { id: 'role', correctChoiceId: 'a', choices: [{ id: 'a' }, { id: 'b' }] };
+  const identifyAndAnswer = { ...identify, id: 'both', question };
+  const lesson = { id: 'demo', version: 1, steps: [{ id: 'intro', completionRule: { type: 'ACKNOWLEDGE' } }, identify, identifyAndAnswer] };
+  const fresh = createLessonProgress(lesson);
+  assert.equal(lessonSetupAction(identify), undefined, 'a selection assessment must not auto-select its answer');
+  const explanation = { id: 'show', action: identify.action, completionRule: { type: 'ACKNOWLEDGE' } };
+  assert.deepEqual(lessonSetupAction(explanation), identify.action, 'authored explanatory highlighting stays available');
+  assert.equal(canAdvanceLessonStep(identify, fresh, null), false);
+  assert.equal(canAdvanceLessonStep(identify, fresh, 'wrong'), false);
+  assert.equal(canAdvanceLessonStep(identify, fresh, 'block'), true);
+  assert.equal(canAdvanceLessonStep(identifyAndAnswer, fresh, 'block'), false, 'selection alone does not satisfy a question');
+  const answered = { ...fresh, answersByQuestionId: { role: 'a' } };
+  assert.equal(canAdvanceLessonStep(identifyAndAnswer, answered, null), false, 'answer alone does not satisfy a selection task');
+  assert.equal(canAdvanceLessonStep(identifyAndAnswer, answered, 'block'), true);
+  assert.equal(canAdvanceLessonStep(lesson.steps[0], fresh), false, 'acknowledgement must be intentional');
+  assert.equal(canAdvanceLessonStep(lesson.steps[0], { ...fresh, completedStepIds: ['intro'] }), true);
+  const corrupt = restoreLessonProgress(lesson, { ...fresh, currentStepIndex: 999, completedStepIds: ['intro', 'removed', 'both'], answersByQuestionId: { role: 'b', removed: 'a' } });
+  assert.equal(corrupt.currentStepIndex, 1, 'an out-of-range resume point cannot imply completion');
+  assert.deepEqual(corrupt.completedStepIds, ['intro']);
+  assert.deepEqual(corrupt.answersByQuestionId, { role: 'b' });
+  const finished = restoreLessonProgress(lesson, { ...answered, currentStepIndex: 3, completedStepIds: ['intro', 'identify', 'both'] });
+  assert.equal(finished.currentStepIndex, 3, 'genuine complete progress remains complete');
+  assert.equal(restoreLessonProgress(lesson, { ...finished, lessonVersion: 2 }).currentStepIndex, 0);
+
+  console.log('Lesson progress tests passed: persistence, blocked/corrupt storage, task gating, setup actions and honest resume completion.');
 } catch (error) {
   console.error('Lesson progress tests failed:', error);
   process.exitCode = 1;

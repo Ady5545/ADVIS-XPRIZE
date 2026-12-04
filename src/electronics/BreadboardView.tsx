@@ -21,6 +21,7 @@ interface Props {
   result: CircuitResult;
   cursor: HoleId;
   pending: HoleId | null;
+  tracedHoles?: ReadonlySet<HoleId>;
   selectedId: string | null;
   onCursor: (hole: HoleId) => void;
   onPick: (hole: HoleId) => void;
@@ -28,7 +29,7 @@ interface Props {
 }
 
 /** The whole board is one tab stop; arrow keys move a cursor between holes. */
-export function BreadboardView({ circuit, result, cursor, pending, selectedId, onCursor, onPick, onDelete }: Props) {
+export function BreadboardView({ circuit, result, cursor, pending, tracedHoles, selectedId, onCursor, onPick, onDelete }: Props) {
   const boardRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<SVGRectElement>(null);
   const at = holePosition(cursor);
@@ -81,6 +82,8 @@ export function BreadboardView({ circuit, result, cursor, pending, selectedId, o
                 onPick(hole);
               }}>
                 <rect x={x - HOLE_PITCH / 2} y={y - HOLE_PITCH / 2} width={HOLE_PITCH} height={HOLE_PITCH} fill="transparent" />
+                {tracedHoles?.has(hole) && <circle data-traced-hole={hole} cx={x} cy={y} r={9}
+                  fill="#22d3ee" fillOpacity={0.22} stroke="#67e8f9" strokeWidth={2} />}
                 <circle cx={x} cy={y} r={used ? 6 : 3.5}
                   fill={used ? 'var(--advis-text)' : 'var(--advis-canvas)'} stroke="var(--advis-text-muted)" />
               </g>

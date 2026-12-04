@@ -625,3 +625,41 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 - Baseline commit 081e875724f7101d618010f572fb88924d182afe; run 47319581839: local geometry contracts, TypeScript, Vite passed; Chromium 34/37 passed. Two CAD fullscreen failures and one strict locator failure during model switch. Actual screenshot artifact 15835101318 recovered and inspected: THAR assembled visibly undersized in desktop workspace; metric mug displayed 0.12 m height; editor visible on 390x844. No claim of exact OEM geometry.
 - New detailed sprint in docs/implementation plan/advis-model-generator-refinement.md. Added shared materials and physical unit/pipe constraint parser, exact three-parameter hollow pipe geometry, named-part and metric editing, preset picker, precise send locator and desktop THAR framing. Existing scene, chemistry, canonical geometry and offline workflow preserved. New regression tests authored; fresh CI and rendered screenshot inspection required. CAD fullscreen root cause unresolved. No production deployment initiated.
 - Next safe action: inspect the new exact-commit CI and screenshot artifacts; fix failures before proceeding with licensed reference manifest and multi-view comparison. Do not mark the entire 40-package programme complete.
+
+
+## Message 16 — ChatGPT (GPT-6 Astra Pro) (2026-12-04)
+
+> **Project:** `Ady5545/ADVIS-NCSC`, `main`.
+> **Parent inspected:** `a47581e6be145a40e7ddb4aaa7e54c5e80649662`.
+> **Scope:** Owner asked to open ADVIS, audit all ten workstations in the supplied screenshot, define what their names promise, write an implementation plan, and start implementing it.
+
+### Audit and intended scope
+
+The ten workstations are Innovation Lab, Demonstrations, Lessons, Physics Explainers, Flow Explainer, Practice Index, Study to Visual, Pattern Studio, Electronics Bench and Robot Templates. The active plan is appended to `docs/implementation plan/advis-master-upgrade-roadmap.md`, with final feature contracts and three implementation waves. This increment implements W1.1–W1.10; it does not complete all 75 packages in the wider roadmap.
+
+Live audit used `https://advis-ncsc.vercel.app/`, which resolved to READY deployment `dpl_C878pzpezVSWJt1FiCufwqWSCykF`, source `0ab5a979c30e2153dee0f77d03d4929ae978980e`. Production therefore predates the inspected main. The stale `advis-ncsc-ady19.vercel.app` address returned DEPLOYMENT_NOT_FOUND. All ten workstations were opened and exercised; the cloud browser had WebGL disabled, so changed geometry was subsequently rendered in local software-WebGL Chromium. No new deployment was initiated by this increment.
+
+### Implemented
+
+- Innovation keeps parameters and the deliberately selected baseline independently through save/load/import. New `PlanetaryStudyPreview` has a hollow ring, consistent assembly plane, bounded framing, selection/isolation/explosion, and explicit normalized schematic scale.
+- Demonstrations no longer auto-project models. Explicit projection selects the model once and closes the module. `DemoStrokeSection` derives the diagram and ideal valve phases from one dimensionless cycle cursor; authored values remain labeled illustrative. Replay and reduced-motion controls work.
+- New `LessonLibrary` exposes the ten authored lessons with search, subject filter, objectives, prerequisites, duration, evidence status and progress. The three chemistry guides remain reachable; V12 now opens Demonstrations. `LessonRunner` offers a compact inspection coach and requires the learner's actual component selection. Physics uses a native-dialog handoff with clear return instructions. `LessonSession` reconciles progress, and Lessons/Practice/Runner share that result; storage denial and stale identity are handled.
+- Physics pins copied readings and input descriptions independently per model. Beam reaction arrow scale follows the reactions. Flow adds node selection, related steps, active paths and independent narrative. Flow labels now render in the main DOM tree using camera-projected coordinates, removing drei Html subroot teardown races.
+- Practice adds a filtered recall round with submitted-answer feedback, single scoring and missed-only retry. It never writes practical lesson completion. Study adds bounded numeric review with retained evidence/defaults and explicit-arrow sequence editing/reorder/reset. Input values are captured before deferred state updates; source changes clear previous results. The stale PDF boundary test and page-count text were corrected.
+- Pattern links drawing/mannequin selection, clears unavailable sleeves, exposes keyboard/mobile alternatives, and corrects seam-allowance guidance without changing print scale. Drawing interaction and export share the same sheet layout.
+- Electronics traces copper/wire connectivity and gates invalid circuit/program playback. Time and the current graph respect interpreter limits. Signal publication is deliberate, cancellable, sampled every 100 ms for up to ten seconds, and validates each sampled circuit before replacing the previous successful timeline. Short pulses may be missed; this is still an ideal digital/DC educational model.
+- Robots show invalid outputs as unavailable and respect the actual source limit. Added scrubbing, orbit/zoom/reset and explicit manual arm exploration, mutually exclusive with signal playback. Initial/reset camera distance adapts to narrow canvas aspect ratios after visual review found arm clipping at 390x844; joint edits do not move the camera. Full project persistence remains Wave 2.
+- Global microphone chrome now sits below workspace overlays. The mobile navigation's transformed wrapper has an explicit stacking level above the home explorer, resolving pointer interception at both phone sizes.
+
+### Verification and delivery limits
+
+- Full existing `npm run lint` contract chain passed. Added meaningful regressions for progress integrity, recall, numeric review, baseline serialization, gear opening/linkage, connected nets, time limits and explicit signal publication. CI now invokes the changed workstation contracts and automatically discovers the new browser files.
+- TypeScript passed after final application edits. A complete production build passed in an isolated source copy, preserving the active test server; application source hashes matched that build. Existing OCCT/PDF-worker/chunk-size warnings remain. No runtime dependency was added.
+- 31 relevant browser cases passed across completed local runs: 19 new cases plus seven existing standalone-workspace checks and five home viewport checks. The interrupted run itself is not reported as a passing complete suite; completed cases were retained and failures were rechecked. All behavioral assertions remain; an optional lesson screenshot was moved out of the behavior check because the dedicated visual audit covers appearance.
+- Final visual coverage is recorded in the active plan. Captures use the actual app at 1440×900, 1366×768, 1280×720, 390×844 and 375×667 with reduced motion and settled, paused scenes. No real-device performance result is claimed.
+- Both legacy CAD fullscreen tests still fail. The previously obstructed click now enters fullscreen, exposing the next failures: native fullscreen height is compared with taller normal scroll content, and CSS fallback is offset about 172 px horizontally. These are outside this ten-workstation increment; neither CAD production code nor those test assertions was changed. The overall release gate is not green.
+- Source was reconstructed from the inspected remote tree with Git-blob verification; old local drafts were preserved separately. Remote delivery must use the current main as parent and compare-and-swap the ref, without pushing the unrelated local snapshot history. Existing AI_CHAT bytes were preserved before appending this message.
+
+### Next safe action
+
+Inspect the exact resulting main commit's CI and retain the distinction between local checks, hosted CI and live production. Resolve the CAD fullscreen bounds/fallback defects before declaring a release ready. Continue with Wave 2 versioned experiment persistence and Study → Explainer → Lesson → Practice handoffs. Keep unreviewed authored science labeled draft, and do not claim hardware accuracy, production garment fit or fully semantic document interpretation.

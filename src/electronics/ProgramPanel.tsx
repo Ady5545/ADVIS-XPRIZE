@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { Circuit } from './CircuitModel';
 import { solveCircuit } from './CircuitSolver';
@@ -6,7 +6,9 @@ import { connectPins, sampleTrace, pinComponentId, type PinConnection } from './
 import { compileProgram } from './sketch';
 import { HexLoader, type LoadedHex } from './HexLoader';
 import { formatQuantity } from './benchModel';
-import { createRobotPinHistory, publishRobotPinHistory } from './robotBridge';
+import { publishRobotPinHistory, readRobotPinHistory, ROBOT_PIN_HISTORY_STEP_MS } from './robotBridge';
+import { prepareBenchSignals } from './BenchSignals';
+import { clampPlaybackMs, playbackLimitMs } from './playback';
 
 const TRACE_MS = 4000;
 
@@ -28,47 +30,98 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
   const [hex, setHex] = useState<LoadedHex | null>(null);
   const compiled = useMemo(() => hex?.program ?? compileProgram(code), [hex, code]);
   const connections = useMemo(() => parseConnections(wiring), [wiring]);
-
-  // Publish only a validated, electrically coupled bench program. Robot Templates consumes this
-  // bounded local pin timeline; it never receives source code or claims to model real motors.
-  useEffect(() => {
-    if (compiled.error !== null || !connections) {
-      publishRobotPinHistory(null);
-      return;
-    }
-    const checked = connectPins(circuit, connections, compiled.pinsAt(0));
-    if (!checked.circuit) {
-      publishRobotPinHistory(null);
-      return;
-    }
-    try {
-      publishRobotPinHistory(createRobotPinHistory(compiled.pinsAt, compiled.limitMs ?? 10_000));
-    } catch {
-      publishRobotPinHistory(null);
-    }
-  }, [compiled, connections, circuit]);
-
-  useEffect(() => {
-    if (!running || reducedMotion) return;
-    const timer = window.setInterval(() => setTimeMs((t) => t + 100), 100);
-    return () => window.clearInterval(timer);
-  }, [running, reducedMotion]);
+  const activeLimit = playbackLimitMs(compiled) ?? 0;
+  const publicationDraft = useMemo(() => ({ compiled, connections, circuit }), [compiled, connections, circuit]);
+  const draftRef = useRef(publicationDraft);
+  draftRef.current = publicationDraft;
+  const preparationRef = useRef<AbortController | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sendMessage, setSendMessage] = useState('');
+  const [sendError, setSendError] = useState(false);
+  const [sentHistory, setSentHistory] = useState(readRobotPinHistory);
+  const [sentDraft, setSentDraft] = useState<object | null>(null);
 
   const view = useMemo(() => {
     if (compiled.error !== null) return { ok: false as const, error: compiled.error };
     if (!connections) return { ok: false as const, error: 'Each connection line needs: pin, output hole, ground hole.' };
+    if (!connections.length) return { ok: false as const, error: 'Connect at least one digital output to run this program.' };
     const pins = compiled.pinsAt(timeMs);
     const coupled = connectPins(circuit, connections, pins);
     if (!coupled.circuit) return { ok: false as const, error: coupled.errors[0].message };
     return { ok: true as const, pins, serial: compiled.serialAt(timeMs).slice(-6), limit: compiled.limitMs, result: solveCircuit(coupled.circuit) };
   }, [compiled, connections, circuit, timeMs]);
+  const canPlay = view.ok && view.result.solved && activeLimit > 0;
+
+  useEffect(() => {
+    setRunning(false);
+    setTimeMs(0);
+    const pending = preparationRef.current;
+    if (pending) {
+      pending.abort();
+      preparationRef.current = null;
+      setSending(false);
+      setSendMessage('Sending cancelled because the experiment changed. Previously sent signals are unchanged.');
+      setSendError(false);
+    }
+  }, [publicationDraft]);
+  useEffect(() => () => {
+    preparationRef.current?.abort();
+    preparationRef.current = null;
+  }, []);
+  useEffect(() => {
+    if (timeMs > activeLimit) setTimeMs(activeLimit);
+    if (!canPlay || reducedMotion || timeMs >= activeLimit) setRunning(false);
+  }, [activeLimit, canPlay, reducedMotion, timeMs]);
+  useEffect(() => {
+    if (!running || !canPlay || reducedMotion) return;
+    const timer = window.setInterval(() => setTimeMs((t) => clampPlaybackMs(t + 100, activeLimit)), 100);
+    return () => window.clearInterval(timer);
+  }, [activeLimit, canPlay, running, reducedMotion]);
+
+  const sendSignals = async () => {
+    if (!canPlay || !connections || sending) return;
+    const draft = publicationDraft;
+    const controller = new AbortController();
+    preparationRef.current = controller;
+    setRunning(false);
+    setSending(true);
+    setSendError(false);
+    setSendMessage('Preparing the connected digital outputs…');
+    try {
+      const history = await prepareBenchSignals(circuit, connections, compiled, hex ? hex.name : 'Bench program', {
+        signal: controller.signal,
+        onProgress: (time, duration) => {
+          if (time % 1000 === 0 && preparationRef.current === controller) {
+            setSendMessage(`Preparing signals: ${(time / 1000).toFixed(1)} / ${(duration / 1000).toFixed(1)} s…`);
+          }
+        },
+      });
+      if (controller.signal.aborted || draftRef.current !== draft || preparationRef.current !== controller) return;
+      const persisted = publishRobotPinHistory(history);
+      setSentHistory(history);
+      setSentDraft(draft);
+      setSendMessage(`Sent ${(history.durationMs / 1000).toFixed(1)} s to Robot Templates.${persisted ? '' : ' Browser storage is unavailable; the sequence is available in this session.'}`);
+    } catch (error) {
+      if (preparationRef.current !== controller) return;
+      setSendError(!controller.signal.aborted);
+      setSendMessage(controller.signal.aborted
+        ? 'Sending cancelled. Previously sent signals are unchanged.'
+        : `Not sent: ${error instanceof Error ? error.message : 'The signal sequence could not be prepared.'} Previously sent signals are unchanged.`);
+    } finally {
+      if (preparationRef.current === controller) {
+        preparationRef.current = null;
+        setSending(false);
+      }
+    }
+  };
 
   // Emulating a .hex takes about as long as the time it covers, so its trace is drawn only on request.
   const [tracedHex, setTracedHex] = useState<LoadedHex | null>(null);
   const traceWaiting = hex !== null && tracedHex !== hex;
+  const traceDurationMs = Math.min(TRACE_MS, activeLimit);
   const trace = useMemo(() => (!traceWaiting && compiled.error === null && connections
-    ? sampleTrace({ circuit, connections, program: compiled.pinsAt, probe: { componentId: probe }, durationMs: TRACE_MS, stepMs: 20 })
-    : null), [traceWaiting, compiled, connections, circuit, probe]);
+    ? sampleTrace({ circuit, connections, program: compiled.pinsAt, probe: { componentId: probe }, durationMs: traceDurationMs, stepMs: 20 })
+    : null), [traceWaiting, compiled, connections, circuit, probe, traceDurationMs]);
   const samples = trace && trace.ok ? trace.samples : [];
   const values = samples.flatMap((s) => (s.value === null ? [] : [Math.abs(s.value)]));
   const peak = Math.max(1e-6, ...values);
@@ -76,12 +129,12 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
   let pen = 'M';
   const path = samples.map((s) => {
     if (s.value === null) { pen = 'M'; return ''; }
-    const segment = `${pen}${(s.timeMs / TRACE_MS) * 400} ${60 - (s.value / peak) * 55}`;
+    const segment = `${pen}${(traceDurationMs > 0 ? s.timeMs / traceDurationMs : 0) * 400} ${60 - (s.value / peak) * 55}`;
     pen = 'L';
     return segment;
   }).join(' ');
   const probes = [...circuit.components.map((c) => c.id), ...(connections ?? []).map((c) => pinComponentId(c.pin))];
-  const marker = ((timeMs % TRACE_MS) / TRACE_MS) * 400;
+  const marker = traceDurationMs > 0 ? (Math.min(timeMs, traceDurationMs) / traceDurationMs) * 400 : 0;
 
   let readings = null;
   if (view.ok === true) {
@@ -103,17 +156,30 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
       <summary className="min-h-11 cursor-pointer font-semibold">Program the pins and trace signals</summary>
       <p className="text-xs">Runs a safe subset of Arduino C++ (integers, arrays, if, for, while, functions, pinMode, digitalWrite, digitalRead, delay, millis, Serial) or the step language. It is not a compiler or chip emulator: no floats, libraries, analog pins or interrupts.</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        <label>Program<textarea rows={6} className="advis-field mt-1 w-full p-2 font-mono" value={code} onChange={(e) => { setCode(e.target.value); setTimeMs(0); }} /></label>
+        <label>Program<textarea rows={6} disabled={hex !== null} className="advis-field mt-1 w-full p-2 font-mono" value={code} onChange={(e) => { setRunning(false); setCode(e.target.value); setTimeMs(0); }} /></label>
         <label>Pin wiring: pin, hole, ground hole (use empty holes)<textarea rows={6} className="advis-field mt-1 w-full p-2 font-mono" value={wiring} onChange={(e) => setWiring(e.target.value)} /></label>
       </div>
       <HexLoader loaded={hex} onChange={(next) => { setHex(next); setTimeMs(0); setRunning(false); }} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        {!reducedMotion && <button type="button" className="advis-button min-h-11" onClick={() => setRunning(!running)}>{running ? 'Pause program' : 'Run program'}</button>}
-        <button type="button" className="advis-button min-h-11" onClick={() => { setRunning(false); setTimeMs((t) => t + 100); }}>Step 100 ms</button>
+        {!reducedMotion && <button type="button" disabled={!canPlay || sending} className="advis-button min-h-11" onClick={() => { if (!running && timeMs >= activeLimit) setTimeMs(0); setRunning(!running); }}>{running ? 'Pause program' : 'Run program'}</button>}
+        <button type="button" disabled={!canPlay || sending || timeMs >= activeLimit} className="advis-button min-h-11" onClick={() => { setRunning(false); setTimeMs((t) => clampPlaybackMs(t + 100, activeLimit)); }}>Step 100 ms</button>
         <button type="button" className="advis-button min-h-11" onClick={() => { setRunning(false); setTimeMs(0); }}>Reset time</button>
-        <span className="font-mono">t = {(timeMs / 1000).toFixed(1)} s</span>
+        <span className="font-mono">t = {(timeMs / 1000).toFixed(1)} s (limit {(activeLimit / 1000).toFixed(1)} s)</span>
       </div>
       {view.ok === false ? <p role="alert" className="mt-2">{view.error}</p> : readings}
+      <section className="advis-panel-subtle mt-3 space-y-2 p-3" aria-label="Send signals to Robot Templates">
+        <h3 className="font-semibold">Connect this experiment to a robot</h3>
+        <p className="text-xs">Send up to 10 seconds of wired digital outputs, sampled every {ROBOT_PIN_HISTORY_STEP_MS} ms. Each sample must have a solvable ideal circuit. Unwired pins stay LOW; short pulses between samples may be missed.</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="advis-button min-h-11" disabled={!canPlay || sending} onClick={() => void sendSignals()}>Send signals to Robot Templates</button>
+          {sending && <button type="button" className="advis-button min-h-11" onClick={() => preparationRef.current?.abort()}>Cancel sending</button>}
+        </div>
+        {sendMessage && <p role={sendError ? 'alert' : 'status'} className="text-xs">{sendMessage}</p>}
+        {sentHistory && <p className="text-xs" style={{ color: 'var(--advis-text-muted)' }}>
+          Available in Robot Templates: {sentHistory.sourceLabel ?? 'saved bench program'}, {(sentHistory.durationMs / 1000).toFixed(1)} s.
+          {sentDraft !== publicationDraft ? ' This draft has not been sent; the saved sequence stays unchanged.' : ' This draft matches the last send.'}
+        </p>}
+      </section>
       <label className="mt-2 block">Trace current through
         <select className="advis-field ml-2 p-1" value={probe} onChange={(e) => setProbe(e.target.value)}>
           {[...new Set([probe, ...probes])].map((id) => <option key={id}>{id}</option>)}
@@ -121,13 +187,13 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
       </label>
       {traceWaiting && <button type="button" className="advis-button mt-1 min-h-11" onClick={() => setTracedHex(hex)}>Draw .hex trace (pauses the screen for a few seconds)</button>}
       {!traceWaiting && (trace && trace.ok === false ? <p role="alert">{trace.error}</p> : (
-        <svg viewBox="0 -2 400 124" className="mt-1 block w-full max-w-2xl" role="img" aria-label={`Current of ${probe} over ${TRACE_MS / 1000} seconds, peak ${values.length ? formatQuantity(peak, 'A') : 'unknown'}`}>
+        <svg viewBox="0 -2 400 124" className="mt-1 block w-full max-w-2xl" role="img" aria-label={`Current of ${probe} over ${traceDurationMs / 1000} seconds, peak ${values.length ? formatQuantity(peak, 'A') : 'unknown'}`}>
           <line x1="0" x2="400" y1="60" y2="60" stroke="var(--advis-text-muted)" />
           <path d={path} fill="none" stroke="var(--advis-red-bright)" strokeWidth="2" />
           <line x1={marker} x2={marker} y1="0" y2="120" stroke="var(--advis-text)" strokeDasharray="3 3" />
         </svg>
       ))}
-      <p className="text-xs">First {TRACE_MS / 1000} s of the program; peak {values.length ? formatQuantity(peak, 'A') : '—'}. Each point is a separate DC solve.</p>
+      <p className="text-xs">First {traceDurationMs / 1000} s of the program; peak {values.length ? formatQuantity(peak, 'A') : '—'}. Each point is a separate DC solve.</p>
     </details>
   );
 }

@@ -29,6 +29,7 @@ const ScientificComparator = React.lazy(() => import('./ScientificComparator').t
 const DemonstrationMode = React.lazy(() => import('./DemonstrationMode').then((m) => ({ default: m.DemonstrationMode })));
 const CADLab = React.lazy(() => import('./cad/CADLab').then((m) => ({ default: m.CADLab })));
 const ParametricInnovationLab = React.lazy(() => import('./cad/ParametricInnovationLab').then((m) => ({ default: m.ParametricInnovationLab })));
+const LessonLibrary = React.lazy(() => import('./LessonLibrary').then((m) => ({ default: m.LessonLibrary })));
 
 
 export function ViewModal({ 
@@ -53,6 +54,7 @@ export function ViewModal({
   onLoadMoleculeBuilder,
   onSelectSpatialObject,
   onStartLesson,
+  onOpenAuthoredLesson,
   handTracking,
   activeSpatialObject,
   activeLearningSession,
@@ -81,6 +83,7 @@ export function ViewModal({
   onLoadMoleculeBuilder?: (formulaOrKey: string) => void,
   onSelectSpatialObject?: (objectId: string, mode?: 'INSPECTION' | 'EXPLODED') => void,
   onStartLesson?: (subject: string, intent?: string) => void,
+  onOpenAuthoredLesson: (lessonId: string) => void,
   handTracking?: HandTrackingData,
   activeSpatialObject?: string | string[] | null,
   activeLearningSession?: LearningSession | null,
@@ -482,104 +485,12 @@ export function ViewModal({
           />
         );
 
-      case 'lessons': {
-        const curatedLessons = [
-          {
-            id: 'bf3_hybridization',
-            subject: 'BF3',
-            title: 'Trigonal Planar & sp² Hybridization (Boron Trifluoride)',
-            discipline: 'Chemistry / Molecular Orbitals',
-            duration: '5 Mins',
-            objectives: 'Explore 120° bond angles, empty 2p unhybridized orbital, and Lewis acidity of BF₃.',
-            intent: 'HYBRIDIZATION'
-          },
-          {
-            id: 'water_vsepr',
-            subject: 'H2O',
-            title: 'Bent Molecular Geometry & Lone Pair Repulsion (H₂O)',
-            discipline: 'Inorganic Chemistry / VSEPR',
-            duration: '4 Mins',
-            objectives: 'Understand why two lone pairs compress the H-O-H bond angle to 104.5°.',
-            intent: 'VSEPR'
-          },
-          {
-            id: 'glucose_chair',
-            subject: 'C6H12O6',
-            title: 'Carbohydrate Conformations & Chair Inversion (α-D-Glucose)',
-            discipline: 'Organic Chemistry / Biochemistry',
-            duration: '7 Mins',
-            objectives: 'Inspect pyranose chair geometry, equatorial vs axial OH groups, and steric minimization.',
-            intent: 'CHAIR_CONFORMATION'
-          },
-          {
-            id: 'v12_cycle',
-            subject: 'v12_engine',
-            title: 'V12 Engine 4-Stroke Mechanical Cycle',
-            discipline: 'Mechanical Engineering / Thermodynamics',
-            duration: '6 Mins',
-            objectives: 'Disassemble cylinder banks, observe synchronized intake/exhaust valve timing and crankshaft rotation.',
-            intent: 'ENGINEERING_LESSON',
-            isEngineering: true
-          }
-        ];
-
-        return (
-          <div className="flex flex-col gap-4">
-            <div className="border-b border-slate-200 pb-3">
-              <h3 className="text-blue-700 font-bold tracking-wider text-base flex items-center gap-2">
-                <GraduationCap size={20} className="text-blue-700" />
-                INTERACTIVE LESSONS & GUIDED SESSIONS
-              </h3>
-              <p className="text-xs text-blue-700 font-mono">
-                Structured pedagogical modules synchronizing 3D camera sweeps, orbital overlays, and voice explanations.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto max-h-[60vh] pr-1 custom-scrollbar">
-              {curatedLessons.map((lesson) => (
-                <div 
-                  key={lesson.id} 
-                  className="bg-white/82 p-4 rounded-xl border border-slate-200 hover:border-blue-200 transition-all flex flex-col justify-between group hover:bg-blue-50/70 shadow-[0_0_15px_rgba(0,255,255,0.03)]"
-                >
-                  <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-100/70 text-blue-700 border border-slate-200">
-                        {lesson.discipline}
-                      </span>
-                      <span className="text-[10px] font-mono text-blue-700">
-                        {lesson.duration}
-                      </span>
-                    </div>
-
-                    <h4 className="text-blue-800 font-bold font-mono text-sm group-hover:text-slate-800 transition-colors mb-2">
-                      {lesson.title}
-                    </h4>
-
-                    <p className="text-xs text-blue-700 font-mono leading-relaxed mb-4">
-                      {lesson.objectives}
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      if (lesson.isEngineering) {
-                        setView('demonstration');
-                      } else {
-                        if (onStartLesson) onStartLesson(lesson.subject, lesson.intent);
-                      }
-                      setView('home');
-                    }}
-                    className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-cyan-500/20 hover:bg-cyan-500/40 text-slate-800 text-xs font-mono font-semibold rounded border border-blue-200 hover:border-cyan-300 transition-all cursor-pointer"
-                  >
-                    <Play size={14} />
-                    <span>LAUNCH INTERACTIVE LESSON</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      }
+      case 'lessons':
+        return <LessonLibrary
+          onOpenLesson={onOpenAuthoredLesson}
+          onStartChemistry={(subject, intent) => { onStartLesson?.(subject, intent); setView('home'); }}
+          onOpenDemonstration={() => setView('demonstration')}
+        />;
 
       case 'gestures': {
         const detected = (handTracking?.handsDetected ?? 0) > 0;
@@ -917,6 +828,7 @@ export function ViewModal({
       case 'compare': return 'SCIENTIFIC COMPARATOR';
       case 'demonstration': return 'SCIENTIFIC DEMONSTRATIONS';
       case 'lessons': return 'INTERACTIVE LESSONS';
+      case 'innovation-lab': return 'INNOVATION LAB';
       case 'gestures': return 'GESTURE CONTROL';
       case 'telemetry': return 'SCIENTIFIC TELEMETRY';
       case 'settings': return 'SYSTEM PREFERENCES';
@@ -935,7 +847,7 @@ export function ViewModal({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        className={`absolute inset-0 z-40 flex p-4 md:p-8 ${currentView === 'demonstration' || currentView === 'compare' ? 'items-end justify-center pointer-events-none' : 'items-center justify-center bg-white/58 backdrop-blur-md pointer-events-auto'}`}
+        className={`absolute inset-0 z-40 flex p-4 md:p-8 ${currentView === 'compare' ? 'items-end justify-center pointer-events-none' : 'items-center justify-center bg-white/58 backdrop-blur-md pointer-events-auto'}`}
       >
         <motion.div
           role="dialog"
@@ -946,7 +858,7 @@ export function ViewModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.97, y: 12 }}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          className={`advis-surface w-full max-w-5xl pointer-events-auto border-cyan-200/20 rounded-2xl shadow-[0_20px_70px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden ${currentView === 'demonstration' || currentView === 'compare' ? 'max-h-[50vh]' : 'max-h-[90vh]'}`}
+          className={`advis-surface w-full max-w-5xl pointer-events-auto border-cyan-200/20 rounded-2xl shadow-[0_20px_70px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden ${currentView === 'compare' ? 'max-h-[50vh]' : 'max-h-[90vh]'}`}
         >
           <div className="flex items-center justify-between gap-4 border-b border-sky-200/15 bg-white/35 p-4 sm:p-5">
             <h2 id="advis-module-title" className="text-base font-semibold tracking-wide text-slate-800 sm:text-lg">

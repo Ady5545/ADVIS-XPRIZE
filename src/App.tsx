@@ -2131,7 +2131,7 @@ function AppContent() {
   return (
     <GestureProvider handTracking={handTracking} isSpatial={isSpatial}>
       <div ref={containerRef} className={`relative w-screen h-screen overflow-hidden font-sans transition-colors duration-500 ${isEngineeringMode ? 'bg-[#101013] text-slate-900 selection:bg-red-500/20' : 'bg-[#080809] text-slate-800 selection:bg-red-500/20'}`}>
-      <div className="hidden lg:flex fixed right-4 top-4 z-[120] flex-col items-end gap-1.5 pointer-events-auto">
+      <div className="hidden lg:flex fixed right-4 top-4 z-[40] flex-col items-end gap-1.5 pointer-events-auto">
         <button
           type="button"
           onClick={toggleWakeWord}
@@ -2345,7 +2345,7 @@ function AppContent() {
 
     {/* UI Layer */}
     <div className="absolute inset-0 z-10 flex flex-col pointer-events-none opacity-100">
-      <div className={`transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'opacity-0 pointer-events-none -translate-y-full' : 'opacity-100 translate-y-0'}`}>
+      <div className={`relative z-30 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'opacity-0 pointer-events-none -translate-y-full' : 'opacity-100 translate-y-0'}`}>
         <MobileNav currentView={currentView} setView={setCurrentView} />
       </div>
       <div className="flex-1 flex overflow-hidden p-2 md:p-6 gap-6 relative mt-16 lg:mt-0">
@@ -2493,6 +2493,7 @@ function AppContent() {
           selectedComponentId={selectedComponentId}
           onOpenModel={handleOpenLessonModel}
           onAction={handleLessonAction}
+          onOpenExplainer={(modelId) => { setPhysicsInitial({ modelId, parameters: {} }); setCurrentView('physics-explainers'); }}
         />
       </React.Suspense>
     )}
@@ -2631,6 +2632,7 @@ function AppContent() {
             setCurrentSpatialObject(null);
             setActiveLearningSession(buildChemistryLesson(subject, intent || 'VSEPR', 'TEACH_ME'));
           }}
+          onOpenAuthoredLesson={(lessonId) => { setRequestedLessonId(lessonId); setCurrentView('home'); setShowLessonRunner(true); }}
           handTracking={handTracking}
           activeSpatialObject={currentSpatialObject}
           activeLearningSession={activeLearningSession}

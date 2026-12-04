@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useReducedMotion } from 'framer-motion';
+import { DemoStrokeSection } from './scientific/DemoStrokeSection';
 import { 
   PlayCircle, 
   PauseCircle, 
@@ -36,12 +38,20 @@ interface DemoScript {
   steps: DemoStep[];
 }
 
+const SCRIPT_LABELS: Record<string, string> = {
+  four_stroke_scientific: 'Four-stroke engine',
+  human_cardiovascular_atlas: 'Circulation',
+  v12_cycle: 'V12 engine',
+  heliomotion_tracking: 'Solar tracker',
+  vsepr_progression: 'Molecular geometry',
+};
+
 const DEMO_SCRIPTS: DemoScript[] = [
   {
     id: 'four_stroke_scientific',
     title: 'Four-Stroke Thermodynamic & Kinematic Engine',
     category: 'Thermodynamics & Kinematics',
-    overview: 'Full kinematic simulation of the 4-Stroke Otto cycle (720°) with synchronized real-time P-V indicator diagram, moving piston, rotating crankshaft, and timed valvetrain.',
+    overview: 'Scrub two crankshaft revolutions to follow a piston and its valves through intake, compression, power, and exhaust.',
     steps: [
       {
         title: 'Stroke 1: Intake Stroke (0° - 180°)',
@@ -106,7 +116,7 @@ const DEMO_SCRIPTS: DemoScript[] = [
     id: 'v12_cycle',
     title: 'V12 Engine 4-Stroke Thermodynamic Cycle',
     category: 'Mechanical Kinematics',
-    overview: 'High-precision mechanical sequence illustrating Intake, Compression, Power, and Exhaust strokes across 12 synchronized cylinders.',
+    overview: 'Follow the four phases of an idealized cylinder cycle, then open the V12 reference model for separate inspection.',
     steps: [
       {
         title: 'Stroke 1: Intake Phase',
@@ -225,45 +235,47 @@ export const DemonstrationMode: React.FC<DemonstrationModeProps> = ({
   onClose
 }) => {
   const [activeScriptId, setActiveScriptId] = useState<string>('v12_cycle');
-  const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
+  const [cursor, setCursor] = useState(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const reducedMotion = Boolean(useReducedMotion());
 
   const activeScript = DEMO_SCRIPTS.find(s => s.id === activeScriptId) || DEMO_SCRIPTS[0];
+  const isEngine = activeScriptId === 'v12_cycle' || activeScriptId === 'four_stroke_scientific';
+  const end = activeScript.steps.length * 180;
+  const currentStepIndex = Math.min(activeScript.steps.length - 1, Math.floor(cursor / 180));
   const currentStep = activeScript.steps[currentStepIndex] || activeScript.steps[0];
 
-  // Auto-advance when playing
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    if (isPlaying) {
-      timer = setInterval(() => {
-        setCurrentStepIndex(prev => {
-          if (prev < activeScript.steps.length - 1) {
-            return prev + 1;
-          } else {
-            setIsPlaying(false);
-            return prev;
-          }
-        });
-      }, 5000);
-    }
-    return () => {
-      if (timer) clearInterval(timer);
-    };
-  }, [isPlaying, activeScript.steps.length]);
+  const seek = (value: number) => {
+    setIsPlaying(false);
+    setCursor(Math.max(0, Math.min(value, end)));
+  };
 
-  // When step changes, optionally project model
-  
   useEffect(() => {
-    handleApplyStep(currentStep);
-  }, [activeScriptId, currentStepIndex]);
+    if (reducedMotion) setIsPlaying(false);
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    if (!isPlaying || reducedMotion) return;
+    const started = performance.now();
+    const origin = cursor;
+    const tick = () => {
+      const next = Math.min(end, origin + (performance.now() - started) * 0.036);
+      setCursor(next);
+      if (next >= end) setIsPlaying(false);
+    };
+    const timer = window.setInterval(tick, isEngine ? 50 : 250);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, end, isEngine, reducedMotion]);
 
   const handleApplyStep = (step: DemoStep) => {
+    setIsPlaying(false);
     if (step.modelTarget) {
       if (step.modelTarget.type === 'mol') {
         onSelectMolecule(step.modelTarget.id);
       } else {
         onSelectSpatialObject(step.modelTarget.id);
       }
+      onClose?.();
     }
   };
 
@@ -278,7 +290,7 @@ export const DemonstrationMode: React.FC<DemonstrationModeProps> = ({
             INTERACTIVE SCIENTIFIC DEMONSTRATION SUITE
           </h3>
           <p className="text-xs text-blue-700">
-            Step-by-step physical and orbital thermodynamic simulations with synchronized stage parameters.
+            Choose a sequence, inspect a phase, or project its model into the workspace.
           </p>
         </div>
 
@@ -287,9 +299,10 @@ export const DemonstrationMode: React.FC<DemonstrationModeProps> = ({
           {DEMO_SCRIPTS.map(script => (
             <button
               key={script.id}
+              aria-pressed={activeScriptId === script.id}
               onClick={() => {
                 setActiveScriptId(script.id);
-                setCurrentStepIndex(0);
+                setCursor(0);
                 setIsPlaying(false);
               }}
               className={`px-3 py-1 rounded transition-all cursor-pointer ${
@@ -298,7 +311,7 @@ export const DemonstrationMode: React.FC<DemonstrationModeProps> = ({
                   : 'text-blue-700 hover:text-blue-800'
               }`}
             >
-              {script.title.split(' ')[0]} {script.title.split(' ')[1]}
+              {SCRIPT_LABELS[script.id]}
             </button>
           ))}
         </div>
@@ -320,10 +333,9 @@ export const DemonstrationMode: React.FC<DemonstrationModeProps> = ({
         {activeScript.steps.map((step, idx) => (
           <button
             key={idx}
+            aria-current={currentStepIndex === idx ? "step" : undefined}
             onClick={() => {
-              setCurrentStepIndex(idx);
-              setIsPlaying(false);
-              handleApplyStep(step);
+              seek(idx * 180);
             }}
             className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
               currentStepIndex === idx
@@ -336,6 +348,8 @@ export const DemonstrationMode: React.FC<DemonstrationModeProps> = ({
           </button>
         ))}
       </div>
+
+      {isEngine && <DemoStrokeSection angle={cursor} onSeek={seek} />}
 
       {/* ACTIVE STEP DETAILS CARD */}
       <div className="bg-white/90 p-4 rounded-xl border border-blue-200/40 space-y-4 shadow-[0_0_25px_rgba(6,182,212,0.15)]">
@@ -364,7 +378,8 @@ export const DemonstrationMode: React.FC<DemonstrationModeProps> = ({
           {currentStep.description}
         </p>
 
-        {/* Realtime Parameters Grid */}
+        <h4 className="text-xs font-semibold text-blue-800">Illustrative phase examples</h4>
+        <p className="text-xs text-blue-700">These authored examples are not measurements from the projected model. {isEngine && 'The diagram shows an idealized cycle. '}Projecting a model opens a separate inspection.</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
           {Object.entries(currentStep.parameters).map(([k, v]) => (
             <div key={k} className="bg-white/80 p-2.5 rounded-lg border border-blue-200/20">
@@ -381,32 +396,35 @@ export const DemonstrationMode: React.FC<DemonstrationModeProps> = ({
               onClick={() => {
                 if (currentStepIndex > 0) {
                   const prev = currentStepIndex - 1;
-                  setCurrentStepIndex(prev);
-                  handleApplyStep(activeScript.steps[prev]);
+                  seek(prev * 180);
                 }
               }}
               disabled={currentStepIndex === 0}
+              aria-label="Previous demonstration step"
               className="p-1.5 rounded bg-white hover:bg-blue-50 border border-blue-200/30 disabled:opacity-30 cursor-pointer text-blue-700"
               title="Previous Step"
             >
               <SkipBack size={16} />
             </button>
-            <button
-              onClick={() => setIsPlaying(!isPlaying)}
+            {!reducedMotion && <button
+              onClick={() => {
+                if (!isPlaying && cursor >= end) setCursor(0);
+                setIsPlaying(!isPlaying);
+              }}
               className="px-3 py-1.5 rounded bg-cyan-500/20 hover:bg-cyan-500/40 border border-blue-200/60 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               {isPlaying ? <PauseCircle size={16} /> : <PlayCircle size={16} />}
-              <span>{isPlaying ? 'Pause Sequence' : 'Auto Play (5s)'}</span>
-            </button>
+              <span>{isPlaying ? 'Pause Sequence' : cursor >= end ? 'Replay sequence' : 'Play sequence'}</span>
+            </button>}
             <button
               onClick={() => {
                 if (currentStepIndex < activeScript.steps.length - 1) {
                   const next = currentStepIndex + 1;
-                  setCurrentStepIndex(next);
-                  handleApplyStep(activeScript.steps[next]);
+                  seek(next * 180);
                 }
               }}
               disabled={currentStepIndex === activeScript.steps.length - 1}
+              aria-label="Next demonstration step"
               className="p-1.5 rounded bg-white hover:bg-blue-50 border border-blue-200/30 disabled:opacity-30 cursor-pointer text-blue-700"
               title="Next Step"
             >
@@ -418,6 +436,7 @@ export const DemonstrationMode: React.FC<DemonstrationModeProps> = ({
             {currentStepIndex + 1} / {activeScript.steps.length} Steps
           </div>
         </div>
+        {reducedMotion && <p className="text-xs text-blue-700">Reduced motion is on. Use the step buttons{isEngine && ' or crank-angle slider'} to explore each phase.</p>}
 
       </div>
 

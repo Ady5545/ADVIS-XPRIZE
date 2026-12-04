@@ -71,6 +71,22 @@ try {
   assert.equal(b.occupantOf(switched.circuit, 'a20').id, 'W2');
   assert.equal(b.occupantOf(switched.circuit, 'j30'), null);
 
+  // A copper trace joins only strips and wires, not the inside of a component.
+  const blank = { components: [], wires: [] };
+  assert.deepEqual([...b.traceConnectedNet(blank, 'a1').holes], ['a1', 'b1', 'c1', 'd1', 'e1']);
+  assert.equal(b.traceConnectedNet(blank, 'T+2').holes.size, 30);
+  assert.equal(b.traceConnectedNet(blank, 'missing').holes.size, 0);
+  const joined = { components: [], wires: [{ id: 'W1', from: 'a1', to: 'f2' }] };
+  const joinedTrace = b.traceConnectedNet(joined, 'c1');
+  assert.equal(joinedTrace.holes.size, 10);
+  assert.equal(joinedTrace.holes.has('j2'), true);
+  assert.equal(joinedTrace.holes.has('f1'), false);
+  assert.equal(b.traceConnectedNet(blank, 'a1').holes.size, 5, 'removing/undoing the wire restores separate nets');
+  const resistorTrace = b.traceConnectedNet(series.circuit, 'a3');
+  assert.equal(resistorTrace.holes.size, 35, 'source rail plus the upper column');
+  assert.equal(resistorTrace.holes.has('a9'), false, 'a resistor is not a copper connection');
+  assert.deepEqual(resistorTrace.terminals.map(({ componentId, hole }) => [componentId, hole]), [['V1', 'T+1'], ['R1', 'a3']]);
+
   // Unknown is a dash, never zero.
   assert.equal(b.formatQuantity(undefined, 'V'), '—');
   assert.equal(b.formatQuantity(0, 'A'), '0 mA');

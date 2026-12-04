@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { MAX_OCR_PAGES, OCR_LANGUAGES, recognisePdf, type OcrLanguage } from './ocr';
 import { MAX_PDF_DOCUMENT_PAGES, readPdfText } from './pdfDocument';
 import { MAX_STUDY_BYTES, checkStudyFile, matchStudyText, type StudyField, type StudyMatch } from './matcher';
+import { reviewStudyValues } from './review';
+import { findNoteSequences, type NoteSequence } from './sequences';
+import { StudySequence } from './StudySequence';
 
 interface Props {
   onClose: () => void;
@@ -12,7 +15,7 @@ interface Props {
 const muted = { color: 'var(--advis-text-muted)' };
 
 const describeField = ({ status, evidence, defaultValue, min, max, unit }: StudyField) => {
-  const fallback = `Using the default, ${defaultValue} ${unit}.`;
+  const fallback = `Model default: ${defaultValue} ${unit}. Review or edit the value below.`;
   if (status === 'found') return `Found: ${evidence[0].value} ${unit}`;
   if (status === 'ambiguous') return `The text gives different values. ${fallback}`;
   if (status === 'out-of-range') return `Outside the supported range ${min} to ${max} ${unit}. ${fallback}`;
@@ -20,7 +23,10 @@ const describeField = ({ status, evidence, defaultValue, min, max, unit }: Study
 };
 
 // Everything taken from the user's text is rendered as React text nodes only.
-function Match({ match, onOpen }: { match: StudyMatch; onOpen: () => void }) {
+function Match({ match, onOpen }: { match: StudyMatch; onOpen: (parameters: Record<string, number>) => void }) {
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const { values, invalid } = match.kind === 'physics'
+    ? reviewStudyValues(match.fields, match.parameters, edits) : { values: {}, invalid: [] };
   return (
     <li className="advis-panel-subtle space-y-3 p-4">
       <h3 className="font-semibold" style={{ color: 'var(--advis-text)' }}>{match.title}</h3>
@@ -32,6 +38,18 @@ function Match({ match, onOpen }: { match: StudyMatch; onOpen: () => void }) {
               <dt className="font-semibold">{field.label}</dt>
               <dd>
                 <p>{describeField(field)}</p>
+                <label className="my-2 flex flex-wrap items-center gap-2">
+                  Value for visual ({field.unit})
+                  <input type="number" step="any" min={field.min} max={field.max}
+                    className="advis-field w-32 p-2" aria-label={`${field.label} in ${field.unit}`}
+                    aria-invalid={invalid.includes(field.key)}
+                    value={edits[field.key] ?? String(match.parameters[field.key] ?? field.defaultValue)}
+                    onChange={(event) => {
+                      const value = event.currentTarget.value;
+                      setEdits((current) => ({ ...current, [field.key]: value }));
+                    }} />
+                </label>
+                {invalid.includes(field.key) && <p role="alert">Enter a value from {field.min} to {field.max} {field.unit}.</p>}
                 {field.evidence.map((item, index) => (
                   <p key={index} className="mt-1 border-l-2 pl-3" style={{ borderColor: 'var(--advis-border-strong)' }}>
                     <span className="font-mono">{item.raw}</span> in <q>{item.sentence}</q>
@@ -44,7 +62,7 @@ function Match({ match, onOpen }: { match: StudyMatch; onOpen: () => void }) {
       ) : (
         <p className="text-sm">An authored step-by-step diagram. No values from your text are used in it.</p>
       )}
-      <button type="button" className="advis-button advis-button-primary min-h-11" onClick={onOpen} aria-label={`Open visual: ${match.title}`}>
+      <button type="button" className="advis-button advis-button-primary min-h-11" disabled={invalid.length > 0} onClick={() => onOpen(values)} aria-label={`Open visual: ${match.title}`}>
         {match.kind === 'physics' ? 'Confirm values and open' : 'Open this visual'}
       </button>
     </li>
@@ -55,6 +73,7 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState('');
   const [matches, setMatches] = useState<StudyMatch[] | null>(null);
+  const [sequences, setSequences] = useState<NoteSequence[]>([]);
   const [fileMessage, setFileMessage] = useState('');
   const [scanned, setScanned] = useState<File | null>(null);
   const [scanPages, setScanPages] = useState<number[] | null>(null);
@@ -126,6 +145,7 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
   const changeText = (next: string) => {
     setText(next);
     setMatches(null);
+    setSequences([]);
   };
 
   const loadFile = async (file: File) => {
@@ -203,7 +223,7 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
         </header>
         <p className="text-sm" style={{ color: 'var(--advis-text-secondary)' }}>
           Your text is checked on this device with fixed keyword and unit rules. It is not uploaded or sent to an AI.
-          It can only suggest a built-in visual and fill in its numbers.
+          Review the suggested built-in visual and its numbers. For an editable process diagram, write one sequence per line, such as Sensor → Controller → Motor.
         </p>
 
         <div>
@@ -248,14 +268,14 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
                 </button>
                 {recognising && <button type="button" className="advis-button min-h-11" onClick={() => abortRef.current?.abort()}>Cancel recognition</button>}
               </div>
-              <p className="text-xs" style={muted}>Selectable-text extraction and OCR process up to ${MAX_PDF_DOCUMENT_PAGES} pages per document.</p>
+              <p className="text-xs" style={muted}>Selectable-text extraction and OCR process up to {MAX_PDF_DOCUMENT_PAGES} pages per document.</p>
             </div>
           )}
         </div>
 
         <form
           className="space-y-3"
-          onSubmit={(event) => { event.preventDefault(); setMatches(matchStudyText(text)); }}
+          onSubmit={(event) => { event.preventDefault(); setMatches(matchStudyText(text)); setSequences(findNoteSequences(text)); }}
         >
           <label htmlFor="study-text" className="block text-sm">Or paste your text</label>
           <textarea
@@ -271,7 +291,8 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
         </form>
 
         <section aria-label="Results" aria-live="polite" className="space-y-3">
-          {matches?.length === 0 && (
+          {sequences.map((sequence, index) => <StudySequence key={`${index}:${sequence.source}`} sequence={sequence} />)}
+          {matches?.length === 0 && sequences.length === 0 && (
             <p>
               There is no visual for this yet. Built-in visuals cover a simply supported beam with a moving point load,
               filling a cone-shaped tank, and a few step-by-step flow diagrams.
@@ -288,8 +309,8 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
                   <Match
                     key={match.kind === 'physics' ? match.modelId : match.scenarioId}
                     match={match}
-                    onOpen={() => (match.kind === 'physics'
-                      ? onOpenPhysics({ modelId: match.modelId, parameters: match.parameters })
+                    onOpen={(parameters) => (match.kind === 'physics'
+                      ? onOpenPhysics({ modelId: match.modelId, parameters })
                       : onOpenFlow(match.scenarioId))}
                   />
                 ))}

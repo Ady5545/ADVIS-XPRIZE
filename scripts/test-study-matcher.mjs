@@ -9,7 +9,7 @@ const temporaryDirectory = await mkdtemp(join(process.cwd(), '.advis-study-test-
 try {
   const outfile = join(temporaryDirectory, 'matcher.cjs');
   await build({ entryPoints: [resolve('src/study/matcher.ts')], outfile, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent' });
-  const { matchStudyText, checkStudyFile, MAX_STUDY_BYTES } = createRequire(import.meta.url)(outfile);
+  const { matchStudyText, checkStudyFile, MAX_STUDY_BYTES, MAX_PDF_FILE_BYTES } = createRequire(import.meta.url)(outfile);
 
   const only = (text) => {
     const matches = matchStudyText(text);
@@ -90,12 +90,34 @@ try {
   // File gate: checked from name and size only, before any read.
   assert.equal(checkStudyFile({ name: 'notes.TXT', size: 10 }), null);
   assert.equal(checkStudyFile({ name: 'notes.md', size: MAX_STUDY_BYTES }), null);
-  assert.equal(checkStudyFile({ name: 'a.pdf', size: 10 }), null);
-  for (const file of [{ name: 'a.pdf', size: 5_000_001 }, { name: 'a.txt.exe', size: 10 }, { name: 'a.docx', size: 10 }, { name: 'a.txt', size: MAX_STUDY_BYTES + 1 }, { name: 'a.txt', size: 0 }]) {
+  assert.equal(checkStudyFile({ name: 'a.pdf', size: MAX_PDF_FILE_BYTES }), null);
+  for (const file of [{ name: 'a.pdf', size: MAX_PDF_FILE_BYTES + 1 }, { name: 'a.txt.exe', size: 10 }, { name: 'a.docx', size: 10 }, { name: 'a.txt', size: MAX_STUDY_BYTES + 1 }, { name: 'a.txt', size: 0 }]) {
     assert.equal(typeof checkStudyFile(file), 'string', file.name);
   }
 
-  console.log('study matcher tests passed');
+  const reviewFile = join(temporaryDirectory, 'review.cjs');
+  const sequenceFile = join(temporaryDirectory, 'sequences.cjs');
+  await build({ entryPoints: [resolve('src/study/review.ts')], outfile: reviewFile, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent' });
+  await build({ entryPoints: [resolve('src/study/sequences.ts')], outfile: sequenceFile, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent' });
+  const { reviewStudyValues } = createRequire(import.meta.url)(reviewFile);
+  const { findNoteSequences } = createRequire(import.meta.url)(sequenceFile);
+  const ambiguous = only(two);
+  const sourceBefore = JSON.stringify(ambiguous);
+  assert.deepEqual(reviewStudyValues(ambiguous.fields, ambiguous.parameters, { spanM: '9', loadN: '500' }), { values: { spanM: 9, loadN: 500 }, invalid: [] });
+  for (const value of ['', ' ', 'Infinity', 'NaN', '0.5', '101']) {
+    assert.ok(reviewStudyValues(ambiguous.fields, ambiguous.parameters, { spanM: value }).invalid.includes('spanM'), value);
+  }
+  for (const value of ['1', '100']) assert.deepEqual(reviewStudyValues(ambiguous.fields, ambiguous.parameters, { spanM: value }).invalid, []);
+  assert.equal(JSON.stringify(ambiguous), sourceBefore, 'reviewed values must not rewrite source evidence');
+  assert.deepEqual(findNoteSequences('Sensor → Controller → Motor'), [{ source: 'Sensor → Controller → Motor', steps: ['Sensor', 'Controller', 'Motor'] }]);
+  assert.deepEqual(findNoteSequences('A -> B\nB → C').map((item) => item.steps), [['A', 'B'], ['B', 'C']]);
+  for (const input of ['The sensor controls a motor.', 'A →', '→ B', 'A → → B', 'A -> ' + 'b'.repeat(121), Array(13).fill('step').join(' -> ')]) {
+    assert.deepEqual(findNoteSequences(input), [], 'relationships must be explicit and bounded: ' + input);
+  }
+  assert.equal(findNoteSequences(Array(10).fill('A -> B').join('\n')).length, 8);
+  assert.equal(findNoteSequences('<script>alert(1)</script> -> output')[0].steps[0], '<script>alert(1)</script>', 'source markup is returned only as inert text');
+
+  console.log('Study tests passed: matching/evidence, PDF boundaries, reviewed numeric values and explicit bounded note sequences.');
 } finally {
   await rm(temporaryDirectory, { recursive: true, force: true });
 }

@@ -89,6 +89,19 @@ jobs:
       - name: Test seam allowance and tiled pattern print exports
         run: npm run test:pattern-print
 
+      - name: Test changed learning and experiment workflows
+        run: |
+          npm run test:physics-explainers
+          npm run test:flow
+          npm run test:practice-index
+          npm run test:study-matcher
+          npm run test:circuit
+          npm run test:bench-examples
+          npm run test:robot
+          npm run test:pattern-drafting
+          npm run test:drape
+          npm run test:workstation-experiments
+
       - name: TypeScript validation
         run: npx tsc --noEmit --pretty false
 

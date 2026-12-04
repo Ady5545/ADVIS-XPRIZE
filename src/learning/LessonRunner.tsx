@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import { BookOpen, Check, ChevronLeft, ChevronRight, Lightbulb, RotateCcw, X, Download } from 'lucide-react';
 import { LEARNING_LESSONS, getLessonById } from './LessonCatalog';
 import { clearLessonProgress, loadLessonProgress, saveLessonProgress } from './LessonProgress';
-import type { LearningLesson, LessonAction, LessonProgress, LessonStep } from './LessonSchema';
+import { canAdvanceLessonStep, createLessonProgress, lessonSetupAction, restoreLessonProgress } from './LessonSession';
+import type { LessonAction, LessonProgress, LessonStep } from './LessonSchema';
 
 export interface LessonRunnerProps {
   open: boolean;
@@ -11,18 +12,8 @@ export interface LessonRunnerProps {
   initialLessonId?: string;
   selectedComponentId?: string | null;
   onOpenModel: (modelId: string) => void;
+  onOpenExplainer?: (modelId: string) => void;
   onAction: (action: LessonAction) => void;
-}
-
-function makeInitialProgress(lesson: LearningLesson): LessonProgress {
-  return {
-    lessonId: lesson.id,
-    lessonVersion: lesson.version,
-    currentStepIndex: 0,
-    completedStepIds: [],
-    answersByQuestionId: {},
-    updatedAt: new Date().toISOString(),
-  };
 }
 
 export function LessonRunner({
@@ -31,15 +22,18 @@ export function LessonRunner({
   initialLessonId,
   selectedComponentId,
   onOpenModel,
+  onOpenExplainer,
   onAction,
 }: LessonRunnerProps) {
   const [lessonId, setLessonId] = useState(initialLessonId || LEARNING_LESSONS[0]?.id || '');
   const lesson = useMemo(() => getLessonById(lessonId) || LEARNING_LESSONS[0], [lessonId]);
-  const [progress, setProgress] = useState<LessonProgress>(() => lesson ? loadLessonProgress(lesson.id, lesson.version) || makeInitialProgress(lesson) : {
+  const [progress, setProgress] = useState<LessonProgress>(() => lesson ? restoreLessonProgress(lesson, loadLessonProgress(lesson.id, lesson.version)) : {
     lessonId: '', lessonVersion: 1, currentStepIndex: 0, completedStepIds: [], answersByQuestionId: {}, updatedAt: new Date().toISOString()
   });
   const [draftChoice, setDraftChoice] = useState('');
   const [showHint, setShowHint] = useState(false);
+  const [inspecting, setInspecting] = useState(false);
+  const [progressSaved, setProgressSaved] = useState<boolean | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const lastActionToken = useRef('');
   const lastOpenedLesson = useRef('');
@@ -47,51 +41,51 @@ export function LessonRunner({
   useEffect(() => {
     if (!lesson) return;
     const saved = loadLessonProgress(lesson.id, lesson.version);
-    setProgress(saved || makeInitialProgress(lesson));
+    setProgress(restoreLessonProgress(lesson, saved));
     setDraftChoice('');
     setShowHint(false);
     setActionError(null);
+    setInspecting(false);
     lastActionToken.current = '';
     lastOpenedLesson.current = '';
   }, [lesson?.id, lesson?.version]);
 
-  const isFinished = Boolean(lesson && progress.currentStepIndex >= lesson.steps.length);
-  const step: LessonStep | undefined = lesson && !isFinished ? lesson.steps[progress.currentStepIndex] : undefined;
+  const progressMatches = Boolean(lesson && progress.lessonId === lesson.id && progress.lessonVersion === lesson.version);
+  const isFinished = Boolean(lesson && progressMatches && progress.currentStepIndex >= lesson.steps.length
+    && lesson.steps.every((item) => progress.completedStepIds.includes(item.id)));
+  const step: LessonStep | undefined = lesson && progressMatches && !isFinished ? lesson.steps[progress.currentStepIndex] : undefined;
   const completedCount = lesson ? progress.completedStepIds.filter((id) => lesson.steps.some((candidate) => candidate.id === id)).length : 0;
   const progressPercent = lesson ? Math.round((completedCount / lesson.steps.length) * 100) : 0;
   const submittedChoice = step?.question ? progress.answersByQuestionId[step.question.id] : undefined;
   const answerCorrect = Boolean(step?.question && submittedChoice === step.question.correctChoiceId);
   const stepCompleted = Boolean(step && progress.completedStepIds.includes(step.id));
   const selectionRequirementMet = Boolean(step?.completionRule.type === 'SELECT_COMPONENT' && selectedComponentId === step.completionRule.componentId);
-  const canAdvance = Boolean(step && (
-    stepCompleted ||
-    selectionRequirementMet ||
-    (step.completionRule.type === 'ACKNOWLEDGE' && step.question && answerCorrect)
-  ) && (!step?.question || answerCorrect));
+  const canAdvance = Boolean(step && canAdvanceLessonStep(step, progress, selectedComponentId));
 
   useEffect(() => {
-    if (!open || !lesson) return;
+    if (!open || !lesson || !progressMatches) return;
     if (lastOpenedLesson.current !== lesson.id) {
       lastOpenedLesson.current = lesson.id;
       try { onOpenModel(lesson.modelId); } catch (error) {
         setActionError(error instanceof Error ? error.message : String(error));
       }
     }
-    if (!step?.action) return;
+    const action = step && lessonSetupAction(step);
+    if (!step || !action) return;
     const token = `${lesson.id}@${lesson.version}:${step.id}`;
     if (lastActionToken.current === token) return;
     lastActionToken.current = token;
     try {
-      onAction(step.action);
+      onAction(action);
       setActionError(null);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : String(error));
     }
-  }, [open, lesson?.id, lesson?.version, step?.id, onOpenModel, onAction]);
+  }, [open, lesson?.id, lesson?.version, step?.id, progressMatches, onOpenModel, onAction]);
 
   useEffect(() => {
     if (lesson && progress.lessonId === lesson.id && progress.lessonVersion === lesson.version) {
-      saveLessonProgress(progress);
+      setProgressSaved(saveLessonProgress(progress));
     }
   }, [lesson, progress]);
 
@@ -100,7 +94,7 @@ export function LessonRunner({
   const saveAnswer = () => {
     if (!step?.question || !draftChoice) return;
     const isCorrect = draftChoice === step.question.correctChoiceId;
-    const completedStepIds = isCorrect
+    const completedStepIds = isCorrect && (step.completionRule.type !== 'SELECT_COMPONENT' || selectionRequirementMet || stepCompleted)
       ? [...new Set([...progress.completedStepIds, step.id])]
       : progress.completedStepIds.filter((id) => id !== step.id);
     const next: LessonProgress = {
@@ -110,7 +104,6 @@ export function LessonRunner({
       updatedAt: new Date().toISOString(),
     };
     setProgress(next);
-    saveLessonProgress(next);
   };
 
   const markStepComplete = () => {
@@ -119,7 +112,6 @@ export function LessonRunner({
     if (step.completionRule.type === 'SELECT_COMPONENT' && selectedComponentId !== step.completionRule.componentId) return;
     const next = { ...progress, completedStepIds: [...new Set([...progress.completedStepIds, step.id])], updatedAt: new Date().toISOString() };
     setProgress(next);
-    saveLessonProgress(next);
   };
 
   const goNext = () => {
@@ -133,13 +125,11 @@ export function LessonRunner({
     setProgress(next);
     setDraftChoice('');
     setShowHint(false);
-    saveLessonProgress(next);
   };
 
   const goPrevious = () => {
     setProgress((current) => {
       const next = { ...current, currentStepIndex: Math.max(0, current.currentStepIndex - 1), updatedAt: new Date().toISOString() };
-      saveLessonProgress(next);
       return next;
     });
     setDraftChoice('');
@@ -148,20 +138,30 @@ export function LessonRunner({
 
   const restart = () => {
     clearLessonProgress(lesson.id, lesson.version);
-    const next = makeInitialProgress(lesson);
+    const next = createLessonProgress(lesson);
     setProgress(next);
     setDraftChoice('');
     setShowHint(false);
     setActionError(null);
+    setInspecting(false);
     lastActionToken.current = '';
     lastOpenedLesson.current = '';
-    saveLessonProgress(next);
   };
 
   const chooseLesson = (nextLessonId: string) => {
     const nextLesson = getLessonById(nextLessonId);
     if (!nextLesson) return;
     setLessonId(nextLesson.id);
+  };
+
+  const inspectVisual = () => {
+    setInspecting(true);
+    if (lesson.modelId.startsWith('physics-')) {
+      try { onOpenExplainer?.(lesson.modelId); } catch (error) {
+        setInspecting(false);
+        setActionError(error instanceof Error ? error.message : String(error));
+      }
+    }
   };
 
   const downloadLearningPack = () => {
@@ -182,13 +182,29 @@ export function LessonRunner({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  if (inspecting && step) return (
+    <aside aria-label="Lesson model inspection" onKeyDown={(event) => event.stopPropagation()}
+      className="advis-panel pointer-events-auto absolute bottom-4 left-4 z-[90] max-h-[40dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto p-4 shadow-lg">
+      <p className="text-xs text-[var(--advis-text-muted)]">Step {progress.currentStepIndex + 1} of {lesson.steps.length}</p>
+      <h2 className="mt-1 font-semibold">{step.title}</h2>
+      <p className="my-2 text-sm">{step.learnerTask}</p>
+      {step.completionRule.type === 'SELECT_COMPONENT' && (
+        <p role="status" className="mb-2 text-sm">{selectionRequirementMet ? 'Correct component selected' : 'Choose the part in the model or component explorer.'}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" autoFocus className="advis-button min-h-10" onClick={() => setInspecting(false)}>Return to lesson</button>
+        <button type="button" className="advis-button min-h-10" onClick={onClose}>Close lesson</button>
+      </div>
+    </aside>
+  );
+
   return (
-    <div className="absolute inset-0 z-[90] pointer-events-auto flex items-center justify-center bg-white/65 backdrop-blur-sm p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Guided learning lesson">
+    <div className="absolute inset-0 z-[90] pointer-events-auto flex items-center justify-center bg-white/65 backdrop-blur-sm p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Guided learning lesson" onKeyDown={(event) => event.stopPropagation()}>
       <section className="w-full max-w-3xl max-h-[92vh] overflow-hidden rounded-2xl border border-blue-200/40 bg-white text-slate-800 shadow-[0_20px_70px_rgba(45,87,147,0.14)] flex flex-col">
         <header className="px-4 sm:px-6 py-4 border-b border-blue-200/20 flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl border border-blue-200/30 bg-blue-50/60 flex items-center justify-center shrink-0"><BookOpen size={19} className="text-blue-700" /></div>
           <div className="min-w-0 flex-1">
-            <div className="text-[9px] uppercase tracking-[0.2em] text-blue-700">Free guided learning · locally saved progress</div>
+            <div className="text-[9px] uppercase tracking-[0.2em] text-blue-700">Guided learning · {progressSaved === false ? 'session progress only' : 'progress saved on this device'}</div>
             <h2 className="text-lg sm:text-xl font-semibold mt-1">{lesson.title}</h2>
             <p className="text-xs leading-relaxed text-slate-500 mt-1">{lesson.summary}</p>
           </div>
@@ -215,6 +231,7 @@ export function LessonRunner({
         </div>
 
         <div className="min-h-0 overflow-y-auto px-4 sm:px-6 py-5">
+          {progressSaved === false && <p role="status" className="mb-4 text-xs text-[var(--advis-text-muted)]">Browser storage is unavailable. You can continue this lesson, but progress will be lost when it closes or the page reloads.</p>}
           {isFinished ? (
             <motion.div
               initial={{ opacity: 0 }}
@@ -249,6 +266,8 @@ export function LessonRunner({
               <div className="mt-4 rounded-xl border border-blue-200/20 bg-blue-50/20 p-4">
                 <div className="text-[9px] uppercase tracking-[0.15em] text-blue-700 mb-2">Your task</div>
                 <p className="text-sm text-slate-600 leading-relaxed">{step.learnerTask}</p>
+                {(!lesson.modelId.startsWith('physics-') || onOpenExplainer) && <button type="button" className="advis-button mt-3 min-h-10" onClick={inspectVisual}>{lesson.modelId.startsWith('physics-') ? 'Inspect visual' : 'Inspect model'}</button>}
+                {lesson.modelId.startsWith('physics-') && onOpenExplainer && <p className="mt-2 text-xs text-slate-500">Inspect visual opens Physics explainers. Choose Close or press Escape there, then Return to lesson to continue this step.</p>}
                 {step.completionRule.type === 'SELECT_COMPONENT' && (
                   <div className="text-xs mt-3" role="status">
                     {selectedComponentId === step.completionRule.componentId

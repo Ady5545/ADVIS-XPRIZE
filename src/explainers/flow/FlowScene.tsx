@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import type { FlowLink, FlowScenario, FlowStep } from './scenarios';
 
@@ -67,18 +66,25 @@ function Packets({ segments, playing }: { segments: Segment[]; playing: boolean 
   );
 }
 
+export interface FlowLabelLayout {
+  scenarioId: string;
+  positions: Array<{ id: string; x: number; y: number }>;
+}
+
 export interface FlowSceneProps {
   scenario: FlowScenario;
   step: FlowStep;
   playing: boolean;
   reducedMotion: boolean;
+  selectedNode: string;
+  onInspect: (id: string) => void;
+  onLabelLayout: (layout: FlowLabelLayout) => void;
 }
 
-export function FlowScene({ scenario, step, playing, reducedMotion }: FlowSceneProps) {
+export function FlowScene({ scenario, step, playing, reducedMotion, selectedNode, onInspect, onLabelLayout }: FlowSceneProps) {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
-  const callout = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const ortho = camera as THREE.OrthographicCamera;
@@ -87,12 +93,22 @@ export function FlowScene({ scenario, step, playing, reducedMotion }: FlowSceneP
     ortho.position.set(20, 20, 20);
     ortho.lookAt(0, 0, 0);
     ortho.updateProjectionMatrix();
+    ortho.updateMatrixWorld();
+    // Project the same world anchors as the scene; DOM labels belong to the main React root.
+    onLabelLayout({
+      scenarioId: scenario.id,
+      positions: scenario.nodes.map((node) => {
+        const anchor = toWorld(node.at);
+        anchor.y = -0.75;
+        anchor.project(ortho);
+        return { id: node.id, x: (anchor.x + 1) * size.width / 2, y: (1 - anchor.y) * size.height / 2 };
+      }),
+    });
     invalidate();
-  }, [camera, size.width, size.height, scenario, invalidate]);
+  }, [camera, size.width, size.height, scenario, invalidate, onLabelLayout]);
 
   const segments = scenario.links.map((link) => ({ link, segment: linkSegment(scenario, link) }));
   const activeSegments = segments.filter(({ link }) => step.activeLinks.includes(link.id)).map(({ segment }) => segment);
-  const anchor = scenario.nodes.find((node) => node.id === step.activeNodes[0])!;
 
   return (
     <>
@@ -122,20 +138,16 @@ export function FlowScene({ scenario, step, playing, reducedMotion }: FlowSceneP
         const active = step.activeNodes.includes(node.id);
         return (
           <group key={`${scenario.id}:${node.id}`} position={toWorld(node.at)}>
-            <mesh>
+            <mesh onClick={(event) => { event.stopPropagation(); onInspect(node.id); }}>
               <boxGeometry args={[1, active ? 0.7 : 0.45, 1]} />
               <meshStandardMaterial color={active ? '#e20246' : '#3a3c49'} roughness={0.6} />
             </mesh>
-            {/* DOM labels: drei <Text> would fetch a remote font and break offline use. */}
-            <Html center position={[0, -0.75, 0]} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-              <div
-                aria-hidden="true"
-                className="w-20 text-center text-[11px] leading-tight sm:w-28"
-                style={{ color: active ? 'var(--advis-text)' : 'var(--advis-text-muted)', fontWeight: active ? 700 : 500 }}
-              >
-                {node.label}
-              </div>
-            </Html>
+            {selectedNode === node.id && (
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.18, 0]}>
+                <ringGeometry args={[0.85, 0.94, 48]} />
+                <meshBasicMaterial color="#76dddf" side={THREE.DoubleSide} />
+              </mesh>
+            )}
           </group>
         );
       })}
@@ -144,39 +156,6 @@ export function FlowScene({ scenario, step, playing, reducedMotion }: FlowSceneP
         <Packets key={`packets:${scenario.id}:${step.id}`} segments={activeSegments} playing={playing} />
       )}
 
-      {/* Visual copy of the explanation; the workspace announces the same text to screen readers. */}
-      <Html
-        key={`callout:${scenario.id}:${step.id}`}
-        position={toWorld(anchor.at)}
-        zIndexRange={[40, 30]}
-        style={{ pointerEvents: 'none' }}
-        calculatePosition={(object, activeCamera, viewport) => {
-          const point = new THREE.Vector3().setFromMatrixPosition(object.matrixWorld).project(activeCamera);
-          const x = ((point.x + 1) * viewport.width) / 2;
-          const y = ((1 - point.y) * viewport.height) / 2;
-          const width = callout.current?.offsetWidth ?? 0;
-          const height = callout.current?.offsetHeight ?? 0;
-          // Sit above the node when there is room, otherwise below, and stay inside the canvas.
-          const top = y - height - 30 >= 0 ? y - height - 30 : y + 52;
-          const clamp = (value: number, max: number) => Math.max(4, Math.min(value, max - 4));
-          // Narrow canvases have no room beside the nodes, but the isometric layout leaves the bottom free.
-          if (viewport.width < 500) return [clamp((viewport.width - width) / 2, viewport.width - width), clamp(viewport.height, viewport.height - height)];
-          return [clamp(x - width / 2, viewport.width - width), clamp(top, viewport.height - height)];
-        }}
-      >
-        <div
-          ref={(element) => {
-            callout.current = element;
-            // Html mounts in its own root after the frame that positioned it; draw once more with the real size.
-            if (element) invalidate();
-          }}
-          aria-hidden="true"
-          className="advis-panel-subtle w-max p-2 text-[11px] leading-snug sm:text-xs"
-          style={{ maxWidth: Math.min(260, size.width - 8), borderColor: 'var(--advis-border-strong)', color: 'var(--advis-text)' }}
-        >
-          {step.explanation}
-        </div>
-      </Html>
     </>
   );
 }

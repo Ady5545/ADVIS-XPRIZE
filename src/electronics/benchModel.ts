@@ -1,6 +1,6 @@
 /** Pure helpers for the bench UI: hole geometry, keyboard movement, naming and example circuits. */
 import type { CircuitResult } from './CircuitSolver';
-import { BREADBOARD_COLUMNS, stripOfHole } from './CircuitModel';
+import { BREADBOARD_COLUMNS, buildNetlist, netAtHole, stripOfHole } from './CircuitModel';
 import type { Circuit, CircuitComponent, HoleId } from './CircuitModel';
 
 /** Rows in the order they are drawn, top to bottom. */
@@ -60,6 +60,17 @@ export const PART_INFO: Record<PartType, { name: string; prefix: string; pins: [
   LED: { name: 'LED', prefix: 'D', pins: ['anode (+)', 'cathode (−)'] },
   BUTTON: { name: 'Push button', prefix: 'S', pins: ['first lead', 'second lead'] },
 };
+
+/** Copper connectivity through strips and wires, never through component internals. */
+export function traceConnectedNet(circuit: Circuit, probe: HoleId) {
+  const netlist = buildNetlist(circuit);
+  const net = netAtHole(netlist, probe);
+  return {
+    holes: new Set(net === null ? [] : BOARD_HOLES.filter((hole) => netAtHole(netlist, hole) === net)),
+    terminals: netlist.parts.flatMap(({ component, nets }) => component.pins.flatMap((hole, index) =>
+      nets[index] === net ? [{ hole, componentId: component.id, label: `${component.id} · ${PART_INFO[component.type].pins[index]} · ${hole}` }] : [])),
+  };
+}
 
 export function newPart(type: PartType, id: string, pins: [HoleId, HoleId]): CircuitComponent {
   if (type === 'SOURCE') return { id, type, pins, voltageV: 5 };

@@ -1,4 +1,5 @@
 import type { PinStates } from './Sequencer';
+import { clampPlaybackMs } from './playback';
 
 export interface RobotTemplate { id: 'car' | 'drone' | 'arm'; title: string; pinMap: Array<[pin: string, role: string]>; program: string }
 
@@ -19,10 +20,10 @@ export const MAX_ROBOT_MS = 60_000;
 /** Illustrative kinematics replayed from time zero, so the same time always gives the same pose. */
 export function poseAt(pinsAt: (timeMs: number) => PinStates, timeMs: number): Pose {
   let x = 0, z = 0, heading = 0, shoulder = 0.3, elbow = 0.2;
-  const end = Math.min(MAX_ROBOT_MS, timeMs);
-  const seconds = STEP_MS / 1000;
-  const toward = (angle: number, up: boolean) => Math.max(0, Math.min(1.4, angle + (up ? seconds : -seconds)));
+  const end = clampPlaybackMs(timeMs, MAX_ROBOT_MS);
   for (let t = 0; t < end; t += STEP_MS) {
+    const seconds = Math.min(STEP_MS, end - t) / 1000;
+    const toward = (angle: number, up: boolean) => Math.max(0, Math.min(1.4, angle + (up ? seconds : -seconds)));
     const pins = pinsAt(t);
     const left = pins.D5 ? 1 : 0;
     const right = pins.D6 ? 1 : 0;

@@ -148,6 +148,7 @@ function Explainer({ model, describe, active, initial }: { model: ScientificSyst
 
   // With narration on, playing the visual works as a spoken video explanation.
   const [narrate, setNarrate] = useState(false);
+  const [reference, setReference] = useState<{ readouts: Map<string, string>; inputs: string } | null>(null);
   const spoken = narrate && active ? describe(state.clock, state.parameters).step : '';
   useEffect(() => {
     if (!spoken || !('speechSynthesis' in window)) return;
@@ -160,6 +161,13 @@ function Explainer({ model, describe, active, initial }: { model: ScientificSyst
   const seek = (value: number) => {
     engineRef.current?.pause();
     engineRef.current?.setVariable(clock.id, value);
+  };
+  const pinReading = () => {
+    engineRef.current?.pause();
+    const inputs = Object.entries(model.simulation.parameterDefinitions ?? {}).map(([key, definition]) =>
+      `${definition.name} ${format(state.parameters[key])} ${definition.unit}`
+    ).join(' · ');
+    setReference({ readouts: new Map(view.readouts), inputs });
   };
   const togglePlay = () => {
     const engine = engineRef.current;
@@ -212,7 +220,7 @@ function Explainer({ model, describe, active, initial }: { model: ScientificSyst
           <button type="button" className="advis-button min-h-11" disabled={state.clock <= 0} onClick={() => seek(Math.max(0, state.clock - limit / 10))}>
             Step back
           </button>
-          <button type="button" className="advis-button min-h-11" disabled={state.clock >= limit} onClick={() => seek(state.clock + limit / 10)}>
+          <button type="button" className="advis-button min-h-11" disabled={state.clock >= limit} onClick={() => seek(Math.min(limit, state.clock + limit / 10))}>
             Step forward
           </button>
           <button type="button" className="advis-button min-h-11" onClick={() => seek(0)}>Reset</button>
@@ -245,14 +253,29 @@ function Explainer({ model, describe, active, initial }: { model: ScientificSyst
             onChange={(event) => seek((Number(event.target.value) / 1000) * limit)}
           />
         </label>
-        <dl className="grid grid-cols-2 gap-3">
-          {view.readouts.map(([label, value]) => (
-            <div key={label} className="min-w-0 break-words">
-              <dt className="font-mono text-xs" style={{ color: 'var(--advis-text-muted)' }}>{label}</dt>
-              <dd className="text-lg">{value}</dd>
+        <section className="advis-panel-subtle p-3" aria-label="Measurement comparison">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold">Measurements</h3>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="advis-button min-h-11 text-sm" onClick={pinReading}>
+                {reference ? 'Replace pinned reading' : 'Pin current reading'}
+              </button>
+              {reference && <button type="button" className="advis-button min-h-11 text-sm" onClick={() => setReference(null)}>Clear pin</button>}
             </div>
-          ))}
-        </dl>
+          </div>
+          {reference && <p className="mb-2 text-xs" style={{ color: 'var(--advis-text-secondary)' }}>Pinned inputs · {reference.inputs}</p>}
+          <table aria-label="Model measurements" className="w-full text-left text-sm tabular-nums">
+            <thead style={{ color: 'var(--advis-text-secondary)' }}>
+              <tr><th scope="col">Quantity</th><th scope="col">Current</th>{reference && <th scope="col">Pinned</th>}</tr>
+            </thead>
+            <tbody>{view.readouts.map(([label, value]) => (
+              <tr key={label} className="border-t" style={{ borderColor: 'var(--advis-border)' }}>
+                <th scope="row" className="py-1.5 pr-1 font-mono text-xs font-normal">{label}</th>
+                <td>{value}</td>{reference && <td>{reference.readouts.get(label)}</td>}
+              </tr>
+            ))}</tbody>
+          </table>
+        </section>
         {state.error && <p role="alert" className="text-sm" style={{ color: 'var(--advis-red-bright)' }}>{state.error}</p>}
       </section>
       <aside aria-label="Inputs and limitations" className="space-y-4">

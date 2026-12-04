@@ -27,18 +27,27 @@ export function isStudyParams(value: unknown): value is StudyParams {
 }
 
 /** Accept only bounded, versioned project data; legacy study exports remain importable. */
-export function parseStudyProject(raw: string): StudyParams | null {
+export function readStudyProject(raw: string): { parameters: StudyParams; baseline: StudyParams } | null {
   if (raw.length > 1024 * 1024) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
-    const project = parsed as { schemaVersion?: unknown; version?: unknown; parameters?: unknown };
+    const project = parsed as { schemaVersion?: unknown; version?: unknown; parameters?: unknown; baseline?: unknown };
     if (project.schemaVersion !== undefined && project.schemaVersion !== 1) return null;
     if (project.version !== undefined && project.version !== 1) return null;
-    return isStudyParams(project.parameters) ? { ...project.parameters } : null;
+    if (!isStudyParams(project.parameters)) return null;
+    if (project.baseline !== undefined && !isStudyParams(project.baseline)) return null;
+    return {
+      parameters: { ...project.parameters },
+      baseline: { ...(isStudyParams(project.baseline) ? project.baseline : project.parameters) },
+    };
   } catch {
     return null;
   }
+}
+
+export function parseStudyProject(raw: string): StudyParams | null {
+  return readStudyProject(raw)?.parameters ?? null;
 }
 
 export function createStudyProject(parameters: StudyParams, baseline: StudyParams, savedAt = new Date().toISOString()) {

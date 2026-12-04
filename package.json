@@ -47,7 +47,8 @@
     "test:physics-explainers": "node scripts/test-physics-explainers.mjs",
     "test:flow": "node scripts/test-flow-scenarios.mjs",
     "test:practice-index": "node scripts/test-practice-index.mjs",
-    "test:circuit": "node scripts/test-circuit-solver.mjs"
+    "test:circuit": "node scripts/test-circuit-solver.mjs",
+    "test:workstation-experiments": "node scripts/test-workstation-experiments.mjs"
   },
   "keywords": [
     "browser",

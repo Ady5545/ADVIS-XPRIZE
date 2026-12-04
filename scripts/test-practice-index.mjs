@@ -75,9 +75,21 @@ try {
   assert.equal(row().questions[0].correct, false);
 
   // Complete
-  put(entry({ currentStepIndex: 3, completedStepIds: ['s1', 's2', 's3'] }));
+  put(entry({ currentStepIndex: 3, completedStepIds: ['s1', 's2', 's3'], answersByQuestionId: { q1: 'a' } }));
   assert.equal(row().status, 'COMPLETE');
   assert.equal(row().resumeStepIndex, 3);
+
+  // Catalog labels and resume points must agree with the runner's recovery of corrupt completion.
+  for (const answersByQuestionId of [{}, { q1: 'b' }, { q1: 'removed-choice', removed: 'a' }]) {
+    put(entry({ currentStepIndex: 99, completedStepIds: ['s1', 's2', 's3', 'removed'], answersByQuestionId }));
+    const stored = storage.get(storeKey);
+    const recovered = row();
+    assert.equal(recovered.status, 'IN_PROGRESS', 'unanswered or incorrect assessment cannot label a lesson complete');
+    assert.equal(recovered.completedCount, 2);
+    assert.equal(recovered.resumeStepIndex, 1, 'resume at the first unfinished authored step');
+    assert.equal(recovered.questions[0].correct, false);
+    assert.equal(storage.get(storeKey), stored, 'reading catalog status must not write lesson progress');
+  }
 
   // Stale version
   put(entry({ lessonVersion: 1, completedStepIds: ['s1', 's2', 's3'] }), 'demo@1');
@@ -92,7 +104,7 @@ try {
   put(entry({ currentStepIndex: -4.5, answersByQuestionId: 'junk' }));
   assert.equal(row().resumeStepIndex, 0);
   put(entry({ currentStepIndex: 99.5 }));
-  assert.equal(row().resumeStepIndex, 3);
+  assert.equal(row().resumeStepIndex, 0, 'an invalid end index does not invent completion');
   const blocked = globalThis.window;
   globalThis.window = { get localStorage() { throw new Error('SecurityError'); } };
   assert.equal(row().status, 'NOT_STARTED');
@@ -118,7 +130,37 @@ try {
   assert.ok(rows.every((r) => r.status === 'NOT_STARTED' && r.stepCount > 0));
   assert.ok(rows.flatMap((r) => r.questions).every((q) => q.prompt && q.answer && q.explanation), 'every question has a worked solution');
 
-  console.log('Practice index tests passed: none, partial, complete, stale version, malformed storage, step links, solutions, filters and worksheet.');
+  const recallModule = join(temporaryDirectory, 'recall.cjs');
+  await build({ entryPoints: [resolve('src/practice/recall.ts')], outfile: recallModule, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent' });
+  const { buildRecallQueue, startRecallRound, updateRecallRound, missedRecallItems } = createRequire(import.meta.url)(recallModule);
+  const selectedRows = rows.filter((item) => item.lessonId === 'beam-moving-load');
+  const queue = buildRecallQueue(selectedRows);
+  assert.equal(queue.length, 2, 'a filtered beam round contains only its two authored questions');
+  assert.ok(queue.every((item) => item.lessonId === 'beam-moving-load'));
+  assert.equal(buildRecallQueue(selectedRows.map((item) => ({ ...item, questions: item.questions.map((q) => ({ ...q, correct: true })) }))).length, 0);
+  assert.equal(buildRecallQueue(selectedRows.map((item) => ({ ...item, questions: item.questions.map((q) => ({ ...q, correct: true })) })), false).length, 2, 'completed questions can still be revised');
+  const storedBeforeRecall = JSON.stringify([...storage]);
+  let round = startRecallRound(queue);
+  assert.equal(updateRecallRound(round, { type: 'submit' }), round, 'empty responses are not submitted');
+  assert.equal(updateRecallRound(round, { type: 'next' }), round, 'questions cannot be skipped before feedback');
+  const wrong = queue[0].question.choices.find((choice) => choice.id !== queue[0].question.correctChoiceId).id;
+  round = updateRecallRound(round, { type: 'choose', choice: wrong });
+  round = updateRecallRound(round, { type: 'submit' });
+  assert.equal(updateRecallRound(round, { type: 'submit' }), round, 'a double submission must not score twice');
+  assert.equal(updateRecallRound(round, { type: 'choose', choice: queue[0].question.correctChoiceId }), round, 'submitted choices stay fixed');
+  round = updateRecallRound(round, { type: 'next' });
+  round = updateRecallRound(round, { type: 'choose', choice: queue[1].question.correctChoiceId });
+  round = updateRecallRound(round, { type: 'submit' });
+  round = updateRecallRound(round, { type: 'next' });
+  assert.equal(round.index, 2);
+  assert.equal(round.answers.length, 2);
+  assert.deepEqual(missedRecallItems(round).map((item) => item.question.id), [queue[0].question.id]);
+  const retry = startRecallRound(missedRecallItems(round));
+  assert.equal(retry.items.length, 1);
+  assert.deepEqual(retry.answers, []);
+  assert.equal(JSON.stringify([...storage]), storedBeforeRecall, 'recall must not complete interactive lesson tasks or alter resume points');
+
+  console.log('Practice index tests passed: progress, filters, worksheet and filtered recall with single scoring, missed-only retry and no lesson writes.');
 } catch (error) {
   console.error('Practice index tests failed:', error);
   process.exitCode = 1;

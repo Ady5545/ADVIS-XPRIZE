@@ -43,8 +43,24 @@ export function BeamDiagram({ input }: { input: SimplySupportedBeamInput }) {
       <rect x={30} y={66} width={300} height={8} fill="var(--advis-text)" />
       <path d="M30 74 L20 92 L40 92 Z" fill="var(--advis-text-muted)" />
       <circle cx={330} cy={83} r={9} fill="var(--advis-text-muted)" />
-      <text {...text} x={30} y={108} textAnchor="middle">R1</text>
-      <text {...text} x={330} y={108} textAnchor="middle">R2</text>
+      {([result.reaction1N, result.reaction2N] as const).map((reaction, index) => {
+        const left = index === 0;
+        const supportX = left ? 30 : 330;
+        const arrowLength = loadN > 0 ? 32 * reaction / loadN : 0;
+        return (
+          <g key={supportX}>
+            {arrowLength > 0 && (
+              <g stroke="var(--advis-text)" fill="none" strokeWidth={2}>
+                <line x1={supportX} y1={96} x2={supportX} y2={96 + arrowLength} />
+                <path d={`M${supportX - 3} 101 l3 -5 l3 5`} />
+              </g>
+            )}
+            <text {...text} x={left ? 40 : 320} y={114} textAnchor={left ? 'start' : 'end'}>
+              R{index + 1} · {format(reaction)} N
+            </text>
+          </g>
+        );
+      })}
 
       <text {...text} x={30} y={140}>Bending moment M(x), N·m</text>
       <line {...axis} x1={30} y1={160} x2={330} y2={160} />

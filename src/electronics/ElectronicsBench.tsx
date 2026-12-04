@@ -7,7 +7,7 @@ import { ProgramPanel } from './ProgramPanel';
 import { CIRCUIT_ASSUMPTIONS, solveCircuit } from './CircuitSolver';
 import { BreadboardView, diagnosticsFor, ledState } from './BreadboardView';
 import {
-  EXAMPLE_CIRCUITS, PART_INFO, describeStrip, formatQuantity, newPart, nextId, occupantOf, ratingWarnings } from './benchModel';
+  EXAMPLE_CIRCUITS, PART_INFO, describeStrip, formatQuantity, newPart, nextId, occupantOf, ratingWarnings, traceConnectedNet } from './benchModel';
 import type { PartType } from './benchModel';
 
 const STORAGE_KEY = 'advis.electronics-bench.v1';
@@ -93,6 +93,8 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
   const [revision, setRevision] = useState(0);
   const result = useMemo(() => solveCircuit(circuit), [circuit]);
   const netlist = useMemo(() => buildNetlist(circuit), [circuit]);
+  const [traceEnabled, setTraceEnabled] = useState(false);
+  const copperTrace = useMemo(() => traceConnectedNet(circuit, cursor), [circuit, cursor]);
 
   // A modal <dialog> supplies the focus trap, Escape handling and focus restore.
   useEffect(() => {
@@ -282,6 +284,7 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
             </div>
             <BreadboardView
               circuit={circuit} result={result} cursor={cursor} pending={pending} selectedId={selectedId}
+              tracedHoles={traceEnabled ? copperTrace.holes : undefined}
               onCursor={moveCursor} onPick={pick}
               onDelete={(hole) => {
                 const occupant = occupantOf(circuit, hole);
@@ -311,9 +314,10 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
 
           <aside aria-label="Results, parts and limitations" className="min-w-0 space-y-4 break-words text-sm">
             <section aria-live="polite">
-              <h3 className="font-semibold">{result.solved ? 'Solved' : 'Not solved: no readings are shown'}</h3>
+              <h3 className="font-semibold">{isEmpty(circuit) ? 'Start an experiment' : result.solved ? 'Solved' : 'Not solved: no readings are shown'}</h3>
+              {isEmpty(circuit) && <p className="mt-1" style={muted}>Load an example below the board, or choose a part and place its two leads. Inspect a hole to measure voltage and trace its connections.</p>}
               <ul className="mt-1 space-y-1">
-                {result.diagnostics.map((diagnostic, i) => (
+                {(!isEmpty(circuit) ? result.diagnostics : []).map((diagnostic, i) => (
                   <li key={i} className="border-l-2 pl-2" style={{ borderColor: severityColor(diagnostic.severity) }}>
                     <strong>{diagnostic.severity === 'ERROR' ? 'Error' : 'Warning'}
                       {diagnostic.componentIds.length ? ` (${diagnostic.componentIds.join(', ')})` : ''}:</strong>{' '}
@@ -333,6 +337,17 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
               <h3 className="font-semibold">Hole probe: {cursor}</h3>
               <p style={muted}>{describeStrip(cursor)}. {probeOccupant?.label ?? 'Empty'}.</p>
               <p className="text-lg">{voltageAt(cursor)}</p>
+              <button type="button" aria-pressed={traceEnabled} className="advis-button my-2 min-h-11"
+                onClick={() => setTraceEnabled((value) => !value)}>Trace connected holes</button>
+              {traceEnabled && <div className="space-y-1" aria-label="Copper connections">
+                <p className="text-xs">{copperTrace.holes.size} holes connected by board strips and wires. Component internals are not included.</p>
+                {copperTrace.terminals.length ? <div className="flex flex-wrap gap-1" aria-label="Connected terminals">
+                  {copperTrace.terminals.map(({ hole, componentId, label }) => <button type="button" key={hole}
+                    className="advis-button min-h-11 text-xs" onClick={() => {
+                      moveCursor(hole); setSelectedId(componentId);
+                    }}>{label}</button>)}
+                </div> : <p className="text-xs">No component leads on this path.</p>}
+              </div>}
               <p className="text-xs" style={muted}>
                 Measured from a reference net (a source’s − terminal where possible). Separately powered circuits each have their own reference. — means unknown.
               </p>
@@ -389,15 +404,15 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
               </p>
             </section>
 
-            <section style={{ color: 'var(--advis-text-secondary)' }}>
-              <h3 className="font-semibold">Assumptions and limitations</h3>
+            <details style={{ color: 'var(--advis-text-secondary)' }}>
+              <summary className="min-h-11 cursor-pointer font-semibold">Assumptions and limitations</summary>
               <p className="mt-1 font-mono text-xs">Analytical educational approximation</p>
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 {CIRCUIT_ASSUMPTIONS.map((item) => <li key={item}>{item}</li>)}
                 <li>Rating warnings assume a 20 mA LED and a 1/4 W resistor. No warning does not mean the parts are safe.</li>
                 <li>{SINGULAR_HELP}</li>
               </ul>
-            </section>
+            </details>
           </aside>
         </div>
       </div>

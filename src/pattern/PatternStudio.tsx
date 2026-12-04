@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_MEASUREMENTS, DEFAULT_STYLE, MEASUREMENTS, PATTERN_NOTES, STYLE_OPTIONS,
-  cm, draftPattern, pathLength, patternSvg, type Measurements, type Pattern, type Style,
+  cm, draftPattern, layoutPattern, pathLength, patternSvg, type Measurements, type Pattern, type PatternPiece, type Style,
 } from './drafting';
 import { GarmentPreview } from './GarmentPreview';
 import { openTiledPatternPrint } from './print';
@@ -55,6 +55,12 @@ function StylePicker({ style, onChange }: { style: Style; onChange: (style: Styl
   );
 }
 
+function showPatternView(headingId: string) {
+  const heading = document.getElementById(headingId);
+  heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({ block: 'start' });
+}
+
 function download(pattern: Pattern, svg: string) {
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   const link = document.createElement('a');
@@ -71,6 +77,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
     Object.entries(DEFAULT_MEASUREMENTS).map(([key, value]) => [key, String(value)]),
   ));
   const [fabric, setFabric] = useState<string>(FABRICS[0][1]);
+  const [selectedId, setSelectedId] = useState<PatternPiece['id'] | null>(null);
   const [zoomed, setZoomed] = useState(false);
   const [seamAllowance, setSeamAllowance] = useState('1.5');
   const [printMessage, setPrintMessage] = useState('');
@@ -90,15 +97,17 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
       const pattern = draftPattern(style, measurements);
       return {
         pattern,
+        layout: layoutPattern(pattern),
         svg: patternSvg(pattern, { seamAllowanceCm: Number(seamAllowance) }),
         error: null,
       };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      return { pattern: null, svg: '', error: error.message };
+      return { pattern: null, layout: null, svg: '', error: error.message };
     }
   }, [style, fields, seamAllowance]);
 
+  const selected = result.pattern?.pieces.find((piece) => piece.id === selectedId);
   return (
     <dialog
       ref={dialogRef}
@@ -119,7 +128,10 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
         </header>
         <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-4">
-            <StylePicker style={style} onChange={setStyle} />
+            <StylePicker style={style} onChange={(next) => {
+              if (selectedId === 'sleeve' && (next.garment !== 'top' || next.sleeve === 'none')) setSelectedId(null);
+              setStyle(next);
+            }} />
             <fieldset>
               <legend className="mb-1 font-semibold">Body measurements (cm)</legend>
               <div className="grid grid-cols-2 gap-2">
@@ -146,7 +158,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
           </div>
 
           <section aria-labelledby="pattern-flat-title" className="min-w-0 space-y-2">
-            <h3 id="pattern-flat-title" className="font-semibold">Flat pattern pieces</h3>
+            <h3 tabIndex={-1} id="pattern-flat-title" className="font-semibold">Flat pattern pieces</h3>
             {result.pattern ? (
               <>
                 <div className="flex flex-wrap items-end gap-2">
@@ -178,17 +190,43 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
                     <option value="2">2 cm</option>
                     <option value="2.5">2.5 cm</option>
                   </select>
-                  <span className="text-xs" style={muted}>Black line: stitching line. Red dashed line: cut line.</span>
+                  <span className="text-xs" style={muted}>{seamAllowance === '0' ? 'Black line shows the stitching line.' : 'Black shows the stitching line. Red dashes show the cut line.'}</span>
                 </div>
                 {printMessage && <p role="status" className="text-xs" style={muted}>{printMessage}</p>}
                 <div className="max-h-[70dvh] overflow-auto" tabIndex={0} role="region" aria-label="Pattern drawing, scrollable">
-                  <img
-                    src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(result.svg)}`}
-                    alt="Flat pattern pieces on a centimetre grid. Dimensions are listed as text below."
-                    className="block max-w-none"
-                    style={{ width: zoomed ? '300%' : '100%' }}
-                  />
+                  <div className="relative" style={{ width: zoomed ? '300%' : '100%' }}>
+                    <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(result.svg)}`}
+                      alt="Drafted pattern pieces on a centimetre grid" className="block h-auto w-full" />
+                    <svg viewBox={`0 0 ${result.layout.width} ${result.layout.height}`}
+                      className="absolute inset-0 h-full w-full" aria-hidden="true">
+                      {result.layout.panels.map(({ piece, offset }) => (
+                        <polygon key={piece.id} points={piece.outline.join(' ')}
+                          transform={`translate(${offset} ${result.layout.top})`}
+                          fill={piece.id === selected?.id ? '#1687a333' : 'transparent'}
+                          stroke={piece.id === selected?.id ? '#08718a' : 'none'} strokeWidth={0.45}
+                          className="cursor-pointer" onClick={() => setSelectedId(piece.id)} />
+                      ))}
+                    </svg>
+                  </div>
                 </div>
+                <fieldset className="space-y-1">
+                  <legend className="font-semibold text-sm">Inspect a pattern piece</legend>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="advis-button min-h-11" aria-pressed={!selected}
+                      onClick={() => setSelectedId(null)}>Whole garment</button>
+                    {result.pattern.pieces.map((piece) => (
+                      <button key={piece.id} type="button" className="advis-button min-h-11"
+                        aria-pressed={selected?.id === piece.id}
+                        style={selected?.id === piece.id ? { borderColor: '#25b8cf' } : undefined}
+                        onClick={() => setSelectedId(piece.id)}>{piece.name}</button>
+                    ))}
+                  </div>
+                  <p className="text-sm" aria-live="polite">{selected
+                    ? `${selected.name} · ${selected.cut} · ${selected.widths.map((width) => width.label).join(' · ')}`
+                    : 'Select a piece here, on the drawing, or on the mannequin.'}</p>
+                  <button type="button" className="advis-button min-h-11 lg:hidden"
+                    onClick={() => showPatternView('pattern-3d-title')}>View on mannequin</button>
+                </fieldset>
                 <details className="text-sm">
                   <summary className="min-h-11 cursor-pointer py-2">Dimensions as text</summary>
                   <ul className="space-y-2">
@@ -217,10 +255,12 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
           </section>
 
           <section aria-labelledby="pattern-3d-title" className="min-w-0 space-y-2">
-            <h3 id="pattern-3d-title" className="font-semibold">3D preview</h3>
+            <h3 tabIndex={-1} id="pattern-3d-title" className="font-semibold">3D preview</h3>
             {result.pattern
-              ? <GarmentPreview pattern={result.pattern} fabric={fabric} />
+              ? <GarmentPreview pattern={result.pattern} fabric={fabric} selected={selected?.id ?? null} onSelect={setSelectedId} />
               : <p className="text-sm" style={muted}>Fix the measurements to see the preview.</p>}
+            <button type="button" className="advis-button min-h-11 lg:hidden"
+              onClick={() => showPatternView('pattern-flat-title')}>View flat pieces</button>
             <fieldset>
               <legend className="mb-1 text-sm">Fabric colour</legend>
               <div className="flex flex-wrap gap-2">

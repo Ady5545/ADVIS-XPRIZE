@@ -2,62 +2,9 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, ContactShadows } from '@react-three/drei';
 import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
-import * as THREE from 'three';
-import { DEFAULT_STUDY_PARAMS, STUDY_STORAGE_KEY, parseStudyProject, createStudyProject, type StudyParams } from './StudyProject';
+import { PlanetaryStudyPreview, type GearPart } from './PlanetaryStudyPreview';
+import { DEFAULT_STUDY_PARAMS, STUDY_STORAGE_KEY, readStudyProject, createStudyProject, type StudyParams } from './StudyProject';
 import { RotateCcw, Lightbulb, Gauge, Cog, Ruler, Download, Undo2, Redo2, Save, Upload, GitCompare } from 'lucide-react';
-
-function Gear({ radius, teeth, thickness, y, color }: { radius: number; teeth: number; thickness: number; y: number; color: string }) {
-  return (
-    <group rotation={[Math.PI / 2, 0, 0]} position={[0, y, 0]}>
-      <mesh>
-        <cylinderGeometry args={[radius, radius, thickness, 72]} />
-        <meshPhysicalMaterial color={color} metalness={0.88} roughness={0.24} clearcoat={0.22} />
-      </mesh>
-      {Array.from({ length: teeth }).map((_, i) => {
-        const a = (i / teeth) * Math.PI * 2;
-        return (
-          <mesh key={i} position={[Math.cos(a) * (radius + 0.045), 0, Math.sin(a) * (radius + 0.045)]} rotation={[0, 0, a]}>
-            <boxGeometry args={[0.07, thickness, 0.055]} />
-            <meshPhysicalMaterial color={color} metalness={0.9} roughness={0.22} />
-          </mesh>
-        );
-      })}
-    </group>
-  );
-}
-
-function PlanetaryPreview({ params }: { params: StudyParams }) {
-  const derived = useMemo(() => {
-    const ringTeeth = params.sunTeeth + params.planetTeeth * 2;
-    const sunPitch = params.sunTeeth * params.moduleMm;
-    const planetPitch = params.planetTeeth * params.moduleMm;
-    const ringPitch = ringTeeth * params.moduleMm;
-    const ratio = 1 + ringTeeth / params.sunTeeth;
-    return { ringTeeth, sunPitch, planetPitch, ringPitch, ratio };
-  }, [params]);
-
-  const scale = Math.max(0.012, params.moduleMm / 6);
-
-  return (
-    <group scale={scale}>
-      <Gear radius={derived.ringPitch / 20} teeth={Math.min(72, derived.ringTeeth)} thickness={0.22} y={0} color="#4b5563" />
-      <Gear radius={derived.sunPitch / 20} teeth={Math.min(48, params.sunTeeth)} thickness={0.30} y={0.18} color="#d1d5db" />
-      {[0, 1, 2].map((i) => {
-        const a = (i / 3) * Math.PI * 2;
-        const orbit = (derived.sunPitch + derived.planetPitch) / 40;
-        return (
-          <group key={i} position={[Math.cos(a) * orbit, -0.02, Math.sin(a) * orbit]}>
-            <Gear radius={derived.planetPitch / 20} teeth={Math.min(48, params.planetTeeth)} thickness={0.24} y={0} color="#9ca3af" />
-          </group>
-        );
-      })}
-      <mesh position={[0, 0.34, 0]}>
-        <cylinderGeometry args={[Math.max(0.08, derived.sunPitch / 65), Math.max(0.08, derived.sunPitch / 65), 0.42, 32]} />
-        <meshPhysicalMaterial color="#64748b" metalness={0.95} roughness={0.18} />
-      </mesh>
-    </group>
-  );
-}
 
 export function ParametricInnovationLab() {
   const [params, setParams] = useState<StudyParams>(DEFAULT_STUDY_PARAMS);
@@ -66,6 +13,9 @@ export function ParametricInnovationLab() {
   const [baseline, setBaseline] = useState<StudyParams>(DEFAULT_STUDY_PARAMS);
   const [compareOpen, setCompareOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [selected, setSelected] = useState<GearPart>('sun');
+  const [isolated, setIsolated] = useState(false);
+  const [separation, setSeparation] = useState(0);
   const importRef = useRef<HTMLInputElement>(null);
 
   const derived = useMemo(() => {
@@ -124,7 +74,6 @@ export function ParametricInnovationLab() {
   const saveLocally = () => {
     try {
       window.localStorage.setItem(STUDY_STORAGE_KEY, JSON.stringify(createStudyProject(params, baseline)));
-      setBaseline(params);
       setNotice('Study saved on this device');
     } catch {
       setNotice('Local save unavailable in this browser');
@@ -135,10 +84,10 @@ export function ParametricInnovationLab() {
     try {
       const raw = window.localStorage.getItem(STUDY_STORAGE_KEY);
       if (!raw) { setNotice('No saved study on this device'); return; }
-      const parameters = parseStudyProject(raw);
-      if (!parameters) { setNotice('Saved study is invalid; current work was kept'); return; }
-      commitParams(parameters);
-      setBaseline(parameters);
+      const project = readStudyProject(raw);
+      if (!project) { setNotice('Saved study is invalid; current work was kept'); return; }
+      commitParams(project.parameters);
+      setBaseline(project.baseline);
       setNotice('Saved study loaded');
     } catch {
       setNotice('Could not read saved study; current work was kept');
@@ -150,10 +99,15 @@ export function ParametricInnovationLab() {
     event.target.value = '';
     if (!file) return;
     if (file.size > 1024 * 1024) { setNotice('Import rejected: file exceeds 1 MB'); return; }
-    const parameters = parseStudyProject(await file.text());
-    if (!parameters) { setNotice('Import rejected: unsupported or out-of-range study data'); return; }
-    commitParams(parameters);
-    setNotice('Study imported');
+    try {
+      const project = readStudyProject(await file.text());
+      if (!project) { setNotice('Import rejected: unsupported or out-of-range study data'); return; }
+      commitParams(project.parameters);
+      setBaseline(project.baseline);
+      setNotice('Study imported');
+    } catch {
+      setNotice('Could not read study file; current work was kept');
+    }
   };
 
   const exportStudy = () => {
@@ -172,7 +126,7 @@ export function ParametricInnovationLab() {
 
   return (
     <div className="flex flex-col gap-4 h-full min-h-0">
-      <div className="flex items-start justify-between gap-3 border-b border-blue-200/20 pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-blue-200/20 pb-3">
         <div>
           <h3 className="text-blue-700 font-bold tracking-wider text-base flex items-center gap-2">
             <Lightbulb size={18} />
@@ -195,10 +149,10 @@ export function ParametricInnovationLab() {
           <button onClick={loadLocally} className="px-2.5 py-2 rounded-lg border border-blue-200/30 bg-white/70 text-blue-700 text-xs">
             LOAD
           </button>
-          <button onClick={() => { setBaseline(params); setNotice('Current design marked as comparison baseline'); }} className="px-2.5 py-2 rounded-lg border border-violet-500/30 bg-violet-500/10 text-violet-200 text-xs">
+          <button onClick={() => { setBaseline(params); setNotice('Current design marked as comparison baseline'); }} className="px-2.5 py-2 rounded-lg border border-violet-500/30 bg-violet-500/10 text-violet-700 text-xs">
             MARK BASELINE
           </button>
-          <button onClick={() => setCompareOpen((open) => !open)} aria-expanded={compareOpen} className="px-2.5 py-2 rounded-lg border border-violet-500/30 bg-violet-500/10 text-violet-200 text-xs flex items-center gap-1.5">
+          <button onClick={() => setCompareOpen((open) => !open)} aria-expanded={compareOpen} className="px-2.5 py-2 rounded-lg border border-violet-500/30 bg-violet-500/10 text-violet-700 text-xs flex items-center gap-1.5">
             <GitCompare size={13} /> COMPARE
           </button>
           <button onClick={() => importRef.current?.click()} className="px-2.5 py-2 rounded-lg border border-blue-200/30 bg-white/70 text-blue-700 text-xs flex items-center gap-1.5">
@@ -208,7 +162,7 @@ export function ParametricInnovationLab() {
           <button onClick={reset} className="px-2.5 py-2 rounded-lg border border-blue-200/30 bg-white/70 text-blue-700 text-xs flex items-center gap-1.5">
             <RotateCcw size={13} /> RESET
           </button>
-          <button onClick={exportStudy} className="px-2.5 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs flex items-center gap-1.5">
+          <button onClick={exportStudy} className="px-2.5 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 text-xs flex items-center gap-1.5">
             <Download size={13} /> EXPORT
           </button>
         </div>
@@ -220,13 +174,13 @@ export function ParametricInnovationLab() {
           ['Input RPM', 'inputRpm'], ['Input torque (N·m)', 'inputTorqueNm']
         ] as const).map(([label, key]) => (
           <div key={key} className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-2">
-            <div className="text-[9px] text-violet-200/70">{label}</div>
+            <div className="text-[9px] text-violet-700/70">{label}</div>
             <div className="text-xs text-slate-800">{params[key]} <span className="text-violet-700/70">← baseline {baseline[key]}</span></div>
           </div>
         ))}
       </div>}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[280px_1fr_300px] gap-3 flex-1 min-h-0">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(140px,0.7fr)_minmax(280px,2fr)_minmax(160px,0.8fr)] gap-3 flex-1 min-h-0">
         <div className="rounded-xl border border-blue-200/20 bg-white/75 p-4 overflow-y-auto">
           <div className="text-[10px] uppercase tracking-widest text-blue-700 mb-3">Design variables</div>
           {[
@@ -253,22 +207,41 @@ export function ParametricInnovationLab() {
             </label>
           ))}
           <div className="pt-3 border-t border-blue-200/10 text-[10px] leading-relaxed text-blue-700">
-            Ring teeth is constrained by the planetary relation: <span className="text-blue-800">Nr = Ns + 2Np</span>.
+            Ring teeth follows <span className="text-blue-800">Nr = Ns + 2Np</span>. Calculations assume a fixed ring, sun input and carrier output, with no friction or other losses.
           </div>
         </div>
 
-        <div className="rounded-xl overflow-hidden border border-blue-200/20 bg-white min-h-[380px]">
+        <div className="flex flex-col rounded-xl overflow-hidden border border-blue-200/20 bg-slate-950">
+          <div className="min-h-[280px] h-[34vh] flex-auto">
           <Canvas camera={{ position: [2.8, 2.4, 3.5], fov: 42 }} dpr={[1, 1.7]}>
             <color attach="background" args={['#020617']} />
             <ambientLight intensity={0.5} />
             <directionalLight position={[4, 6, 3]} intensity={2} />
             <directionalLight position={[-3, 2, -4]} intensity={0.8} />
             <OfflineStudioEnvironment />
-            <PlanetaryPreview params={params} />
+            <PlanetaryStudyPreview params={params} selected={selected} isolated={isolated} separation={separation} onSelect={setSelected} />
             <gridHelper args={[5, 20, '#0e7490', '#164e63']} position={[0, -0.8, 0]} />
             <ContactShadows position={[0, -0.8, 0]} opacity={0.4} scale={7} blur={2.2} far={4} />
             <OrbitControls makeDefault enableDamping dampingFactor={0.08} />
           </Canvas>
+          </div>
+          <div className="grid gap-3 bg-slate-900 px-3 py-3 text-xs text-slate-100">
+            <div className="flex flex-wrap items-center gap-1.5" aria-label="Gear inspection">
+              {(['sun', 'planet', 'ring'] as const).map(part => <button key={part} type="button"
+                aria-pressed={part === selected} onClick={() => setSelected(part)}
+                className={part === selected ? 'rounded bg-cyan-200 px-2 py-1 font-semibold text-slate-950' : 'rounded border border-slate-500 px-2 py-1 text-slate-100'}>
+                {{sun: 'Sun', planet: 'Planets', ring: 'Ring'}[part]}
+              </button>)}
+              <button type="button" aria-pressed={isolated} onClick={() => setIsolated(value => !value)}
+                className="ml-auto rounded border border-cyan-300 px-2 py-1 text-cyan-100">{isolated ? 'Show assembly' : 'Isolate selection'}</button>
+            </div>
+            <label className="flex items-center gap-3">Explode
+              <input className="min-w-0 flex-1 accent-cyan-300" type="range" min="0" max="100" value={Math.round(separation * 100)}
+                onChange={event => setSeparation(Number(event.target.value) / 100)} />
+              <output>{Math.round(separation * 100)}%</output>
+            </label>
+            <p className="text-[11px] leading-relaxed text-slate-300">Preview normalized to fit. Read the pitch dimensions in millimetres. Tooth profiles and three-planet spacing are schematic; this is not a manufacturing model.</p>
+          </div>
         </div>
 
         <div className="rounded-xl border border-blue-200/20 bg-white/75 p-4 overflow-y-auto">
@@ -290,8 +263,8 @@ export function ParametricInnovationLab() {
             ))}
           </div>
 
-          <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-[10px] text-amber-200/80 leading-relaxed">
-            <div className="flex items-center gap-1.5 text-amber-300 font-bold mb-1">
+          <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-[10px] text-amber-800 leading-relaxed">
+            <div className="flex items-center gap-1.5 text-amber-800 font-bold mb-1">
               <Gauge size={12} />
               WHAT CHANGED?
             </div>
@@ -301,11 +274,11 @@ export function ParametricInnovationLab() {
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div className="rounded-lg border border-blue-200/10 bg-white/60 p-2">
               <div className="text-[9px] text-blue-700 flex items-center gap-1"><Cog size={11} /> TOPOLOGY</div>
-              <div className="text-[10px] text-blue-800 mt-1">{derived.ringTeeth + params.sunTeeth + params.planetTeeth * 3} visible tooth elements</div>
+              <div className="text-[10px] text-blue-800 mt-1">{derived.ringTeeth + params.sunTeeth + params.planetTeeth * 3} schematic teeth</div>
             </div>
             <div className="rounded-lg border border-blue-200/10 bg-white/60 p-2">
               <div className="text-[9px] text-blue-700 flex items-center gap-1"><Ruler size={11} /> SCALE</div>
-              <div className="text-[10px] text-blue-800 mt-1">{(derived.ringPitchDiameterMm / 10).toFixed(1)} visual units</div>
+              <div className="text-[10px] text-blue-800 mt-1">{derived.ringPitchDiameterMm.toFixed(1)} mm ring pitch</div>
             </div>
           </div>
         </div>

@@ -7,6 +7,7 @@ export const MAX_ROBOT_PIN_HISTORY_MS = 10_000;
 export const ROBOT_PIN_HISTORY_STEP_MS = 100;
 const MIN_ROBOT_PIN_STEP_MS = 50;
 const MAX_ROBOT_PIN_FRAMES = Math.floor(MAX_ROBOT_PIN_HISTORY_MS / MIN_ROBOT_PIN_STEP_MS) + 1;
+let sessionHistory: RobotPinHistory | null | undefined;
 
 export interface RobotPinFrame {
   timeMs: number;
@@ -18,6 +19,8 @@ export interface RobotPinHistory {
   durationMs: number;
   stepMs: number;
   frames: RobotPinFrame[];
+  sourceLabel?: string;
+  connectedPins?: string[];
 }
 
 function normalizePins(value: unknown): PinStates | null {
@@ -79,11 +82,19 @@ export function sanitizeRobotPinHistory(value: unknown): RobotPinHistory | null 
     frames.push({ timeMs: previousTime, pins });
   }
   if (frames[0].timeMs !== 0 || frames[frames.length - 1].timeMs !== input.durationMs) return null;
+  if (input.sourceLabel !== undefined && (typeof input.sourceLabel !== 'string' ||
+      !input.sourceLabel.trim() || input.sourceLabel.length > 120)) return null;
+  if (input.connectedPins !== undefined && (!Array.isArray(input.connectedPins) ||
+      input.connectedPins.length < 1 || input.connectedPins.length > SEQUENCER_PINS.length ||
+      input.connectedPins.some((pin) => typeof pin !== 'string' || !SEQUENCER_PINS.includes(pin)) ||
+      new Set(input.connectedPins).size !== input.connectedPins.length)) return null;
   return {
     source: 'electronics-bench',
     durationMs: input.durationMs as number,
     stepMs: input.stepMs as number,
     frames,
+    ...(input.sourceLabel === undefined ? {} : { sourceLabel: input.sourceLabel as string }),
+    ...(input.connectedPins === undefined ? {} : { connectedPins: [...input.connectedPins as string[]] }),
   };
 }
 
@@ -102,6 +113,7 @@ export function robotPinsAt(history: RobotPinHistory, timeMs: number): PinStates
 
 export function readRobotPinHistory(): RobotPinHistory | null {
   if (typeof window === 'undefined') return null;
+  if (sessionHistory !== undefined) return sessionHistory;
   try {
     const serialized = window.localStorage.getItem(ROBOT_PIN_HISTORY_KEY);
     return serialized ? sanitizeRobotPinHistory(JSON.parse(serialized)) : null;
@@ -110,15 +122,19 @@ export function readRobotPinHistory(): RobotPinHistory | null {
   }
 }
 
-export function publishRobotPinHistory(history: RobotPinHistory | null): void {
-  if (typeof window === 'undefined') return;
+export function publishRobotPinHistory(history: RobotPinHistory | null): boolean {
+  if (typeof window === 'undefined') return false;
+  let persisted = true;
   try {
     if (history) window.localStorage.setItem(ROBOT_PIN_HISTORY_KEY, JSON.stringify(history));
     else window.localStorage.removeItem(ROBOT_PIN_HISTORY_KEY);
+    sessionHistory = undefined;
   } catch {
-    // The in-tab event still connects open workspaces when browser storage is unavailable.
+    sessionHistory = history;
+    persisted = false;
   }
   window.dispatchEvent(new CustomEvent(ROBOT_PIN_HISTORY_EVENT, { detail: history }));
+  return persisted;
 }
 
 export function subscribeRobotPinHistory(listener: (history: RobotPinHistory | null) => void): () => void {
@@ -128,6 +144,7 @@ export function subscribeRobotPinHistory(listener: (history: RobotPinHistory | n
   };
   const onStorage = (event: StorageEvent) => {
     if (event.key !== ROBOT_PIN_HISTORY_KEY) return;
+    sessionHistory = undefined;
     try {
       listener(event.newValue ? sanitizeRobotPinHistory(JSON.parse(event.newValue)) : null);
     } catch {

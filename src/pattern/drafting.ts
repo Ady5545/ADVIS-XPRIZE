@@ -197,9 +197,29 @@ export function draftPattern(style: Style, measurements: Measurements): Pattern 
 
 export const PATTERN_NOTES = [
   'Simplified educational block drafting, not a production sewing pattern. Make a test garment first.',
-  'No seam allowance or hem allowance: every line is a stitching line. Add your own (for example 1.5 cm).',
+  'The outer cut line follows the chosen seam allowance. Add any separate hem allowance when finishing.',
   'No darts, closures, facings, notches or grainline. Front and back share the same widths and armhole.',
 ];
+
+const SHEET_GAP = 8;
+const SHEET_TOP = 22;
+
+/** Shared sheet layout keeps visual picking and full-scale paper exports aligned. */
+export function layoutPattern(pattern: Pattern) {
+  let x = SHEET_GAP;
+  let tallest = 0;
+  const panels = pattern.pieces.map((piece) => {
+    const xs = piece.outline.map(([px]) => px);
+    const minX = Math.min(...xs);
+    const width = Math.max(...xs) - minX;
+    const height = Math.max(...piece.outline.map(([, py]) => py));
+    const offset = x - minX;
+    x += width + SHEET_GAP;
+    tallest = Math.max(tallest, height);
+    return { piece, offset, minX, height };
+  });
+  return { panels, width: Math.ceil(Math.max(x, 110)), height: Math.ceil(SHEET_TOP + tallest + 16), top: SHEET_TOP };
+}
 
 /** True-scale SVG: one user unit is one centimetre. */
 export function patternSvg(pattern: Pattern, options: { seamAllowanceCm?: number } = {}): string {
@@ -207,18 +227,8 @@ export function patternSvg(pattern: Pattern, options: { seamAllowanceCm?: number
   if (!Number.isFinite(seamAllowanceCm) || seamAllowanceCm < 0 || seamAllowanceCm > 5) {
     throw new RangeError('Seam allowance must be between 0 and 5 cm.');
   }
-  const GAP = 8;
-  const TOP = 22;
-  let x = GAP;
-  let tallest = 0;
-  const pieces = pattern.pieces.map((piece) => {
-    const xs = piece.outline.map(([px]) => px);
-    const minX = Math.min(...xs);
-    const width = Math.max(...xs) - minX;
-    const height = Math.max(...piece.outline.map(([, py]) => py));
-    const offset = x - minX;
-    x += width + GAP;
-    tallest = Math.max(tallest, height);
+  const { panels, width, height, top: TOP } = layoutPattern(pattern);
+  const pieces = panels.map(({ piece, offset, minX, height }) => {
     const centre = offset;
     const seamText = Object.entries(piece.seams).map(([name, line]) => `${name.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`)} seam ${cm(pathLength(line))}`);
     const widths = piece.widths.map(({ y, from, to, label }) =>
@@ -236,8 +246,6 @@ export function patternSvg(pattern: Pattern, options: { seamAllowanceCm?: number
       + seamText.map((text, i) => `<text x="${centre}" y="${TOP + height + 5.5 + i * 2}" text-anchor="middle">${text}</text>`).join('')
       + '</g>';
   });
-  const width = Math.ceil(Math.max(x, 110));
-  const height = Math.ceil(TOP + tallest + 16);
   const title = `${STYLE_OPTIONS.garment[pattern.style.garment]} pattern`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}cm" height="${height}cm" viewBox="0 0 ${width} ${height}" font-family="sans-serif" font-size="1.5" fill="#111">`
     + `<title>${title}</title>`
@@ -247,6 +255,6 @@ export function patternSvg(pattern: Pattern, options: { seamAllowanceCm?: number
     + [title, ...PATTERN_NOTES].map((line, i) => `<text x="16" y="${3 + i * 2.4}">${line}</text>`).join('')
     + '<rect id="scale-reference" x="3" y="2" width="10" height="10" fill="none" stroke="#111" stroke-width="0.2"/>'
     + '<text x="8" y="14" text-anchor="middle">10 x 10 cm</text>'
-    + `<text x="16" y="14">Print at 100%, then check the square measures 10 cm. Grid: 1 cm, bold every 5 cm. Seam allowance: ${seamAllowanceCm} cm (red dashed outer cut line).</text>`
+    + `<text x="16" y="14">Print at 100%, then check the square measures 10 cm. Grid: 1 cm, bold every 5 cm. ${seamAllowanceCm ? `Seam allowance: ${seamAllowanceCm} cm (red dashed outer cut line).` : 'No seam allowance.'}</text>`
     + `${pieces.join('')}</svg>`;
 }

@@ -35,6 +35,17 @@ try {
   assert.ok(!svgWithout.includes('stroke-dasharray="0.8 0.45"'));
   assert.ok(svgWith.includes('stroke="#c02654"'));
   assert.ok(svgWith.includes('stroke-dasharray="0.8 0.45"'));
+  assert.match(svgWithout, /No seam allowance\./);
+  assert.match(svgWith, /Seam allowance: 1.5 cm/);
+  assert.ok(!svgWith.includes('No seam allowance'), 'export guidance must agree with its visible cut line');
+  const sheet = drafting.layoutPattern(pattern);
+  assert.ok(svgWith.includes(`viewBox="0 0 ${sheet.width} ${sheet.height}"`), 'interactive layout uses the exported drawing coordinate system');
+  for (const { piece, offset } of sheet.panels) {
+    for (const [x, y] of piece.outline) {
+      assert.ok(offset + x >= 0 && offset + x <= sheet.width, 'piece selection stays inside the printed sheet');
+      assert.ok(sheet.top + y >= 0 && sheet.top + y <= sheet.height, 'piece selection stays inside the printed sheet');
+    }
+  }
   assert.throws(() => drafting.patternSvg(pattern, { seamAllowanceCm: 8 }), /between 0 and 5/);
 
   const layout = drafting.calculatePatternPrintLayout(20, 60);
