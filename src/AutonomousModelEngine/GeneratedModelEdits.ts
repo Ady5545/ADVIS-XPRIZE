@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { ModelRegistry } from './ModelRegistry';
 import { measureAssemblyBounds } from './AssemblyBounds';
+import { physicalMetres } from './ModelMeasurements';
+import { getSurfacePreset } from './ModelMaterials';
 
 export type EditVector = [number, number, number];
 export type EditTransform = { position: EditVector; rotation: EditVector; scale: EditVector };
@@ -135,22 +137,37 @@ export function parseModelEditCommand(query:string,model:EditableModel,snapshot:
       if(!selectedId||!model.parts.some(p=>p.id===selectedId))throw new Error('Select a part first.');
       return selectedId;
     }
-    return null;
+    if(scope.startsWith('part ')) {
+      const name=scope.slice(5).trim();
+      const matches=model.parts.filter(p=>p.id.toLowerCase()===name||p.name.toLowerCase()===name);
+      if(matches.length!==1)throw new Error(matches.length?'Part name is ambiguous; use the exact part ID.':'No part with that exact name or ID in this model.');
+      return matches[0].id;
+    }
+    throw new Error('Select the model or a specific part.');
   };
   if(q==='undo model edit')return {type:'undo'};
   if(q==='redo model edit')return {type:'redo'};
   if(q==='reset model edits')return {type:'reset',partId:null};
-  const paint=/^(?:paint|make)\s+(it|model|the model|whole model|selected part|the selected part)\s+(?:to\s+)?(#[0-9a-f]{6}|[a-z]+)$/.exec(q);
+  const paint=/^(?:paint|make)\s+(it|model|the model|whole model|selected part|the selected part|part .+?)\s+(?:to\s+)?(#[0-9a-f]{6}|[a-z]+)$/.exec(q);
   const recolor=/^change (?:the )?color to (#[0-9a-f]{6}|[a-z]+)$/.exec(q);
   if(paint||recolor) {
     const color=paint?.[2]??recolor![1];
-    const hex=color.startsWith('#')?color:colors[color];
-    if(hex)return {type:'color',partId:paint?resolveTarget(paint[1]):null,color:hex};
+    const hex=color.startsWith('#')?color:Object.prototype.hasOwnProperty.call(colors,color)?colors[color]:undefined;
+    if(!hex)throw new Error('Use a supported color name or a six-digit hex color.');
+    return {type:'color',partId:paint?resolveTarget(paint[1]):null,color:hex};
   }
-  const dim=/^set (model|whole model|selected part|the selected part) (width|height|depth) to (\d+(?:\.\d+)?)$/.exec(q);
+  const material=/^set (model|the model|whole model|selected part|the selected part|part .+?) (?:material|finish) to (.+)$/.exec(q);
+  if(material){
+    const preset=getSurfacePreset(material[2]);
+    if(!preset)throw new Error('Unknown surface preset. Try steel, aluminium, plastic, ceramic, wood, rubber, fabric, copper or brass.');
+    return {type:'finish',partId:resolveTarget(material[1]),finish:preset.finish};
+  }
+  const dim=/^set (model|the model|whole model|selected part|the selected part|part .+?) (width|height|depth|length) to ([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s*(mm|cm|m|in|inch|inches)?$/.exec(q);
   if(dim) {
     const partId=resolveTarget(dim[1]),values=modelDimensions(model,snapshot,partId);
-    values[['width','height','depth'].indexOf(dim[2])]=Number(dim[3]);
+    if(dim[4]&&model.units!=='m')throw new Error('This model has abstract units. Generate it with a physical measurement before using mm, cm, m or inches.');
+    const value=dim[4]?physicalMetres(Number(dim[3]),dim[4]):Number(dim[3]);
+    values[dim[2]==='width'?0:dim[2]==='height'?1:2]=value;
     return {type:'dimensions',partId,values};
   }
   return null;

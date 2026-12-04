@@ -617,3 +617,11 @@ Use this structure (omit a subsection only when it genuinely does not apply):
 
 ### Next safe action
 - Verify the regression test and build, then deploy the latest `main` commit to the user's connected Vercel production project and confirm READY status.
+
+## Message 15 — ChatGPT (GPT-6.2) (2026-12-04)
+
+> **Project:** Ady5545/ADVIS-NCSC, main. Generator refinement continuation.
+
+- Baseline commit 081e875724f7101d618010f572fb88924d182afe; run 47319581839: local geometry contracts, TypeScript, Vite passed; Chromium 34/37 passed. Two CAD fullscreen failures and one strict locator failure during model switch. Actual screenshot artifact 15835101318 recovered and inspected: THAR assembled visibly undersized in desktop workspace; metric mug displayed 0.12 m height; editor visible on 390x844. No claim of exact OEM geometry.
+- New detailed sprint in docs/implementation plan/advis-model-generator-refinement.md. Added shared materials and physical unit/pipe constraint parser, exact three-parameter hollow pipe geometry, named-part and metric editing, preset picker, precise send locator and desktop THAR framing. Existing scene, chemistry, canonical geometry and offline workflow preserved. New regression tests authored; fresh CI and rendered screenshot inspection required. CAD fullscreen root cause unresolved. No production deployment initiated.
+- Next safe action: inspect the new exact-commit CI and screenshot artifacts; fix failures before proceeding with licensed reference manifest and multi-view comparison. Do not mark the entire 40-package programme complete.

@@ -197,5 +197,53 @@ assert.ok(fixtureReport.boundingBox.dimensions[2]>=2);
 const missing={...fixture,geometries:{...fixture.geometries}};delete missing.geometries.spec_pin;
 assert.throws(()=>RenderIntegrityGuard.validateAssembly(missing,built.plan),/Missing model-owned mesh/);
 for(const geometry of Object.values(fixture.geometries))geometry.dispose();
+// Explicit multi-parameter pipe constraints must change the actual geometry,
+ // not merely rescale a stock model or alter its metadata.
+const pipeCommand='build a copper pipe with outer diameter 40 mm, length 200 mm, wall thickness 3 mm';
+assert.equal(ModelBuilder.isAutonomousQuery(pipeCommand),true);
+const metricPipe=await ModelBuilder.constructFromQuery(pipeCommand);
+const pipeModel=describeEditableModel(metricPipe.spatialObject.id);
+const pipeHistory=initialModelEditHistory();
+assert.equal(pipeModel.units,'m');
+assert.equal(pipeModel.parts.length,1);
+modelDimensions(pipeModel,pipeHistory.present,null).forEach((v,i)=>assert.ok(Math.abs(v-[.04,.2,.04][i])<1e-6,'Exact pipe envelope'));
+assert.equal(pipeModel.parts[0].color,'#b77b57');
+assert.equal(pipeModel.parts[0].finish.metalness,.87);
+const metricGeometry=pipeModel.parts[0].geometry;
+const metricMaterial=new MeshBasicMaterial({side:DoubleSide});
+const metricMesh=new Mesh(metricGeometry,metricMaterial);metricMesh.updateMatrixWorld(true);
+const metricRay=x=>new Raycaster(new Vector3(x,.5,0),new Vector3(0,-1,0)).intersectObject(metricMesh).length;
+assert.equal(metricRay(.0165),0,'Specified inner radius remains open');
+assert.ok(metricRay(.0175)>0,'Specified wall thickness is present');
+assert.equal(metricRay(.0205),0,'Outside specified diameter');
+metricMaterial.dispose();
+const wider=await ModelBuilder.constructFromQuery('create a #0088cc plastic pipe with wall thickness 4 mm and length 20 cm and outer diameter 6 cm');
+const widerModel=describeEditableModel(wider.spatialObject.id);
+assert.equal(widerModel.parts[0].color,'#0088cc');
+assert.equal(widerModel.parts[0].finish.metalness,0);
+assert.ok(Math.abs(modelDimensions(widerModel,initialModelEditHistory().present,null)[0]-.06)<1e-6);
+for(const query of [
+  'build a steel pipe with outer diameter 40 mm, length 200 mm',
+  'build a steel pipe with outer diameter 40 mm, length 200 mm, wall thickness 20 mm',
+  'build a steel pipe with outer diameter 40 mm, outer diameter 45 mm, length 200 mm, wall thickness 3 mm',
+  'build a steel pipe with outer diameter 40 mm, length 200 mm, wall thickness 3',
+  'build a curved pipe with outer diameter 40 mm, length 200 mm, wall thickness 3 mm',
+]) {
+  assert.equal(ModelBuilder.isAutonomousQuery(query),true,'Recognize invalid request for local rejection');
+  await assert.rejects(ModelBuilder.constructFromQuery(query),/pipe dimension|pipe measurement|outer diameter|wall thickness|bore|straight pipe/i);
+}
+const physicalEdit=parseModelEditCommand('set model height to 25 cm',pipeModel,pipeHistory.present,null);
+assert.equal(physicalEdit.type,'dimensions');assert.equal(physicalEdit.values[1],.25);
+const resized=applyModelEdit(pipeModel,pipeHistory,physicalEdit);
+assert.ok(Math.abs(modelDimensions(pipeModel,resized.present,null)[1]-.25)<1e-6);
+assert.throws(()=>parseModelEditCommand('set model height to 25 cm',source,pristine.present,null),/abstract units/);
+const presetAction=parseModelEditCommand('set part Continuous hollow pipe wall material to aluminium',pipeModel,pipeHistory.present,null);
+assert.equal(presetAction.partId,'spec_pipe');assert.equal(presetAction.finish.metalness,.9);
+const changed=applyModelEdit(pipeModel,pipeHistory,presetAction);
+assert.equal(changed.present.parts.spec_pipe.finish.metalness,.9);
+assert.deepEqual(applyModelEdit(pipeModel,changed,{type:'undo'}).present,pipeHistory.present);
+assert.deepEqual(parseModelEditCommand('paint part spec_pipe blue',pipeModel,pipeHistory.present,null),{type:'color',partId:'spec_pipe',color:'#2867ad'});
+assert.throws(()=>parseModelEditCommand('paint part missing blue',pipeModel,pipeHistory.present,null),/No part/);
+assert.throws(()=>parseModelEditCommand('paint model constructor',pipeModel,pipeHistory.present,null),/supported color/);
 assert.deepEqual(calls, []);
 console.log('Catalog lookup, category generation, user-supplied assembly, and unsupported request all passed offline');

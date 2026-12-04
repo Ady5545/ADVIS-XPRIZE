@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { EditableModel, ModelEditHistory, ModelEditAction, EditVector, EditFinish } from './AutonomousModelEngine/GeneratedModelEdits';
 import { getPartTransform, modelDimensions } from './AutonomousModelEngine/GeneratedModelEdits';
+import { SURFACE_PRESETS, type SurfacePresetId } from './AutonomousModelEngine/ModelMaterials';
 
 type Props = { model:EditableModel;history:ModelEditHistory; selectedId:string|null; onSelect:(id:string|null)=>void; onEdit:(action:ModelEditAction)=>void; onClose:()=>void };
 const inputClass='min-w-0 w-full rounded-md border border-blue-300/50 bg-slate-950/80 px-2 py-2 text-sm text-slate-100 outline-none focus:ring-2 focus:ring-cyan-400';
@@ -37,6 +38,7 @@ function EditFields({model,history,partId,onEdit}:{model:EditableModel;history:M
   const [rotation,setRotation]=useState(()=>asFields((transform?.rotation??[0,0,0]).map(v=>v*180/Math.PI)));
   const [color,setColor]=useState(currentColor);
   const [finish,setFinish]=useState<EditFinish>(currentFinish);
+  const presetKey=Object.entries(SURFACE_PRESETS).find(([,preset])=>preset.finish.roughness===finish.roughness&&preset.finish.metalness===finish.metalness&&preset.finish.clearcoat===finish.clearcoat)?.[0]??'';
   const [lock,setLock]=useState(false);
   const [error,setError]=useState('');
   const perform=(fn:()=>ModelEditAction)=>{
@@ -68,6 +70,16 @@ function EditFields({model,history,partId,onEdit}:{model:EditableModel;history:M
       <h3 className="font-semibold text-sm text-white">Appearance</h3>
       <label className="flex items-center gap-3 text-sm text-slate-200">Color <input type="color" aria-label="Choose color" value={color} onChange={e=>setColor(e.target.value)} className="h-9 w-16 cursor-pointer rounded border border-slate-500 bg-transparent"/><span className="font-mono text-xs">{color}{!part&&!sharedColor?' · mixed source colors':''}</span></label>
       <button type="button" className={buttonClass+' w-full'} onClick={()=>perform(()=>({type:'color',partId,color}))}>{part?'Apply part color':'Apply color to all parts'}</button>
+      <label className="block text-xs text-slate-300">Surface preset
+        <select aria-label="Surface preset" className={inputClass+' mt-1'} value={presetKey} onChange={event=>{
+          const key=event.target.value as SurfacePresetId;
+          if(Object.prototype.hasOwnProperty.call(SURFACE_PRESETS,key))setFinish({...SURFACE_PRESETS[key].finish});
+        }}>
+          <option value="">Custom finish</option>
+          {Object.entries(SURFACE_PRESETS).map(([key,preset])=><option key={key} value={key}>{preset.label}</option>)}
+        </select>
+      </label>
+      <p className="text-[11px] text-slate-400">Visual finish only; does not change color or physical material properties.</p>
       {(['roughness','metalness','clearcoat'] as const).map(key=><label className="block text-xs text-slate-300" key={key}><span className="flex justify-between capitalize">{key}<output>{finish[key].toFixed(2)}</output></span><input aria-label={key} type="range" min="0" max="1" step=".01" value={finish[key]} onChange={e=>setFinish({...finish,[key]:Number(e.target.value)})} className="w-full accent-cyan-400"/></label>)}
       <button type="button" className={buttonClass+' w-full'} onClick={()=>perform(()=>({type:'finish',partId,finish}))}>Apply surface finish</button>
     </section>

@@ -289,7 +289,7 @@ test('natural language local design generates shaped geometry and retains inspec
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/');
   const command=page.getByRole('textbox',{name:'Ask ADVIS'});
-  const send=page.getByRole('button',{name:'Send command'});
+  const send=page.getByRole('button',{name:'Send command',exact:true});
   await command.fill('build a blue ceramic mug');await send.click();
   await expect(page.getByText('Ceramic Mug',{exact:true}).first()).toBeVisible();
   await page.waitForTimeout(1800);
@@ -358,4 +358,37 @@ test('dimension-aware local model generation remains editable', async ({page},in
   await expect(editor).toBeVisible();
   await expect.poll(async()=>Number(await editor.getByLabel('Height (Y)',{exact:true}).inputValue())).toBeCloseTo(.12,4);
   await page.screenshot({path:info.outputPath('audit-metric-mug.png'),timeout:30000});
+});
+
+
+test('explicit pipe constraints and surface presets work in the model editor',async({page},info)=>{
+  test.setTimeout(120000);
+  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+  let remote=0;
+  await page.route(/\/api\/(?:advis|chemistry|generate-structure)(?:\?|$)/,route=>{remote++;return route.abort();});
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  const command=page.getByRole('textbox',{name:'Ask ADVIS'});
+  const send=page.getByRole('button',{name:'Send command',exact:true});
+  await command.fill('build a copper pipe with outer diameter 40 mm, length 200 mm, wall thickness 3 mm');
+  await send.click();
+  await expect(page.getByText('Hollow Straight Pipe',{exact:true}).first()).toBeVisible();
+  await expect(page.locator('canvas').first()).toBeVisible();
+  await page.getByRole('button',{name:'Edit model',exact:true}).click();
+  const panel=page.getByRole('region',{name:'Model editor'});
+  await expect(panel).toBeVisible();
+  await expect.poll(async()=>Number(await panel.getByLabel('Width (X)',{exact:true}).inputValue())).toBeCloseTo(.04,5);
+  await expect.poll(async()=>Number(await panel.getByLabel('Height (Y)',{exact:true}).inputValue())).toBeCloseTo(.2,5);
+  await expect(panel.getByLabel('Surface preset',{exact:true})).toHaveValue('copper');
+  await panel.getByLabel('Surface preset',{exact:true}).selectOption('plastic');
+  await panel.getByRole('button',{name:'Apply surface finish',exact:true}).click();
+  await expect(panel.getByLabel('metalness',{exact:true})).toHaveValue('0');
+  await panel.getByRole('button',{name:'Undo edit',exact:true}).click();
+  await expect(panel.getByLabel('Surface preset',{exact:true})).toHaveValue('copper');
+  await page.screenshot({path:info.outputPath('audit-parametric-pipe.png'),timeout:30000});
+  await panel.getByRole('button',{name:'Close model editor',exact:true}).click();
+  await command.fill('set model height to 25 cm');await send.click();
+  await page.getByRole('button',{name:'Edit model',exact:true}).click();
+  await expect.poll(async()=>Number(await panel.getByLabel('Height (Y)',{exact:true}).inputValue())).toBeCloseTo(.25,4);
+  expect(remote).toBe(0);expect(errors).toEqual([]);
 });

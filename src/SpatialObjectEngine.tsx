@@ -266,9 +266,16 @@ function ProceduralAssemblyAutoFitter({
     }
 
     if (isTharRoxx) {
-      // The authored vehicle is in metres. Fit independently of the entry animation.
-      setFittedScale(isExplodedLayout ? 0.95 : 1.50);
-      return;
+      // Chromium baseline at 1440x900 showed the assembled vehicle occupying
+      // only ~22% of viewport width. Increase the desktop presentation scale,
+      // without changing physical metres or crowding exploded/mobile layouts.
+      const fitVehicle=()=>{
+        const aspect=(camera as THREE.PerspectiveCamera).aspect||1;
+        setFittedScale(isExplodedLayout ? 0.95 : isMultiObject||aspect<1.25 ? 1.50 : 2.05);
+      };
+      fitVehicle();
+      window.addEventListener('resize',fitVehicle);
+      return ()=>window.removeEventListener('resize',fitVehicle);
     }
 
     // Local designs may be authored in physical metres (a 12 cm mug)

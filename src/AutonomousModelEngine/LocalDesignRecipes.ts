@@ -1,7 +1,10 @@
 import { getModelRequestTarget, parseLocalAssemblySpec, type LocalAssemblySpec, type RequestedDimension } from './LocalAssemblySpec';
 
+import { getSurfacePreset, type SurfacePreset } from './ModelMaterials';
+import { physicalMetres, parseStraightPipeDimensions } from './ModelMeasurements';
+
 type Design = 'mug' | 'vase' | 'lamp' | 'stool' | 'bookcase' | 'bottle' | 'mouse' | 'suitcase' | 'pipe' | 'elbow';
-type Request = {design:Design; color?:string; targetDimension?:RequestedDimension};
+type Request = {design:Design; color?:string; targetDimension?:RequestedDimension; pipeMaterial?:SurfacePreset; constraints?:string};
 const palette: Record<string,string> = {
   white:'#eee9df',black:'#25292c',blue:'#376b9b',red:'#ab4947',
   green:'#527662',yellow:'#e2b951',grey:'#859097',gray:'#859097',
@@ -16,29 +19,41 @@ const aliases: Record<Design,string[]> = {
   bottle:['water bottle','reusable bottle','sports bottle','bottle'],
   mouse:['computer mouse','wireless mouse','ergonomic mouse','mouse'],
   suitcase:['suitcase','rolling suitcase','carry-on suitcase','travel suitcase'],
-  pipe:['hollow pipe','straight pipe','metal pipe','steel pipe'],
+  pipe:['pipe','hollow pipe','straight pipe','metal pipe','steel pipe'],
   elbow:['elbow pipe','curved pipe','pipe elbow'],
 };
 export function getLocalDesignRequest(query:string): Request | null {
   let target=(getModelRequestTarget(query) ??
     /^(?:please\s+)?(?:build|create|generate|construct|make|draw|model)\s+(?:(?:a|an|the)\s+)?(.+?)[.!?]*$/i.exec(query.trim())?.[1] ?? '')
     .toLowerCase().replace(/^(?:a|an|the)\s+/,'').replace(/^(?:(?:detailed|realistic|3d)\s+)+/,'').trim();
+  const clause=target.indexOf(' with ');
+  const constraints=clause>=0?target.slice(clause+6).trim():undefined;
+  if(clause>=0)target=target.slice(0,clause).trim();
   // An explicit physical dimension is a size constraint, not a product-name
   // token. Preserve proportions and store the unit instead of guessing.
   const dimension=/\s+(-?\d+(?:\.\d+)?)\s*(mm|cm|m|in|inch|inches)\s+(tall|wide|deep|long)$/.exec(target);
   let targetDimension:RequestedDimension|undefined;
   if(dimension) {
     const [,value,unit,axis]=dimension;
-    const factors:Record<string,number>={mm:.001,cm:.01,m:1,in:.0254,inch:.0254,inches:.0254};
-    targetDimension={axis:axis==='wide'?0:axis==='tall'?1:2,metres:Number(value)*factors[unit]};
+    // Do not throw during intent detection; actual validation happens in the compiler.
+    const n=Number(value);
+    targetDimension={axis:axis==='wide'?0:axis==='tall'?1:2,metres:Number.isFinite(n)?physicalMetres(n,unit):0};
     target=target.slice(0,dimension.index).trim();
   }
   if(!target)return null;
   const tokens=target.split(/\s+/);
-  const color=Object.prototype.hasOwnProperty.call(palette,tokens[0])?palette[tokens.shift()!]:undefined;
-  const name=tokens.join(' ');
+  const colorToken=tokens[0];
+  const color=/^#[0-9a-f]{6}$/.test(colorToken)?tokens.shift():
+    Object.prototype.hasOwnProperty.call(palette,colorToken)?palette[tokens.shift()!]:undefined;
+  let name=tokens.join(' ');
+  let pipeMaterial:SurfacePreset|undefined;
+  // Keep the material vocabulary deliberately bounded and pipe-specific.
+  const material=/^(?:(?:hollow|straight)\s+)?(stainless steel|steel|aluminium|aluminum|copper|brass|plastic|pvc|metal)\s+(.+)$/.exec(name);
+  if(material&&(aliases.pipe.includes(material[2])||aliases.elbow.includes(material[2]))) {
+    pipeMaterial=getSurfacePreset(material[1]);name=material[2];
+  }
   for(const [design,words] of Object.entries(aliases)) {
-    if(words.includes(name))return {design:design as Design,color,targetDimension};
+    if(words.includes(name))return {design:design as Design,color,targetDimension,pipeMaterial,constraints};
   }
   return null;
 }
@@ -59,7 +74,9 @@ function primitive(id:string,name:string,shape:string,size:Vec,position:Vec,expl
 export function compileLocalDesign(query:string): LocalAssemblySpec | null {
   const request=getLocalDesignRequest(query);
   if(!request)return null;
-  const {design,color,targetDimension}=request;
+  const {design,color,targetDimension,pipeMaterial,constraints}=request;
+  if(constraints!==undefined&&(design!=='pipe'||targetDimension))throw new Error('Explicit outer diameter, length and wall thickness are supported for a straight pipe without a separate overall size constraint.');
+  const pipeDimensions=constraints!==undefined?parseStraightPipeDimensions(constraints):undefined;
   let name:string;
   const parts:RawPart[]=[];
   if(design==='mug') {
@@ -138,12 +155,15 @@ export function compileLocalDesign(query:string): LocalAssemblySpec | null {
   } else if(design==='pipe'||design==='elbow') {
     const curved=design==='elbow';
     name=curved?'Hollow Elbow Pipe':'Hollow Straight Pipe';
-    const radius=.20,innerRadius=.155;
+    const radius=pipeDimensions?pipeDimensions.outerDiameter/2:.20;
+    const innerRadius=pipeDimensions?radius-pipeDimensions.wallThickness:.155;
+    const length=pipeDimensions?.length??2;
     const path=curved?Array.from({length:7},(_,i)=>{
       const a=i*Math.PI/12;
       return [.8*(1-Math.cos(a)),.8*Math.sin(a),0];
-    }):[[0,-1,0],[0,1,0]];
-    parts.push({...primitive('pipe','Continuous hollow pipe wall','sweep',curved?[1,1,.4]:[.4,2,.4],[0,0,0],[0,.2,0],color??'#9da9af',finish.metal,'Pipe wall'),path,radius,innerRadius});
+    }):[[0,-length/2,0],[0,length/2,0]];
+    const material=pipeMaterial??getSurfacePreset('steel')!;
+    parts.push({...primitive('pipe','Continuous hollow pipe wall','sweep',curved?[1,1,.4]:[2*radius,length,2*radius],[0,0,0],[0,length*.1,0],color??material.color,material.finish,'Pipe wall'),path,radius,innerRadius});
   } else {
     name='Rolling Travel Suitcase';
     const tint=color??'#546b83';
@@ -163,5 +183,5 @@ export function compileLocalDesign(query:string): LocalAssemblySpec | null {
     }
     parts.push(primitive('handle','Telescopic handle grip','rounded-box',[.74,.13,.16],[0,1.69,-.38],[0,.60,-.25],'#25292d',finish.fabric,'Handle'));
   }
-  return parseLocalAssemblySpec('build assembly '+JSON.stringify({name,parts,units:targetDimension?'m':'model units',targetDimension}));
+  return parseLocalAssemblySpec('build assembly '+JSON.stringify({name,parts,units:targetDimension||pipeDimensions?'m':'model units',targetDimension}));
 }
