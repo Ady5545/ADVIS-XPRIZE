@@ -15,7 +15,8 @@ export type ModelEditAction =
   | { type: 'color'; partId: string | null; color: string }
   | { type: 'finish'; partId: string | null; finish: EditFinish }
   | { type: 'reset'; partId: string | null }
-  | { type: 'undo' | 'redo' };
+  | { type: 'undo' }
+  | { type: 'redo' };
 
 export const initialModelEditHistory = (): ModelEditHistory => ({ present: { scale: [1,1,1], parts: {} }, past: [], future: [] });
 const MAX_HISTORY = 50;

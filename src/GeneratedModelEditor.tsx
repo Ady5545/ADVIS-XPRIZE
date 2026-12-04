@@ -24,8 +24,12 @@ function EditFields({model,history,partId,onEdit}:{model:EditableModel;history:M
   const part=partId?model.parts.find(p=>p.id===partId):undefined;
   const snap=history.present;
   const patch=part?snap.parts[part.id]:undefined;
-  const currentColor=patch?.color??part?.color??'#708294';
-  const currentFinish=patch?.finish??part?.finish??{roughness:.42,metalness:.22,clearcoat:0};
+  const allColors=model.parts.map(p=>snap.parts[p.id]?.color??p.color);
+  const sharedColor=allColors.every(c=>c===allColors[0])?allColors[0]:undefined;
+  const allFinishes=model.parts.map(p=>snap.parts[p.id]?.finish??p.finish);
+  const sharedFinish=allFinishes.every(f=>JSON.stringify(f)===JSON.stringify(allFinishes[0]))?allFinishes[0]:undefined;
+  const currentColor=patch?.color??part?.color??sharedColor??'#708294';
+  const currentFinish=patch?.finish??part?.finish??sharedFinish??{roughness:.42,metalness:.22,clearcoat:0};
   const transform=part?getPartTransform(part,snap):null;
   const dimensions=useMemo(()=>modelDimensions(model,snap,partId),[model,snap,partId]);
   const [size,setSize]=useState(()=>asFields(dimensions));
@@ -62,7 +66,7 @@ function EditFields({model,history,partId,onEdit}:{model:EditableModel;history:M
     </section>}
     <section className="space-y-2 border-t border-slate-700 pt-3" aria-label="Appearance">
       <h3 className="font-semibold text-sm text-white">Appearance</h3>
-      <label className="flex items-center gap-3 text-sm text-slate-200">Color <input type="color" aria-label="Choose color" value={color} onChange={e=>setColor(e.target.value)} className="h-9 w-16 cursor-pointer rounded border border-slate-500 bg-transparent"/><span className="font-mono text-xs">{color}</span></label>
+      <label className="flex items-center gap-3 text-sm text-slate-200">Color <input type="color" aria-label="Choose color" value={color} onChange={e=>setColor(e.target.value)} className="h-9 w-16 cursor-pointer rounded border border-slate-500 bg-transparent"/><span className="font-mono text-xs">{color}{!part&&!sharedColor?' · mixed source colors':''}</span></label>
       <button type="button" className={buttonClass+' w-full'} onClick={()=>perform(()=>({type:'color',partId,color}))}>{part?'Apply part color':'Apply color to all parts'}</button>
       {(['roughness','metalness','clearcoat'] as const).map(key=><label className="block text-xs text-slate-300" key={key}><span className="flex justify-between capitalize">{key}<output>{finish[key].toFixed(2)}</output></span><input aria-label={key} type="range" min="0" max="1" step=".01" value={finish[key]} onChange={e=>setFinish({...finish,[key]:Number(e.target.value)})} className="w-full accent-cyan-400"/></label>)}
       <button type="button" className={buttonClass+' w-full'} onClick={()=>perform(()=>({type:'finish',partId,finish}))}>Apply surface finish</button>

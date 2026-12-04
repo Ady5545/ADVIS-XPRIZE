@@ -432,6 +432,7 @@ function AppContent() {
   }, []);
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
   const [generatedEdits, setGeneratedEdits] = useState<Record<string, ModelEditHistory>>({});
+  const generatedEditsRef = useRef<Record<string, ModelEditHistory>>({});
   const [showModelEditor, setShowModelEditor] = useState(false);
   const editableId = typeof currentSpatialObject === 'string' ? currentSpatialObject : null;
   const editRecord = editableId ? ModelRegistry.getModel(editableId) : undefined;
@@ -440,8 +441,13 @@ function AppContent() {
   const activeEditHistory = editableId ? generatedEdits[editableId] ?? emptyEditHistory : emptyEditHistory;
   const editGeneratedModel = (action: ModelEditAction) => {
     if (!editableModel) throw new Error('Open a locally generated assembly first.');
-    const next = applyModelEdit(editableModel, activeEditHistory, action);
-    if (next !== activeEditHistory) setGeneratedEdits(prev => ({ ...prev, [editableModel.id]: next }));
+    // Multiple component updates in one event must accumulate, even before React rerenders.
+    const current = generatedEditsRef.current[editableModel.id] ?? emptyEditHistory;
+    const next = applyModelEdit(editableModel, current, action);
+    if (next !== current) {
+      generatedEditsRef.current = { ...generatedEditsRef.current, [editableModel.id]: next };
+      setGeneratedEdits(generatedEditsRef.current);
+    }
   };
   useEffect(() => { setShowModelEditor(false); }, [editableId]);
   const [hoveredComponentId, setHoveredComponentId] = useState<string | null>(null);

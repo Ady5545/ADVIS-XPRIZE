@@ -3080,7 +3080,7 @@ export function SpatialObjectEngine({
           const obj = SPATIAL_LIBRARY[objId] || ModelRegistry.getSpatialObject(objId);
           if (!obj) return null;
           const generatedRecord = ModelRegistry.getModel(objId);
-          const generated = objId.startsWith('model_') && generatedRecord && generatedRecord.category !== 'CANONICAL';
+          const generated = objId.startsWith('model_') && generatedRecord && generatedRecord.category !== 'CANONICAL' && generatedRecord.spatialObject.components.every(part => !part.assetPath && !part.cadAssetPath && Boolean(ModelRegistry.getOwnGeometry(objId, part.id)));
           const edit = generated ? generatedEdits?.[objId]?.present : undefined;
 
           const visibleComponentIds = SPATIAL_LIBRARY[objId]
