@@ -22,6 +22,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Line, Sphere, Box, RoundedBox, Cylinder, Torus, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { ModelRegistry } from './AutonomousModelEngine';
+import type { ModelEditHistory, PartEdit } from './AutonomousModelEngine/GeneratedModelEdits';
 import { calculateAutoFitScale } from './autoFitViewport';
 import { v12PresentationFrame } from './theatre/TheatreV12Bridge';
 
@@ -342,6 +343,7 @@ interface SpatialObjectEngineProps {
   isExiting?: boolean;
   showLabels?: boolean;
   componentTransforms?: Record<string, { position: [number, number, number], rotation: [number, number, number], scale: [number, number, number] }>;
+  generatedEdits?: Record<string, ModelEditHistory>;
   explodedFactor?: number;
   xrayEnabled?: boolean;
   blueprintEnabled?: boolean;
@@ -857,7 +859,9 @@ function EngineeringComponentRenderer({
   focusedCylinder,
   crankAngleRef,
   isKinematicPlaying,
-  kinematicSpeed
+  kinematicSpeed,
+  generatedGeometry,
+  partEdit
 }: {
   comp: ComponentMetadata;
   objectId: string;
@@ -876,8 +880,31 @@ function EngineeringComponentRenderer({
   crankAngleRef?: React.MutableRefObject<number> | null;
   isKinematicPlaying?: boolean;
   kinematicSpeed?: number;
+  generatedGeometry?: THREE.BufferGeometry;
+  partEdit?: PartEdit;
 }) {
   const { id, shape, size, color, assetPath, assetScale, cadAssetPath } = comp;
+
+  // For a generated assembly the registered mesh is authoritative. Do not let
+  // legacy name-based renderers replace its editable geometry.
+  if (generatedGeometry) {
+    const pbr = generatedGeometry.userData.pbr ?? {};
+    const vertexColors = Boolean(generatedGeometry.attributes.color) && !partEdit?.color;
+    return <group>
+      <mesh geometry={generatedGeometry}>
+        <meshPhysicalMaterial vertexColors={vertexColors} color={partEdit?.color ?? (vertexColors ? '#ffffff' : color || '#475569')}
+          roughness={partEdit?.finish?.roughness ?? pbr.roughness ?? .42}
+          metalness={partEdit?.finish?.metalness ?? pbr.metalness ?? .22}
+          clearcoat={partEdit?.finish?.clearcoat ?? pbr.clearcoat ?? 0}
+          clearcoatRoughness={pbr.clearcoatRoughness ?? .3} sheen={pbr.sheen ?? 0} sheenRoughness={.6}
+          emissive={pbr.emissive ?? '#000000'} emissiveIntensity={pbr.emissiveIntensity ?? 0}
+          envMapIntensity={1.2} wireframe={blueprintEnabled}
+          side={generatedGeometry.userData.doubleSided ? THREE.DoubleSide : THREE.FrontSide}
+          transparent={Boolean(xrayEnabled)} opacity={xrayEnabled ? .28 : 1} depthWrite={!xrayEnabled}/>
+      </mesh>
+      {(isHovered || isSelected) && <mesh geometry={generatedGeometry}><meshBasicMaterial color="#22d3ee" wireframe transparent opacity={.22}/></mesh>}
+    </group>;
+  }
 
   if (cadAssetPath) {
     return (
@@ -2030,6 +2057,7 @@ export function SpatialObjectEngine({
   isExiting = false,
   showLabels = false,
   componentTransforms,
+  generatedEdits,
   explodedFactor = 0,
   xrayEnabled = false,
   blueprintEnabled = false,
@@ -3051,6 +3079,9 @@ export function SpatialObjectEngine({
         {objectIds.map((objId, idx) => {
           const obj = SPATIAL_LIBRARY[objId] || ModelRegistry.getSpatialObject(objId);
           if (!obj) return null;
+          const generatedRecord = ModelRegistry.getModel(objId);
+          const generated = objId.startsWith('model_') && generatedRecord && generatedRecord.category !== 'CANONICAL';
+          const edit = generated ? generatedEdits?.[objId]?.present : undefined;
 
           const visibleComponentIds = SPATIAL_LIBRARY[objId]
             ? resolveVisibleComponentIds(
@@ -3104,7 +3135,7 @@ export function SpatialObjectEngine({
                   </div>
                 </Html>
               ) : (
-                <group>
+                <group scale={edit?.scale ?? [1,1,1]}>
                   {obj.id === 'v8_engine' && <V8StudioLightRig />}
                   {obj.modelStatus === 'FALLBACK' && (
                     <Html position={[0, 2, 0]} center transform distanceFactor={10}>
@@ -3170,7 +3201,8 @@ export function SpatialObjectEngine({
                       const isVisibleInAssembly = visibleComponentIds.has(comp.id);
                       const compXray = !isVisibleInAssembly || xrayEnabled;
 
-                      const transform = componentTransforms?.[comp.id];
+                      const partEdit = edit?.parts[comp.id];
+                      const transform = generated ? partEdit?.transform : componentTransforms?.[comp.id];
                       const basePos = transform ? transform.position : comp.position;
                       // Canonical/user-edited position only. The authoritative scene transform controller
                       // applies explosion displacement so React and useFrame never compete for position.
@@ -3180,7 +3212,7 @@ export function SpatialObjectEngine({
                       const scl = transform ? transform.scale : [1, 1, 1];
                       
                       return (
-                        <group visible={isVisibleInAssembly} position={pos} rotation={rot as [number, number, number]} scale={scl as [number, number, number]} 
+                        <group key={comp.id} visible={isVisibleInAssembly} position={pos} rotation={rot as [number, number, number]} scale={scl as [number, number, number]} 
                             ref={(el) => {
                               if (el) componentRefs.current[comp.id] = el;
                               else delete componentRefs.current[comp.id];
@@ -3219,6 +3251,8 @@ export function SpatialObjectEngine({
                           <EngineeringComponentRenderer
                             comp={comp}
                             objectId={obj.id}
+                            generatedGeometry={generated ? ModelRegistry.getOwnGeometry(obj.id, comp.id) : undefined}
+                            partEdit={partEdit}
                             isHovered={isHovered}
                             isSelected={isSelected}
                             xrayEnabled={compXray}

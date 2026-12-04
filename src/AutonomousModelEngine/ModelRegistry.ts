@@ -87,6 +87,12 @@ export class ModelRegistry {
     return this.records.get(id)?.spatialObject || SPATIAL_LIBRARY[id];
   }
 
+  /** Strict lookup for editable generated assemblies; no cross-model fallback. */
+  public static getOwnGeometry(modelId: string, compId: string): THREE.BufferGeometry | undefined {
+    this.ensureBuilt(modelId);
+    return this.geometries.get(`${modelId}:${compId}`);
+  }
+
   /**
    * Retrieves a cached BufferGeometry for a component.
    */

@@ -242,6 +242,8 @@ import { MolecularBuilderHUD } from './LearnEngine/MolecularBuilderHUD';
 import { ModelBuilder, ModelRegistry, hasHeadphoneTarget, hasTharRoxxTarget, getModelRequestTarget, isAssemblySpecCommand, isLocalDesignRequest } from './AutonomousModelEngine';
 
 import { HolographicCursor } from './HolographicCursor';
+import { GeneratedModelEditor } from './GeneratedModelEditor';
+import { applyModelEdit, describeEditableModel, initialModelEditHistory, parseModelEditCommand, type ModelEditHistory, type ModelEditAction } from './AutonomousModelEngine/GeneratedModelEdits';
 
 class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; error: Error | null }> {
   constructor(props: { children: React.ReactNode }) {
@@ -429,6 +431,19 @@ function AppContent() {
     return () => window.removeEventListener('advis:cad-model-context-change', handleCadContext);
   }, []);
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
+  const [generatedEdits, setGeneratedEdits] = useState<Record<string, ModelEditHistory>>({});
+  const [showModelEditor, setShowModelEditor] = useState(false);
+  const editableId = typeof currentSpatialObject === 'string' ? currentSpatialObject : null;
+  const editRecord = editableId ? ModelRegistry.getModel(editableId) : undefined;
+  const editableModel = React.useMemo(() => describeEditableModel(editableId), [editableId, editRecord?.updatedAt]);
+  const emptyEditHistory = React.useMemo(initialModelEditHistory, []);
+  const activeEditHistory = editableId ? generatedEdits[editableId] ?? emptyEditHistory : emptyEditHistory;
+  const editGeneratedModel = (action: ModelEditAction) => {
+    if (!editableModel) throw new Error('Open a locally generated assembly first.');
+    const next = applyModelEdit(editableModel, activeEditHistory, action);
+    if (next !== activeEditHistory) setGeneratedEdits(prev => ({ ...prev, [editableModel.id]: next }));
+  };
+  useEffect(() => { setShowModelEditor(false); }, [editableId]);
   const [hoveredComponentId, setHoveredComponentId] = useState<string | null>(null);
   const [isExploded, setIsExploded] = useState<boolean>(false);
   const [isPresentationMode, setIsPresentationMode] = useState<boolean>(false);
@@ -556,6 +571,11 @@ function AppContent() {
   }, []);
 
   const handleUpdateComponentTransform = (id: string, transform: ComponentTransform) => {
+    if (editableModel) {
+      try { editGeneratedModel({ type: 'transform', partId: id, transform }); }
+      catch (error) { setWorkspaceSaveNotice(error instanceof Error ? error.message : 'Invalid generated-model transform.'); }
+      return;
+    }
     const before = componentTransforms[id] ?? null;
     if (before && JSON.stringify(before) === JSON.stringify(transform)) return;
     setTransformHistory((items) => [...items.slice(-49), { id, before, after: transform }]);
@@ -564,6 +584,7 @@ function AppContent() {
   };
 
   const undoComponentTransform = () => {
+    if (editableModel) { editGeneratedModel({ type: 'undo' }); return; }
     const entry = transformHistory[transformHistory.length - 1];
     if (!entry) return;
     setComponentTransforms((prev) => {
@@ -577,6 +598,7 @@ function AppContent() {
   };
 
   const redoComponentTransform = () => {
+    if (editableModel) { editGeneratedModel({ type: 'redo' }); return; }
     const entry = transformFuture[0];
     if (!entry) return;
     setComponentTransforms((prev) => ({ ...prev, [entry.id]: entry.after }));
@@ -587,6 +609,7 @@ function AppContent() {
   const [workspaceSaveNotice, setWorkspaceSaveNotice] = useState('');
   const activeTransformModelId = Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject;
   const saveEngineeringWorkspace = () => {
+    if (editableModel) { setWorkspaceSaveNotice('Generated model edits are session-only; persistent model export is not available yet.'); return; }
     if (!activeTransformModelId || !SPATIAL_LIBRARY[activeTransformModelId]) {
       setWorkspaceSaveNotice('Open a catalog model before saving workspace edits.');
       return;
@@ -607,6 +630,7 @@ function AppContent() {
   };
 
   const loadEngineeringWorkspace = () => {
+    if (editableModel) { setWorkspaceSaveNotice('Saved catalog workspace transforms do not include generated model edits.'); return; }
     if (!activeTransformModelId || !SPATIAL_LIBRARY[activeTransformModelId]) {
       setWorkspaceSaveNotice('Open the same catalog model before loading its workspace edits.');
       return;
@@ -1198,6 +1222,22 @@ function AppContent() {
     
     const deviceId = safeGetStorage('advis_device_id', 'default');
     const lowerCmd = displayMessage.toLowerCase().trim();
+    if (!file && editableModel) {
+      try {
+        if (/^(?:open|show) (?:the )?model editor[.!?]*$/i.test(text.trim())) {
+          setShowModelEditor(true); setSystemState('ONLINE');
+          setMessages(prev => [...prev, {role:'assistant', content:'Model editor opened. Select a part or the entire model.', timestamp:Date.now()}]); return;
+        }
+        const action = parseModelEditCommand(text, editableModel, activeEditHistory.present, selectedComponentId);
+        if (action) {
+          editGeneratedModel(action); setSystemState('ONLINE');
+          setMessages(prev => [...prev, {role:'assistant', content:'Applied local model edit. Open Edit model for precise values and undo/redo.', timestamp:Date.now()}]); return;
+        }
+      } catch (error) {
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev,{role:'assistant',content:error instanceof Error ? error.message : 'Model edit rejected.',timestamp:Date.now()}]); return;
+      }
+    }
     const headphoneTarget = hasHeadphoneTarget(text);
     const namedAudioRequest = !file && /\bjbl[\s-]+500[\s-]+pro\b/i.test(text) &&
       /\b(show|open|display|model|build|create|generate|render|visuali[sz]e)\b/i.test(text);
@@ -2260,6 +2300,7 @@ function AppContent() {
               soundEnabled={soundEnabled}
               showLabels={showLabels}
               componentTransforms={componentTransforms}
+              generatedEdits={generatedEdits}
               explodedFactor={explodedFactor}
               xrayEnabled={xrayEnabled}
               blueprintEnabled={blueprintEnabled}
@@ -2384,6 +2425,7 @@ function AppContent() {
         blueprintEnabled={blueprintEnabled}
         onToggleBlueprint={() => setBlueprintEnabled(!blueprintEnabled)}
         onOpenEngineeringMode={() => setIsEngineeringMode(true)}
+        onOpenModelEditor={editableModel ? () => setShowModelEditor(true) : undefined}
         onOpenLessonRunner={() => setShowLessonRunner(true)}
         onExitSpatial={() => {
           closeMolecularWorkspace();
@@ -2428,6 +2470,11 @@ function AppContent() {
         onChangeKinematicTimeOffset={isV8Active ? handleScrubV8Angle : setKinematicTimeOffset}
         onSendMessage={handleSendMessage}
       />
+    )}
+
+    {showModelEditor && editableModel && !activeLearningSession && !sessionMolecule.isSessionActive && (
+      <GeneratedModelEditor key={editableModel.id} model={editableModel} history={activeEditHistory} selectedId={selectedComponentId}
+        onSelect={setSelectedComponentId} onEdit={editGeneratedModel} onClose={() => setShowModelEditor(false)} />
     )}
 
     {showLessonRunner && (
@@ -2700,10 +2747,10 @@ function AppContent() {
           isolatedComponentId={isolatedComponentId}
           onToggleIsolateComponent={setIsolatedComponentId}
           onFocusComponent={(id) => window.dispatchEvent(new CustomEvent('advis-focus-component', { detail: { componentId: id } }))}
-          componentTransforms={componentTransforms}
+          componentTransforms={editableModel ? Object.fromEntries(editableModel.parts.map(part => [part.id, activeEditHistory.present.parts[part.id]?.transform ?? part.transform])) : componentTransforms}
           onUpdateComponentTransform={handleUpdateComponentTransform}
-          canUndoTransform={transformHistory.length > 0}
-          canRedoTransform={transformFuture.length > 0}
+          canUndoTransform={editableModel ? activeEditHistory.past.length > 0 : transformHistory.length > 0}
+          canRedoTransform={editableModel ? activeEditHistory.future.length > 0 : transformFuture.length > 0}
           onUndoTransform={undoComponentTransform}
           onRedoTransform={redoComponentTransform}
           onOpenInnovationLab={() => setShowInnovationLab(true)}

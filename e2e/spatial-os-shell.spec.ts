@@ -302,3 +302,43 @@ test('natural language local design generates shaped geometry and retains inspec
   await page.screenshot({path:info.outputPath('audit-local-lamp.png'),timeout:30000});
   expect(remote).toBe(0);
 });
+
+
+test('generated model editor supports reversible dimensions and part appearance',async({page},info)=>{
+  test.setTimeout(120000);
+  await page.setViewportSize({width:1440,height:900});
+  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await page.getByRole('textbox',{name:'Ask ADVIS'}).fill('build a blue ceramic mug');
+  await page.getByRole('button',{name:'Send command'}).click();
+  await expect(page.getByText('Ceramic Mug',{exact:true}).first()).toBeVisible();
+  await page.getByRole('button',{name:'Edit model',exact:true}).click();
+  const panel=page.getByRole('region',{name:'Model editor'});
+  await expect(panel).toBeVisible();
+  const width=panel.getByLabel('Width (X)',{exact:true});
+  const original=Number(await width.inputValue());
+  expect(original).toBeGreaterThan(0);
+  await width.fill(String(original*1.25));
+  await panel.getByRole('button',{name:'Apply dimensions',exact:true}).click();
+  await expect.poll(async()=>Number(await width.inputValue())).toBeCloseTo(original*1.25,3);
+  await panel.getByRole('button',{name:'Undo edit'}).click();
+  await expect.poll(async()=>Number(await width.inputValue())).toBeCloseTo(original,3);
+  await panel.getByRole('button',{name:'Redo edit'}).click();
+  await expect.poll(async()=>Number(await width.inputValue())).toBeCloseTo(original*1.25,3);
+  await panel.getByLabel('Edit target').selectOption('spec_cup_body');
+  await panel.getByLabel('Choose color').fill('#e24739');
+  await panel.getByRole('button',{name:'Apply part color'}).click();
+  await expect(panel.getByLabel('Choose color')).toHaveValue('#e24739');
+  await panel.getByRole('button',{name:'Undo edit'}).click();
+  await expect(panel.getByLabel('Choose color')).toHaveValue('#376b9b');
+  await panel.getByRole('button',{name:'Redo edit'}).click();
+  await expect(panel.getByLabel('Choose color')).toHaveValue('#e24739');
+  await page.screenshot({path:info.outputPath('audit-model-editor-desktop.png'),timeout:30000});
+  await page.setViewportSize({width:390,height:844});
+  await expect(panel).toBeVisible();
+  await expect.poll(async()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({path:info.outputPath('audit-model-editor-mobile.png'),timeout:30000});
+  await panel.getByRole('button',{name:'Close model editor'}).click();
+  await expect(panel).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

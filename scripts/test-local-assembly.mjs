@@ -3,12 +3,12 @@ import { build } from 'esbuild';
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { ModelBuilder } from './src/AutonomousModelEngine/ModelBuilder'; export { ModelRegistry } from './src/AutonomousModelEngine/ModelRegistry'; export { Mesh, MeshBasicMaterial, DoubleSide, Vector3, Raycaster } from 'three';",
+    contents: "export { ModelBuilder } from './src/AutonomousModelEngine/ModelBuilder'; export { ModelRegistry } from './src/AutonomousModelEngine/ModelRegistry'; export { describeEditableModel, initialModelEditHistory, applyModelEdit, modelDimensions, parseModelEditCommand } from './src/AutonomousModelEngine/GeneratedModelEdits'; export { Mesh, MeshBasicMaterial, DoubleSide, Vector3, Raycaster } from 'three';",
     resolveDir: process.cwd(),
   },
   bundle: true, platform: 'node', format: 'esm', write: false,
 });
-const { ModelBuilder, ModelRegistry, Mesh, MeshBasicMaterial, DoubleSide, Vector3, Raycaster } = await import(
+const { ModelBuilder, ModelRegistry, describeEditableModel, initialModelEditHistory, applyModelEdit, modelDimensions, parseModelEditCommand, Mesh, MeshBasicMaterial, DoubleSide, Vector3, Raycaster } = await import(
   'data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64')
 );
 const spec = { name: 'Inspection fixture', parts: [
@@ -83,5 +83,41 @@ material.dispose();
 const broken={...advanced,parts:[{...advanced.parts[0],holes:[[[2,2],[3,2],[3,3],[2,3]]]}]};
 await assert.rejects(ModelBuilder.constructFromQuery('build assembly '+JSON.stringify(broken)),/inside its outline/);
 await assert.rejects(ModelBuilder.constructFromQuery('build assembly '+JSON.stringify({...advanced,parts:[{...advanced.parts[2],sections:[{y:1,rx:1,rz:1},{y:0,rx:1,rz:1}]}]})),/strictly increasing/);
+// Model editing operates on a reversible overlay and never rewrites source meshes.
+const source=describeEditableModel(mug.spatialObject.id);
+assert.ok(source);
+const pristine=initialModelEditHistory(), originalSize=modelDimensions(source,pristine.present,null);
+const originalColor=source.parts[0].geometry.getAttribute('color').array.slice();
+let history=applyModelEdit(source,pristine,{type:'dimensions',partId:null,values:originalSize.map((v,i)=>v*(i===0?1.5:1.2))});
+const actual=modelDimensions(source,history.present,null);
+actual.forEach((value,i)=>assert.ok(Math.abs(value-originalSize[i]*(i===0?1.5:1.2))<1e-6));
+const target=source.parts[0].id;
+const partSize=modelDimensions(source,history.present,target);
+history=applyModelEdit(source,history,{type:'dimensions',partId:target,values:partSize.map(v=>v*1.3)});
+modelDimensions(source,history.present,target).forEach((v,i)=>assert.ok(Math.abs(v-partSize[i]*1.3)<1e-6));
+history=applyModelEdit(source,history,{type:'color',partId:target,color:'#ff4400'});
+assert.equal(history.present.parts[target].color,'#ff4400');
+assert.deepEqual(source.parts[0].geometry.getAttribute('color').array,originalColor);
+assert.equal(history.present.parts[source.parts[1].id],undefined);
+const edited=history;
+history=applyModelEdit(source,history,{type:'undo'});
+assert.equal(history.present.parts[target].color,undefined);
+history=applyModelEdit(source,history,{type:'redo'});
+assert.deepEqual(history.present,edited.present);
+history=applyModelEdit(source,history,{type:'finish',partId:null,finish:{roughness:.2,metalness:.8,clearcoat:.6}});
+assert.equal(Object.keys(history.present.parts).length,source.parts.length);
+assert.throws(()=>applyModelEdit(source,history,{type:'dimensions',partId:target,values:[-1,2,3]}),/Dimensions/);
+assert.throws(()=>applyModelEdit(source,history,{type:'color',partId:'not-a-part',color:'#112233'}),/Select a part/);
+const commandEdit=parseModelEditCommand('set selected part height to 2',source,history.present,target);
+assert.equal(commandEdit.type,'dimensions');
+assert.equal(commandEdit.values[1],2);
+assert.deepEqual(parseModelEditCommand('paint model red',source,history.present,null),{type:'color',partId:null,color:'#c8333b'});
+history=applyModelEdit(source,history,{type:'reset',partId:null});
+assert.deepEqual(history.present,pristine.present);
+const second=await ModelBuilder.constructFromQuery('build a red ceramic mug');
+const secondSource=describeEditableModel(second.spatialObject.id);
+assert.ok(secondSource);
+assert.equal(secondSource.parts[0].color,'#ab4947');
+assert.notEqual(secondSource.parts[0].geometry,source.parts[0].geometry);
 assert.deepEqual(calls, []);
 console.log('Catalog lookup, category generation, user-supplied assembly, and unsupported request all passed offline');

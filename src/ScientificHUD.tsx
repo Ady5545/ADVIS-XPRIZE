@@ -153,6 +153,7 @@ interface ScientificHUDProps {
   blueprintEnabled?: boolean;
   onToggleBlueprint?: () => void;
   onOpenEngineeringMode?: () => void;
+  onOpenModelEditor?: () => void;
   onOpenLessonRunner?: () => void;
   onExitSpatial: () => void;
   selectedComponentId: string | null;
@@ -190,6 +191,7 @@ export function ScientificHUD({
   blueprintEnabled = false,
   onToggleBlueprint,
   onOpenEngineeringMode,
+  onOpenModelEditor,
   onOpenLessonRunner,
   onExitSpatial,
   selectedComponentId,
@@ -432,6 +434,11 @@ export function ScientificHUD({
                 </button>
               </div>
 
+              {onOpenModelEditor && (
+                <button type="button" onClick={onOpenModelEditor} className="w-full py-2 px-3 rounded border border-cyan-500/60 bg-cyan-950/50 hover:bg-cyan-900/70 text-cyan-100 text-[11px] font-bold flex items-center justify-center gap-2">
+                  <Sliders size={14} aria-hidden="true" /> <span>Edit model</span>
+                </button>
+              )}
               {onOpenEngineeringMode && (
                 <button
                   onClick={onOpenEngineeringMode}
