@@ -78,6 +78,20 @@ try {
   assertParent(rows, 'v8_flywheel', 'v8_crankshaft');
 
 
+  // Legacy flat catalogs remain valid and retain each component as a top-level node.
+  const flatComponents = [
+    { id: 'block', name: 'Block' },
+    { id: 'crank', name: 'Crankshaft' },
+  ];
+  const flatSnapshot = JSON.stringify(flatComponents);
+  assert.deepEqual(validateComponentHierarchy({ components: flatComponents }), []);
+  const flatRows = flattenTree(buildComponentHierarchy({ components: flatComponents }));
+  assert.deepEqual(flatRows.sort((a, b) => a.id.localeCompare(b.id)), [
+    { id: 'block', parentId: null },
+    { id: 'crank', parentId: null },
+  ]);
+  assert.equal(JSON.stringify(flatComponents), flatSnapshot, 'Tree construction must not mutate canonical metadata');
+
   // Malformed assemblies must be diagnosed explicitly instead of appearing as valid trees.
   const fixtureComponent = (id, overrides = {}) => ({
     id,

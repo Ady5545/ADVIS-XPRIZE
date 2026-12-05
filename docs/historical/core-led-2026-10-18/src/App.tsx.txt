@@ -1,0 +1,2519 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Environment, ContactShadows } from '@react-three/drei';
+import { EffectComposer, Bloom, Noise } from '@react-three/postprocessing';
+import * as THREE from 'three';
+import { HologramCore } from './HologramCore';
+import { ChatPanel } from './ChatPanel';
+import { InputArea } from './InputArea';
+import { Sidebar, menuItems } from './Sidebar';
+import { Background } from './Background';
+import { useSpeechRecognition } from './useSpeechRecognition';
+import { playStateTransitionSound } from './audioEffects';
+import { ViewModal } from './ViewModal';
+import { MobileNav } from './MobileNav';
+import { Fingerprint, Lock, X } from 'lucide-react';
+import { ParametricInnovationLab } from './cad/ParametricInnovationLab';
+import { motion } from 'framer-motion';
+import { useHandTracking, HandTrackingData } from './useHandTracking';
+import { MediaPipeAdapter } from './MediaPipeAdapter';
+import { GestureProvider, GestureFrameUpdater, useGestureEngine } from './GestureContext';
+import { SpatialObjectEngine, SpatialMode } from './SpatialObjectEngine';
+import { SPATIAL_LIBRARY } from './SpatialLibrary';
+import { EngineeringReferenceCockpit } from './EngineeringReferenceCockpit';
+import { ScientificHUD } from './ScientificHUD';
+import { ScientificLaunchpad } from './ScientificLaunchpad';
+import { ScientificModelRegistry } from './scientific/ScientificModelRegistry';
+import { ScientificActionRouter } from './scientific/ScientificActionRouter';
+import { useScientificStore } from './scientific/ScientificStore';
+import { V12EngineController } from './components/v12/V12EngineController';
+import { V8EngineController } from './components/v8/V8EngineController';
+import { LessonRunner } from './learning/LessonRunner';
+import { LEARNING_LESSONS } from './learning/LessonCatalog';
+import { WorkspaceCommandCenter } from './UnifiedWorkspaceCenter';
+import type { WorkspaceSnapshotData } from './workspace/WorkspaceSessionStore';
+import type { LessonAction } from './learning/LessonSchema';
+import { useEngineTelemetry } from './scientific/EngineKinematicsBus';
+import { CameraPreset } from './scientific/V12ScientificConfig';
+import { useV12EngineAudio } from './scientific/V12EngineAudioEngine';
+import { useV8EngineAudio } from './scientific/V8EngineAudioEngine';
+import { playMoleculePresentation, playV12Presentation, stopAllTheatrePresentations } from './theatre/TheatrePresentationController';
+
+type ComponentTransform = { position: [number, number, number]; rotation: [number, number, number]; scale: [number, number, number] };
+type TransformHistoryEntry = { id: string; before: ComponentTransform | null; after: ComponentTransform };
+
+function CameraRig({ isSpatial, isHome = false }: { isSpatial?: boolean; isHome?: boolean }) {
+  const gestureState = useGestureEngine();
+  const lookAtRef = useRef(new THREE.Vector3(0, 0, 0));
+
+  useEffect(() => {
+    const handlePreset = (e: any) => {
+      const preset = e.detail;
+      if (!preset) return;
+      if (gestureState?.spatialCam) {
+        gestureState.spatialCam.targetRadius = preset.radius;
+        gestureState.spatialCam.targetTheta = preset.theta;
+        gestureState.spatialCam.targetPhi = preset.phi;
+      }
+      if (gestureState?.cameraTarget) {
+        const camX = preset.radius * Math.sin(preset.phi) * Math.sin(preset.theta);
+        const camY = preset.radius * Math.cos(preset.phi);
+        const camZ = preset.radius * Math.sin(preset.phi) * Math.cos(preset.theta);
+        gestureState.cameraTarget.set(camX, camY, camZ);
+      }
+      if (preset.target) {
+        lookAtRef.current.set(preset.target[0], preset.target[1], preset.target[2]);
+      } else {
+        lookAtRef.current.set(0, 0, 0);
+      }
+    };
+    const handleFocusWorldPoint = (event: Event) => {
+      const detail = (event as CustomEvent<{
+        target?: [number, number, number];
+        radius?: number;
+      }>).detail;
+      if (!detail?.target) return;
+
+      const [targetX, targetY, targetZ] = detail.target;
+      const radius = Number.isFinite(detail.radius) ? detail.radius as number : 0.5;
+      const distance = THREE.MathUtils.clamp(radius * 4.5, 2.5, 14);
+      const theta = gestureState?.spatialCam?.targetTheta ?? 0.78;
+      const phi = gestureState?.spatialCam?.targetPhi ?? 1.02;
+
+      if (gestureState?.spatialCam) {
+        gestureState.spatialCam.targetRadius = distance;
+      }
+      if (gestureState?.cameraTarget) {
+        gestureState.cameraTarget.set(
+          targetX + distance * Math.sin(phi) * Math.sin(theta),
+          targetY + distance * Math.cos(phi),
+          targetZ + distance * Math.sin(phi) * Math.cos(theta),
+        );
+      }
+      lookAtRef.current.set(targetX, targetY, targetZ);
+    };
+
+    window.addEventListener('advis-camera-preset', handlePreset);
+    window.addEventListener('advis-focus-world-point', handleFocusWorldPoint);
+    return () => {
+      window.removeEventListener('advis-camera-preset', handlePreset);
+      window.removeEventListener('advis-focus-world-point', handleFocusWorldPoint);
+    };
+  }, [gestureState]);
+
+  useFrame((state) => {
+    // The Home Core is a centered hero object; pointer-driven camera drift belongs to spatial inspection.
+    if (isHome && !isSpatial) {
+      state.camera.position.x += (0 - state.camera.position.x) * 0.12;
+      state.camera.position.y += (0 - state.camera.position.y) * 0.12;
+      state.camera.position.z += (15 - state.camera.position.z) * 0.12;
+      lookAtRef.current.set(0, 0, 0);
+      state.camera.lookAt(0, 0, 0);
+      return;
+    }
+
+    const lerpSpeed = isSpatial ? 0.35 : 0.05;
+    state.camera.position.x += (gestureState.cameraTarget.x - state.camera.position.x) * lerpSpeed;
+    state.camera.position.y += (gestureState.cameraTarget.y - state.camera.position.y) * lerpSpeed;
+    state.camera.position.z += (gestureState.cameraTarget.z - state.camera.position.z) * lerpSpeed;
+    state.camera.lookAt(lookAtRef.current.x, lookAtRef.current.y, lookAtRef.current.z);
+  });
+  return null;
+}
+
+export type SystemState = 'BOOTING' | 'ONLINE' | 'LISTENING' | 'THINKING' | 'SPEAKING' | 'OFFLINE' | 'ERROR' | 'CONNECTING' | 'ONLINE_ACTIVE' | 'SEARCHING' | 'ANALYZING';
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: number;
+  image?: { content: string, mimeType: string };
+}
+
+import type { LearningSession, ChemistryIntent } from './LearnEngine/LearnTypes';
+import { buildChemistryLesson } from './LearnEngine/LessonBuilder';
+import { CHEMISTRY_DATABASE } from './LearnEngine/ChemistryDatabase';
+import { LearnWorkspace } from './LearnEngine/LearnWorkspace';
+import { ChemistryVisuals } from './LearnEngine/ChemistryVisuals';
+import { MolecularVisuals } from './LearnEngine/MolecularVisuals';
+import { SessionMoleculeProvider, useSessionMolecule } from './LearnEngine/SessionMoleculeContext';
+import { MolecularBuilderHUD } from './LearnEngine/MolecularBuilderHUD';
+import { ModelBuilder, ModelRegistry } from './AutonomousModelEngine';
+
+import { HolographicCursor } from './HolographicCursor';
+
+class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; error: Error | null }> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error("AppErrorBoundary caught an error:", error, errorInfo);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 99999, background: '#110000', color: '#ff4444', padding: '30px', fontFamily: 'monospace', overflow: 'auto' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '10px' }}>⚠️ REACT RENDER ERROR CAUGHT</h1>
+          <pre style={{ background: '#220000', padding: '15px', borderRadius: '8px', border: '1px solid #ff4444' }}>
+            {this.state.error?.toString()}
+            {"\n\n"}
+            {this.state.error?.stack}
+          </pre>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+class EnvironmentErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(error: Error) {
+    console.warn("HDR Environment loading deferred or offline, utilizing calibrated studio lighting rig:", error);
+  }
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
+const safeGetStorage = (key: string, fallback: string = ''): string => {
+  try {
+    return localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const safeSetStorage = (key: string, value: string): void => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+};
+
+const CHAT_STORAGE_KEY = 'advis_chat_history_v1';
+const API_BASE_URL = (import.meta.env.VITE_ADVIS_API_BASE_URL || '').trim().replace(/\/+$/, '');
+
+const advisApiUrl = (path: string): string =>
+  API_BASE_URL + (path.startsWith('/') ? path : '/' + path);
+
+const readStoredChatHistory = (): ChatMessage[] => {
+  try {
+    const parsed = JSON.parse(safeGetStorage(CHAT_STORAGE_KEY, '[]'));
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((message: any) =>
+        message &&
+        (message.role === 'user' || message.role === 'assistant') &&
+        typeof message.content === 'string'
+      )
+      .slice(-40)
+      .map((message: any) => ({
+        role: message.role,
+        content: message.content.slice(0, 12000),
+        timestamp: Number.isFinite(message.timestamp) ? message.timestamp : Date.now()
+      }));
+  } catch {
+    return [];
+  }
+};
+
+function AppContent() {
+  const [systemState, setSystemState] = useState<SystemState>('ONLINE');
+  const [messages, setMessages] = useState<ChatMessage[]>(readStoredChatHistory());
+
+  useEffect(() => {
+    const persistentMessages = messages
+      .filter((message) => !message.image)
+      .slice(-40)
+      .map(({ role, content, timestamp }) => ({ role, content, timestamp }));
+    safeSetStorage(CHAT_STORAGE_KEY, JSON.stringify(persistentMessages));
+  }, [messages]);
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [bass, setBass] = useState(0);
+  const [treble, setTreble] = useState(0);
+  const [wakeWordEnergy, setWakeWordEnergy] = useState(0);
+  const [hologramIntensity, setHologramIntensity] = useState(1);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [themeColor, setThemeColor] = useState('#e20246');
+  const [speechRate, setSpeechRate] = useState(1.05);
+
+  const sessionMolecule = useSessionMolecule();
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--primary', themeColor);
+  }, [themeColor]);
+
+  useEffect(() => {
+    if (soundEnabled) {
+      playStateTransitionSound(systemState);
+    }
+  }, [systemState, soundEnabled]);
+
+  useEffect(() => {
+    if (wakeWordEnergy > 0) {
+      const t = setTimeout(() => setWakeWordEnergy(prev => Math.max(0, prev - 5)), 50);
+      return () => clearTimeout(t);
+    }
+  }, [wakeWordEnergy]);
+  const [currentView, setCurrentView] = useState<string>('home');
+  const [workspaceCommandOpen, setWorkspaceCommandOpen] = useState(false);
+  const [workspaceSaveOpen, setWorkspaceSaveOpen] = useState(false);
+  const [savedWorkspacesOpen, setSavedWorkspacesOpen] = useState(false);
+  const [workspaceAssistantOpen, setWorkspaceAssistantOpen] = useState(false);
+  const [savedWorkspaceCount, setSavedWorkspaceCount] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+
+  
+  const [strictSecurity, setStrictSecurity] = useState<boolean>(false);
+  const [cvEnabled, setCvEnabled] = useState<boolean>(false);
+  const [cameraPermissionError, setCameraPermissionError] = useState<string | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [activeLearningSession, setActiveLearningSession] = useState<LearningSession | null>(null);
+  const [recentActions, setRecentActions] = useState<Array<{ type: string; target?: string | null; name?: string | null; timestamp: number }>>([]);
+
+  const pushRecentAction = (type: string, target?: string | null, name?: string | null) => {
+    setRecentActions(prev => [...prev.slice(-9), { type, target, name, timestamp: Date.now() }]);
+  };
+
+  const handTracking = useHandTracking(cvEnabled);
+  
+  // Spatial Object Engine State Management
+  const [currentSpatialObject, setCurrentSpatialObject] = useState<string | string[] | null>(null);
+  const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
+  const [hoveredComponentId, setHoveredComponentId] = useState<string | null>(null);
+  const [isExploded, setIsExploded] = useState<boolean>(false);
+  const [isPresentationMode, setIsPresentationMode] = useState<boolean>(false);
+  const [presentationStep, setPresentationStep] = useState<number>(0);
+  const [spatialMode, setSpatialMode] = useState<SpatialMode>('INSPECTION');
+  const [isUserInteracting, setIsUserInteracting] = useState<boolean>(false);
+  const [showLessonRunner, setShowLessonRunner] = useState<boolean>(false);
+  const [requestedLessonId, setRequestedLessonId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setHiddenComponentIds([]);
+    setIsolatedComponentId(null);
+    setHighlightedComponentId(null);
+  }, [currentSpatialObject]);
+  const [showLabels, setShowLabels] = useState<boolean>(false);
+  const [isEngineeringMode, setIsEngineeringMode] = useState<boolean>(false);
+  const [showInnovationLab, setShowInnovationLab] = useState<boolean>(false);
+  const [componentTransforms, setComponentTransforms] = useState<Record<string, { position: [number, number, number]; rotation: [number, number, number]; scale: [number, number, number] }>>({});
+  const [transformHistory, setTransformHistory] = useState<TransformHistoryEntry[]>([]);
+  const [transformFuture, setTransformFuture] = useState<TransformHistoryEntry[]>([]);
+  const [hiddenComponentIds, setHiddenComponentIds] = useState<string[]>([]);
+  const [explodedFactor, setExplodedFactor] = useState<number>(0);
+  const [xrayEnabled, setXrayEnabled] = useState<boolean>(false);
+  const [blueprintEnabled, setBlueprintEnabled] = useState<boolean>(false);
+  const [highlightedComponentId, setHighlightedComponentId] = useState<string | null>(null);
+  const [isolatedComponentId, setIsolatedComponentId] = useState<string | null>(null);
+  const toggleComponentVisibility = (componentId: string) => setHiddenComponentIds((current) => current.includes(componentId) ? current.filter((id) => id !== componentId) : [...current, componentId]);
+  const [tracedFunctionKey, setTracedFunctionKey] = useState<string | null>(null);
+  const [isKinematicPlaying, setIsKinematicPlaying] = useState<boolean>(true);
+  const [kinematicSpeed, setKinematicSpeed] = useState<number>(1.0);
+  const [kinematicTimeOffset, setKinematicTimeOffset] = useState<number>(0);
+  const [measurementMode, setMeasurementMode] = useState<boolean>(false);
+  const [v12Rpm, setV12Rpm] = useState<number>(600);
+  const [v12Direction, setV12Direction] = useState<number>(1);
+  // The V8 has independent RPM, play state, animation speed, crank scrubber and audio mute.
+  const [v8Rpm, setV8Rpm] = useState<number>(600);
+  const [isV8KinematicPlaying, setIsV8KinematicPlaying] = useState<boolean>(true);
+  const [v8KinematicSpeed, setV8KinematicSpeed] = useState<number>(1.0);
+  const [v8KinematicTimeOffset, setV8KinematicTimeOffset] = useState<number>(0);
+  const [v8CrankAngleDeg, setV8CrankAngleDeg] = useState<number>(0);
+  const [v8SoundEnabled, setV8SoundEnabled] = useState<boolean>(true);
+  const [isMagnifierFocused, setIsMagnifierFocused] = useState<boolean>(false);
+  const [lodTier, setLodTier] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA'>('HIGH');
+  const [focusedCylinder, setFocusedCylinder] = useState<number>(1);
+  const [chargeFlowEnabled, setChargeFlowEnabled] = useState<boolean>(true);
+  const [vectorsEnabled, setVectorsEnabled] = useState<boolean>(false);
+
+  useEffect(() => {
+    const handleCylSelect = (e: any) => {
+      if (e.detail && typeof e.detail.cylNum === 'number') {
+        setFocusedCylinder(e.detail.cylNum);
+      }
+    };
+    window.addEventListener('advis-select-cylinder', handleCylSelect);
+    return () => window.removeEventListener('advis-select-cylinder', handleCylSelect);
+  }, []);
+
+  const [actionPreview, setActionPreview] = useState<string | null>(null);
+
+  const engineTelemetry = useEngineTelemetry();
+
+  // Dynamic Procedural V12 Sound Synthesis Engine synchronization
+  const isV12Active = Array.isArray(currentSpatialObject)
+    ? currentSpatialObject.includes('v12_engine')
+    : currentSpatialObject === 'v12_engine';
+  const isV8Active = Array.isArray(currentSpatialObject)
+    ? currentSpatialObject.includes('v8_engine')
+    : currentSpatialObject === 'v8_engine';
+
+  useV12EngineAudio({
+    active: isV12Active,
+    rpm: v12Rpm,
+    isPlaying: isKinematicPlaying,
+    speed: kinematicSpeed,
+    soundEnabled: soundEnabled
+  });
+
+  useV8EngineAudio({
+    active: isV8Active,
+    rpm: v8Rpm,
+    isPlaying: isV8KinematicPlaying,
+    speed: v8KinematicSpeed,
+    soundEnabled: v8SoundEnabled
+  });
+
+  const handleSetCutawayMode = (mode: 'SOLID' | 'GLASS' | 'SECTION') => {
+    if (mode === 'GLASS') {
+      setXrayEnabled(true);
+      setBlueprintEnabled(false);
+    } else if (mode === 'SECTION') {
+      setBlueprintEnabled(true);
+      setXrayEnabled(false);
+    } else {
+      setXrayEnabled(false);
+      setBlueprintEnabled(false);
+    }
+  };
+
+  const handleApplyCameraPreset = (preset: CameraPreset) => {
+    window.dispatchEvent(new CustomEvent('advis-camera-preset', { detail: preset }));
+  };
+
+  const handleScrubAngle = (angleDeg: number) => {
+    setKinematicTimeOffset(angleDeg);
+    window.dispatchEvent(new CustomEvent('advis-scrub-crank', { detail: { angleDeg } }));
+  };
+
+  const handleScrubV8Angle = (angleDeg: number) => {
+    setV8KinematicTimeOffset(angleDeg);
+    setV8CrankAngleDeg(((angleDeg % 720) + 720) % 720);
+    window.dispatchEvent(new CustomEvent('advis-scrub-crank', { detail: { angleDeg } }));
+  };
+
+  useEffect(() => {
+    const onV8CrankAngle = (event: Event) => {
+      const angleDeg = (event as CustomEvent<{ angleDeg?: number }>).detail?.angleDeg;
+      if (typeof angleDeg === 'number' && Number.isFinite(angleDeg)) {
+        setV8CrankAngleDeg(((angleDeg % 720) + 720) % 720);
+      }
+    };
+    window.addEventListener('advis-v8-crank-angle', onV8CrankAngle);
+    return () => window.removeEventListener('advis-v8-crank-angle', onV8CrankAngle);
+  }, []);
+
+  const handleUpdateComponentTransform = (id: string, transform: ComponentTransform) => {
+    const before = componentTransforms[id] ?? null;
+    if (before && JSON.stringify(before) === JSON.stringify(transform)) return;
+    setTransformHistory((items) => [...items.slice(-49), { id, before, after: transform }]);
+    setTransformFuture([]);
+    setComponentTransforms((prev) => ({ ...prev, [id]: transform }));
+  };
+
+  const undoComponentTransform = () => {
+    const entry = transformHistory[transformHistory.length - 1];
+    if (!entry) return;
+    setComponentTransforms((prev) => {
+      const next = { ...prev };
+      if (entry.before) next[entry.id] = entry.before;
+      else delete next[entry.id];
+      return next;
+    });
+    setTransformHistory((items) => items.slice(0, -1));
+    setTransformFuture((items) => [entry, ...items].slice(0, 50));
+  };
+
+  const redoComponentTransform = () => {
+    const entry = transformFuture[0];
+    if (!entry) return;
+    setComponentTransforms((prev) => ({ ...prev, [entry.id]: entry.after }));
+    setTransformFuture((items) => items.slice(1));
+    setTransformHistory((items) => [...items.slice(-49), entry]);
+  };
+
+  const [workspaceSaveNotice, setWorkspaceSaveNotice] = useState('');
+  const activeTransformModelId = Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject;
+  const saveEngineeringWorkspace = () => {
+    if (!activeTransformModelId || !SPATIAL_LIBRARY[activeTransformModelId]) {
+      setWorkspaceSaveNotice('Open a catalog model before saving workspace edits.');
+      return;
+    }
+    try {
+      const componentIds = new Set((SPATIAL_LIBRARY[activeTransformModelId].components || []).map((component) => component.id));
+      const transforms = Object.fromEntries(Object.entries(componentTransforms).filter(([id]) => componentIds.has(id)));
+      window.localStorage.setItem('advis-ncsc.workspace-transforms.v1', JSON.stringify({
+        version: 1,
+        modelId: activeTransformModelId,
+        transforms,
+        savedAt: new Date().toISOString(),
+      }));
+      setWorkspaceSaveNotice('Workspace edits saved on this device.');
+    } catch {
+      setWorkspaceSaveNotice('Local save unavailable; current workspace remains unchanged.');
+    }
+  };
+
+  const loadEngineeringWorkspace = () => {
+    if (!activeTransformModelId || !SPATIAL_LIBRARY[activeTransformModelId]) {
+      setWorkspaceSaveNotice('Open the same catalog model before loading its workspace edits.');
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem('advis-ncsc.workspace-transforms.v1');
+      if (!raw) { setWorkspaceSaveNotice('No saved workspace edits found on this device.'); return; }
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        setWorkspaceSaveNotice('Saved workspace data is invalid; current edits were kept.');
+        return;
+      }
+      const payload = parsed as { version?: unknown; modelId?: unknown; transforms?: unknown };
+      if (payload.version !== 1 || payload.modelId !== activeTransformModelId || !payload.transforms || typeof payload.transforms !== 'object' || Array.isArray(payload.transforms)) {
+        setWorkspaceSaveNotice('Saved edits belong to another model or an unsupported version; current edits were kept.');
+        return;
+      }
+      const componentIds = new Set((SPATIAL_LIBRARY[activeTransformModelId].components || []).map((component) => component.id));
+      const restored: Record<string, ComponentTransform> = {};
+      for (const [id, candidate] of Object.entries(payload.transforms as Record<string, unknown>)) {
+        if (!componentIds.has(id) || !candidate || typeof candidate !== 'object') {
+          setWorkspaceSaveNotice('Saved edits failed validation; current edits were kept.');
+          return;
+        }
+        const transform = candidate as Partial<ComponentTransform>;
+        const validTriple = (value: unknown) => Array.isArray(value) && value.length === 3 && value.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 1000);
+        if (!validTriple(transform.position) || !validTriple(transform.rotation) || !validTriple(transform.scale) ||
+            (transform.scale as number[]).some((n) => n <= 0)) {
+          setWorkspaceSaveNotice('Saved edits failed transform validation; current edits were kept.');
+          return;
+        }
+        restored[id] = {
+          position: [...(transform.position as [number, number, number])],
+          rotation: [...(transform.rotation as [number, number, number])],
+          scale: [...(transform.scale as [number, number, number])],
+        };
+      }
+      setComponentTransforms((prev) => {
+        const next = { ...prev };
+        for (const id of componentIds) delete next[id];
+        return { ...next, ...restored };
+      });
+      setTransformHistory([]);
+      setTransformFuture([]);
+      setWorkspaceSaveNotice('Workspace edits loaded.');
+    } catch {
+      setWorkspaceSaveNotice('Could not load saved edits; current workspace was kept.');
+    }
+  };
+
+  const changeSpatialMode = (newMode: SpatialMode) => {
+    setSpatialMode(newMode);
+
+    if (newMode === 'INSPECTION') {
+      setIsExploded(false);
+      setExplodedFactor(0);
+      setIsPresentationMode(false);
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } else if (newMode === 'SHOWCASE') {
+      setIsExploded(false);
+      setExplodedFactor(0);
+      setIsPresentationMode(false);
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } else if (newMode === 'EXPLODED') {
+      setIsExploded(true);
+      setExplodedFactor(1);
+      setIsPresentationMode(false);
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } else if (newMode === 'DEMO') {
+      setIsExploded(false);
+      setExplodedFactor(0);
+      setIsPresentationMode(true);
+      setPresentationStep(0);
+
+      const isV12Demo = Array.isArray(currentSpatialObject)
+        ? currentSpatialObject.includes('v12_engine')
+        : currentSpatialObject === 'v12_engine';
+
+      if (isV12Demo) {
+
+      } else if (sessionMolecule.isSessionActive && !!sessionMolecule.molecule) {
+
+      }
+    }
+  };
+  
+  const handleOpenLessonModel = (modelId: string) => {
+    sessionMolecule.closeSession();
+    setActiveLearningSession(null);
+    setCurrentSpatialObject(modelId);
+    setSelectedComponentId(null);
+    setHiddenComponentIds([]);
+    setIsolatedComponentId(null);
+    setHighlightedComponentId(null);
+    setIsExploded(false);
+    setExplodedFactor(0);
+    setXrayEnabled(false);
+    setBlueprintEnabled(false);
+    changeSpatialMode('INSPECTION');
+  };
+
+  const handleLessonAction = (action: LessonAction) => {
+    switch (action.type) {
+      case 'SELECT_COMPONENT':
+        setSelectedComponentId(action.componentId);
+        setHighlightedComponentId(action.componentId);
+        break;
+      case 'SET_EXPLOSION': {
+        const factor = Math.max(0, Math.min(1, action.factor));
+        setExplodedFactor(factor);
+        setIsExploded(factor > 0);
+        setSpatialMode(factor > 0 ? 'EXPLODED' : 'INSPECTION');
+        break;
+      }
+      case 'SET_VIEW_MODE':
+        if (action.mode === 'GLASS') handleSetCutawayMode('GLASS');
+        else if (action.mode === 'BLUEPRINT') {
+          setBlueprintEnabled(true);
+          setXrayEnabled(false);
+        } else handleSetCutawayMode('SOLID');
+        break;
+      case 'SET_RPM':
+        if (isV8Active) setV8Rpm(Math.max(600, Math.min(7000, action.rpm)));
+        else if (isV12Active) setV12Rpm(Math.max(600, Math.min(8500, action.rpm)));
+        break;
+      case 'SCRUB_CYCLE':
+        if (isV8Active) handleScrubV8Angle(action.angleDeg);
+        else if (isV12Active) handleScrubAngle(action.angleDeg);
+        break;
+      case 'RESET_VIEW':
+        setIsExploded(false);
+        setExplodedFactor(0);
+        setSpatialMode('INSPECTION');
+        setSelectedComponentId(null);
+        setHighlightedComponentId(null);
+        setIsolatedComponentId(null);
+        setHiddenComponentIds([]);
+        setXrayEnabled(false);
+        setBlueprintEnabled(false);
+        setV8Rpm(600);
+        setV8KinematicTimeOffset(0);
+        setV8CrankAngleDeg(0);
+        break;
+      default: {
+        const exhaustive: never = action;
+        return exhaustive;
+      }
+    }
+  };
+
+  const [barnDoorActive, setBarnDoorActive] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!barnDoorActive) return;
+    setWorkspaceCommandOpen(false);
+    setWorkspaceSaveOpen(false);
+    setSavedWorkspacesOpen(false);
+    setWorkspaceAssistantOpen(false);
+  }, [barnDoorActive]);
+  
+  const [biometricActive, setBiometricActive] = useState<boolean>(false);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+
+  const requireBiometric = (action: () => void) => {
+    if (strictSecurity) {
+      setPendingAction(() => action);
+      setBiometricActive(true);
+    } else {
+      action();
+    }
+  };
+
+  const handleCleanSlate = async () => {
+    setMessages([]);
+    try {
+      await fetch(advisApiUrl('/api/advis'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: "clear chat", mode: "normal", deviceId: safeGetStorage('advis_device_id') })
+      });
+      if (soundEnabled && window.speechSynthesis) {
+        const u = new SpeechSynthesisUtterance("Workspace reset. Active session cleared.");
+        u.rate = speechRate;
+        u.pitch = 1.0;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e: any) {
+      console.warn("clean slate warn:", e.message);
+    }
+  };
+
+  const sessionActiveRef = useRef(false);
+  const sessionTimerRef = useRef<any>(null);
+  const lastProcessedGestureRef = useRef<string>('NONE');
+
+  useEffect(() => {
+    const currentGesture = handTracking.gesture;
+    if (currentGesture !== lastProcessedGestureRef.current) {
+      if (currentGesture === 'OPEN PALM' && systemState !== 'ONLINE' && systemState !== 'BOOTING') {
+        setSystemState('ONLINE');
+        sessionActiveRef.current = false;
+        if (sessionTimerRef.current) {
+          clearTimeout(sessionTimerRef.current);
+          sessionTimerRef.current = null;
+        }
+      } else if (currentGesture === 'CLAP') {
+        // Primary reset gesture: CLAP - resets the spatial environment intentionally
+        stopAllTheatrePresentations();
+        setSelectedComponentId(null);
+        setHoveredComponentId(null);
+        setIsExploded(false);
+        setIsPresentationMode(false);
+        setPresentationStep(0);
+        
+        if (soundEnabled && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance("Spatial environment reset initiated.");
+          u.rate = speechRate;
+          u.pitch = 1.0;
+          window.speechSynthesis.speak(u);
+        }
+      }
+      lastProcessedGestureRef.current = currentGesture;
+    }
+  }, [handTracking.gesture, systemState, soundEnabled, speechRate]);
+
+  useEffect(() => {
+    // Prime speech synthesis voices in Chrome
+    if (window.speechSynthesis) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+      
+      // Unlock speech synthesis on first user interaction (fixes Chrome blocking async speech)
+      const unlockSpeech = () => {
+        const u = new SpeechSynthesisUtterance('');
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+        window.removeEventListener('click', unlockSpeech);
+        window.removeEventListener('touchstart', unlockSpeech);
+        window.removeEventListener('keydown', unlockSpeech);
+      };
+      window.addEventListener('click', unlockSpeech);
+      window.addEventListener('touchstart', unlockSpeech);
+      window.addEventListener('keydown', unlockSpeech);
+    }
+  }, []);
+
+
+
+
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (containerRef.current) { containerRef.current.style.setProperty('--mouse-x', `${e.clientX}px`); containerRef.current.style.setProperty('--mouse-y', `${e.clientY}px`); }
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
+
+  useEffect(() => {
+    const handleSwipe = (e: Event) => {
+      const swipeEvent = e as CustomEvent;
+      if (swipeEvent.detail && swipeEvent.detail.direction) {
+         console.log('ADVIS SWIPE:', swipeEvent.detail.direction);
+         // For now just log the swipe, but it could be used for pagination or switching workspaces.
+      }
+    };
+    window.addEventListener('advis-swipe', handleSwipe);
+    return () => window.removeEventListener('advis-swipe', handleSwipe);
+  }, []);
+
+  useEffect(() => {
+    const handleCameraDenied = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      setCvEnabled(false);
+      setCameraPermissionError(detail?.message || 'Camera permission was denied.');
+    };
+    window.addEventListener('advis-camera-permission-denied', handleCameraDenied);
+    return () => window.removeEventListener('advis-camera-permission-denied', handleCameraDenied);
+  }, []);
+
+  useEffect(() => {
+    let reqFrame: number;
+    let time = 0;
+    let targetLevel = 0;
+    let currentLevel = 0;
+
+    if (systemState === 'SPEAKING') {
+      const updateSimulatedAudio = () => {
+        time += 0.15;
+        
+        // Generate a jagged wavy level for visual flair, like a real voice waveform
+        const noise = Math.random() * 0.8 + 0.2;
+        // Combine multiple sine waves with different frequencies
+        let wave = Math.sin(time) * 0.5 + Math.sin(time * 2.5) * 0.3 + Math.sin(time * 5) * 0.2;
+        wave = Math.abs(wave); // Make it mostly positive spikes
+        
+        // Realistic speech pauses (groups of words)
+        const isPause = Math.sin(time * 0.5) > 0.8 || Math.random() > 0.95; 
+        
+        targetLevel = isPause ? 0 : wave * noise;
+        
+        // Smoothly interpolate current level towards target level
+        currentLevel += (targetLevel - currentLevel) * 0.3;
+
+        setAudioLevel(currentLevel);
+
+        if (isPause) {
+          setBass(0);
+          setTreble(0);
+        } else {
+          // Bass has slower cycles, treble has higher frequency and jitter
+          const simBass = (Math.sin(time * 0.8) * 0.4 + 0.6) * currentLevel;
+          const simTreble = (Math.sin(time * 3.5) * 0.3 + 0.5 + Math.random() * 0.3) * currentLevel;
+          setBass(simBass);
+          setTreble(simTreble);
+        }
+
+        reqFrame = requestAnimationFrame(updateSimulatedAudio);
+      };
+      updateSimulatedAudio();
+    }
+
+    return () => {
+      if (reqFrame) cancelAnimationFrame(reqFrame);
+      if (systemState !== 'LISTENING') {
+        setAudioLevel(0);
+        setBass(0);
+        setTreble(0);
+      }
+    };
+  }, [systemState]);
+
+  useEffect(() => {
+    let audioContext: AudioContext;
+    let analyser: AnalyserNode;
+    let dataArray: any;
+    let source: MediaStreamAudioSourceNode;
+    let reqFrame: number;
+
+    if (systemState === 'LISTENING') {
+      if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+          audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+          analyser = audioContext.createAnalyser();
+          analyser.fftSize = 256;
+          source = audioContext.createMediaStreamSource(stream);
+          source.connect(analyser);
+          dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+          const updateAudio = () => {
+            if (analyser && dataArray) {
+              analyser.getByteFrequencyData(dataArray);
+              const sum = dataArray.reduce((a: number, b: number) => a + b, 0);
+              const avg = sum / dataArray.length;
+              setAudioLevel(avg / 128); // Normalize slightly
+
+              // Calculate bass specifically (low frequency bins e.g. 0 to 8)
+              let bassSum = 0;
+              const bassCount = Math.min(8, dataArray.length);
+              for (let i = 0; i < bassCount; i++) {
+                bassSum += dataArray[i] || 0;
+              }
+              setBass((bassSum / (bassCount || 1)) / 128);
+
+              // Calculate treble specifically (high frequency bins e.g. 20 to 60)
+              let trebleSum = 0;
+              const trebleStart = Math.min(20, dataArray.length);
+              const trebleEnd = Math.min(60, dataArray.length);
+              const trebleCount = trebleEnd - trebleStart;
+              for (let i = trebleStart; i < trebleEnd; i++) {
+                trebleSum += dataArray[i] || 0;
+              }
+              setTreble((trebleSum / (trebleCount || 1)) / 128);
+
+              reqFrame = requestAnimationFrame(updateAudio);
+            }
+          };
+          updateAudio();
+        }).catch(err => {
+          console.warn("Mic access not available, falling back to simulated analysis:", err.message || err);
+          // If mic is denied or not found, fall back to simulated visualization for safety
+          let simFrame: number = 0;
+          let simTime = 0;
+          const updateSimulated = () => {
+            simTime += 0.12;
+            const level = Math.random() * 0.4 + 0.1;
+            setAudioLevel(level);
+            setBass((Math.sin(simTime * 0.7) * 0.4 + 0.6) * level);
+            setTreble((Math.sin(simTime * 3.8) * 0.3 + 0.5 + Math.random() * 0.2) * level);
+            simFrame = requestAnimationFrame(updateSimulated);
+          };
+          updateSimulated();
+          reqFrame = simFrame;
+        });
+      } else {
+        console.warn("navigator.mediaDevices.getUserMedia is not supported on this browser or context.");
+        // Fallback to simulated visualizer level for safety
+        let simFrame: number = 0;
+        let simTime = 0;
+        const updateSimulated = () => {
+          simTime += 0.12;
+          const level = Math.random() * 0.4 + 0.1;
+          setAudioLevel(level);
+          setBass((Math.sin(simTime * 0.7) * 0.4 + 0.6) * level);
+          setTreble((Math.sin(simTime * 3.8) * 0.3 + 0.5 + Math.random() * 0.2) * level);
+          simFrame = requestAnimationFrame(updateSimulated);
+        };
+        updateSimulated();
+        reqFrame = simFrame;
+      }
+    }
+
+    return () => {
+      if (reqFrame) cancelAnimationFrame(reqFrame);
+      if (audioContext && audioContext.state !== 'closed') {
+        try {
+          audioContext.close();
+        } catch (e) {}
+      }
+      setAudioLevel(0);
+      setBass(0);
+      setTreble(0);
+    };
+  }, [systemState]);
+
+  useEffect(() => {
+    // Generate or retrieve device ID
+    let id = safeGetStorage('advis_device_id') || safeGetStorage('jarvis_device_id');
+    if (!id) {
+      id = 'dev_' + Math.random().toString(36).substr(2, 9);
+    }
+    safeSetStorage('advis_device_id', id);
+    
+    // Fetch history in background immediately
+    fetchHistory(id);
+
+    // Fast cinematic initial boot sequence (~1000ms)
+    const bootTimer = setTimeout(() => {
+      setSystemState('ONLINE');
+    }, 1000);
+
+    // Deterministic safety fallback: guarantee exit from BOOTING state within 1200ms
+    const safetyTimer = setTimeout(() => {
+      setSystemState((prev) => (prev === 'BOOTING' ? 'ONLINE' : prev));
+    }, 1200);
+
+    return () => {
+      clearTimeout(bootTimer);
+      clearTimeout(safetyTimer);
+    };
+  }, []);
+
+  const fetchHistory = async (deviceId: string) => {
+    const storedHistory = readStoredChatHistory();
+    if (storedHistory.length > 0) {
+      setMessages(storedHistory);
+      return;
+    }
+
+    try {
+      const res = await fetch(advisApiUrl('/api/history?deviceId=' + encodeURIComponent(deviceId)));
+      if (!res.ok) throw new Error('History service returned HTTP ' + res.status);
+      const data = await res.json();
+      if (data && data.length > 0) {
+        setMessages(data.map((m: any) => ({
+          ...m,
+          timestamp: Number.isFinite(m.timestamp) ? m.timestamp : Date.now()
+        })));
+      } else {
+        setMessages([{ role: 'assistant', content: 'Welcome to A.D.V.I.S. Scientific visualization workspace online.', timestamp: Date.now() }]);
+      }
+    } catch (e) {
+      console.warn("fetch history warn:", (e as Error).message);
+      setMessages([{ role: 'assistant', content: 'Scientific workspace online. Chat history is available on this device when saved locally.', timestamp: Date.now() }]);
+    }
+  };
+
+
+
+  const handleSendMessage = async (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string} | null) => {
+    if (sessionTimerRef.current) clearTimeout(sessionTimerRef.current);
+    if ((!text.trim() && !file) || systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING') return;
+    
+    const lowerText = text.toLowerCase().trim();
+    if (lowerText === 'open engineering mode' || lowerText.includes('open engineering mode')) {
+      setIsEngineeringMode(true);
+      setSystemState('ONLINE');
+      setMessages(prev => [
+        ...prev,
+        { role: 'user', content: text, timestamp: Date.now() },
+        { role: 'assistant', content: 'Engineering Mode activated. Spatial telemetry and diagnostics HUD online.', timestamp: Date.now() }
+      ]);
+      return;
+    }
+    
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    } catch(e) {}
+    
+    let displayMessage = text;
+    if (file && !file.isImage) {
+      displayMessage += `\n\n[Attached File: ${file.name}]\n${file.content}`;
+    }
+
+    const newMessage: ChatMessage = { role: 'user', content: displayMessage, timestamp: Date.now() };
+    if (file && file.isImage) {
+      newMessage.image = { content: file.content, mimeType: file.mimeType || 'image/jpeg' };
+    }
+
+    setMessages(prev => [...prev, newMessage]);
+    
+    const isTimeSensitive = displayMessage.toLowerCase().match(/(weather|news|time|stock|score|latest|current|today)/);
+    if (newMessage.image) {
+      setSystemState('ANALYZING');
+    } else if (isTimeSensitive) {
+      setSystemState('SEARCHING');
+    } else {
+      setSystemState('THINKING');
+    }
+    
+    const deviceId = safeGetStorage('advis_device_id', 'default');
+    const lowerCmd = displayMessage.toLowerCase().trim();
+
+    // 0. Direct Scientific Model Launch Intent
+    if (lowerCmd.includes('four stroke') || lowerCmd.includes('4 stroke') || lowerCmd.includes('4-stroke') || lowerCmd.includes('otto cycle') || (lowerCmd.includes('piston engine') && !lowerCmd.includes('v12'))) {
+      setCurrentSpatialObject('v8_engine_scientific');
+      useScientificStore.getState().setActiveModel('four_stroke_engine_v1');
+      setSystemState('ONLINE');
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: 'Loaded Four-Stroke Kinematic & Thermodynamic Engine. Kinematic crankshaft linkage, reciprocating piston, double-overhead valvetrain, and synchronized P-V indicator diagram online.',
+        timestamp: Date.now()
+      }]);
+      return;
+    }
+
+    if (lowerCmd.includes('human anatomy') || lowerCmd.includes('cardiovascular') || lowerCmd.includes('human heart') || lowerCmd.includes('respiratory atlas')) {
+      setCurrentSpatialObject('human_anatomy_scientific');
+      useScientificStore.getState().setActiveModel('human_cardiovascular_atlas');
+      setSystemState('ONLINE');
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: 'Loaded Human Cardiovascular & Respiratory Atlas. Ventricular myocardium, systemic aortic trunk, trachea, and pulmonic gas exchange lobes initialized.',
+        timestamp: Date.now()
+      }]);
+      return;
+    }
+
+    // 0b. Scientific Action Router Execution for Active Scientific Model
+    const scientificStore = useScientificStore.getState();
+    let curSciModel = scientificStore.activeModel;
+    if (!curSciModel) {
+      if (currentSpatialObject === 'v8_engine_scientific' || currentSpatialObject === 'v8_engine') {
+        scientificStore.setActiveModel('four_stroke_engine_v1');
+        curSciModel = scientificStore.activeModel;
+      } else if (currentSpatialObject === 'human_anatomy_scientific') {
+        scientificStore.setActiveModel('human_cardiovascular_atlas');
+        curSciModel = scientificStore.activeModel;
+      }
+    }
+
+    if (curSciModel && scientificStore.simulation && scientificStore.graph) {
+      const router = new ScientificActionRouter(
+        curSciModel,
+        scientificStore.simulation,
+        scientificStore.graph,
+        {
+          onSelectComponent: (id) => setSelectedComponentId(id),
+          onIsolateSubsystem: (subId) => scientificStore.setIsolatedSubsystemId(subId),
+          onSetExplosion: (factor) => {
+            setIsExploded(factor > 0.1);
+            setExplodedFactor(factor);
+            scientificStore.setExplosionFactor(factor);
+          }
+        }
+      );
+
+      const parsedAction = router.parseNaturalLanguage(lowerCmd);
+      if (parsedAction) {
+        const res = router.executeAction(parsedAction);
+        if (res.success) {
+          if (parsedAction.type === 'SET_PARAMETER' && parsedAction.parameter === 'rpm' && parsedAction.value) {
+            setV12Rpm(parsedAction.value);
+          } else if (parsedAction.type === 'START_SIMULATION') {
+            setIsKinematicPlaying(true);
+          } else if (parsedAction.type === 'PAUSE_SIMULATION') {
+            setIsKinematicPlaying(false);
+          }
+          setSystemState('ONLINE');
+          setMessages(prev => [...prev, { role: 'assistant', content: res.feedback, timestamp: Date.now() }]);
+          return;
+        }
+      }
+    }
+
+    // Direct CAD & Kinematic Command Intercepts
+    if (lowerCmd.includes('play the engine') || lowerCmd.includes('play engine') || lowerCmd.includes('start engine') || lowerCmd.includes('run engine')) {
+      setIsKinematicPlaying(true);
+      setSystemState('ONLINE');
+      setMessages(prev => [...prev, { role: 'assistant', content: `Kinematic simulation active. Engine operating at ${v12Rpm} RPM.`, timestamp: Date.now() }]);
+      return;
+    }
+    if (lowerCmd.includes('pause the engine') || lowerCmd.includes('pause engine') || lowerCmd.includes('stop engine')) {
+      setIsKinematicPlaying(false);
+      setSystemState('ONLINE');
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Kinematic simulation paused.', timestamp: Date.now() }]);
+      return;
+    }
+    if (lowerCmd.includes('rpm')) {
+      const rpmMatch = lowerCmd.match(/(\d+)/);
+      if (rpmMatch) {
+        const rpmVal = parseInt(rpmMatch[1], 10);
+        setV12Rpm(rpmVal);
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: `Engine rotational velocity adjusted to ${rpmVal} RPM.`, timestamp: Date.now() }]);
+        return;
+      }
+    }
+    if (lowerCmd.includes('select the crankshaft') || lowerCmd.includes('select crankshaft')) {
+      setSelectedComponentId('v12_crankshaft');
+      setSystemState('ONLINE');
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Selected crankshaft component.', timestamp: Date.now() }]);
+      return;
+    }
+    if (lowerCmd.includes('magnify it') || lowerCmd === 'magnify' || lowerCmd.includes('focus component')) {
+      setIsMagnifierFocused(true);
+      setSystemState('ONLINE');
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Magnifier Mode active. Camera locked onto target component.', timestamp: Date.now() }]);
+      return;
+    }
+    if (lowerCmd.includes('exit magnify') || lowerCmd.includes('unmagnify') || lowerCmd.includes('close magnify')) {
+      setIsMagnifierFocused(false);
+      setSystemState('ONLINE');
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Exited Magnifier Mode.', timestamp: Date.now() }]);
+      return;
+    }
+
+    // Step 0: Check for Autonomous Scientific Model Construction / Mutation Intent
+    const activeObjStr = typeof currentSpatialObject === 'string' ? currentSpatialObject : (Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : null);
+    if (!file && ModelBuilder.isAutonomousQuery(displayMessage, activeObjStr)) {
+      try {
+        const isMutation = ModelBuilder.isMutationQuery(displayMessage);
+        
+        if (!isMutation) {
+          sessionMolecule.closeSession();
+          setActiveLearningSession(null);
+        }
+        
+        const buildRes = await ModelBuilder.constructFromQuery(displayMessage, {
+          activeObjectId: activeObjStr,
+          selectedComponentId: selectedComponentId
+        });
+
+        if (!isMutation) {
+          setCurrentSpatialObject(buildRes.spatialObject.id);
+          setSelectedComponentId(null);
+          setHoveredComponentId(null);
+          changeSpatialMode('INSPECTION');
+        } else {
+          setCurrentSpatialObject(buildRes.spatialObject.id);
+        }
+
+        pushRecentAction(isMutation ? 'AUTONOMOUS_MODEL_MUTATE' : 'AUTONOMOUS_MODEL_CONSTRUCT', buildRes.spatialObject.id, buildRes.plan.displayName);
+
+        setSystemState('ONLINE');
+        setMessages(prev => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: buildRes.userExplanation,
+            timestamp: Date.now()
+          }
+        ]);
+
+        if (soundEnabled && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(isMutation ? `Updated ${buildRes.plan.displayName}.` : `Constructed ${buildRes.plan.displayName}. Mathematical validation complete.`);
+          u.rate = speechRate;
+          u.pitch = 1.0;
+          window.speechSynthesis.speak(u);
+        }
+        return;
+      } catch (err: any) {
+        console.error('Autonomous Model Construction Error:', err);
+      }
+    }
+
+    const activeWorkspace = sessionMolecule.isSessionActive
+      ? 'CHEMISTRY'
+      : (activeLearningSession 
+        ? 'CHEMISTRY' 
+        : (currentSpatialObject 
+          ? (isEngineeringMode ? 'ENGINEERING' : 'SPATIAL') 
+          : 'HUD'));
+
+    const tutorModelId = Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject;
+    const tutorModel = tutorModelId ? SPATIAL_LIBRARY[tutorModelId] : null;
+    const tutorComponent = tutorModel?.components?.find((component) => component.id === selectedComponentId) || null;
+    const activeModelEvidence = tutorModel ? {
+      id: tutorModel.id,
+      name: tutorModel.name,
+      category: tutorModel.category,
+      description: tutorModel.description,
+      modelKind: tutorModel.modelKind || null,
+      modelVersion: tutorModel.modelVersion || null,
+      unitSystem: tutorModel.unitSystem || 'UNSPECIFIED',
+      evidence: {
+        geometryAuthority: tutorModel.evidence?.geometryAuthority || null,
+        dimensionsStatus: tutorModel.evidence?.dimensionsStatus || null,
+        simulationStatus: tutorModel.evidence?.simulationStatus || null,
+        educationalLevel: tutorModel.evidence?.educationalLevel || null,
+        references: (tutorModel.evidence?.references || []).slice(0, 5).map((reference) => ({
+          label: reference.label,
+          url: reference.url || '',
+          citation: reference.citation || '',
+          applicability: reference.applicability || 'ILLUSTRATIVE',
+        })),
+        limitations: (tutorModel.evidence?.limitations || []).slice(0, 6),
+      },
+      capabilities: tutorModel.capabilities || {},
+      selectedComponent: tutorComponent ? {
+        id: tutorComponent.id,
+        name: tutorComponent.name,
+        description: tutorComponent.description,
+        category: tutorComponent.category || '',
+        specifications: Object.fromEntries(Object.entries(tutorComponent.specifications || {}).slice(0, 8)),
+      } : null,
+    } : null;
+
+    const butlerContext = {
+      activeProjectId,
+      activeWorkspace,
+      activeSpatialObject: currentSpatialObject,
+      activeScientificVisualization: activeLearningSession?.context?.entity || activeLearningSession?.context?.topic || (sessionMolecule.isSessionActive && sessionMolecule.molecule ? sessionMolecule.molecule.metadata?.name : null),
+      activeMolecule: sessionMolecule.getMolecularContextForAI(),
+      activeModelEvidence,
+      selectedComponentId,
+      hoveredComponentId,
+      spatialMode,
+      showLabels,
+      isEngineeringMode,
+      systemState,
+      recentActions,
+      recentConversation: messages.slice(-10).filter(m => !m.image).map(m => ({ role: m.role, content: m.content }))
+    };
+
+    try {
+      const startTime = Date.now();
+      const res = await fetch(advisApiUrl('/api/advis'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          message: displayMessage, 
+          image: newMessage.image, 
+          mode: 'normal', 
+          deviceId,
+          currentSpatialObject,
+          selectedComponentId,
+          hoveredComponentId,
+          activeProjectId,
+          butlerContext
+        })
+      });
+      const data = await res.json();
+      
+      const elapsed = Date.now() - startTime;
+      const minThinkingTime = 1500;
+      
+      if (elapsed < minThinkingTime) {
+        await new Promise(resolve => setTimeout(resolve, minThinkingTime - elapsed));
+      }
+
+      if (data.activeProjectId) {
+        setActiveProjectId(data.activeProjectId);
+        pushRecentAction('PROJECT_SWITCH', data.activeProjectId, 'Project');
+      }
+
+      if (data.molecularAction) {
+        if (!sessionMolecule.isSessionActive && activeLearningSession?.context?.entity) {
+          sessionMolecule.loadCanonical(activeLearningSession.context.entity);
+          setActiveLearningSession(null);
+        }
+        sessionMolecule.executeStructuredAction(data.molecularAction);
+        if (data.molecularAction.type === 'INITIALIZE_BUILDER' || data.molecularAction.type === 'ADD_ATOM' || data.molecularAction.type === 'RESTORE_LAST' || data.molecularAction.type === 'REMOVE_ATOM' || data.molecularAction.type === 'CHANGE_BOND_ORDER') {
+          setCurrentSpatialObject(null);
+          setActiveLearningSession(null);
+        }
+      }
+
+      if (data.learnAction) {
+        const { subject, intent, learnMode } = data.learnAction;
+        sessionMolecule.closeSession();
+        pushRecentAction('START_LEARNING_SESSION', subject || 'CHEMISTRY', subject);
+        setActiveLearningSession(buildChemistryLesson(subject || 'UNKNOWN', intent || 'UNKNOWN', learnMode || 'TEACH_ME'));
+      }
+      
+      if (data.spatialAction) {
+        const action = data.spatialAction;
+        
+        const actionDesc = data.butlerDecision?.userObjective || action.type;
+        setActionPreview(`Action Confirmed: ${actionDesc}`);
+        setTimeout(() => setActionPreview(null), 2500);
+        
+        if (action.type === 'DISPLAY_SCIENTIFIC') {
+          const targetFormula = action.formula || action.assetId || 'UNKNOWN';
+          sessionMolecule.closeSession();
+          pushRecentAction('DISPLAY_SCIENTIFIC', targetFormula, action.name || targetFormula);
+          setCurrentSpatialObject(null);
+          setActiveLearningSession(buildChemistryLesson(targetFormula, 'SHOW_STRUCTURE', 'SHOW_ME'));
+        } else if (action.type === 'DISPLAY' || action.type === 'PRESENT') {
+          sessionMolecule.closeSession();
+          const idsToCheck = action.objectIds || (action.objectId ? [action.objectId] : []);
+          pushRecentAction('DISPLAY', idsToCheck[0] || 'MODEL', action.name || idsToCheck[0]);
+          for (const oid of idsToCheck) {
+            const modelInfo = SPATIAL_LIBRARY[oid as keyof typeof SPATIAL_LIBRARY];
+            if (modelInfo && modelInfo.modelStatus === 'UNAVAILABLE') {
+              setSystemState('ONLINE');
+              setMessages(prev => [...prev, {
+                role: 'assistant',
+                content: `Model ${modelInfo.name} currently unavailable. The high-fidelity asset is not present in the local repository.`,
+                timestamp: Date.now()
+              }]);
+              return;
+            }
+          }
+        }
+
+        if (action.type === 'DISPLAY') {
+          sessionMolecule.closeSession();
+          const targetId = action.objectId || (action.objectIds ? action.objectIds[0] : null);
+          if (targetId && !SPATIAL_LIBRARY[targetId] && !ModelRegistry.getModel(targetId)) {
+            try {
+              const buildRes = await ModelBuilder.constructFromQuery(action.name || targetId);
+              setCurrentSpatialObject(buildRes.spatialObject.id);
+            } catch {
+              if (action.objectIds) {
+                setCurrentSpatialObject(action.objectIds);
+              } else if (action.objectId) {
+                setCurrentSpatialObject(action.objectId);
+              }
+            }
+          } else {
+            if (action.objectIds) {
+              setCurrentSpatialObject(action.objectIds);
+            } else if (action.objectId) {
+              setCurrentSpatialObject(action.objectId);
+            }
+          }
+          setSelectedComponentId(null);
+          setHoveredComponentId(null);
+          if (action.mode) {
+            changeSpatialMode(action.mode);
+          } else {
+            changeSpatialMode('INSPECTION');
+          }
+        } else if (action.type === 'SHOWCASE') {
+          changeSpatialMode('SHOWCASE');
+        } else if (action.type === 'INSPECTION') {
+          changeSpatialMode('INSPECTION');
+        } else if (action.type === 'DEMO') {
+          changeSpatialMode('DEMO');
+        } else if (action.type === 'EXPLODE') {
+          changeSpatialMode(action.value ? 'EXPLODED' : 'INSPECTION');
+        } else if (action.type === 'LABEL') {
+          setShowLabels(action.value);
+        } else if (action.type === 'PRESENT') {
+          sessionMolecule.closeSession();
+          if (action.objectIds) {
+            setCurrentSpatialObject(action.objectIds);
+          } else if (action.objectId) {
+            setCurrentSpatialObject(action.objectId);
+          }
+          setSelectedComponentId(null);
+          setHoveredComponentId(null);
+          changeSpatialMode('DEMO');
+        } else if (action.type === 'SELECT_COMPONENT') {
+          if (action.componentId) {
+            setSelectedComponentId(action.componentId);
+            pushRecentAction('SELECT_COMPONENT', action.componentId, action.componentName || action.componentId);
+          }
+        } else if (action.type === 'TRACE_FUNCTION') {
+          if (action.functionKey) {
+            setTracedFunctionKey(action.functionKey);
+            pushRecentAction('TRACE_FUNCTION', action.functionKey, action.functionKey);
+          }
+        } else if (action.type === 'ISOLATE' || action.type === 'ISOLATE_COMPONENT') {
+          if (action.value === false) {
+            setIsolatedComponentId(null);
+          } else {
+            const targetComp = action.componentId || selectedComponentId;
+            if (targetComp) {
+              setIsolatedComponentId(targetComp);
+              setSelectedComponentId(targetComp);
+            }
+          }
+        } else if (action.type === 'COMPARE') {
+          setCurrentView('compare');
+        } else if (action.type === 'DIAGNOSE') {
+          // In future, open diagnostic panel
+          console.log("DIAGNOSE action triggered");
+
+        } else if (action.type === 'KINEMATICS') {
+          if (action.playing !== undefined) {
+            setIsKinematicPlaying(action.playing);
+          }
+          if (action.speed !== undefined) {
+            setKinematicSpeed(action.speed);
+          }
+        } else if (action.type === 'CLOSE') {
+          sessionMolecule.closeSession();
+          pushRecentAction('CLOSE', null, null);
+          setCurrentSpatialObject(null);
+          setSelectedComponentId(null);
+          setHoveredComponentId(null);
+          setActiveLearningSession(null);
+          changeSpatialMode('INSPECTION');
+        } else if (action.type === 'ENGINEERING_TRANSFORM') {
+          if (!selectedComponentId) {
+            const primaryObjKey = Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject;
+            const objMeta = primaryObjKey ? SPATIAL_LIBRARY[primaryObjKey as keyof typeof SPATIAL_LIBRARY] : null;
+            if (objMeta && objMeta.components && objMeta.components.length > 0) {
+              setSelectedComponentId(objMeta.components[0].id);
+            }
+          }
+          
+          const targetCompId = selectedComponentId || (() => {
+            const primaryObjKey = Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject;
+            const objMeta = primaryObjKey ? SPATIAL_LIBRARY[primaryObjKey as keyof typeof SPATIAL_LIBRARY] : null;
+            return objMeta?.components?.[0]?.id;
+          })();
+
+          if (targetCompId) {
+            const primaryObjKey = Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject;
+            const objMeta = primaryObjKey ? SPATIAL_LIBRARY[primaryObjKey as keyof typeof SPATIAL_LIBRARY] : null;
+            const comp = objMeta?.components?.find(c => c.id === targetCompId);
+            
+            if (comp) {
+              const currentTransform = componentTransforms[targetCompId] || {
+                position: [...comp.position] as [number, number, number],
+                rotation: [...(comp.rotation || [0, 0, 0])] as [number, number, number],
+                scale: [1, 1, 1]
+              };
+
+              let nextTransform = { 
+                position: [...currentTransform.position] as [number, number, number], 
+                rotation: [...currentTransform.rotation] as [number, number, number], 
+                scale: [...currentTransform.scale] as [number, number, number] 
+              };
+
+              if (action.actionType === 'MOVE') {
+                const axisIdx = action.axis === 'x' ? 0 : action.axis === 'y' ? 1 : 2;
+                nextTransform.position[axisIdx] += action.delta;
+              } else if (action.actionType === 'ROTATE') {
+                const axisIdx = action.axis === 'x' ? 0 : action.axis === 'y' ? 1 : 2;
+                nextTransform.rotation[axisIdx] += action.angle;
+              } else if (action.actionType === 'SCALE') {
+                nextTransform.scale = [action.factor, action.factor, action.factor];
+              } else if (action.actionType === 'RESET') {
+                nextTransform = {
+                  position: [...comp.position] as [number, number, number],
+                  rotation: [...(comp.rotation || [0, 0, 0])] as [number, number, number],
+                  scale: [1, 1, 1]
+                };
+              }
+
+              setComponentTransforms(prev => ({
+                ...prev,
+                [targetCompId]: nextTransform
+              }));
+            }
+          }
+        }
+      }
+      
+      setSystemState('SPEAKING');
+      
+      const isHiddenReply = data.reply === '[LOADING_HOLOGRAM]';
+      if (!isHiddenReply) {
+        setMessages(prev => [...prev, { role: 'assistant', content: data.reply, timestamp: Date.now() }]);
+      }
+      
+      // Simulate speaking duration based on text length
+      const words = data.reply.split(' ').length;
+      const durationMs = Math.max(2000, words * 300);
+      
+      if (window.speechSynthesis && soundEnabled) {
+        // Clear queue
+        window.speechSynthesis.cancel();
+        
+        let utteranceText = data.reply || "";
+        // Remove markdown, emojis, and weird chars for speech which can crash Chrome TTS
+        utteranceText = utteranceText.replace(/[*_~`#]/g, "");
+        utteranceText = utteranceText.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF])/g, '');
+
+        if (!utteranceText.trim() || isHiddenReply) {
+           setTimeout(() => setSystemState('ONLINE'), isHiddenReply ? 500 : durationMs);
+           return;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(utteranceText);
+        utterance.rate = speechRate;
+        utterance.pitch = 0.95;
+        
+        const voices = window.speechSynthesis.getVoices();
+        const selectVoice = () => {
+          let bestVoice = voices.find(v => v.name.includes("Daniel"));
+          if (!bestVoice) bestVoice = voices.find(v => v.name.includes("UK English Male"));
+          if (!bestVoice) bestVoice = voices.find(v => (v.name.includes("Natural") && v.lang.startsWith("en")));
+          if (!bestVoice) bestVoice = voices.find(v => v.name.includes("Google US English") || v.name.includes("Google UK English Male"));
+          if (!bestVoice) {
+            bestVoice = voices.find(v => v.lang.startsWith("en") && !v.lang.toLowerCase().includes("in") && !v.name.toLowerCase().includes("india"));
+          }
+          if (!bestVoice) bestVoice = voices.find(v => v.lang.startsWith("en"));
+          return bestVoice;
+        };
+        const chosenVoice = selectVoice();
+        if (chosenVoice) {
+          utterance.voice = chosenVoice;
+          utterance.lang = chosenVoice.lang;
+        } else {
+          utterance.lang = 'en-US';
+        }
+        
+        // Prevent garbage collection bug in Chrome
+        (window as any).__utterances = (window as any).__utterances || [];
+        (window as any).__utterances.push(utterance);
+        
+        let hasEnded = false;
+        
+        // Watchdog for Chrome stuck speech bug
+        let watchdog = setTimeout(() => {
+           if (!hasEnded) {
+              console.warn("Speech synthesis watchdog fired. Cancelling.");
+              hasEnded = true;
+              window.speechSynthesis.cancel();
+              setSystemState('ONLINE');
+           }
+        }, 3000);
+
+        utterance.onstart = () => {
+          clearTimeout(watchdog);
+          window.dispatchEvent(new CustomEvent('advis-speech-start'));
+        };
+
+        utterance.onboundary = (e) => {
+          if (e.name === 'word') {
+            window.dispatchEvent(new CustomEvent('advis-speech-boundary', { 
+              detail: { charIndex: e.charIndex, length: e.charLength, textLength: utteranceText.length } 
+            }));
+          }
+        };
+
+        utterance.onend = () => {
+          window.dispatchEvent(new CustomEvent('advis-speech-end'));
+          if (hasEnded) return;
+          hasEnded = true;
+          setSystemState('ONLINE');
+          sessionActiveRef.current = true;
+          sessionTimerRef.current = setTimeout(() => { sessionActiveRef.current = false; }, 5000);
+          (window as any).__utterances = (window as any).__utterances.filter((u: any) => u !== utterance);
+        };
+        
+        utterance.onerror = (e) => {
+          if (hasEnded) return;
+          hasEnded = true;
+          console.warn('Speech synthesis error', e);
+          setSystemState('ONLINE');
+          (window as any).__utterances = (window as any).__utterances.filter((u: any) => u !== utterance);
+        };
+        
+        // Ensure synthesis isn't paused (Chrome bug)
+        if (window.speechSynthesis.paused) {
+           window.speechSynthesis.resume();
+        }
+        
+        // Chrome sometimes needs a small delay after cancel
+        setTimeout(() => {
+           try {
+             window.speechSynthesis.speak(utterance);
+             // Kickstart Chrome speech if it's acting up
+             if (window.speechSynthesis.paused) {
+               window.speechSynthesis.resume();
+             }
+           } catch (e) {
+             console.warn("Speech synthesis immediate error:", e);
+             if (!hasEnded) {
+                hasEnded = true;
+                setSystemState('ONLINE');
+                sessionActiveRef.current = true;
+                sessionTimerRef.current = setTimeout(() => { sessionActiveRef.current = false; }, 5000);
+             }
+           }
+           
+           // Fallback timeout in case speech gets stuck
+           setTimeout(() => {
+              if (!hasEnded) {
+                 try { window.speechSynthesis.cancel(); } catch(e) {}
+                 if (!hasEnded) {
+                    hasEnded = true;
+                    setSystemState('ONLINE');
+                    sessionActiveRef.current = true;
+                    sessionTimerRef.current = setTimeout(() => { sessionActiveRef.current = false; }, 5000);
+                    (window as any).__utterances = (window as any).__utterances.filter((u: any) => u !== utterance);
+                 }
+              }
+           }, durationMs + 2000);
+        }, 50);
+      } else {
+        setTimeout(() => { setSystemState('ONLINE'); sessionActiveRef.current = true; sessionTimerRef.current = setTimeout(() => { sessionActiveRef.current = false; }, 5000); }, durationMs);
+      }
+    } catch (e) {
+      console.warn('handleSendMessage error:', e);
+      
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Scientific workspace online. (Offline Mode Active)', timestamp: Date.now() }]);
+      setSystemState('ONLINE');
+
+      setTimeout(() => { setSystemState('ONLINE'); sessionActiveRef.current = false; }, 3000);
+    }
+  };
+
+  useSpeechRecognition(systemState, setSystemState, handleSendMessage, sessionActiveRef, setWakeWordEnergy);
+
+  const workspaceActiveSpatialId = Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject;
+  const workspaceActiveModel = workspaceActiveSpatialId ? SPATIAL_LIBRARY[workspaceActiveSpatialId] : null;
+  const workspaceSelectedComponent = workspaceActiveModel?.components?.find((component) => component.id === selectedComponentId) || null;
+  const activeChemistryEntity = activeLearningSession?.context?.entity || null;
+  const activeChemistryFormula = typeof activeChemistryEntity === 'string' && CHEMISTRY_DATABASE[activeChemistryEntity]
+    ? activeChemistryEntity
+    : (sessionMolecule.canonicalOriginFormula || null);
+  const activeChemistryName = typeof activeChemistryEntity === 'string'
+    ? (CHEMISTRY_DATABASE[activeChemistryEntity]?.name || activeChemistryEntity)
+    : '';
+  const workspaceSelectedMoleculeAtom = sessionMolecule.molecule?.atoms.find((atom) => atom.id === sessionMolecule.selectedAtomId) || null;
+  const workspaceSelectedMoleculeBond = sessionMolecule.molecule?.bonds.find((bond) => bond.id === sessionMolecule.selectedBondId) || null;
+  const workspaceSelectedComponentLabel = workspaceSelectedComponent?.name
+    || (workspaceSelectedMoleculeAtom ? `${workspaceSelectedMoleculeAtom.element} atom` : '')
+    || (workspaceSelectedMoleculeBond ? 'Selected molecular bond' : '')
+    || null;
+  const workspaceContextLabel = workspaceActiveModel?.name
+    || activeChemistryName
+    || (sessionMolecule.isSessionActive ? `Molecular builder · ${sessionMolecule.canonicalOriginFormula || 'custom structure'}` : '')
+    || (currentView === 'home' ? 'Home workspace' : 'No active selection');
+  const workspaceSnapshot = useMemo<WorkspaceSnapshotData>(() => ({
+    currentView,
+    currentSpatialObject,
+    selectedComponentId,
+    spatialMode,
+    isExploded,
+    isPresentationMode,
+    presentationStep,
+    explodedFactor,
+    xrayEnabled,
+    blueprintEnabled,
+    showLabels,
+    measurementMode,
+    isEngineeringMode,
+    showInnovationLab,
+    isKinematicPlaying,
+    kinematicSpeed,
+    kinematicTimeOffset,
+    v12Rpm,
+    v12Direction,
+    v8Rpm,
+    isV8KinematicPlaying,
+    v8KinematicSpeed,
+    v8KinematicTimeOffset,
+    v8CrankAngleDeg,
+    isMagnifierFocused,
+    lodTier,
+    focusedCylinder,
+    chargeFlowEnabled,
+    vectorsEnabled,
+    soundEnabled,
+    themeColor,
+    speechRate,
+    hologramIntensity,
+    lessonRunnerOpen: showLessonRunner,
+    lessonRunnerId: requestedLessonId || (showLessonRunner
+      ? (currentSpatialObject === 'hydrogen_atom' ? 'hydrogen-atom-probability-cloud' : 'v8-four-stroke-explorer')
+      : null),
+    chemistryFormula: activeChemistryFormula,
+    chemistrySessionMode: activeChemistryFormula && activeLearningSession
+      ? 'LESSON'
+      : (sessionMolecule.isSessionActive && sessionMolecule.canonicalOriginFormula ? 'CANONICAL' : null),
+    chemistryIntent: activeLearningSession?.context?.intent || null,
+    chemistryLearningMode: activeLearningSession?.mode || null,
+  }), [
+    currentView, currentSpatialObject, selectedComponentId, spatialMode, isExploded, isPresentationMode,
+    presentationStep, explodedFactor, xrayEnabled, blueprintEnabled, showLabels, measurementMode,
+    isEngineeringMode, showInnovationLab, isKinematicPlaying, kinematicSpeed, kinematicTimeOffset,
+    v12Rpm, v12Direction, v8Rpm, isV8KinematicPlaying, v8KinematicSpeed, v8KinematicTimeOffset,
+    v8CrankAngleDeg, isMagnifierFocused, lodTier, focusedCylinder, chargeFlowEnabled, vectorsEnabled,
+    soundEnabled, themeColor, speechRate, hologramIntensity, showLessonRunner, requestedLessonId,
+    activeChemistryFormula, activeChemistryEntity, sessionMolecule.isSessionActive, sessionMolecule.canonicalOriginFormula,
+  ]);
+
+  const syncScientificWorkspaceContext = (objectId: string | null) => {
+    const scientificStore = useScientificStore.getState();
+    if (objectId === 'v8_engine_scientific' || objectId === 'v8_engine') {
+      scientificStore.setActiveModel('four_stroke_engine_v1');
+    } else if (objectId === 'human_anatomy_scientific') {
+      scientificStore.setActiveModel('human_cardiovascular_atlas');
+    } else {
+      scientificStore.setActiveModel(null);
+    }
+  };
+
+  const handleWorkspaceSelectSpatialObject = (objectId: string, mode: SpatialMode = 'INSPECTION') => {
+    if (!SPATIAL_LIBRARY[objectId] || SPATIAL_LIBRARY[objectId].modelStatus === 'UNAVAILABLE' || SPATIAL_LIBRARY[objectId].modelStatus === 'AWAITING_ASSET') return;
+    handleOpenLessonModel(objectId);
+    syncScientificWorkspaceContext(objectId);
+    setShowInnovationLab(false);
+    setShowLessonRunner(false);
+    setRequestedLessonId(null);
+    if (mode !== 'INSPECTION') changeSpatialMode(mode);
+    setCurrentView('home');
+  };
+
+  const handleLessonOpenModel = (modelId: string) => {
+    const model = SPATIAL_LIBRARY[modelId];
+    if (!model || model.modelStatus === 'UNAVAILABLE' || model.modelStatus === 'AWAITING_ASSET') return;
+    // LessonRunner calls this when its declared lesson model is needed. Keep the
+    // runner and its progress open while switching the scene underneath it.
+    handleOpenLessonModel(modelId);
+    syncScientificWorkspaceContext(modelId);
+    setShowInnovationLab(false);
+    setCurrentView('home');
+  };
+
+  const handleWorkspaceSelectComponent = (modelId: string, componentId: string) => {
+    const model = SPATIAL_LIBRARY[modelId];
+    if (!model || model.modelStatus === 'UNAVAILABLE' || !model.components.some((component) => component.id === componentId)) return;
+    handleOpenLessonModel(modelId);
+    syncScientificWorkspaceContext(modelId);
+    setSelectedComponentId(componentId);
+    setHighlightedComponentId(componentId);
+    setCurrentView('home');
+    setShowInnovationLab(false);
+    setShowLessonRunner(false);
+    setRequestedLessonId(null);
+    pushRecentAction('SELECT_COMPONENT', componentId, model.components.find((component) => component.id === componentId)?.name || componentId);
+  };
+
+  const handleWorkspaceSelectMolecule = (formula: string) => {
+    if (!CHEMISTRY_DATABASE[formula]) return;
+    syncScientificWorkspaceContext(null);
+    setShowInnovationLab(false);
+    setShowLessonRunner(false);
+    setRequestedLessonId(null);
+    sessionMolecule.closeSession();
+    setCurrentSpatialObject(null);
+    setSelectedComponentId(null);
+    setActiveLearningSession(buildChemistryLesson(formula, 'SHOW_STRUCTURE', 'SHOW_ME'));
+    changeSpatialMode('INSPECTION');
+    setCurrentView('home');
+  };
+
+  const handleWorkspaceStartChemistryLesson = (subject: string, intent?: string) => {
+    const supportedIntents: ChemistryIntent[] = [
+      'SHOW_STRUCTURE',
+      'TEACH_PROCESS',
+      'LEWIS_STRUCTURE',
+      'IONIC_BOND_FORMATION',
+      'HYBRIDIZATION',
+      'UNKNOWN',
+    ];
+    const resolvedIntent: ChemistryIntent = supportedIntents.includes(intent as ChemistryIntent)
+      ? intent as ChemistryIntent
+      : intent === 'VSEPR' || intent === 'SHOW_ME'
+        ? 'SHOW_STRUCTURE'
+        : 'TEACH_PROCESS';
+
+    sessionMolecule.closeSession();
+    setCurrentSpatialObject(null);
+    setSelectedComponentId(null);
+    setHoveredComponentId(null);
+    setHighlightedComponentId(null);
+    syncScientificWorkspaceContext(null);
+    setShowInnovationLab(false);
+    setShowLessonRunner(false);
+    setRequestedLessonId(null);
+    setCurrentView('home');
+    setActiveLearningSession(buildChemistryLesson(subject, resolvedIntent, 'TEACH_ME'));
+    changeSpatialMode('INSPECTION');
+  };
+
+  const handleWorkspaceOpenLesson = (lessonId: string) => {
+    const lesson = LEARNING_LESSONS.find((candidate) => candidate.id === lessonId);
+    if (!lesson) return;
+
+    const keepSpatialWorkspace = Boolean(currentSpatialObject);
+    sessionMolecule.closeSession();
+    setShowInnovationLab(false);
+    setCurrentView('home');
+
+    if (keepSpatialWorkspace) {
+      // Keep the active scene and visible selection behind the lesson overlay;
+      // the lesson runner separately checks whether that selection belongs to its model.
+      const activeSpatialId = Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject;
+      syncScientificWorkspaceContext(activeSpatialId || null);
+    } else {
+      setActiveLearningSession(null);
+      setSelectedComponentId(null);
+      setHoveredComponentId(null);
+      setHighlightedComponentId(null);
+      syncScientificWorkspaceContext(null);
+      changeSpatialMode('INSPECTION');
+    }
+
+    setRequestedLessonId(lessonId);
+    setShowLessonRunner(true);
+  };
+
+  const handleRestoreWorkspace = (snapshot: WorkspaceSnapshotData) => {
+    const filterKnownIds = (value: string | string[] | null): string | string[] | null => {
+      const inputIds = Array.isArray(value) ? value : value ? [value] : [];
+      const validIds = inputIds.filter((id) =>
+        Boolean(SPATIAL_LIBRARY[id])
+        && SPATIAL_LIBRARY[id].modelStatus !== 'UNAVAILABLE'
+        && SPATIAL_LIBRARY[id].modelStatus !== 'AWAITING_ASSET'
+      ).slice(0, 4);
+      if (!validIds.length) return null;
+      return Array.isArray(value) ? validIds : validIds[0];
+    };
+    const restoredSpatialObject = filterKnownIds(snapshot.currentSpatialObject);
+    const restoredSpatialId = Array.isArray(restoredSpatialObject) ? restoredSpatialObject[0] : restoredSpatialObject;
+    const restoredModel = restoredSpatialId ? SPATIAL_LIBRARY[restoredSpatialId] : null;
+    const restoredComponentId = snapshot.selectedComponentId && restoredModel?.components.some((component) => component.id === snapshot.selectedComponentId)
+      ? snapshot.selectedComponentId
+      : null;
+    const chemistryFormula = snapshot.chemistryFormula && CHEMISTRY_DATABASE[snapshot.chemistryFormula]
+      ? snapshot.chemistryFormula
+      : null;
+    const restoredLessonId = snapshot.lessonRunnerId && LEARNING_LESSONS.some((lesson) => lesson.id === snapshot.lessonRunnerId)
+      ? snapshot.lessonRunnerId
+      : null;
+    const hasChemistrySession = Boolean(chemistryFormula && snapshot.chemistrySessionMode);
+
+    if (restoredSpatialObject) syncScientificWorkspaceContext(restoredSpatialId);
+    else syncScientificWorkspaceContext(null);
+
+    if (hasChemistrySession && chemistryFormula && snapshot.chemistrySessionMode === 'LESSON') {
+      sessionMolecule.closeSession();
+      setCurrentSpatialObject(null);
+      setActiveLearningSession(buildChemistryLesson(
+        chemistryFormula,
+        snapshot.chemistryIntent || 'SHOW_STRUCTURE',
+        snapshot.chemistryLearningMode || 'SHOW_ME',
+      ));
+    } else if (hasChemistrySession && chemistryFormula && snapshot.chemistrySessionMode === 'CANONICAL') {
+      setActiveLearningSession(null);
+      setCurrentSpatialObject(null);
+      sessionMolecule.loadCanonical(chemistryFormula);
+    } else {
+      sessionMolecule.closeSession();
+      setActiveLearningSession(null);
+      setCurrentSpatialObject(restoredSpatialObject);
+    }
+
+    const validView = menuItems.some((item) => item.id === snapshot.currentView) ? snapshot.currentView : 'home';
+    setCurrentView(validView);
+    setSelectedComponentId(restoredComponentId);
+    setHoveredComponentId(null);
+    setHighlightedComponentId(restoredComponentId);
+    setIsolatedComponentId(null);
+    setHiddenComponentIds([]);
+    const restoredMode = restoredSpatialObject ? snapshot.spatialMode : 'INSPECTION';
+    setSpatialMode(restoredMode);
+    setIsExploded(Boolean(restoredSpatialObject && snapshot.isExploded));
+    setExplodedFactor(restoredSpatialObject ? Math.max(0, Math.min(1, snapshot.explodedFactor)) : 0);
+    setIsPresentationMode(Boolean(restoredSpatialObject && restoredMode === 'DEMO' && snapshot.isPresentationMode));
+    setPresentationStep(restoredSpatialObject && restoredMode === 'DEMO' ? snapshot.presentationStep : 0);
+    setXrayEnabled(snapshot.xrayEnabled);
+    setBlueprintEnabled(snapshot.blueprintEnabled && !snapshot.xrayEnabled);
+    setShowLabels(snapshot.showLabels);
+    setMeasurementMode(snapshot.measurementMode);
+    setIsEngineeringMode(snapshot.isEngineeringMode);
+    setShowInnovationLab(snapshot.showInnovationLab);
+    setIsKinematicPlaying(snapshot.isKinematicPlaying);
+    setKinematicSpeed(snapshot.kinematicSpeed);
+    setKinematicTimeOffset(snapshot.kinematicTimeOffset);
+    setV12Rpm(snapshot.v12Rpm);
+    setV12Direction(snapshot.v12Direction);
+    setV8Rpm(snapshot.v8Rpm);
+    setIsV8KinematicPlaying(snapshot.isV8KinematicPlaying);
+    setV8KinematicSpeed(snapshot.v8KinematicSpeed);
+    setV8KinematicTimeOffset(snapshot.v8KinematicTimeOffset);
+    setV8CrankAngleDeg(snapshot.v8CrankAngleDeg);
+    setIsMagnifierFocused(snapshot.isMagnifierFocused);
+    setLodTier(snapshot.lodTier);
+    setFocusedCylinder(snapshot.focusedCylinder);
+    setChargeFlowEnabled(snapshot.chargeFlowEnabled);
+    setVectorsEnabled(snapshot.vectorsEnabled);
+    setSoundEnabled(snapshot.soundEnabled);
+    setThemeColor(/^#[0-9a-f]{6}$/i.test(snapshot.themeColor) ? snapshot.themeColor : '#e20246');
+    setSpeechRate(snapshot.speechRate);
+    setHologramIntensity(snapshot.hologramIntensity);
+    setRequestedLessonId(restoredLessonId);
+    setShowLessonRunner(Boolean(snapshot.lessonRunnerOpen && restoredLessonId));
+    setWorkspaceCommandOpen(false);
+    setSavedWorkspacesOpen(false);
+    setWorkspaceSaveOpen(false);
+    pushRecentAction('WORKSPACE_RESTORED', restoredSpatialId, restoredModel?.name || (activeChemistryFormula ? (CHEMISTRY_DATABASE[activeChemistryFormula]?.name || activeChemistryFormula) : 'Saved workspace'));
+    setWorkspaceAssistantOpen(false);
+  };
+
+  const handleAskAboutWorkspace = () => {
+    const selectionLabel = workspaceSelectedComponent?.name
+      || (workspaceSelectedMoleculeAtom ? `${workspaceSelectedMoleculeAtom.element} atom` : '')
+      || (workspaceSelectedMoleculeBond ? 'selected molecular bond' : '');
+    const prompt = selectionLabel
+      ? `Explain the selected ${selectionLabel} in this workspace. Describe its role, relevant relationships and what the visible controls or analysis can tell us. Distinguish illustrative behavior from validated results.`
+      : "Explain this ADVIS workspace and how its visible controls connect to the active learning or engineering context. Distinguish illustrative behavior from validated results.";
+    void handleSendMessage(prompt);
+  };
+
+  const lessonRunnerInitialId = requestedLessonId || (currentSpatialObject === 'hydrogen_atom'
+    ? 'hydrogen-atom-probability-cloud'
+    : 'v8-four-stroke-explorer');
+  const activeLessonRunner = showLessonRunner
+    ? LEARNING_LESSONS.find((lesson) => lesson.id === lessonRunnerInitialId) || null
+    : null;
+  const lessonRunnerSpatialId = Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : currentSpatialObject;
+  const lessonRunnerSelectedComponentId = activeLessonRunner
+    && activeLessonRunner.modelId === lessonRunnerSpatialId
+    && workspaceActiveModel?.components?.some((component) => component.id === selectedComponentId)
+      ? selectedComponentId
+      : null;
+
+  const isSpatial = !!currentSpatialObject || !!activeLearningSession || (sessionMolecule.isSessionActive && !!sessionMolecule.molecule);
+
+  return (
+    <GestureProvider handTracking={handTracking} isSpatial={isSpatial}>
+      <div ref={containerRef} className={`relative w-screen h-screen overflow-hidden font-sans transition-colors duration-500 ${isEngineeringMode ? 'bg-[#101013] text-slate-900 selection:bg-red-500/20' : 'bg-[#080809] text-slate-800 selection:bg-red-500/20'}`}>
+      
+      {/* Action Preview Overlay */}
+      {actionPreview && (
+        <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none animate-fade-in-down">
+          <div className="bg-emerald-950/90 border border-emerald-400 text-emerald-300 px-4 py-2 rounded-full font-mono text-[10px] uppercase tracking-widest shadow-[0_0_20px_rgba(16,185,129,0.3)] flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            {actionPreview}
+          </div>
+        </div>
+      )}
+
+      <div 
+        className="pointer-events-none absolute inset-0 z-0 opacity-30 transition-opacity duration-300"
+        style={{
+          background: `radial-gradient(600px circle at var(--mouse-x, 0px) var(--mouse-y, 0px), color-mix(in srgb, var(--primary) 10%, transparent), transparent 40%)`
+        }}
+      />
+      
+      {!isEngineeringMode && <Background systemState={systemState} themeColor={themeColor} />}
+      
+      
+      {/* Learn Engine Layer */}
+      {activeLearningSession && (
+        <LearnWorkspace 
+           session={activeLearningSession} 
+           onClose={() => setActiveLearningSession(null)} 
+           onUpdateSession={setActiveLearningSession} 
+        />
+      )}
+      
+      {/* MediaPipe CV Tracking Adapter */}
+      <MediaPipeAdapter enabled={cvEnabled} />
+
+      {/* 3D Canvas Layer */}
+      <div className="absolute inset-0 z-0 pointer-events-none">
+        <Canvas
+          shadows
+          dpr={[1, 1.85]}
+          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+          camera={{ position: [0, 0, 15], fov: 45 }}
+          eventSource={containerRef as any}
+          eventPrefix="client"
+        >
+          {/* Neutral Studio HDR Environment: Realistic PBR reflections, metal/roughness responses & ambient IBL */}
+          <EnvironmentErrorBoundary>
+            <React.Suspense fallback={null}>
+              <Environment preset="studio" environmentIntensity={0.48} background={false} />
+            </React.Suspense>
+          </EnvironmentErrorBoundary>
+
+          {/* Calibrated Studio 3-Point Engineering Lighting Rig */}
+          {/* 1. Low neutral ambient light: Establishes depth and prevents washed-out cavities */}
+          <ambientLight intensity={0.4} color="#f8fafc" />
+
+          {/* 2. Key Light: High-angle front-right directional source establishing primary form and crisp shadow separation */}
+          <directionalLight castShadow position={[12, 16, 12]} intensity={2.2} color="#ffffff" />
+
+          {/* 3. Fill Light: Mid-angle front-left secondary source preventing completely black shadow regions */}
+          <directionalLight position={[-12, 8, 10]} intensity={0.6} color="#f1f5f9" />
+
+          {/* 4. Rim / Edge Light: Controlled rear-opposing source that cleanly separates model silhouette without washing edges */}
+          <directionalLight position={[0, 14, -14]} intensity={0.75} color="#e2e8f0" />
+
+          {/* 5. Underside Ground Bounce: Subtle lower illumination keeping oil pan and lower chassis details readable */}
+          <directionalLight position={[0, -10, 4]} intensity={0.1} color="#94a3b8" />
+
+          {/* Grounding pass: subtle physical contact shadow for every spatial model. */}
+          <ContactShadows position={[0, -2.82, 0]} opacity={0.32} scale={16} blur={2.4} far={8} resolution={1024} />
+
+          <GestureFrameUpdater handTracking={handTracking} isSpatial={isSpatial} />
+          <CameraRig
+            isSpatial={isSpatial}
+            isHome={!currentSpatialObject && !activeLearningSession && !sessionMolecule.isSessionActive}
+          />
+          {isEngineeringMode && <color attach="background" args={['#101013']} />}
+          {!isEngineeringMode && (
+            <HologramCore
+              systemState={systemState}
+              audioLevel={audioLevel}
+              bass={bass}
+              treble={treble}
+              hologramIntensity={hologramIntensity}
+              themeColor={themeColor}
+              isSpatial={isSpatial}
+              isHome={!currentSpatialObject && !activeLearningSession && !sessionMolecule.isSessionActive}
+            />
+          )}
+        
+          <React.Suspense fallback={null}>
+            {activeLearningSession && activeLearningSession.steps && activeLearningSession.steps[activeLearningSession.currentStepIndex] && (
+               <ChemistryVisuals visualStateId={activeLearningSession.steps[activeLearningSession.currentStepIndex].visualStateId} />
+            )}
+
+            {sessionMolecule.isSessionActive && sessionMolecule.molecule && !activeLearningSession && (
+              <MolecularVisuals
+                moleculeData={sessionMolecule.molecule}
+                externalSelectedAtomId={sessionMolecule.selectedAtomId}
+                externalSelectedBondId={sessionMolecule.selectedBondId}
+                onAtomSelect={(atomId) => sessionMolecule.selectAtom(atomId)}
+                onBondSelect={(bondId) => sessionMolecule.selectBond(bondId)}
+                measurementMode={measurementMode}
+              />
+            )}
+            
+            <SpatialObjectEngine 
+              currentSpatialObject={currentSpatialObject}
+              selectedComponentId={selectedComponentId}
+              hoveredComponentId={hoveredComponentId}
+              isExploded={isExploded}
+              isPresentationMode={isPresentationMode}
+              presentationStep={presentationStep}
+              spatialMode={spatialMode}
+              onInteractionStateChange={setIsUserInteracting}
+              setSelectedComponentId={setSelectedComponentId}
+              setHoveredComponentId={setHoveredComponentId}
+              handTracking={handTracking}
+              setPresentationStep={setPresentationStep}
+              setMessages={setMessages}
+              soundEnabled={soundEnabled}
+              showLabels={showLabels}
+              componentTransforms={componentTransforms}
+              explodedFactor={explodedFactor}
+              xrayEnabled={xrayEnabled}
+              blueprintEnabled={blueprintEnabled}
+              highlightedComponentId={highlightedComponentId}
+              isolatedComponentId={isolatedComponentId}
+              hiddenComponentIds={hiddenComponentIds}
+              tracedFunctionKey={tracedFunctionKey}
+              isKinematicPlaying={isKinematicPlaying}
+              kinematicSpeed={kinematicSpeed}
+              kinematicTimeOffset={kinematicTimeOffset}
+              v12Rpm={v12Rpm}
+              v12Direction={v12Direction}
+              v8Rpm={v8Rpm}
+              isV8KinematicPlaying={isV8KinematicPlaying}
+              v8KinematicSpeed={v8KinematicSpeed}
+              v8KinematicTimeOffset={v8KinematicTimeOffset}
+              isMagnifierFocused={isMagnifierFocused}
+              lodTier={lodTier}
+              focusedCylinder={focusedCylinder}
+              chargeFlowEnabled={chargeFlowEnabled}
+              vectorsEnabled={vectorsEnabled}
+            />
+          </React.Suspense>
+          
+          <EffectComposer>
+            <Bloom
+              luminanceThreshold={isEngineeringMode ? 1.0 : 0.82}
+              mipmapBlur
+              intensity={(isEngineeringMode ? 0.025 : 0.22) * hologramIntensity}
+            />
+            <Noise opacity={isEngineeringMode ? 0.001 : 0.003} />
+          </EffectComposer>
+        </Canvas>
+      </div>
+
+    {/* Molecular Builder HUD Layer */}
+    <MolecularBuilderHUD 
+      measurementMode={measurementMode}
+      onToggleMeasurement={() => setMeasurementMode(!measurementMode)}
+    />
+
+    {/* UI Layer */}
+    <div className="absolute inset-0 z-10 flex flex-col pointer-events-none transition-opacity duration-1000 opacity-100">
+      <div className={`transition-all duration-1000 ${isSpatial ? 'opacity-0 pointer-events-none -translate-y-full' : 'opacity-100 translate-y-0'}`}>
+        <MobileNav
+          currentView={currentView}
+          setView={setCurrentView}
+          onOpenCommandPalette={() => setWorkspaceCommandOpen(true)}
+          onOpenAssistant={() => setWorkspaceAssistantOpen(true)}
+          onSaveWorkspace={() => setWorkspaceSaveOpen(true)}
+          onOpenSavedWorkspaces={() => setSavedWorkspacesOpen(true)}
+          savedWorkspaceCount={savedWorkspaceCount}
+        />
+      </div>
+      {!barnDoorActive && (
+      <WorkspaceCommandCenter
+        currentView={currentView}
+        systemState={systemState}
+        isSpatial={isSpatial}
+        activeContextLabel={workspaceContextLabel}
+        selectedComponentLabel={workspaceSelectedComponentLabel}
+        currentSpatialObject={currentSpatialObject}
+        selectedComponentId={selectedComponentId}
+        messages={messages}
+        audioLevel={audioLevel}
+        snapshot={workspaceSnapshot}
+        commandOpen={workspaceCommandOpen}
+        setCommandOpen={setWorkspaceCommandOpen}
+        saveOpen={workspaceSaveOpen}
+        setSaveOpen={setWorkspaceSaveOpen}
+        savedOpen={savedWorkspacesOpen}
+        setSavedOpen={setSavedWorkspacesOpen}
+        assistantOpen={workspaceAssistantOpen}
+        setAssistantOpen={setWorkspaceAssistantOpen}
+        onNavigate={setCurrentView}
+        onSelectSpatialObject={handleWorkspaceSelectSpatialObject}
+        onSelectComponent={handleWorkspaceSelectComponent}
+        onSelectMolecule={handleWorkspaceSelectMolecule}
+        onOpenLesson={handleWorkspaceOpenLesson}
+        onRestoreWorkspace={handleRestoreWorkspace}
+        onAskAssistant={handleAskAboutWorkspace}
+        onSendMessage={(message) => { void handleSendMessage(message); }}
+        onSavedCountChange={setSavedWorkspaceCount}
+      />
+      )}
+      <div className="flex-1 flex overflow-hidden p-2 md:p-6 gap-6 relative mt-16 lg:mt-0">
+        <div className={`hidden lg:block transition-all duration-1000 ${isSpatial ? 'opacity-0 pointer-events-none -translate-x-full' : 'opacity-100 translate-x-0'}`}>
+          <Sidebar currentView={currentView} setView={setCurrentView} />
+        </div>
+        
+        <div className="flex-1 relative min-w-0">
+          {(!currentSpatialObject && !activeLearningSession && !sessionMolecule.isSessionActive) && (
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-start justify-end p-2 sm:p-3 lg:p-4">
+              <ScientificLaunchpad
+                onOpenView={(view) => setCurrentView(view)}
+                onSelectMolecule={handleWorkspaceSelectMolecule}
+                onSelectSpatialObject={handleWorkspaceSelectSpatialObject}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+      
+      <div className={`absolute bottom-0 left-0 right-0 transition-all duration-1000 ${isSpatial ? 'transform translate-y-full opacity-0 pointer-events-none' : 'transform translate-y-0 opacity-100 pointer-events-auto'}`}>
+        <InputArea 
+          onSend={handleSendMessage} 
+          systemState={systemState}
+          setSystemState={setSystemState}
+          setView={setCurrentView}
+          currentView={currentView}
+          audioLevel={audioLevel}
+          wakeWordEnergy={wakeWordEnergy}
+          handTracking={handTracking}
+        />
+      </div>
+    </div>
+
+    {/* Camera Permission State Notification */}
+    {cameraPermissionError && (
+      <div className="fixed top-24 left-1/2 transform -translate-x-1/2 z-[46] font-mono text-xs text-rose-600 bg-white/95 border border-rose-200 px-5 py-3 rounded-xl flex items-center gap-3 backdrop-blur-md shadow-[0_0_25px_rgba(244,63,94,0.2)]">
+        <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+        <span className="font-bold tracking-widest uppercase">{cameraPermissionError}</span>
+        <button
+          onClick={() => setCameraPermissionError(null)}
+          className="ml-3 text-[10px] text-rose-500 hover:text-rose-800 underline cursor-pointer"
+        >
+          DISMISS
+        </button>
+      </div>
+    )}
+
+    {/* Hand Loss State Notification */}
+    {cvEnabled && handTracking.state === 'LOST' && !cameraPermissionError && (
+      <div className="fixed top-24 left-1/2 transform -translate-x-1/2 z-[45] font-mono text-xs text-amber-700 bg-white/95 border border-amber-200 px-5 py-3 rounded-xl flex items-center gap-3 backdrop-blur-md shadow-[0_0_25px_rgba(245,158,11,0.2)] animate-pulse pointer-events-none">
+        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping" />
+        <span className="font-bold tracking-widest uppercase">INTERACTION PAUSED — HAND POSITION LOST</span>
+      </div>
+    )}
+    
+    {/* 4-CORNER HIGH-VALUE SCIENTIFIC HUD */}
+    {!activeLearningSession && !sessionMolecule.isSessionActive && (
+      <ScientificHUD
+        activeSpatialObject={currentSpatialObject}
+        activeLearningSession={activeLearningSession}
+        spatialMode={spatialMode}
+        onChangeSpatialMode={changeSpatialMode}
+        isExploded={isExploded}
+        onToggleExploded={() => {
+          const nextExploded = !isExploded;
+          setIsExploded(nextExploded);
+          setExplodedFactor(nextExploded ? 1 : 0);
+          setSpatialMode(nextExploded ? 'EXPLODED' : 'INSPECTION');
+        }}
+        xrayEnabled={xrayEnabled}
+        onToggleXray={() => setXrayEnabled(!xrayEnabled)}
+        blueprintEnabled={blueprintEnabled}
+        onToggleBlueprint={() => setBlueprintEnabled(!blueprintEnabled)}
+        onOpenEngineeringMode={() => setIsEngineeringMode(true)}
+        onOpenLessonRunner={() => { setRequestedLessonId(null); setShowLessonRunner(true); }}
+        onExitSpatial={() => {
+          sessionMolecule.closeSession();
+          setCurrentSpatialObject(null);
+          setSelectedComponentId(null);
+          setHoveredComponentId(null);
+          setHighlightedComponentId(null);
+          setCurrentView('home');
+          syncScientificWorkspaceContext(null);
+          changeSpatialMode('INSPECTION');
+        }}
+        selectedComponentId={selectedComponentId}
+        onSelectComponent={setSelectedComponentId}
+        handTracking={handTracking}
+        cvEnabled={cvEnabled}
+        onToggleCv={() => {
+          setCameraPermissionError(null);
+          setCvEnabled(!cvEnabled);
+        }}
+        onSelectMolecule={handleWorkspaceSelectMolecule}
+        onSelectSpatialObject={(objectId, mode) => handleWorkspaceSelectSpatialObject(objectId, mode || 'INSPECTION')}
+        onStartLesson={(subject, intent: any) => handleWorkspaceStartChemistryLesson(subject, intent)}
+        onOpenView={(view) => setCurrentView(view)}
+        presentationStep={presentationStep}
+        isolatedComponentId={isolatedComponentId}
+        onToggleIsolate={setIsolatedComponentId}
+        tracedFunctionKey={tracedFunctionKey}
+        onTraceFunction={setTracedFunctionKey}
+        isKinematicPlaying={isV8Active ? isV8KinematicPlaying : isKinematicPlaying}
+        onToggleKinematicPlaying={isV8Active ? () => setIsV8KinematicPlaying(!isV8KinematicPlaying) : () => setIsKinematicPlaying(!isKinematicPlaying)}
+        kinematicSpeed={isV8Active ? v8KinematicSpeed : kinematicSpeed}
+        onChangeKinematicSpeed={isV8Active ? setV8KinematicSpeed : setKinematicSpeed}
+        kinematicTimeOffset={isV8Active ? v8KinematicTimeOffset : kinematicTimeOffset}
+        onChangeKinematicTimeOffset={isV8Active ? handleScrubV8Angle : setKinematicTimeOffset}
+        onSendMessage={handleSendMessage}
+      />
+    )}
+
+    <LessonRunner
+      open={showLessonRunner}
+      onClose={() => { setShowLessonRunner(false); setRequestedLessonId(null); }}
+      initialLessonId={lessonRunnerInitialId}
+      selectedComponentId={lessonRunnerSelectedComponentId}
+      onOpenModel={handleLessonOpenModel}
+      onAction={handleLessonAction}
+    />
+
+    {/* DEDICATED V12 ENGINE CONTROL & TELEMETRY SUITE */}
+    {isV12Active && (
+      <V12EngineController
+        v12Rpm={v12Rpm}
+        onChangeRpm={setV12Rpm}
+        onRpmChange={setV12Rpm}
+        isKinematicPlaying={isKinematicPlaying}
+        onTogglePlaying={() => setIsKinematicPlaying(!isKinematicPlaying)}
+        onTogglePlayPause={() => setIsKinematicPlaying(!isKinematicPlaying)}
+        kinematicSpeed={kinematicSpeed}
+        onChangeSpeed={setKinematicSpeed}
+        onSpeedChange={setKinematicSpeed}
+        xrayEnabled={xrayEnabled}
+        blueprintEnabled={blueprintEnabled}
+        onSetCutawayMode={handleSetCutawayMode}
+        onApplyCameraPreset={handleApplyCameraPreset}
+        kinematicAngleDeg={engineTelemetry.crankAngleDeg}
+        onScrubAngle={handleScrubAngle}
+        showLabels={showLabels}
+        onToggleLabels={() => setShowLabels(!showLabels)}
+        chargeFlowEnabled={chargeFlowEnabled}
+        onToggleChargeFlow={() => setChargeFlowEnabled(!chargeFlowEnabled)}
+        vectorsEnabled={vectorsEnabled}
+        onToggleVectors={() => setVectorsEnabled(!vectorsEnabled)}
+        isolatedComponentId={isolatedComponentId}
+        onToggleIsolate={(comp) => setIsolatedComponentId(isolatedComponentId === comp ? null : comp)}
+        selectedComponentId={selectedComponentId}
+        onSelectComponent={setSelectedComponentId}
+        focusedCylinder={focusedCylinder}
+        onSelectCylinder={setFocusedCylinder}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => setSoundEnabled(!soundEnabled)}
+      />
+    )}
+
+    {isV8Active && (
+      <V8EngineController
+        onApplyCameraPreset={handleApplyCameraPreset}
+        xrayEnabled={xrayEnabled}
+        blueprintEnabled={blueprintEnabled}
+        onSetCutawayMode={handleSetCutawayMode}
+        rpm={v8Rpm}
+        onChangeRpm={setV8Rpm}
+        isKinematicPlaying={isV8KinematicPlaying}
+        onTogglePlaying={() => setIsV8KinematicPlaying(!isV8KinematicPlaying)}
+        kinematicSpeed={v8KinematicSpeed}
+        onChangeSpeed={setV8KinematicSpeed}
+        kinematicAngleDeg={v8CrankAngleDeg}
+        onScrubAngle={handleScrubV8Angle}
+        focusedCylinder={focusedCylinder}
+        onSelectCylinder={setFocusedCylinder}
+        showLabels={showLabels}
+        onToggleLabels={() => setShowLabels(!showLabels)}
+        chargeFlowEnabled={chargeFlowEnabled}
+        onToggleChargeFlow={() => setChargeFlowEnabled(!chargeFlowEnabled)}
+        vectorsEnabled={vectorsEnabled}
+        onToggleVectors={() => setVectorsEnabled(!vectorsEnabled)}
+        isolatedComponentId={isolatedComponentId}
+        onToggleIsolate={(component) => setIsolatedComponentId(isolatedComponentId === component ? null : component)}
+        selectedComponentId={selectedComponentId}
+        soundEnabled={v8SoundEnabled}
+        onToggleSound={() => setV8SoundEnabled(!v8SoundEnabled)}
+      />
+    )}
+
+    <HolographicCursor handTracking={handTracking} isSpatial={isSpatial} />
+    <ViewModal 
+      currentView={currentView} 
+      setView={setCurrentView} 
+      messages={messages} 
+      hologramIntensity={hologramIntensity} 
+      setHologramIntensity={setHologramIntensity} 
+      soundEnabled={soundEnabled} 
+      setSoundEnabled={setSoundEnabled} 
+      themeColor={themeColor} 
+      setThemeColor={setThemeColor} 
+      speechRate={speechRate} 
+      setSpeechRate={setSpeechRate} 
+      strictSecurity={strictSecurity}
+      setStrictSecurity={setStrictSecurity}
+      triggerBarnDoor={() => requireBiometric(() => setBarnDoorActive(true))}
+      triggerCleanSlate={() => requireBiometric(handleCleanSlate)}
+      cvEnabled={cvEnabled}
+      setCvEnabled={setCvEnabled}
+      onSelectMolecule={handleWorkspaceSelectMolecule}
+      onLoadMoleculeBuilder={(formulaOrKey) => {
+        setActiveLearningSession(null);
+        setCurrentSpatialObject(null);
+        setSelectedComponentId(null);
+        sessionMolecule.loadCanonical(formulaOrKey);
+        setCurrentView('home');
+      }}
+      onSelectSpatialObject={(objectId, mode) => handleWorkspaceSelectSpatialObject(objectId, mode || 'INSPECTION')}
+      onStartLesson={(subject, intent: any) => handleWorkspaceStartChemistryLesson(subject, intent)}
+      handTracking={handTracking}
+      activeSpatialObject={currentSpatialObject}
+      activeLearningSession={activeLearningSession}
+      spatialMode={spatialMode}
+      isExploded={isExploded}
+      selectedComponentId={selectedComponentId}
+    />
+    
+    {/* Workspace Lockdown Overlay */}
+    {barnDoorActive && (
+      <div className="fixed inset-0 z-[100] bg-red-950/90 flex flex-col items-center justify-center pointer-events-auto overflow-hidden">
+        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20 mix-blend-overlay"></div>
+        <motion.div 
+          animate={{ opacity: [0.5, 1, 0.5] }}
+          transition={{ repeat: Infinity, duration: 2 }}
+          className="absolute inset-0 border-[20px] border-red-600/50 box-border pointer-events-none"
+        />
+        <motion.div 
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="text-center z-10"
+        >
+          <div className="text-red-500 mb-6 flex justify-center">
+            <svg className="w-32 h-32 animate-pulse drop-shadow-[0_0_10px_rgba(239,68,68,0.8)]" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h2v2h-2v-2zm0-10h2v8h-2V7z"/></svg>
+          </div>
+          <h1 className="text-4xl md:text-7xl font-mono font-bold tracking-[0.2em] text-red-500 drop-shadow-[0_0_20px_rgba(239,68,68,0.8)] mb-4 uppercase">
+            WORKSPACE LOCKDOWN
+          </h1>
+          <p className="text-red-400 text-lg md:text-xl font-mono tracking-widest uppercase mb-12 drop-shadow-[0_0_5px_rgba(239,68,68,0.5)]">
+            Workspace Locked. Access Restricted.
+          </p>
+          <button 
+            onClick={() => setBarnDoorActive(false)}
+            className="px-8 py-4 border-2 border-red-500/50 text-red-500 font-mono tracking-widest hover:bg-red-500 hover:text-black hover:shadow-[0_0_30px_rgba(239,68,68,0.8)] transition-all uppercase rounded font-bold"
+          >
+            UNLOCK WORKSPACE
+          </button>
+        </motion.div>
+      </div>
+    )}
+
+    {/* Biometric Scanner Overlay */}
+    {biometricActive && (
+      <div className="absolute inset-0 z-[60] bg-white/65 backdrop-blur-xl flex flex-col items-center justify-center font-mono">
+        <motion.div 
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="flex flex-col items-center border border-blue-200 bg-white/92 p-10 sm:p-12 rounded-3xl shadow-[0_24px_70px_rgba(45,87,147,0.16)] relative overflow-hidden"
+        >
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-blue-50/70 via-white/20 to-indigo-50/60 pointer-events-none"></div>
+          
+          <motion.div 
+            animate={{ y: [0, -10, 0] }}
+            transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+            className="relative mb-8 text-blue-600"
+          >
+            <Fingerprint size={120} strokeWidth={1} />
+            
+            <motion.div 
+              animate={{ top: ['0%', '100%', '0%'] }}
+              transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
+              className="absolute left-0 right-0 h-1 bg-blue-500 shadow-[0_0_12px_rgba(40,100,232,0.45)] z-10 opacity-70"
+            />
+          </motion.div>
+          
+          <div className="text-center text-lg text-slate-800 tracking-[0.14em] mb-2 z-10 font-bold uppercase">
+            BIOMETRIC VERIFICATION REQUIRED
+          </div>
+          
+          <div className="text-slate-500 text-sm tracking-[0.1em] text-center mb-10 z-10">
+            PLACE FINGER ON SCANNER TO AUTHORIZE
+          </div>
+          
+          <div className="flex gap-4 z-10">
+            <button 
+              onClick={() => setBiometricActive(false)}
+              className="px-6 py-2 border border-blue-200 text-blue-800 hover:bg-blue-50 transition-colors rounded-xl tracking-widest text-xs"
+            >
+              CANCEL
+            </button>
+            
+            <button 
+              onClick={() => {
+                setBiometricActive(false);
+                if (pendingAction) {
+                  setTimeout(() => pendingAction(), 300);
+                }
+              }}
+              className="px-6 py-2 bg-blue-600/10 border border-blue-300 text-blue-800 hover:bg-blue-600 hover:text-white transition-colors rounded-xl tracking-widest text-xs shadow-sm hover:shadow-md font-bold flex items-center gap-2"
+            >
+              <Lock size={14} />
+              AUTHORIZE OVERRIDE
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    )}
+
+    {/* Engineering Mode: reference-inspired study cockpit */}
+    {isEngineeringMode && (
+      <EngineeringReferenceCockpit 
+        onClose={() => setIsEngineeringMode(false)} 
+        activeObject={currentSpatialObject} 
+        selectedComponentId={selectedComponentId}
+        onSelectComponent={setSelectedComponentId}
+        hiddenComponentIds={hiddenComponentIds}
+        onToggleComponentVisibility={toggleComponentVisibility}
+        onShowAllComponents={() => { setHiddenComponentIds([]); setIsolatedComponentId(null); }}
+        isolatedComponentId={isolatedComponentId}
+        onToggleIsolateComponent={setIsolatedComponentId}
+        onFocusComponent={(id) => window.dispatchEvent(new CustomEvent('advis-focus-component', { detail: { componentId: id } }))}
+        componentTransforms={componentTransforms}
+        onUpdateComponentTransform={handleUpdateComponentTransform}
+        canUndoTransform={transformHistory.length > 0}
+        canRedoTransform={transformFuture.length > 0}
+        onUndoTransform={undoComponentTransform}
+        onRedoTransform={redoComponentTransform}
+        onOpenInnovationLab={() => setShowInnovationLab(true)}
+        onSaveWorkspace={saveEngineeringWorkspace}
+        onLoadWorkspace={loadEngineeringWorkspace}
+        workspaceSaveNotice={workspaceSaveNotice}
+        explodedFactor={explodedFactor}
+        onUpdateExplodedFactor={(factor) => {
+          const next = Math.max(0, Math.min(1, factor));
+          setExplodedFactor(next);
+          setIsExploded(next > 0.001);
+          setSpatialMode(next > 0.001 ? 'EXPLODED' : 'INSPECTION');
+        }}
+        xrayEnabled={xrayEnabled}
+        onToggleXray={() => setXrayEnabled(!xrayEnabled)}
+        blueprintEnabled={blueprintEnabled}
+        onToggleBlueprint={() => setBlueprintEnabled(!blueprintEnabled)}
+        highlightedComponentId={highlightedComponentId}
+        onHighlightComponent={setHighlightedComponentId}
+        measurementMode={measurementMode}
+        onToggleMeasurement={() => setMeasurementMode(!measurementMode)}
+        v12Rpm={v12Rpm}
+        onUpdateV12Rpm={setV12Rpm}
+        v12Direction={v12Direction}
+        onToggleV12Direction={() => setV12Direction(prev => (prev === 1 ? -1 : 1))}
+        isMagnifierFocused={isMagnifierFocused}
+        onToggleMagnifier={() => setIsMagnifierFocused(prev => !prev)}
+        lodTier={lodTier}
+        onUpdateLodTier={setLodTier}
+      />
+    )}
+
+    {showInnovationLab && (
+      <div className="fixed inset-0 z-[95] bg-white/92 backdrop-blur-2xl p-3 md:p-6 flex flex-col">
+        <div className="flex items-center justify-between gap-3 mb-3 border-b border-blue-100 pb-3">
+          <div className="font-mono text-xs md:text-sm tracking-[0.16em] font-semibold text-blue-800">ADVIS // INNOVATION WORKSHOP</div>
+          <button type="button" onClick={() => setShowInnovationLab(false)} aria-label="Close innovation workshop" className="flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-blue-800 hover:bg-blue-50">
+            <X size={15} /> CLOSE WORKSHOP
+          </button>
+        </div>
+        <div className="min-h-0 flex-1">
+          <ParametricInnovationLab />
+        </div>
+      </div>
+    )}
+
+    {/* Connection Screen / Cinematic Boot Loader */}
+    {(systemState === 'CONNECTING') && (
+      <div className="absolute inset-0 z-50 bg-white/95 backdrop-blur-xl flex flex-col items-center justify-center font-mono">
+        <div className="text-5xl font-bold tracking-[0.3em] text-blue-700 mb-8">
+          A.D.V.I.S.
+        </div>
+        <div className="w-64 h-1 bg-blue-100 rounded-full overflow-hidden">
+          <div className="h-full bg-blue-600 animate-pulse w-full"></div>
+        </div>
+        <div className="mt-4 text-blue-700 text-sm tracking-widest animate-pulse">
+          INITIALIZING CORE PLEXUS...
+        </div>
+      </div>
+    )}
+  </div>
+  </GestureProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <SessionMoleculeProvider>
+        <AppContent />
+      </SessionMoleculeProvider>
+    </AppErrorBoundary>
+  );
+}

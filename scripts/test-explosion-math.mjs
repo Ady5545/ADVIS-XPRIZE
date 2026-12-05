@@ -45,6 +45,17 @@ try {
     'staged positions should be deterministic and linearly interpolated after stage',
   );
 
+  // Preserve the old foundation contract: resolving a transform must not mutate
+  // canonical inputs, and repeated interpolation must be deterministic.
+  const base = [1, 2, 3];
+  const offset = [0, 4, -2];
+  assert.deepEqual(resolveExplodedPosition(base, offset, 0.5), [1, 4, 2]);
+  assert.deepEqual(resolveExplodedPosition(base, offset, 0.5), [1, 4, 2]);
+  assert.deepEqual(base, [1, 2, 3], 'Canonical position must not be mutated');
+  assert.deepEqual(offset, [0, 4, -2], 'Explosion offset must not be mutated');
+  assert.equal(resolveStagedExplosionProgress(-4), 0);
+  assert.equal(resolveStagedExplosionProgress(9), 1);
+
   console.log('Explosion contract tests passed: assembled/exploded endpoints, staged progress, invalid input clamping and deterministic transforms.');
 } catch (error) {
   console.error('Explosion contract tests failed:', error);
