@@ -9,7 +9,7 @@
 
 | Label | Meaning |
 |---|---|
-| **[EXISTS]** | Present in the ADVIS codebase (`affan-changes` branch) |
+| **[EXISTS]** | Present in the ADVIS codebase (`main`, HEAD `edbf6d4`, rechecked 1 Dec 2026; see §13) |
 | **[PROPOSED]** | Our design proposal; not built |
 | **[TO CONFIRM]** | A fact only the team can supply; never fill in by guessing |
 | **[UNVERIFIED]** | Claimed in code/commits/docs but not yet tested by us |
@@ -23,7 +23,7 @@
 | Outcome | ≥ 25 percentage-point gain in foundational literacy **and** numeracy mastery across first-grade learners |
 | Scale | School-district scale, sized to show nationwide potential |
 | Eligible district | ≥ 50% of schools low-performing or at-risk |
-| Cost | Around $10 per child per year, reported as Levelized Cost of Product (LCOP). **Wording is ambiguous in v1.0:** the headline track statement says *"less than $10 per child per year"*, while the judging criteria and phase tables say *"$10 per child"* / *"$10/child/year"*. We design for a figure comfortably **below** $10, so that both readings are met. **[TO CONFIRM with XPRIZE]** |
+| Cost | Core Track cost wording differs across Guidelines v1.0. §2 (p.6) says *"less than $10 per child per year"*; §3.1 (p.12), the Judging Criteria by Phase table (p.15) and Appendix C Framework 1C (p.36) use *"≤$10"* / *"≤$10/child/year"*. This is a strict-versus-inclusive difference at exactly $10, reported as Levelized Cost of Product (LCOP). ADVIS targets a figure comfortably **below** $10, which satisfies both formulations. No clarification from XPRIZE is needed unless the final LCOP is exactly $10. |
 | Technology exposure | Minimise direct learner interaction with technology |
 | Ecosystem | Integrate formal and informal learning across school, home and community |
 | Evaluation | In-situ RCT run by IDinsight (baseline, randomisation, IRB, endline) |
@@ -85,7 +85,7 @@ Community-specific / child-ecosystem centred · Personalised / learner-centred �
 
 ## 2. The problem, in evidence
 
-- **Reading:** ASER 2024 (rural), Std III children in **government schools**: **23.4%** could at least read a Std II-level text. This is the highest since ASER began, but roughly three in four still could not. (Source: ASER 2024 National Findings, verified against report text.)
+- **Reading:** ASER 2024 (rural), Std III children in **government schools**: **23.4%** could at least read a Std II-level text. This is the highest figure in the comparable 2014–2024 series, but roughly three in four still could not. (Source: ASER 2024 National Findings, printed p. 47, which confirms both figures in its narrative; ASER 2024 full report, printed p. 19, Table 1 *"Reading level by school type: All India (rural) 2014-2024"*, header *"Std III: % children reading at Std II level"*, and Table 2 *"Arithmetic level by school type: All India (rural) 2014-2024"*, header *"Std III: % children who can do at least subtraction"*. Both figures are the **Govt** column values for rural India, not the all-school totals.)
 - **Arithmetic:** same population: **27.6%** could at least do a numerical subtraction problem. The all-India figure across all school types is 33.7%.
 - **Why this matters for us:** children progress through grades without mastering the skills. XPRIZE rewards measured mastery, not attendance, app usage or engagement.
 
@@ -98,9 +98,10 @@ Community-specific / child-ecosystem centred · Personalised / learner-centred �
 Why this framing works for Core:
 
 1. **Minimal direct tech exposure.** The child interacts with the teacher and classmates; the screen is a shared visual aid, not a personal tablet.
-2. **Cost.** One device per classroom, not per child. This is the only realistic route to ≤ $10/child/year.
+2. **Cost.** One device per classroom, not per child. This is our leading cost-control hypothesis. Its feasibility must be demonstrated through the LCOP model (§10) and a target-school hardware assessment (§10a).
 3. **Teachers stay central.** XPRIZE explicitly warns against delivery models that remove adult support.
-4. **ADVIS's real strength.** ADVIS's strength is making an object the focus of attention and explaining it in context. That applies directly to counters, number lines, shapes and story sequences.
+4. **Added value over ordinary teaching.** ADVIS is not intended to replace physical objects or teacher explanation. Its proposed added value is to make relationships (one-to-one matching, quantity comparison, story sequence) visible to the whole class at the same time. We will test whether this representation improves understanding beyond the teacher's usual instruction and physical manipulatives (see §12c, pilot). We do not claim the screen itself improves learning until evidence supports it.
+5. **ADVIS's real strength.** ADVIS's strength is making an object the focus of attention and explaining it in context. That applies directly to counters, number lines, shapes and story sequences.
 
 What we will **not** pitch:
 - holograms or 3D as the intervention;
@@ -118,9 +119,9 @@ INPUTS                 ACTIVITIES                     OUTPUTS                   
 One shared device      Daily 15–20 min teacher-led    Children practise one       Children apply the skill       ≥ 25 pp gain in
 per classroom          ADVIS session on one named     named skill every day       fluently, independently and    FLN mastery across
                        skill (see §5)                 with visual + oral support  consistently (XPRIZE mastery)  first-grade learners
-ADVIS lesson packs                                                                                               in the district
-(offline, local        Teacher records individual     Teacher sees which          Teacher regroups / reteaches
-language)              observations (§5b)             children need reteaching    based on evidence, not pace
+Proposed ADVIS lesson                                                                                            in the district
+packs (goal: offline;  Teacher records individual     Teacher sees which          Teacher regroups / reteaches
+language TBC)          observations (§5b)             children need reteaching    based on evidence, not pace
 
 Teacher training       Caregiver home activity        Practice continues at       Learning continues through
 + facilitator prompts  (no smartphone required:       home and in community       absence and disruption
@@ -257,7 +258,7 @@ These figures are planning estimates, not measurements. **[test]**
 | Lesson runner | `LessonRunner.tsx`, lazy-loaded in `App.tsx` **[EXISTS]** | Large, simple, teacher-facing layout for a shared screen | — |
 | Progress | Versioned local progress (`LessonProgress.ts`) **[EXISTS]** | Per-class roster with pseudonymous IDs | Teacher mastery-check entry |
 | Visual focus | Spatial Mode, object focus, contextual labels **[EXISTS]** | Reuse the focus / contextual-label pattern for counters and shapes | Counter, number-line and story-card objects |
-| Offline | Service worker precaching, offline command routing (commit `6acd62a`) **[UNVERIFIED]** | Lesson packs and audio in the precache | Sync of teacher records when online |
+| Offline | Service worker v4 precaching of the app shell and static assets (`public/advis-learning-sw.js`, `main` HEAD `edbf6d4`); audio and video are excluded from caching; registered in production builds only, after the window `load` event **[UNVERIFIED]** | Lesson packs and audio in the precache | Sync of teacher records when online |
 | Voice / gesture | Web Speech wake word, MediaPipe hands **[EXISTS]** | Off by default for children | — |
 | AI assistant | Gemini-backed `/api/advis` with context sanitisation **[EXISTS]** | Teacher-only, optional; never needed for a lesson | Content safety review |
 | Teacher tools | — | — | Session script, class mastery view **[PROPOSED]** |
@@ -282,7 +283,7 @@ These figures are planning estimates, not measurements. **[test]**
 | 6. Individual observation | Off-screen: teacher shows two groups of objects (new items, new quantities) to individual children | Records ✓ / ✗ for each child observed | Answer independently | One observation toward mastery (see §5b), not mastery itself |
 | 7. Home card | Printable card: "Ask your child: which pile has more?" | Sends the card home | — | School → home link |
 
-**Misconception handled:** children often judge "more" by how much space a group takes up. Beat 5 deliberately spreads out the smaller group.
+**Misconception handled:** some children may judge "more" by how much space a group takes up **[hypothesis: add a developmental-maths citation, or test in the pilot]**. Beat 5 deliberately spreads out the smaller group so the teacher can check for and address that misconception.
 
 ### Lesson 2 — "Story in pictures" (literacy, storyboard only)
 
@@ -463,7 +464,7 @@ Keep **computing device** and **display** as separate line items, and **BYOD** s
 - Teacher script, training and support plan agreed with the assigned district.
 - Safety and Ethics Committee clearance; background checks; risk assessment, escalation procedure and code of conduct.
 - Data storage, encryption, retention and deletion agreed with the district; consent processes per IDinsight / IRB.
-- Pilot to test the key assumptions (§4) and validate the observation rule against independent assessment.
+- Pilot to test the key assumptions (§4) and validate the observation rule against independent assessment. Include a comparison of ADVIS shared-screen teaching against the teacher's usual instruction with physical manipulatives.
 - Printed caregiver cards tested with low-literacy caregivers.
 
 **4 · Longer term (can wait)**
@@ -478,6 +479,7 @@ Keep **computing device** and **display** as separate line items, and **BYOD** s
 ## 13. Sources
 
 - XPRIZE Accelerate Learning Guidelines v1.0 (10 Nov 2026), PDF linked from https://www.xprize.org/competitions/accelerate-learning
-- ASER 2024 National Findings: https://asercentre.org/wp-content/uploads/2022/12/ASER-2024-National-findings.pdf
-- ADVIS repository: `AGENTS.md`, `src/learning/*`, `public/advis-learning-sw.js`, `src/main.tsx`, `vite.config.ts`, `docs/IMPLEMENTATION_STATUS.md`; branch `affan-changes`, HEAD `6acd62a` (rechecked 30 Nov 2026, unchanged)
+- ASER 2024 National Findings: https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_National-findings.pdf (printed p. 47)
+- ASER 2024 full report: https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_13_2_24-1.pdf (printed p. 19, Tables 1 and 2)
+- ADVIS repository: `AGENTS.md`, `src/learning/*`, `public/advis-learning-sw.js`, `src/main.tsx`, `vite.config.ts`, `docs/IMPLEMENTATION_STATUS.md`; `main`, HEAD `edbf6d4` (rechecked 1 Dec 2026). The earlier `affan-changes` / `6acd62a` snapshot no longer exists and is historical only
 - External evidence named here but not yet read in full: GEEAP "Smart Buys" (cited as a benchmark in Appendix C); Teaching at the Right Level. **[TO CONFIRM citations]**
