@@ -21,7 +21,7 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number]['id'];
 const INSPECTORS = [
-  { id: 'fabric', name: 'Fabric' }, { id: 'fit', name: 'Fit' }, { id: 'library', name: 'Library' },
+  { id: 'fabric', name: 'Fabric' }, { id: 'fit', name: 'Fit' }, { id: 'inspect', name: 'Inspect' }, { id: 'library', name: 'Library' },
 ] as const;
 type Inspector = (typeof INSPECTORS)[number]['id'];
 
@@ -110,6 +110,10 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
   ));
   const [fabric, setFabric] = useState<string>(FABRICS[0][1]);
   const [selectedId, setSelectedId] = useState<PatternPiece['id'] | null>(null);
+  const [isolatePiece, setIsolatePiece] = useState(false);
+  const [showGrid, setShowGrid] = useState(true);
+  const [showDimensions, setShowDimensions] = useState(true);
+  const [showForm, setShowForm] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [seamAllowance, setSeamAllowance] = useState('1.5');
   const [printMessage, setPrintMessage] = useState('');
@@ -150,6 +154,11 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
 
   const exportSvg = (pattern: Pattern) => patternSvg(pattern, { seamAllowanceCm: Number(seamAllowance) });
   const selected = draft.pattern?.pieces.find((piece) => piece.id === selectedId);
+  const isolated = Boolean(isolatePiece && selected);
+  function selectPiece(piece: PatternPiece['id'] | null) {
+    setSelectedId(piece);
+    if (piece === null) setIsolatePiece(false);
+  }
   function projectText(){
     if(!draft.pattern)throw new RangeError('Fix the drafting errors before saving.');
     return serializePatternDesign({schemaVersion:1,name:designName,style,measurements:draft.pattern.measurements,fabric,swatch,
@@ -159,7 +168,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
     setDesignName(project.name);setStyle(project.style);
     setFields(Object.fromEntries(Object.entries(project.measurements).map(([k,v])=>[k,String(v)])));
     setFabric(project.fabric);setSwatch(project.swatch);setSeamAllowance(String(project.seamAllowanceCm));setEaseScale(project.easeScale);
-    setFabricWidth(String(project.fabricWidthCm));setSelectedId(null);setPrintMessage('');
+    setFabricWidth(String(project.fabricWidthCm));selectPiece(null);setPrintMessage('');
     setProjectMessage('Loaded design: '+project.name);
   }
   const report=(error:unknown)=>setProjectMessage(error instanceof Error?error.message:'Design operation failed.');
@@ -267,7 +276,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
             <button type="button" className="advis-button pattern-mobile-jump" onClick={() => showPatternView('pattern-canvas-title')}>Back to canvas</button>
           </div>
           <StylePicker style={style} onChange={(next) => {
-            if (selectedId === 'sleeve' && (next.garment !== 'top' || next.sleeve === 'none')) setSelectedId(null);
+            if (selectedId === 'sleeve' && (next.garment !== 'top' || next.sleeve === 'none')) selectPiece(null);
             setStyle(next);
           }} />
         </section>
@@ -288,7 +297,7 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
                 <span>{garmentName}</span>
               </header>
               {draft.pattern
-                ? <GarmentPreview pattern={draft.pattern} fabric={fabric} swatch={swatch} selected={selected?.id ?? null} onSelect={setSelectedId} active={hasGarment} />
+                ? <GarmentPreview pattern={draft.pattern} fabric={fabric} swatch={swatch} selected={selected?.id ?? null} onSelect={selectPiece} active={hasGarment} isolated={isolated} showForm={showForm} />
                 : <div className="pattern-empty">Correct the body measurements to see the preview.</div>}
             </section>
 
@@ -304,7 +313,8 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
                   <div className="pattern-paper" data-zoomed={zoomed} tabIndex={0} role="region" aria-label="Pattern drawing, scrollable">
                     <div className="pattern-sheet">
                       <PatternDrawing layout={draft.layout} seam={Number(seamAllowance)}
-                        selected={selected?.id ?? null} onSelect={setSelectedId} />
+                        selected={selected?.id ?? null} onSelect={selectPiece}
+                        isolated={isolated} showGrid={showGrid} showDimensions={showDimensions} />
                     </div>
                   </div>
                   <p className="pattern-paper-legend">{seamAllowance === '0' ? 'Solid line: stitching. No seam allowance.' : 'Solid line: stitching. Red dashes: cut line.'}</p>
@@ -346,10 +356,10 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
               {view !== 'cutting' && <div className="pattern-piece-tools">
                 <fieldset>
                   <legend className="sr-only">Inspect a pattern piece</legend>
-                  <button type="button" className="advis-button" aria-pressed={!selected} onClick={() => setSelectedId(null)}>Whole garment</button>
+                  <button type="button" className="advis-button" aria-pressed={!selected} onClick={() => selectPiece(null)}>Whole garment</button>
                   {draft.pattern.pieces.map((piece) =>
                     <button key={piece.id} type="button" className="advis-button" aria-pressed={selected?.id === piece.id}
-                      onClick={() => setSelectedId(piece.id)}>{piece.name}</button>
+                      onClick={() => selectPiece(piece.id)}>{piece.name}</button>
                   )}
                 </fieldset>
                 {hasGarment && !hasDrawing && <button type="button" className="advis-button pattern-mobile-jump"
@@ -395,6 +405,36 @@ export function PatternStudio({ onClose }: { onClose: () => void }) {
             {inspector !== 'fit' && <button type="button" className="advis-button" onClick={() => setInspector('fit')}>Edit measurements</button>}
           </p>}
           <div className="pattern-inspector-body">
+            {inspector === 'inspect' && (
+              <section className="pattern-inspection" aria-label="Draft inspection">
+                <fieldset>
+                  <legend className="pattern-inspector-label">Display layers</legend>
+                  <label><input type="checkbox" checked={showGrid} onChange={(event) => setShowGrid(event.currentTarget.checked)} /> Centimetre grid</label>
+                  <label><input type="checkbox" checked={showDimensions} onChange={(event) => setShowDimensions(event.currentTarget.checked)} /> Draft dimensions</label>
+                  <label><input type="checkbox" checked={showForm} onChange={(event) => setShowForm(event.currentTarget.checked)} /> Dress form</label>
+                </fieldset>
+                <fieldset>
+                  <legend className="pattern-inspector-label">Pattern piece</legend>
+                  <select className="advis-field" aria-label="Pattern piece" value={selected?.id ?? ''}
+                    onChange={(event) => selectPiece(draft.pattern?.pieces.find((piece) => piece.id === event.currentTarget.value)?.id ?? null)}>
+                    <option value="">Whole garment</option>
+                    {draft.pattern?.pieces.map((piece) => <option key={piece.id} value={piece.id}>{piece.name}</option>)}
+                  </select>
+                  <button type="button" className="advis-button" disabled={!selected} aria-pressed={isolated}
+                    onClick={() => setIsolatePiece((value) => !value)}>Isolate piece</button>
+                </fieldset>
+                {selected && (
+                  <dl>
+                    {selected.widths.map(({ label, from, to }) => (
+                      <div key={label}><dt>{label.replace(/ [\d.]+ cm$/, '')}</dt><dd>{cm(to - from)}</dd></div>
+                    ))}
+                    {Object.entries(selected.seams).map(([name, line]) => (
+                      <div key={name}><dt>{name.replace(/([A-Z])/g, ' $1').toLowerCase()} seam</dt><dd>{cm(pathLength(line))}</dd></div>
+                    ))}
+                  </dl>
+                )}
+              </section>
+            )}
             {inspector === 'fabric' && <>
               <fieldset>
                 <legend className="pattern-inspector-label">Fabric colour</legend>

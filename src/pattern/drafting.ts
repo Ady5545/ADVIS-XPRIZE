@@ -20,10 +20,10 @@ export const DEFAULT_MEASUREMENTS = Object.fromEntries(
 
 export const STYLE_OPTIONS = {
   garment: { skirt: 'A-line skirt', dress: 'Sleeveless dress', top: 'Basic top' },
-  neckline: { round: 'Round', v: 'V-neck', square: 'Square' },
+  neckline: { round: 'Round', v: 'V-neck', square: 'Square', jewel: 'Jewel', scoop: 'Deep scoop' },
   length: { short: 'Short', medium: 'Medium', long: 'Long' },
   flare: { slim: 'Slim', classic: 'Classic', wide: 'Wide' },
-  sleeve: { none: 'No sleeve', short: 'Short sleeve', long: 'Long sleeve' },
+  sleeve: { none: 'No sleeve', short: 'Short sleeve', elbow: 'Elbow sleeve', threeQuarter: '¾ sleeve', long: 'Long sleeve' },
 } as const;
 export type Style = { [K in keyof typeof STYLE_OPTIONS]: keyof (typeof STYLE_OPTIONS)[K] };
 export const DEFAULT_STYLE: Style = { garment: 'dress', neckline: 'round', length: 'medium', flare: 'classic', sleeve: 'short' };
@@ -32,7 +32,7 @@ export const HIP_DEPTH = 20;
 const NECK_HALF = 7.5;
 const SHOULDER_DROP = 4;
 const BACK_NECK_DEPTH = 2.5;
-const FRONT_NECK_DEPTH = { round: 8, v: 15, square: 10 };
+const FRONT_NECK_DEPTH = { round: 8, v: 15, square: 10, jewel: 4, scoop: 13 };
 /** Hem distance below the waist. */
 const HEM_DROP = { skirt: { short: 45, medium: 60, long: 78 }, dress: { short: 45, medium: 60, long: 78 }, top: { short: 4, medium: 14, long: 24 } };
 /** Extra width at the hem, per side seam. */
@@ -101,7 +101,7 @@ function bodyPiece(id: 'front' | 'back', half: Point[], seams: Record<string, Po
   };
 }
 
-function sleevePiece(length: 'short' | 'long', armholes: number, { upperArm, armLength }: Measurements, ease: number): PatternPiece {
+function sleevePiece(length: Exclude<Style['sleeve'], 'none'>, armholes: number, { upperArm, armLength }: Measurements, ease: number): PatternPiece {
   const halfWidth = (upperArm + ease) / 2;
   const cap = (height: number): Point[] => Array.from({ length: 65 }, (_, i) => {
     const x = -halfWidth + (i / 32) * halfWidth;
@@ -116,9 +116,11 @@ function sleevePiece(length: 'short' | 'long', armholes: number, { upperArm, arm
     if (pathLength(cap(middle)) < armholes) low = middle; else high = middle;
   }
   const height = low;
-  const end = length === 'long' ? armLength : height + 8;
+  const lengthFraction = { short: 0, elbow: 0.42, threeQuarter: 0.68, long: 1 };
+  const shortEnd = height + 8;
+  const end = shortEnd + (armLength - shortEnd) * lengthFraction[length];
   if (end < height + 5) throw new RangeError('Arm length is too short for this sleeve cap.');
-  const hemHalf = halfWidth * (length === 'long' ? 0.65 : 0.92);
+  const hemHalf = halfWidth * (0.92 - 0.27 * lengthFraction[length]);
   const capLine = cap(height);
   return {
     id: 'sleeve',

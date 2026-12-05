@@ -46,9 +46,9 @@ try {
     { bust: 150, waist: 135, hip: 160, shoulder: 50, backLength: 48, armLength: 68, upperArm: 45 },
   ];
   for (const measurements of extremes) {
-    for (const garment of ['skirt', 'dress', 'top']) for (const neckline of ['round', 'v', 'square']) {
+    for (const garment of ['skirt', 'dress', 'top']) for (const neckline of Object.keys(p.STYLE_OPTIONS.neckline)) {
       for (const length of ['short', 'medium', 'long']) for (const flare of ['slim', 'classic', 'wide']) {
-        for (const sleeve of ['none', 'short', 'long']) {
+        for (const sleeve of Object.keys(p.STYLE_OPTIONS.sleeve)) {
           const pattern = p.draftPattern({ garment, neckline, length, flare, sleeve }, measurements);
           checkSeams(pattern);
           assert.equal(Boolean(piece(pattern, 'sleeve')), garment === 'top' && sleeve !== 'none');
@@ -61,6 +61,13 @@ try {
   // Style options change the geometry.
   const hemWidth = (flare) => { const item = piece(p.draftPattern({ ...p.DEFAULT_STYLE, flare }, body), 'front'); return Math.max(...item.outline.map(([x]) => x)); };
   assert.ok(hemWidth('wide') > hemWidth('slim'));
+
+  const sleeveEnds = ['short', 'elbow', 'threeQuarter', 'long'].map((sleeve) =>
+    piece(p.draftPattern({ ...p.DEFAULT_STYLE, garment: 'top', sleeve }, body), 'sleeve').widths[1].y);
+  assert.ok(sleeveEnds.every((length, index) => index === 0 || length > sleeveEnds[index - 1]));
+  const necklineDepths = ['jewel', 'round', 'scoop'].map((neckline) =>
+    piece(p.draftPattern({ ...p.DEFAULT_STYLE, neckline }, body), 'front').half[0][1]);
+  assert.ok(necklineDepths[0] < necklineDepths[1] && necklineDepths[1] < necklineDepths[2]);
 
   // Invalid input throws.
   for (const bad of [{ waist: 10 }, { bust: NaN }, { hip: 500 }, { armLength: undefined }, { waist: 100, hip: 90 }, { bust: 72, shoulder: 50 }]) {
