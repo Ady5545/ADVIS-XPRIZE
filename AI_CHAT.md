@@ -879,3 +879,16 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 ### Verification and next safe action
 - Fresh independent Astra found no material planning blockers; root confirmed. See the [dedicated review log](docs/advis-learning-first/AI_CHAT.md). The implementation plan and coverage stay byte-identical to the audited revision. Tracked inventory and structural scanning are not exhaustive semantic reading.
 - Obtain owner approval of scope and actual visual references before code. CI, hosting, rollback, cloud, educator and optional Rust remain real gates, not passes from documentation. No code, tests, visuals or deployment.
+
+## Message 25 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `f5f7eb3` rebased plan; `e16c8f5` current main
+> **Scope:** Desktop-only Junior design and implementation planning.
+
+### Changes made
+- Updated the [canonical roadmap](docs/advis-learning-first/IMPLEMENTATION_PLAN.md) for first-class Junior entry, focused solo use and separate prep/projection, actual desktop references and disjoint agent briefs. No new phone design or testing scope.
+
+### Next safe action
+- Use the actual desktop reference files outside Git for scoped implementation on the rebased plan branch; verify launch and baseline separately. No app code, main/Junior ref actions or deploy in this docs commit.
