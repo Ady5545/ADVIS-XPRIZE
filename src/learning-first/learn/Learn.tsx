@@ -82,7 +82,7 @@ export default function Learn({ homeHref, workstationHref, juniorHref }: LearnPr
             </div>
             <figure className="advis-learn__model">
               <ShadowDiagram angle={angle} />
-              <figcaption aria-live="polite">
+              <figcaption aria-live="polite" aria-atomic="true">
                 <span>Light angle <strong>{angle}°</strong></span>
                 <span>Shadow length <strong>{(1 / Math.tan(angle * Math.PI / 180)).toFixed(2)} m</strong></span>
               </figcaption>
