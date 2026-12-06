@@ -87,6 +87,9 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
 
+  const launchpad = page.getByRole('region', { name: 'ADVIS home workspace' });
+  await expect(launchpad).toBeVisible();
+
   const theme = await page.evaluate(() => ({
     canvas: getComputedStyle(document.documentElement).getPropertyValue('--advis-canvas').trim().toLowerCase(),
     primary: getComputedStyle(document.documentElement).getPropertyValue('--primary').trim().toLowerCase(),
@@ -97,7 +100,6 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
   expect(theme.pageBackground).not.toBe('rgb(0, 0, 0)');
   await expect(page.getByRole('heading', { name: /one core\. every scientific world\./i })).toHaveCSS('color', 'rgb(243, 243, 245)');
 
-  const launchpad = page.getByRole('region', { name: 'ADVIS home workspace' });
   const launchpadBox = await launchpad.boundingBox();
   expect(launchpadBox).not.toBeNull();
   expect(launchpadBox!.x).toBeGreaterThan(1366 * 0.58);

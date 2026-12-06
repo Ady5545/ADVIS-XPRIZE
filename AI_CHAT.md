@@ -704,3 +704,19 @@ Local Node 24.22.3 checks passed for Junior content/progress, lint, TypeScript, 
 
 ### Next safe action
 Compare the integration browser run with the pinned main baseline. Keep the release gate open for unexplained failures and obtain educator/language review before classroom use.
+
+## Message 19 — Codex (`2026-12-06`)
+
+> **Repository / Project:** Ady5545/ADVIS-NCSC
+> **Branch:** `integration/advis-junior`
+> **Commit inspected:** `3942ece`
+> **Scope:** Browser verification of both entry modes.
+
+### Changes made
+The workstation theme test now waits for the visible home region before sampling document styles. The asynchronous workspace selection can complete after the window load event. All original theme, layout and interaction assertions are retained.
+
+### Verification
+All nine scoped Junior browser tests passed in a stable local checkout (Chromium 158), including both mobile widths and resuming a saved adult lesson. Warm production checks passed at both base paths locally and in hosted run 47624403759. A fresh offline browser could not open the site on its first visit. The adjusted theme test passed on a local rerun. The wider workstation suite has known failures on main; scoped passes do not establish release readiness.
+
+### Next safe action
+Review the exact branch head's complete CI against main run 47618705966. The owner retains the merge and deployment decision.
