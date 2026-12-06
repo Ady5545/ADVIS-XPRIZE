@@ -30,7 +30,7 @@ test('desktop keyboard navigation exposes the complete shadow measurement as a l
   await page.keyboard.press('ArrowRight');
   await tabTo(page, page.getByRole('button', { name: 'Check answer' }));
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Try once more.');
+  await expect(page.getByRole('region', { name: 'Try a new example' }).getByRole('status')).toContainText('Try once more.');
   const reset = page.getByRole('button', { name: 'Reset answer' });
   await tabTo(page, reset);
   await page.keyboard.press('Enter');
@@ -38,7 +38,7 @@ test('desktop keyboard navigation exposes the complete shadow measurement as a l
   await page.keyboard.press('Space');
   await tabTo(page, page.getByRole('button', { name: 'Check answer' }));
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Exactly.');
+  await expect(page.getByRole('region', { name: 'Try a new example' }).getByRole('status')).toContainText('Exactly.');
   const notes = page.getByText('Lesson notes', { exact: true });
   await tabTo(page, notes);
   await page.keyboard.press('Enter');

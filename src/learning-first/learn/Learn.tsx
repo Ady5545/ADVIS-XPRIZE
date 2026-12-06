@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './learn.css';
+import BudgetPractice from './BudgetPractice';
 
 type LearnProps = {
   homeHref: string;
@@ -72,7 +73,7 @@ export default function Learn({ homeHref, workstationHref, juniorHref }: LearnPr
           <div className="advis-learn__intro">
             <p className="advis-learn__label">GUIDED LESSON / PHYSICS</p>
             <h1>Why do shadows change?</h1>
-            <p>A low sun makes a long shadow. Use a simple model to see why.</p>
+            <p>A low sun makes a long shadow. Use a simple model to see why.<br /><a href="#advis-learn-budget">Jump to budgeting practice</a></p>
           </div>
           <section className="advis-learn__card" aria-labelledby="advis-learn-observe">
             <div className="advis-learn__card-heading">
@@ -129,6 +130,7 @@ export default function Learn({ homeHref, workstationHref, juniorHref }: LearnPr
               </div>
             </form>
           </section>
+          <BudgetPractice />
         </div>
         <aside className="advis-learn__aside" aria-label="Lesson context">
           <details>
