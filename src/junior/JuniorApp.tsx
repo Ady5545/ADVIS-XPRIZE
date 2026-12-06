@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import { LESSONS, STORAGE_KEY, advanceProgress, readProgress, writeProgress } from './learning.mts';
 import type { Lesson, Progress } from './learning.mts';
 import { Art, Mascot, ActivityVisual } from './Art';
+import { CountWatch } from './CountWatch';
 import './junior.css';
 
 type Mode='solo'|'classroom';
@@ -31,6 +32,7 @@ export default function JuniorApp(){
   const heading=useRef<HTMLHeadingElement>(null);
   const first=useRef(true);
   const current=lesson?.steps[index];
+  const countWatch=lesson?.id==='count'&&current?.stage==='Watch';
   useEffect(()=>{
     const old=document.title; document.title='ADVIS Junior — Play, discover, learn';
     const update=()=>setLocalVoiceAvailable(Boolean(window.speechSynthesis?.getVoices().some(v=>v.localService&&/^en\b/i.test(v.lang))));
@@ -77,7 +79,7 @@ export default function JuniorApp(){
   }
   const completed=LESSONS.filter(l=>progress[l.id]?.complete).length;
   const paired=Boolean(revealed&&lesson?.id==='compare');
-  return <div className={'junior-root'+(mode==='classroom'?' jr-classroom':'')} data-testid="junior-root">
+  return <div className={'junior-root'+(mode==='classroom'?' jr-classroom':'')+(countWatch&&!finished?' jr-count-screen':'')} data-testid="junior-root">
     <header className="jr-header">
       <button type="button" className="jr-brand" onClick={goHome} aria-label="Junior home"><span className="jr-brand-mark" aria-hidden="true">✦</span><span>ADVIS <b>junior</b></span></button>
       <nav className="jr-mode" aria-label="Learning mode">
@@ -114,7 +116,16 @@ export default function JuniorApp(){
         <div className="jr-actions"><button type="button" className="jr-primary" onClick={goWorld}>Choose another activity</button><button type="button" className="jr-secondary" onClick={()=>openLesson(lesson,true)}>Play again</button></div>
       </section>:lesson&&current?<section className="jr-activity">
         <div className="jr-activity-top"><button type="button" className="jr-secondary" onClick={goWorld}>← {world==='maths'?'Maths World':'Story World'}</button><div className="jr-steps" aria-label={'Step '+(index+1)+' of '+lesson.steps.length}>{lesson.steps.map((s,i)=><span key={i} className={i<=index?'jr-dot-active':''} aria-hidden="true"/>)}</div><span className="jr-stage">{current.stage} · {index+1}/{lesson.steps.length}</span></div>
-        <article className="jr-activity-card">
+        {countWatch?<CountWatch
+          heading={heading}
+          prompt={current.prompt}
+          voiceNotice={voiceNotice}
+          readAloud={localVoiceAvailable?()=>speak(current.prompt+' Count one star at a time.'):undefined}
+          explanation={current.explanation}
+          revealed={revealed}
+          showTotal={()=>setRevealed(true)}
+          next={next}
+        />:<article className="jr-activity-card">
           <span className="jr-eyebrow">{lesson.title}</span>
           <h1 ref={heading} tabIndex={-1}>{current.prompt}</h1>
           {localVoiceAvailable&&<button type="button" className="jr-secondary" onClick={()=>speak(current.prompt+(current.visual.kind==='story'?' '+current.visual.frames.map(f=>f.caption).join(' '):''))}>Read aloud</button>}
@@ -124,7 +135,7 @@ export default function JuniorApp(){
           {!revealed&&(mode==='classroom'||current.stage==='Watch')?<div className="jr-actions"><button type="button" className="jr-primary" onClick={()=>setRevealed(true)}>{mode==='classroom'?'Reveal answer':'Show me'}</button></div>:null}
           <div className="jr-feedback" role="status" aria-live="polite">{revealed?<><strong>{mode==='classroom'||selected===null?'Let’s look at why.':'Great work!'}</strong><p>{current.explanation}</p></>:selected!==null?<><strong>Try another answer.</strong><p>{current.hint}</p></>:hint?<p>{current.hint}</p>:null}</div>
           <div className="jr-actions">{revealed?<button type="button" className="jr-primary" onClick={next}>{index===lesson.steps.length-1?'Finish activity':'Next step →'}</button>:mode==='solo'?<button type="button" className="jr-secondary" onClick={()=>setHint(true)}>I need a hint</button>:null}</div>
-        </article>
+        </article>}
         {mode==='classroom'&&<aside className="jr-teacher"><h2>Teacher notes</h2><p>Ask learners to predict and explain before revealing the answer. {lesson.teacher}</p></aside>}
       </section>:null}
       {notice&&<p className="jr-notice" role="status">{notice}</p>}

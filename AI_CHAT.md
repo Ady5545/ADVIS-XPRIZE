@@ -736,3 +736,17 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Next safe action
 - Review the prototype with a Grade 1 educator and confirm accessibility and mobile offline evidence before any rollout. No merge or deployment authorized by this handoff.
+
+## Message 21 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS Junior
+> **Branch:** `feat/junior-count-with-me`
+> **Commit inspected:** `7dc1604f`
+> **Scope:** Recreate the approved Count with me Watch screen using DevForge UIForge Pixel Perfect.
+
+### Changes made
+- Scoped the reference treatment to Count with me Watch: cream ground, centered white/purple card, gold stars on yellow, large persistent numeral chips, polite spoken status, and explicit Count next star / Show total controls. Kept the main header controls, Grade 1 activity boundaries, classroom-owned reveal, and local-only speech/progress. No animation scheduler, external asset, or first-visit offline promise.
+- Added desktop reference-state screenshot capture, keyboard and 360/390 px checks to the scoped Playwright test; updated the warmed offline script to use the new controls.
+
+### Verification and limits
+- Inspected the 1586×992 reference image and kept the design screenshot out of the app bundle. An isolated build of the actual Junior module passed strict TypeScript, Vite production build and Playwright Chromium desktop (1586×992) and 360/390 px checks: sequential ordinal, keyboard, focus, solo resume, Show total, and classroom no-record writes. Visually compared desktop and phone screenshots against the reference; maintained the app’s existing header. Full repo CI, production service-worker flow, physical devices and mobile offline were not rerun. Verify the exact commit before any merge; prior integration’s wider browser checks remain red.

@@ -22,3 +22,7 @@ The initial commit was reviewed against the source and corrected to include an e
 ## Design research
 
 See [Attention, learning and CoComelon](ATTENTION_AND_LEARNING.md) for the Grade 1 evidence review, proposed counting pilot, and evaluation gates. This is research, not shipped lesson behavior.
+
+### Count with me reference implementation
+
+On `feat/junior-count-with-me`, the Watch step starts at zero. Each explicit count action adds one persistent numeral; the third action reveals the total, or the learner/teacher may select **Show total**. An explicit **Next step** still separates demonstration from practice. Optional local narration speaks the prompt, not the result. Guided mangoes and independent apples are unchanged. The reference is a design input, not an asset used by the app. The new Playwright case captures the 1586×992 mid-count state and checks both phone widths; the isolated Junior render and interactions passed in Chromium. Exact-commit full-app CI and service-worker evidence are still required before merge.

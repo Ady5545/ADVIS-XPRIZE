@@ -30,7 +30,7 @@ try {
     await page.getByRole('button',{name:/Count with me/}).click();
   };
   await openCount();
-  await page.getByRole('button',{name:'3',exact:true}).click();
+  for(let i=0;i<3;i++)await page.getByRole('button',{name:'Count next star'}).click();
   await page.getByRole('button',{name:'Next step'}).click();
   await page.reload();
   await openCount();

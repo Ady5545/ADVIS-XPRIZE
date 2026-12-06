@@ -34,16 +34,17 @@ test('count activity gives feedback, saves and resumes without claiming mastery'
   await page.goto('/?junior=1');
   await page.getByRole('button',{name:/Maths World/}).click();
   await page.getByRole('button',{name:/Count with me/}).click();
-  await page.getByRole('button',{name:'2',exact:true}).click();
-  await expect(page.getByText('Try another answer.')).toBeVisible();
-  await page.getByRole('button',{name:'3',exact:true}).click();
-  await expect(page.getByText('Great work!')).toBeVisible();
+  await page.getByRole('button',{name:'Show total'}).click();
+  await expect(page.getByRole('status').filter({hasText:'3 counted'})).toBeVisible();
   await page.getByRole('button',{name:/Next step/}).click();
   await page.reload();
   await page.getByRole('button',{name:/Maths World/}).click();
   await page.getByRole('button',{name:/Count with me/}).click();
   await expect(page.getByText('Try together · 2/3')).toBeVisible();
+  await page.getByRole('button',{name:'4',exact:true}).click();
+  await expect(page.getByText('Try another answer.')).toBeVisible();
   await page.getByRole('button',{name:'5',exact:true}).click();
+  await expect(page.getByText('Great work!')).toBeVisible();
   await page.getByRole('button',{name:/Next step/}).click();
   await page.getByRole('button',{name:'7',exact:true}).click();
   await page.getByRole('button',{name:'Finish activity'}).click();
@@ -152,3 +153,37 @@ for (const hasLocalVoice of [false, true]) {
       .toEqual(hasLocalVoice ? ['Device English'] : []);
   });
 }
+
+test('Count with me Watch recreates the one-star reference and counts only on demand', async ({page},testInfo)=>{
+  await page.setViewportSize({width:1586,height:992});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/?junior=1');
+  await page.getByRole('button',{name:/Maths World/}).click();
+  await page.getByRole('button',{name:/Count with me/}).click();
+  const stars = page.getByRole('group',{name:'Three stars to count'});
+  const status = page.getByRole('status').filter({hasText:/counted/});
+  const count = page.getByRole('button',{name:'Count next star'});
+  await expect(status).toHaveText('0 counted');
+  await expect(stars.getByRole('img',{name:/not counted/})).toHaveCount(3);
+  await expect(page.getByRole('button',{name:'3',exact:true})).toHaveCount(0);
+  await count.focus();
+  await count.press('Enter');
+  await expect(status).toHaveText('1 counted');
+  await expect(stars.getByRole('img',{name:'Star 1, counted',exact:true})).toHaveText('1');
+  await expect(stars.getByRole('img',{name:/not counted/})).toHaveCount(2);
+  await testInfo.attach('count-watch-desktop-reference-state',{body:await page.screenshot(),contentType:'image/png'});
+  for(const width of [360,390]){
+    await page.setViewportSize({width,height:844});
+    await expect(count).toBeVisible();
+    expect(await page.getByTestId('junior-root').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
+  }
+  await count.click();
+  await expect(status).toHaveText('2 counted');
+  await expect(stars.getByRole('img',{name:'Star 1, counted',exact:true})).toHaveText('1');
+  await count.click();
+  await expect(status).toContainText('3 counted');
+  await expect(page.getByRole('button',{name:/Next step/})).toBeFocused();
+  await page.getByRole('button',{name:/Next step/}).click();
+  await expect(page.getByText('Try together · 2/3')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Mark mango 5',exact:true})).toBeVisible();
+});
