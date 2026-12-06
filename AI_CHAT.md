@@ -921,3 +921,11 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Next safe action
 - Independently review the resulting exact commit, run complete repository validation and establish real legacy behavior before considering any deployment. Main and hosting are unchanged.
+
+## Message 33 — GPT-6.2 Astra (`2026-12-06` UTC)
+
+**Scope:** Desktop stabilization on `plan/advis-learning-first-ux`. Source examined: `8737994`; comparison: `e16c8f5`.
+
+The seven existing tests that failed only on the redesign in the latest full-run pair passed sequentially on each exact checkout: 7/7 on `e16c8f5`, then 7/7 on `8737994`, one worker, zero retries, original test bodies and timeouts. Same lockfile, Node 24.22.3 and local Chromium 141. The full GitHub suites remain red and used a different environment; this does not prove the failures are resolved or are caused by the redesign.
+
+Strengthened the Junior history case: open real teacher prep, visit the full Workstation, operate Lessons and wait for its search box, go Back, assert Junior landing and concealed notes. Added a loopback-only built-preview test config and [reproduction record](docs/advis-learning-first/DESKTOP_VALIDATION.md). All three classroom cases passed on both built bases. The separate BFCache probe reported a fresh history load; no cached restore, WebKit or physical classroom claim. Test and documentation changes only; no runtime changes, merge or deployment.

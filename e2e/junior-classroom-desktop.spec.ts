@@ -7,7 +7,7 @@ const secondExplanation = 'Each object has a partner. Both groups have the same 
 test.use({ viewport: { width: 1366, height: 768 } });
 
 async function openProjection(page: Page) {
-  await page.goto('/?junior=1');
+  await page.goto('./?junior=1');
   await page.getByRole('button', { name: 'Classroom', exact: true }).click();
   await page.getByRole('button', { name: /Maths World/ }).click();
   await page.getByRole('button', { name: /Which has more/ }).click();
@@ -74,7 +74,7 @@ test('refresh while preparing cannot restore notes or modify existing solo progr
   expect(await page.evaluate(() => localStorage.getItem('advis.junior.progress.v1'))).toBe(saved);
 });
 
-test('returning from another document does not re-open classroom prep', async ({ page }) => {
+test('returning from a usable Workstation does not re-open classroom prep', async ({ page }) => {
   await openProjection(page);
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Teacher preparation' }).click();
@@ -82,6 +82,10 @@ test('returning from another document does not re-open classroom prep', async ({
   const localExit = new URL(page.url());
   localExit.searchParams.set('junior', '0');
   await page.goto(localExit.href, { waitUntil: 'domcontentloaded' });
+  // Waiting for DOMContentLoaded alone can pass even if Workstation never mounts.
+  const navigation = page.getByRole('navigation', { name: 'Workspace navigation', exact: true });
+  await navigation.getByRole('button', { name: 'Lessons', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Lesson library' }).getByRole('searchbox', { name: 'Search lessons' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: /Little discoveries/i })).toBeVisible();
   await expect(page.getByText(note, { exact: false })).toHaveCount(0);
