@@ -667,3 +667,21 @@ Inspect the exact resulting main commit's CI and retain the distinction between 
 ## Message 16 — Fashion and electronics workstation expansion (2026-12-04)
 
 Owner requested Tailornova and BenchTwin feature parity. Public pages and documentation inspected; Instagram posts and dynamic interactive reference apps inaccessible in current connection. Use original implementations. Detailed source/feature matrix and work packages in docs/implementation plan/advis-fashion-electronics-workstations.md. Baseline 1f26890b840eaef908321e1b5781efb695f002b7. First bounded increment adds independent adjustable wearing ease, custom fabric colour, versioned local garment design/project JSON and upright allowance-aware fabric marker with all cut copies; synchronized optional interactive 3D breadboard, differential DC meter using actual solver reference islands, copper continuity and parts/net report. Existing 2D, print/drape, DC solver, programming and robotics paths preserved. Authored contract and Chromium regressions; fresh hosted CI and screenshot review required. No visual, hardware safety, professional garment fit or full feature parity claim. No deployment authorized in this turn.
+
+## Message 17 — Dot (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC`, the spatial science and engineering workspace (not the personal ADVIS assistant or Android apps).
+> **Branch:** `main`
+> **Commit inspected:** `1f6c1ac8c39e288b9f81ecc90852063ecb1af318`
+> **Scope:** Documentation-only handoff for changes since the last root `AI_CHAT.md` edit (`0b23b634`) and the current release checks.
+
+### Current state
+- Pattern Studio advanced beyond the first fashion increment. `2188956e` refined the local garment collection and the 3D bench interaction and framing. `c50c272a` rebuilt the Pattern Studio around a drafting canvas with Garment, Flat pattern and Split views. `bb276e3a` added rounded garment outlines in a dedicated 3D stage that frames to the viewport. The preview falls back to the flat pattern when WebGL is unavailable. See [the workstation plan](docs/implementation%20plan/advis-fashion-electronics-workstations.md). These are educational design and simulation tools, not validated garment-fit or electrical-hardware tools.
+- XPRIZE pitch audit [PR #76](https://github.com/Ady5545/ADVIS-NCSC/pull/76) merged on December 5 as `1f6c1ac8`; the pre-merge branch notes are historical. The eight-minute XP17/XP18 Whole Class Prize course presentation is separate from the internally planned ten-minute ADVIS Core pitch. Public Guidelines v1.0, Appendix A lists a Core qualifying PDF; confirm the portal fields and competitor agreement before recording on the assumption a video is required. See the [XPRIZE handoff](docs/xprize/AI_CHAT.md).
+
+### Verification
+- The exact source commit's [GitHub Actions run 47516948888](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/47516948888) passed the contract steps, TypeScript and the Vite production build, but Playwright was **not green**: 39 passed, 19 failed and 1 flaky. Failures include both CAD fullscreen paths, Electronics/Robot workflows, lessons/flow, model editing, Pattern Studio and phone navigation at both tested widths. The CI logs report failure evidence and screenshot artifacts; this handoff did not rerun or inspect the app visually.
+
+### Open issues and next safe action
+- Treat prior local passes as historical scoped evidence, not a release gate. If app work resumes, start from the latest `main`, use the exact-run traces to reproduce the CAD and phone-navigation failures, and triage workstation failures separately before declaring release readiness.
+- This update only appends to `AI_CHAT.md`. No app or deployment settings changed; production's live revision was not checked.
