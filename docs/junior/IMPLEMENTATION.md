@@ -22,3 +22,7 @@ The initial commit was reviewed against the source and corrected to include an e
 ## Design research
 
 See [Attention, learning and CoComelon](ATTENTION_AND_LEARNING.md) for the Grade 1 evidence review, proposed counting pilot, and evaluation gates. This is research, not shipped lesson behavior.
+
+## Teacher preparation
+
+Start with the [Grade 1 teacher starter kit](TEACHER_STARTER_KIT.md) for classroom setup, all ten activity cards, no-device alternatives, and educator-review gates.

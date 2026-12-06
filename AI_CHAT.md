@@ -736,3 +736,17 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Next safe action
 - Review the prototype with a Grade 1 educator and confirm accessibility and mobile offline evidence before any rollout. No merge or deployment authorized by this handoff.
+
+
+## Message 21 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS Junior
+> **Branch:** `feat/junior-teacher-starter-kit`
+> **Commit inspected:** `7dc1604f`
+> **Scope:** Practical Grade 1 teacher starter kit; documentation only.
+
+### Changes made
+- Added the [teacher starter kit](docs/junior/TEACHER_STARTER_KIT.md), linked from Junior implementation notes. It covers the exact ten existing activities, paper alternatives, pacing, and offline observation without uploading student records.
+
+### Verification and open gates
+- Matched lesson IDs/titles and checking procedures against the lesson source and Classroom flow. No runtime edits, live child data, or rollout. Educator/language review, device and assistive-technology rehearsal, school approval, and unresolved integration CI remain separate gates.
