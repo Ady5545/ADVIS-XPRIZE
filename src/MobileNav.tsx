@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, X } from 'lucide-react';
 import { menuItems } from './Sidebar';
+import { openJunior } from './junior/navigation';
 
 const primaryDestinationIds = new Set(['home', 'engineering', 'molecules', 'lessons']);
 
@@ -19,6 +20,7 @@ export function MobileNav({
   const secondaryItems = menuItems.filter((item) => !primaryDestinationIds.has(item.id));
 
   const navigateTo = (id: string) => {
+    if (id === 'junior') { openJunior(); return; }
     setView(id);
     setMoreOpen(false);
   };

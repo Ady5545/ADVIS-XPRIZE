@@ -129,7 +129,12 @@ self.addEventListener('fetch', (event) => {
   if (!isShellAsset(url)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request);
+    // The precache fetch has no Origin header. A module request may carry one,
+    // so Vary: Origin can miss an already-cached, content-hashed build asset.
+    const buildPath = new URL('assets/', self.registration.scope).pathname;
+    const hashedBundle = url.pathname.startsWith(buildPath)
+      && /-[a-zA-Z0-9_-]{8,}\.(?:js|css)$/.test(url.pathname);
+    const cached = await cache.match(request) || (hashedBundle && await cache.match(url.href));
     const network = fetch(request).then(async (response) => {
       if (response.ok && response.type === 'basic') {
         try {

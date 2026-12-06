@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import './advisMotion.css';
+import { openJunior } from './junior/navigation';
 
 type NavigationSection = 'Workspace' | 'Explore' | 'Learn & experiment' | 'System';
 
@@ -35,6 +36,7 @@ type NavigationItem = {
 
 export const menuItems: NavigationItem[] = [
   { id: 'home', icon: Home, label: 'Home', section: 'Workspace' },
+  { id: 'junior', icon: GraduationCap, label: 'ADVIS Junior', section: 'Workspace' },
   { id: 'molecules', icon: Atom, label: 'Molecules', section: 'Explore' },
   { id: 'engineering', icon: Cpu, label: 'Engineering', section: 'Explore' },
   { id: 'cad-lab', icon: Cuboid, label: 'CAD Reference Lab', section: 'Explore' },
@@ -118,7 +120,7 @@ export function Sidebar({
                   <motion.button
                     key={item.id}
                     type="button"
-                    onClick={() => setView(item.id)}
+                    onClick={() => item.id === 'junior' ? openJunior() : setView(item.id)}
                     aria-current={isActive ? 'page' : undefined}
                     className="advis-nav-link group"
                     whileHover={{ x: 4, scale: 1.008 }}

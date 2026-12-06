@@ -2,7 +2,7 @@ name: A.D.V.I.S. validation
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "integration/advis-junior"]
   pull_request:
   workflow_dispatch:
 
@@ -52,6 +52,9 @@ jobs:
 
       - name: Validate lesson catalog and assessment integrity
         run: npm run validate:lessons
+
+      - name: Test Junior learning and progress
+        run: npm run test:junior
 
       - name: Test deterministic simulation contract
         run: npm run test:simulation
@@ -112,6 +115,12 @@ jobs:
 
       - name: Install Chromium for browser smoke tests
         run: npx playwright install --with-deps chromium
+
+      - name: Test warmed Junior production builds offline
+        run: |
+          node scripts/test-junior-offline.mjs /ADVIS-NCSC/
+          VERCEL=1 npx vite build
+          node scripts/test-junior-offline.mjs /
 
       - name: Run browser startup and narrow-viewport smoke tests
         run: npm run test:e2e

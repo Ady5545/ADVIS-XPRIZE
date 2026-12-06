@@ -685,3 +685,22 @@ Owner requested Tailornova and BenchTwin feature parity. Public pages and docume
 ### Open issues and next safe action
 - Treat prior local passes as historical scoped evidence, not a release gate. If app work resumes, start from the latest `main`, use the exact-run traces to reproduce the CAD and phone-navigation failures, and triage workstation failures separately before declaring release readiness.
 - This update only appends to `AI_CHAT.md`. No app or deployment settings changed; production's live revision was not checked.
+
+## Message 18 — Codex (`2026-12-06`)
+
+> **Repository / Project:** Ady5545/ADVIS-NCSC
+> **Branch:** `integration/advis-junior`
+> **Commits inspected:** main `f996726`, Junior `e116f23`, common ancestor `9218869`
+> **Scope:** Integrate Grade 1 Junior while preserving current workstation behavior.
+
+### Current state and owner decisions
+Work is isolated on the integration branch. The owner reserved approval for merging to main and deployment. The original Junior branch is preserved.
+
+### Changes made
+Reconciled validation scripts and CI against main. Added route isolation, Grade 1 solo and classroom activities, and desktop and mobile navigation. Extended checks for sensor and API use, local-only narration, classroom storage, mobile cancellation, focus, saved adult lessons and offline resume. The production worker now retries a failed cache match by canonical URL for fingerprinted same-origin JS/CSS under the configured assets path. This handles cached bundles served with Vary: Origin.
+
+### Verification
+Local Node 24.22.3 checks passed for Junior content/progress, lint, TypeScript, production builds, assembly examples, workstation experiments and the existing offline contract. Headless Chromium 158 passed production offline reload, resume and completion at both / and /ADVIS-NCSC/. Main's exact hosted browser baseline had 50 passed, eight failed and one flaky in Actions run 47618705966. Full workstation parity requires candidate browser evidence. No first-visit offline, physical device, educator or classroom approval is claimed.
+
+### Next safe action
+Compare the integration browser run with the pinned main baseline. Keep the release gate open for unexplained failures and obtain educator/language review before classroom use.
