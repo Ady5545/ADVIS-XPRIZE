@@ -66,3 +66,28 @@ Using the read-only preview configuration above (with only the local Chromium ex
 ### Two-case local replay with the hosted Node and Chromium versions
 
 CAD invalid replacement and Lessons launch both passed on the first attempt on `e16c8f5` (27.9 s) and `8737994` (23.9 s). The later test-only `229e5dd` does not alter those cases or their runtime inputs. We used Node 22.23.5, Chromium 159.0.8154.6, Playwright 1.65.1, one worker and one available retry, keeping the original timeouts. Local Debian, npm 11.19.1, narrower ordering, external browser DNS restrictions and failure-video settings differ from hosted CI. Trace output was outside the source tree because in-tree output caused Vite reloads locally; hosted logs did not show this behavior. The full hosted runs are still red.
+
+## Cold public-entry JavaScript isolation
+
+At baseline `b9b740c`, the built HTML preloaded Three and the entry statically imported Vite's dynamic-import helper from that vendor chunk. The fix assigns only `\0vite/preload-helper.js` to a neutral chunk. It does not turn preload handling off. Both base paths use the existing Vite/Rollup versions, with no app or worker changes.
+
+| Route | Root JS bytes, before → after | Repository subpath JS bytes, before → after |
+| --- | ---: | ---: |
+| Home | 1,755,656 → 232,934 | 1,755,689 → 232,967 |
+| Learn | 1,758,632 → 235,910 | 1,758,665 → 235,943 |
+| Workstation | 3,293,930 → 3,294,050 | 3,293,974 → 3,294,094 |
+
+Totals are unique requested JavaScript files through the target control appearing, three fresh Chromium 159 contexts per mode/base, with cache disabled by request routing and service workers/external traffic blocked. Per-file gzip estimates for public routes fell about 436 KB; these are not transfer measurements or a hosted latency claim. Local Workstation time to Lessons was noisier and median higher in the three post-change samples: Three now begins at the Workstation import instead of every HTML preload. This focused run is not enough to establish a Workstation latency impact either way.
+
+Run the committed smoke after each matching build and verify the existing warmed offline test separately:
+
+```sh
+npm run build
+node scripts/test-public-entry-production.mjs /ADVIS-NCSC/
+node scripts/test-junior-offline.mjs /ADVIS-NCSC/
+VERCEL=1 npx vite build
+node scripts/test-public-entry-production.mjs /
+node scripts/test-junior-offline.mjs /
+```
+
+The smoke requires the public routes not to request Three, API or model assets and requires the real Workstation Lessons search and Three request. Junior's fresh install and warmed offline reload, resume, and completion were verified at both bases. The worker is unchanged: an already-cached HTML response can still use old hashed assets offline, and a connected client gets newer HTML over the existing network-first navigation policy. This is not evidence that all pre-upgrade or fetched-once offline cache states behave identically; neither cache contents nor version are force-reset by this change.
