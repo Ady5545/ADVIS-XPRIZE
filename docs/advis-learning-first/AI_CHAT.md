@@ -33,3 +33,13 @@ Read this log, the plan and coverage record before reviewing or changing this pr
 - Planning sign-off is not owner approval, implementation validation or a release gate pass. Owner approval for scope, actual visual references and code is still needed. Wider baseline CI remains red; staging, runtime provider/host config, rollback, cloud guest and Junior have separate verification and approval gates.
 
 **Closeout scope:** only this review log and the root handoff changed; implementation plan and repository coverage content remain exactly as reviewed. No visuals, code, new runtime tests, release or deploy.
+
+## Message 4 — Integrated UX and architecture revision (`2026-12-06`)
+
+**Prior closeout:** Message 3 remains sign-off on the exact prior UX-only scope and revision `8d6e063`. Affan then requested combined architecture and UX planning (not implementation), including a conditional targeted Rust assessment. This is a material change and requires a fresh independent audit; prior sign-off does not cover it.
+
+- Added verified current entry/dependency map and target ownership, one-way imports, mode manifest, mode lifecycle and state/privacy boundary, offline/worker policy, typed tool handoff, lazy loading and host/network acceptance. Specified small reversible sequence and optional profiler/experiment ownership.
+- Verified source anchors for existing OCCT Wasm, PDF/OCR and transferable drape-worker paths; verified the proposed MeshQuality inspection is called from LocalAssemblySpec and tested by the local assembly contract. RustForge canonical path verified at DevForge `fa57952`. No measurements, genuine Rust benefit, local-app proof, or adoption claimed.
+- Proposed exactly one profiling-gated candidate and equal comparison against current TypeScript, optimized TypeScript and the TS worker; include cold/full-flow/copy/memory/accuracy/cancel/host costs and stop if parity/gain is unproven. Thresholds need owner agreement; no app rewrite, no unrelated changes.
+
+**Next:** independently audit UX plus architecture against this exact new commit, then address any material findings on the same planning branch. No changes to plan-coverage claims, code, visual assets, deployments, or test runs.

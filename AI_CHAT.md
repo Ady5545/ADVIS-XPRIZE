@@ -829,3 +829,16 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Next safe action
 - Obtain owner approval for scope and actual desktop/phone references before authorized implementation. Baseline browser regressions and all staging/provider/Junior/release gates remain open. No app changes or new runtime verification were made here.
+
+## Message 28 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `a5e0b3a` (prior plan audit closeout)
+> **Scope:** Combine UX and actionable architecture, docs only.
+
+### Changes made
+- Expanded the canonical [implementation plan](docs/advis-learning-first/IMPLEMENTATION_PLAN.md) with mode/tool boundaries and reversible migration, and explicitly optional one-candidate Rust/Wasm assessment.
+
+### Verification and next safe action
+- Checked pinned runtime/build/dependency anchors and existing WASM/worker use; no benchmark or implementation. Prior closeout applied only to the old revision. A fresh independent auditor must review both UX and architecture together before visual or implementation gates.
