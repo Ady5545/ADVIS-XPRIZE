@@ -855,3 +855,16 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Next safe action
 - Fresh independent review at the new exact revision. No runtime, visuals, testing or release actions taken.
+
+## Message 30 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `dad69fc`
+> **Scope:** Docs-only protected restore review response.
+
+### Changes made
+- Defined app-owned pre-freeze locking, authorisation before reveal and real restore pixel evidence; cloud stays off if unsupported. See the [dedicated review log](docs/advis-learning-first/AI_CHAT.md).
+
+### Next safe action
+- Fresh exact-revision audit; no runtime, benchmark or release actions were taken.

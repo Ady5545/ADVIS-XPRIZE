@@ -57,3 +57,11 @@ Read this log, the plan and coverage record before reviewing or changing this pr
 | Root: Physics Explainers example could become a broken mandatory dependency. | Any existing baseline-passing tool is eligible; named physics example remains optional unless independently verified or fixed separately with approval. |
 
 Plan and review log changed only; coverage ledger unchanged. No runtime evidence or deployment claimed. Fresh independent review of the resulting exact revision is next.
+
+## Message 6 — Fresh combined-plan restore audit response (`2026-12-06`)
+
+**Reviewed revision:** `dad69fc6a6395f76986b145505f709b2165e9385`. A fresh independent GPT-6.2 Astra audit found a material optional-cloud gap: hiding on `pageshow.persisted` alone could leave one visible unredacted snapshot frame. Plan now requires synchronous app-side pre-freeze locking/redaction, minimal ephemeral state and no protected content in history, fresh server authorization before reveal, and real supported engine first-frame tests under delayed/revoked authorization. OS/browser thumbnails are explicitly outside app guarantees; cloud remains off where safe restore isn't demonstrated, independent of curated launch.
+
+The auditor also clarified that Track C inherits the host matrix: a new public host must not expose legacy API/data merely because its learning ingress is disabled; use the separately verified/origin-separated or approved authenticated workstation surface.
+
+No runtime evidence, scripts, images or deployment produced. This response requires another exact-revision independent audit.
