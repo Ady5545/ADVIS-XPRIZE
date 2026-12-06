@@ -763,3 +763,30 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Verification and limits
 - Scoped TypeScript, Vite build and Chromium checks rerun; full repo and offline checks remain pending.
+
+
+## Message 23 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS Junior
+> **Branch:** `feat/junior-teacher-starter-kit`
+> **Commit inspected:** `7dc1604f`
+> **Scope:** Practical Grade 1 teacher starter kit; documentation only.
+
+### Changes made
+- Added the [teacher starter kit](docs/junior/TEACHER_STARTER_KIT.md), linked from Junior implementation notes. It covers the exact ten existing activities, paper alternatives, pacing, and offline observation without uploading student records.
+
+### Verification and open gates
+- Matched lesson IDs/titles and checking procedures against the lesson source and Classroom flow. No runtime edits, live child data, or rollout. Educator/language review, device and assistive-technology rehearsal, school approval, and unresolved integration CI remain separate gates.
+
+## Message 24 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS Junior
+> **Branch:** `integration/advis-junior`
+> **Commits inspected:** `7dc1604f` integration, `02b8021` counting, `6a6ad10` teacher kit
+> **Scope:** Consolidate Junior development, not a main merge or release.
+
+### Changes made
+- Preserved both feature histories and combined the counting implementation and teacher-kit guidance. Renumbered the duplicate append-only handoff; no earlier text was dropped.
+
+### Verification and limits
+- Scoped counting checks were run on its feature branch. The consolidated branch must still establish exact-commit CI, warmed offline and wider workstation results. No deployment or classroom readiness is implied.
