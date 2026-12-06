@@ -842,3 +842,16 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Verification and next safe action
 - Checked pinned runtime/build/dependency anchors and existing WASM/worker use; no benchmark or implementation. Prior closeout applied only to the old revision. A fresh independent auditor must review both UX and architecture together before visual or implementation gates.
+
+## Message 29 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `9b904d5`
+> **Scope:** Docs-only response to combined architecture and UX review.
+
+### Changes made
+- Separated curated launch from optional cloud, specified browser history, cache/media and stylesheet/late-import lifecycle, and clarified terminal performance-request cancellation. See the [dedicated log](docs/advis-learning-first/AI_CHAT.md).
+
+### Next safe action
+- Fresh independent review at the new exact revision. No runtime, visuals, testing or release actions taken.

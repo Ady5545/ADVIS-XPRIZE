@@ -43,3 +43,17 @@ Read this log, the plan and coverage record before reviewing or changing this pr
 - Proposed exactly one profiling-gated candidate and equal comparison against current TypeScript, optimized TypeScript and the TS worker; include cold/full-flow/copy/memory/accuracy/cancel/host costs and stop if parity/gain is unproven. Thresholds need owner agreement; no app rewrite, no unrelated changes.
 
 **Next:** independently audit UX plus architecture against this exact new commit, then address any material findings on the same planning branch. No changes to plan-coverage claims, code, visual assets, deployments, or test runs.
+
+## Message 5 — Combined-plan independent review response (`2026-12-06`)
+
+**Reviewed revision:** `9b904d59e6daef97fcb0e1b55896d1e89cb0d54f`. Records independent Astra findings and root's corroborating review; it is not sign-off on this new response.
+
+| Material finding | Disposition |
+| --- | --- |
+| High: Cloud gate inadvertently precedes curated launch. | Shared mode architecture splits into independent curated rollout with provider absent/ingress disabled and host-specific restore, vs an optional protected cloud track. |
+| High: Browser history/lifecycle went beyond push-style guards. | Added known-history Stay/confirm/invalid handling without duplicate push, dirty native warnings only where supported, logged loss/recovery of unsaved volatile state, background/media cleanup, protected cache/BFCache revalidation and fixtures. |
+| High: Loaded CSS persists; late import could activate the wrong mode. | Scoped selectors, root state/theme/overflow and portals, committed navigation generation and usable mount diagnostics; test cold vs after legacy, rapid/rejected import, visual and media/worker parity. |
+| Medium: Cancellation/opt-in rejection ambiguously triggered TS fallback. | Terminal cancel, no post-cancel work/publication beyond shutdown, no automatic alternative on opt-in rejection; bounded fallback only on permitted still-current work after failure. Root independently flagged this. |
+| Root: Physics Explainers example could become a broken mandatory dependency. | Any existing baseline-passing tool is eligible; named physics example remains optional unless independently verified or fixed separately with approval. |
+
+Plan and review log changed only; coverage ledger unchanged. No runtime evidence or deployment claimed. Fresh independent review of the resulting exact revision is next.
