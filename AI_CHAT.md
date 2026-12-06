@@ -790,3 +790,16 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Verification and limits
 - Scoped counting checks were run on its feature branch. The consolidated branch must still establish exact-commit CI, warmed offline and wider workstation results. No deployment or classroom readiness is implied.
+
+## Message 25 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `f996726`
+> **Scope:** Planning only; no runtime, Junior, or production changes.
+
+### Changes made
+- Added the [learning-first implementation plan](docs/advis-learning-first/IMPLEMENTATION_PLAN.md), [repository coverage](docs/advis-learning-first/REPOSITORY_COVERAGE.md) and [dedicated review handoff](docs/advis-learning-first/AI_CHAT.md).
+
+### Verification and next safe action
+- Full tracked-tree inventory and bounded source assessment; coverage distinguishes structural from semantic review. Exact baseline and Junior browser pipelines remain red. No implementation, new tests, images or deploy. Independently audit the planning branch, then get approval for actual visual references before writing code.
