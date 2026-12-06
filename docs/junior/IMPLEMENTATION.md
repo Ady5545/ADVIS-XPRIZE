@@ -18,3 +18,7 @@ Run npm run test:junior, npx tsc --noEmit --pretty false, npm run build, npm run
 
 ## Source review and refinement
 The initial commit was reviewed against the source and corrected to include an explicit Watch-stage demonstration, keyboard-accessible markable counters, crossed-out objects on subtraction reveal, a no-op when reselecting the current mode, and sequential progress protection. Verification is not claimed until checks run.
+
+## Design research
+
+See [Attention, learning and CoComelon](ATTENTION_AND_LEARNING.md) for the Grade 1 evidence review, proposed counting pilot, and evaluation gates. This is research, not shipped lesson behavior.

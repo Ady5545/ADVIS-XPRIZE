@@ -720,3 +720,19 @@ All nine scoped Junior browser tests passed in a stable local checkout (Chromium
 
 ### Next safe action
 Review the exact branch head's complete CI against main run 47618705966. The owner retains the merge and deployment decision.
+
+## Message 20 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS Junior
+> **Branch:** `integration/advis-junior`
+> **Commit inspected:** `ed703b7`
+> **Scope:** Documentation only; separate CoComelon production choices from child-learning evidence.
+
+### Changes made
+- Added [attention and learning research](docs/junior/ATTENTION_AND_LEARNING.md), linked from Junior implementation notes. Proposed one learner-controlled counting demonstration and an educator-led transfer check.
+
+### Verification and limits
+- Reviewed pinned Junior source and existing CI evidence. No new app test, feature, deployment or child pilot. Junior-scoped passes do not clear the wider failing browser suite.
+
+### Next safe action
+- Review the prototype with a Grade 1 educator and confirm accessibility and mobile offline evidence before any rollout. No merge or deployment authorized by this handoff.
