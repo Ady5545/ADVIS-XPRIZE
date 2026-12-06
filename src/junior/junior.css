@@ -133,3 +133,49 @@
   .jr-count-actions .jr-primary{min-width:420px}
   .jr-count-actions .jr-secondary{min-width:332px}
 }
+
+/* A different screen, not an overlay: projected activity and teacher prep never co-render. */
+.junior-root[data-jr-suspended]{visibility:hidden!important}
+.jr-prep{max-width:1000px;margin:0 auto}
+.jr-prep-header{padding:24px;border:2px solid #c9dfb7;border-radius:24px;background:#e9f5d7}
+.jr-prep-header h1{font-size:clamp(2rem,3.5vw,3rem)}
+.jr-prep-header [role="note"]{margin-top:12px;max-width:50ch;color:#3c5138}
+.jr-prep-lesson{display:flex;align-items:center;gap:14px;margin-top:22px;padding:14px;background:#fffdf8;border:1px solid #c9dfb7;border-radius:18px}
+.jr-prep-lesson p,.jr-projection-cue{color:var(--jr-muted)}
+.jr-prep-body ol{display:grid;gap:8px;margin:0;padding-inline-start:24px}
+.jr-prep-body li span{display:block}
+.jr-prep-body .jr-teacher{margin:0}
+.jr-prep-body{display:grid;gap:16px;margin-top:16px}
+.jr-prep-actions{justify-content:flex-start}
+.jr-projection .jr-feedback{min-height:0}
+.jr-projection-feedback h2{font-size:1.35rem}
+.jr-correct-label{display:block;font-size:.72em;letter-spacing:.015em}
+.jr-classroom-finish p{margin:6px 0 12px;color:var(--jr-muted)}
+@media(min-width:900px){
+  .jr-prep-header{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:28px;padding:32px}
+  .jr-prep-lesson{margin-top:0}
+  .jr-prep-body{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+  .jr-prep-body .jr-teacher{padding:24px}
+  .jr-classroom .jr-projection{padding:clamp(20px,3vw,35px)}
+  .jr-projection-cue{margin-top:12px}
+}
+
+
+@media(min-width:900px) and (max-height:820px){
+  .jr-classroom-lesson .jr-main{padding-top:18px;padding-bottom:18px}
+  .jr-classroom-lesson .jr-activity-top{margin-bottom:12px}
+  .jr-classroom-lesson .jr-projection{padding:18px}
+  .jr-classroom-lesson .jr-projection h1{font-size:clamp(2.1rem,3.5vw,2.8rem);margin-bottom:10px}
+  .jr-classroom-lesson .jr-projection .jr-groups{margin-block:12px}
+  .jr-classroom-lesson .jr-projection .jr-group{padding:10px 8px}
+  .jr-classroom-lesson .jr-projection .jr-group .jr-art{width:66px}
+  .jr-classroom-lesson .jr-projection .jr-pairs{margin-block:12px;padding-block:6px}
+  .jr-classroom-lesson .jr-projection .jr-pair{min-height:32px}
+  .jr-classroom-lesson .jr-projection .jr-pair .jr-art{width:31px}
+  .jr-classroom-lesson .jr-projection .jr-answers{margin-block:12px}
+  .jr-classroom-lesson .jr-projection .jr-answer{padding:8px}
+  .jr-classroom-lesson .jr-projection .jr-actions{margin-top:10px}
+}
+
+/* Avoid browser anchoring to the former reveal control after the visual swaps. */
+.junior-root.jr-classroom-lesson{overflow-anchor:none}

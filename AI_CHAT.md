@@ -905,3 +905,19 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Next safe action
 - Use current desktop-only plans for the next scoped implementation handoff; no change to app code, test suite or hosted state in this commit.
+
+
+## Message 32 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `92493754` (desktop docs); `e16c8f5` remains main.
+> **Scope:** Desktop-only curated implementation based on the existing app; no reference-image handoff.
+
+### Changes and verification
+- Added explicit desktop Home and curated Learn document modes. The unchanged root/default still opens the legacy Spatial Workstation; `?junior=1` retains priority. Home and Learn use local original design, reversible URL navigation and one authored shadow lesson with an answer check. Neither mounts the workstation, Junior, sensors, or a provider, nor registers the legacy service worker. A previously registered worker may still control the same scope.
+- Updated Junior's desktop cards and teacher flow: prep, answer-free projection, explicit reveal, and return/refresh behavior; keep local-only voice, existing solo progress and no classroom student-record writes. No new phone design, runtime provider, Rust, deployment or root flip.
+- Validated 21 exact resolver assertions; scoped TypeScript, six actual desktop Chromium tests and two Vite builds at `/` and `/ADVIS-NCSC/` passed in an integrated rig using real Home/Learn/Junior/entry and a **stand-in Workstation**. Fresh contexts with workers allowed and blocked did not load legacy modules/models on public routes. The actual unchanged pinned worker fetched a synthetic manifest/model on Junior activation; warmed Home and offline Junior reload passed at both roots. The worker data and Workstation fixture are not proof of legacy application parity, upgraded production cache behavior, real host, WebKit, mobile, or school readiness. Full repository validation and independent release review remain outstanding.
+
+### Next safe action
+- Independently review the resulting exact commit, run complete repository validation and establish real legacy behavior before considering any deployment. Main and hosting are unchanged.

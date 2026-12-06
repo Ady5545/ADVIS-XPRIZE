@@ -1,0 +1,7 @@
+:where(html[data-advis-entry='home'], html[data-advis-entry='learn']) {
+  color-scheme: light;
+}
+
+:where(html[data-advis-entry='home'], html[data-advis-entry='learn']) > body {
+  margin: 0;
+}
