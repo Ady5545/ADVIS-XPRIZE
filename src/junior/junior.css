@@ -177,5 +177,12 @@
   .jr-classroom-lesson .jr-projection .jr-actions{margin-top:10px}
 }
 
+/* Keep revealed feedback and its Next control in view on short desktop projectors. */
+@media(min-width:900px) and (max-height:720px){
+  .jr-classroom-lesson .jr-projection:has(.jr-projection-feedback){padding-block:12px}
+  .jr-classroom-lesson .jr-projection:has(.jr-projection-feedback) .jr-answers{margin-block:5px}
+  .jr-classroom-lesson .jr-projection:has(.jr-projection-feedback) .jr-actions{margin-top:6px}
+}
+
 /* Avoid browser anchoring to the former reveal control after the visual swaps. */
 .junior-root.jr-classroom-lesson{overflow-anchor:none}
