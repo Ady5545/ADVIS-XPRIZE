@@ -892,3 +892,16 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Next safe action
 - Use the actual desktop reference files outside Git for scoped implementation on the rebased plan branch; verify launch and baseline separately. No app code, main/Junior ref actions or deploy in this docs commit.
+
+## Message 26 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `56ce0c8`
+> **Scope:** Controlling design direction, docs only.
+
+### Changes made
+- Superseded earlier image recreation instructions. Independent Astra designs from the running existing desktop app and source; record real screenshots only as verification. See the [canonical plan](docs/advis-learning-first/IMPLEMENTATION_PLAN.md) and [review log](docs/advis-learning-first/AI_CHAT.md).
+
+### Next safe action
+- Use current desktop-only plans for the next scoped implementation handoff; no change to app code, test suite or hosted state in this commit.
