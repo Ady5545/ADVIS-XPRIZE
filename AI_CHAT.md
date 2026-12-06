@@ -750,3 +750,16 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Verification and limits
 - Inspected the 1586×992 reference image and kept the design screenshot out of the app bundle. An isolated build of the actual Junior module passed strict TypeScript, Vite production build and Playwright Chromium desktop (1586×992) and 360/390 px checks: sequential ordinal, keyboard, focus, solo resume, Show total, and classroom no-record writes. Visually compared desktop and phone screenshots against the reference; maintained the app’s existing header. Full repo CI, production service-worker flow, physical devices and mobile offline were not rerun. Verify the exact commit before any merge; prior integration’s wider browser checks remain red.
+
+## Message 22 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS Junior
+> **Branch:** `feat/junior-count-with-me`
+> **Commit inspected:** `be6af5b`
+> **Scope:** Avoid pre-disclosing the Watch answer to screen reader users.
+
+### Changes made
+- Neutral group and uncounted-star labels; counted stars still announce their ordinal. Added a pre-count accessibility-name assertion, with no visual changes.
+
+### Verification and limits
+- Scoped TypeScript, Vite build and Chromium checks rerun; full repo and offline checks remain pending.

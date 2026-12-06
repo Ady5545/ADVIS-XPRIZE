@@ -160,17 +160,18 @@ test('Count with me Watch recreates the one-star reference and counts only on de
   await page.goto('/?junior=1');
   await page.getByRole('button',{name:/Maths World/}).click();
   await page.getByRole('button',{name:/Count with me/}).click();
-  const stars = page.getByRole('group',{name:'Three stars to count'});
+  const stars = page.getByRole('group',{name:'Stars to count'});
   const status = page.getByRole('status').filter({hasText:/counted/});
   const count = page.getByRole('button',{name:'Count next star'});
   await expect(status).toHaveText('0 counted');
-  await expect(stars.getByRole('img',{name:/not counted/})).toHaveCount(3);
+  await expect(stars.getByRole('img',{name:'Uncounted star',exact:true})).toHaveCount(3);
+  await expect(stars.getByRole('img',{name:/\d/})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'3',exact:true})).toHaveCount(0);
   await count.focus();
   await count.press('Enter');
   await expect(status).toHaveText('1 counted');
   await expect(stars.getByRole('img',{name:'Star 1, counted',exact:true})).toHaveText('1');
-  await expect(stars.getByRole('img',{name:/not counted/})).toHaveCount(2);
+  await expect(stars.getByRole('img',{name:'Uncounted star',exact:true})).toHaveCount(2);
   await testInfo.attach('count-watch-desktop-reference-state',{body:await page.screenshot(),contentType:'image/png'});
   for(const width of [360,390]){
     await page.setViewportSize({width,height:844});

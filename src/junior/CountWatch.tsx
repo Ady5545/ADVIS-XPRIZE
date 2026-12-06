@@ -39,8 +39,8 @@ export function CountWatch({heading,prompt,voiceNotice,readAloud,explanation,rev
       </button>}
     </div>
     {voiceNotice&&<p role="status">{voiceNotice}</p>}
-    <div className="jr-count-stars" role="group" aria-label="Three stars to count">
-      {stars.map(n=><div className="jr-count-star" key={n} role="img" aria-label={n<=shown?`Star ${n}, counted`:`Star ${n}, not counted`}>
+    <div className="jr-count-stars" role="group" aria-label="Stars to count">
+      {stars.map(n=><div className="jr-count-star" key={n} role="img" aria-label={n<=shown?`Star ${n}, counted`:'Uncounted star'}>
         <svg viewBox="0 0 200 192" aria-hidden="true">
           <path d="M94 9Q100-2 106 9L132 60L190 69Q199 70 196 78L152 122L165 181Q167 191 157 188L100 158L43 188Q33 191 35 181L48 122L4 78Q1 70 10 69L68 60Z" fill="#ffd431" stroke="#815817" strokeWidth="4.5" strokeLinejoin="round"/>
         </svg>
