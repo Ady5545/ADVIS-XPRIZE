@@ -33,8 +33,9 @@ The owner narrowed the port to **the performance-heavy parts of the site only**.
 | Wave | Module | Seam | Status |
 |---|---|---|---|
 | 1 | `src/pattern/drape.ts` (cloth solver) | `drape.worker.ts` | **Phases 1–5 done**: `rust/advis-drape/`. Cut-over complete: `drape.ts` deleted, the worker runs the wasm, built on every deploy. `npm run test:drape-parity` compares against the frozen TypeScript oracle `scripts/fixtures/drape-reference.json` (56 inputs, 52,224 Float32 elements, 0 mismatching). |
-| 2 | AVR emulator | `loadHex` in `src/electronics/avr.ts` | Proposed, pending owner approval: a cycle-exact Rust ATmega328P core (CPU, timers, GPIO, USART) verified against `avr8js` step by step. Moving it off the main thread into a worker removes the freezes independently. |
-| — | `RoundedBox` creased-normal cost on model load | generators | Not a Rust candidate (fix by caching geometry in TypeScript) |
+| — | `RoundedBox` creased-normal cost on model load | generators | **Done in TypeScript** (not Rust): `src/generators/SharedRoundedBox.tsx` shares one geometry per size; `toCreasedNormals` time on V12 open ~355 → ~32 ms; geometry identical to drei (101 parameter sets) |
+| — | AVR emulator off the main thread | `src/electronics/avr.worker.ts` | **Done in TypeScript**: on-demand worker; trace freeze 734 ms → sandbox floor; parity 51,163 comparisons |
+| 2 | AVR emulator in Rust | `rust/advis-avr/` | Phase-1 gate running: CPU-only core, 0 mismatches against avr8js and ≥ 2× faster, or stop |
 
 ## Blockers before any cut-over (phase 5)
 

@@ -1034,3 +1034,16 @@ The owner's separate, explicitly directed performance-only Rust programme is in 
 2. Delete `perf/rustforge-fast-anything`. It is fully merged.
 
 **Known issue:** the e2e test "only explicitly sent valid signals reach robots…" times out in this sandbox (software WebGL). The electronics code and spec are identical to main, and it also fails on the pre-change build.
+
+## Message 44 — Claude (`2026-12-07`) — stage: RoundedBox sharing done
+
+- **Committed:** `SharedRoundedBox`, which replaces drei `RoundedBox` at all 103 call sites in 8 generator files.
+- **Geometry:** identical to drei 10.7.8 for 101 parameter sets (`npm run test:shared-rounded-box`, now in `lint`).
+- **Speed:** `toCreasedNormals` self time on V12 open went from about 355 ms to about 32 ms.
+- **Visual check:** the V8 render is pixel-identical. V12 screenshots could not be frozen, so V12 relies on the exact geometry equality.
+- **Not converted:** `SteeringPrecision`, `PmsmPrecision`, `DifferentialPrecision`, `GearboxPrecision` and `SpatialObjectEngine` still use drei's `RoundedBox`. Converting them is optional follow-up.
+- **Pre-existing e2e timeout:** `learning-workflows.spec.ts:9` also fails on a clean HEAD.
+
+**Left:**
+- The Rust AVR phase-1 gate is running (uncommitted `rust/advis-avr/`).
+- Owner decisions from Message 43 are still open: whether to keep the cloth-drape cut-over or restore the TS behind a flag, and deleting `perf/rustforge-fast-anything`, which is safe.
