@@ -213,7 +213,7 @@ export function ParametricInnovationLab() {
 
         <div className="flex flex-col rounded-xl overflow-hidden border border-blue-200/20 bg-slate-950">
           <div className="min-h-[280px] h-[34vh] flex-auto">
-          <Canvas camera={{ position: [2.8, 2.4, 3.5], fov: 42 }} dpr={[1, 1.7]}>
+          <Canvas frameloop="demand" camera={{ position: [2.8, 2.4, 3.5], fov: 42 }} dpr={[1, 1.7]}>
             <color attach="background" args={['#020617']} />
             <ambientLight intensity={0.5} />
             <directionalLight position={[4, 6, 3]} intensity={2} />

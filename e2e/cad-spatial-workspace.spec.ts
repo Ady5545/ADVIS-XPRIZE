@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+const viewport = { width: 1366, height: 768 };
+
 const cubeObj = [
   'o ADVIS Test Cube',
   'v -1 -1 -1',
@@ -18,9 +20,20 @@ const cubeObj = [
   'f 5 1 4 8',
 ].join('\n');
 
-test('CAD Lab fullscreen contains the full workspace and restores it on Escape', async ({ page }) => {
+// A separate named face makes selection observable independently of the
+// default, first component. OBJ indices continue across object declarations.
+const assemblyObj = [
+  cubeObj,
+  'o ADVIS Test Marker',
+  'v 2 0 0',
+  'v 2.25 0 0',
+  'v 2 0.25 0',
+  'f 9 10 11',
+].join('\n');
+
+test('CAD Lab native fullscreen fits the viewport and restores the imported workspace', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.setViewportSize(viewport);
   await page.goto('/');
 
   const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
@@ -30,62 +43,48 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await expect(workspace).toBeVisible();
 
   await workspace.locator('input[type="file"]').first().setInputFiles({
-    name: 'advis-test-cube.obj',
+    name: 'advis-test-assembly.obj',
     mimeType: 'text/plain',
-    buffer: Buffer.from(cubeObj),
+    buffer: Buffer.from(assemblyObj),
   });
 
   await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
   await expect(workspace.getByText('Section plane', { exact: true })).toBeVisible();
   await expect(workspace.getByText('Mesh generated', { exact: true })).toBeVisible();
-  const normalBounds = await page.evaluate(() => {
-    const element = document.querySelector<HTMLElement>('[data-cad-workspace="true"]');
-    if (!element) throw new Error('CAD workspace was removed before baseline measurement.');
-    const { x, y, width, height } = element.getBoundingClientRect();
-    return { x, y, width, height };
-  });
+  const normalBounds = await workspace.boundingBox();
+  if (!normalBounds) throw new Error('CAD workspace is not measurable before fullscreen.');
   expect(normalBounds.height).toBeGreaterThan(0);
 
   await workspace.locator('[data-cad-lab-header]').getByRole('button', { name: 'Open full screen' }).click({ timeout: 15_000 });
-  await expect(workspace).toHaveAttribute('data-fullscreen', 'true');
-  // Fullscreen puts the workspace in the browser top layer. Its surrounding
-  // dialog becomes inert, so keep locating the workspace from the page root.
-  const fullscreenWorkspace = page.locator('[data-cad-workspace="true"]');
-  await expect(fullscreenWorkspace.locator('[data-cad-lab-header]').getByRole('button', { name: 'Exit full screen' })).toBeInViewport();
-  const fullscreenBounds = await page.evaluate(() => {
-    const element = document.querySelector<HTMLElement>('[data-cad-workspace="true"]');
-    if (!element) throw new Error('CAD workspace was removed after fullscreen entry.');
-    const { x, y, width, height } = element.getBoundingClientRect();
-    return { x, y, width, height };
-  });
-  expect(fullscreenBounds.width).toBeGreaterThan(normalBounds.width);
-  expect(fullscreenBounds.height).toBeGreaterThan(normalBounds.height);
-  expect(await fullscreenWorkspace.evaluate((element) => getComputedStyle(element).position)).toBe('fixed');
-  await expect(fullscreenWorkspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
-  await expect(fullscreenWorkspace.getByText('Section plane', { exact: true })).toBeVisible();
-  await expect(fullscreenWorkspace.getByText('Mesh generated', { exact: true })).toBeVisible();
-  await expect(fullscreenWorkspace.getByText('Bounding Size', { exact: true })).toBeVisible();
+  await expect(workspace).toHaveAttribute('data-cad-fullscreen-mode', 'native');
+  // The normal dialog scrolls. Fullscreen must fit the viewport even if the
+  // unscrolled content was taller than the screen.
+  await expect.poll(() => workspace.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
+  await expect(workspace.locator('[data-cad-lab-header]').getByRole('button', { name: 'Exit full screen' })).toBeInViewport();
+  expect(await workspace.evaluate((element) => getComputedStyle(element).position)).toBe('fixed');
+  await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
+  await expect(workspace.getByText('Section plane', { exact: true })).toBeVisible();
+  await expect(workspace.getByText('Mesh generated', { exact: true })).toBeVisible();
+  await expect(workspace.getByText('Bounding Size', { exact: true })).toBeVisible();
 
-  await page.keyboard.press('Escape');
-  await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'false');
-  await expect(fullscreenWorkspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
-  await expect(fullscreenWorkspace.getByText('Bounding Size', { exact: true })).toBeVisible();
-  expect(await fullscreenWorkspace.evaluate((element) => getComputedStyle(element).position)).not.toBe('fixed');
-  const restoredBounds = await page.evaluate(() => {
-    const element = document.querySelector<HTMLElement>('[data-cad-workspace="true"]');
-    if (!element) throw new Error('CAD workspace was removed after fullscreen exit.');
-    const { x, y, width, height } = element.getBoundingClientRect();
-    return { x, y, width, height };
-  });
+  // Browser chrome owns native Escape. Exercise its fullscreenchange event
+  // through the browser API, then exercise the workspace's own exit button.
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(workspace).toHaveAttribute('data-fullscreen', 'false');
+  await expect(workspace.getByText('MODEL LOADED', { exact: true })).toBeVisible();
+  await expect(workspace.getByText('Bounding Size', { exact: true })).toBeVisible();
+  expect(await workspace.evaluate((element) => getComputedStyle(element).position)).not.toBe('fixed');
+  const restoredBounds = await workspace.boundingBox();
+  if (!restoredBounds) throw new Error('CAD workspace is not measurable after fullscreen.');
   expect(Math.abs(restoredBounds.width - normalBounds.width)).toBeLessThanOrEqual(2);
   expect(Math.abs(restoredBounds.height - normalBounds.height)).toBeLessThanOrEqual(2);
 
   await workspace.locator('[data-cad-lab-header]').getByRole('button', { name: 'Open full screen' }).click({ timeout: 15_000 });
-  await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'true');
+  await expect(workspace).toHaveAttribute('data-fullscreen', 'true');
   await page.getByRole('button', { name: 'Exit full screen' }).click();
-  await expect(fullscreenWorkspace).toHaveAttribute('data-fullscreen', 'false');
+  await expect(workspace).toHaveAttribute('data-fullscreen', 'false');
 
-  await workspace.getByLabel('Section plane').check();
+  await workspace.getByRole('checkbox', { name: 'Section plane', exact: true }).check();
   const sectionAxis = workspace.getByLabel('Section plane axis');
   await sectionAxis.selectOption('z');
   await expect(sectionAxis).toHaveValue('z');
@@ -107,7 +106,7 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await workspace.getByRole('button', { name: 'Close component colors' }).click();
 
   await workspace.getByRole('button', { name: 'PARTS CATALOGUE' }).click();
-  await expect(workspace.locator('[role="complementary"]').getByText('AUTOMATIC PARTS CATALOGUE')).toBeVisible();
+  await expect(workspace.getByRole('complementary').getByText('AUTOMATIC PARTS CATALOGUE')).toBeVisible();
   await workspace.getByRole('button', { name: 'Close parts catalogue' }).click();
 
   await workspace.getByRole('button', { name: /DISTANCE/ }).click();
@@ -117,8 +116,11 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
   await workspace.getByRole('button', { name: 'Zoom in' }).click();
   await workspace.getByRole('button', { name: 'Zoom out' }).click();
   await workspace.getByRole('button', { name: 'Fit model and reset camera' }).click();
-  await workspace.evaluate(() => window.dispatchEvent(new CustomEvent('advis:cad-component-query', { detail: { query: 'select ADVIS Test Cube' } })));
-  await expect(workspace.getByText('COMPONENT WORKSPACE', { exact: true })).toBeVisible();
+  await workspace.evaluate(() => window.dispatchEvent(new CustomEvent('advis:cad-component-query', { detail: { query: 'select ADVIS Test Marker' } })));
+  await expect(workspace.getByRole('button', { name: /EXPLORER/ })).toHaveAttribute('aria-expanded', 'false');
+  await workspace.getByRole('button', { name: /EXPLORER/ }).click();
+  await expect(workspace.getByRole('textbox', { name: 'Component name' })).toHaveValue('ADVIS Test Marker');
+  await workspace.getByRole('button', { name: 'Close component colors' }).click();
 
   await workspace.getByLabel('Import comparison model').setInputFiles({
     name: 'advis-test-cube-comparison.obj',
@@ -149,7 +151,7 @@ test('CAD Lab fullscreen contains the full workspace and restores it on Escape',
 
 test('CAD fullscreen fallback fills the viewport and Escape restores the imported workspace', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.setViewportSize(viewport);
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: /CAD Reference Lab/i }).click();
   const workspace = page.locator('[data-cad-workspace="true"]');
@@ -161,13 +163,8 @@ test('CAD fullscreen fallback fills the viewport and Escape restores the importe
   });
   const header = workspace.locator('[data-cad-lab-header]');
   await header.getByRole('button', { name: 'Open full screen' }).click({ timeout: 15_000 });
-  await expect(workspace).toHaveAttribute('data-fullscreen', 'true');
-  const bounds = await workspace.boundingBox();
-  expect(bounds).not.toBeNull();
-  expect(Math.abs(bounds!.x)).toBeLessThanOrEqual(2);
-  expect(Math.abs(bounds!.y)).toBeLessThanOrEqual(2);
-  expect(bounds!.width).toBeGreaterThanOrEqual(1364);
-  expect(bounds!.height).toBeGreaterThanOrEqual(766);
+  await expect(workspace).toHaveAttribute('data-cad-fullscreen-mode', 'fallback');
+  await expect.poll(() => workspace.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
   await expect(header.getByRole('button', { name: 'Exit full screen' })).toBeInViewport();
   await page.keyboard.press('Escape');
   await expect(workspace).toHaveAttribute('data-fullscreen', 'false');

@@ -93,37 +93,34 @@ export function CADLab() {
     return () => document.removeEventListener('fullscreenchange', syncFullscreen);
   }, []);
 
+  const exitFullscreen = useCallback(async () => {
+    if (document.fullscreenElement && document.fullscreenElement === workspaceRef.current) {
+      try {
+        await document.exitFullscreen();
+      } catch (error) {
+        console.error('CAD workspace fullscreen exit failed', error);
+      }
+    }
+    setFullscreenFallback(false);
+  }, []);
+
   useEffect(() => {
-    if (!fullscreenFallback) return;
-    const exitFallback = (event: KeyboardEvent) => {
+    if (!isFullscreen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
-      setFullscreenFallback(false);
+      void exitFullscreen();
     };
-    window.addEventListener('keydown', exitFallback, true);
-    return () => window.removeEventListener('keydown', exitFallback, true);
-  }, [fullscreenFallback]);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [isFullscreen, exitFullscreen]);
 
-  const toggleFullscreen = useCallback(async () => {
+  const enterFullscreen = useCallback(async () => {
     const workspace = workspaceRef.current;
     if (!workspace) return;
 
-    if (fullscreenFallback) {
-      setFullscreenFallback(false);
-      return;
-    }
-
     try {
-      if (document.fullscreenElement === workspace) {
-        try {
-          await document.exitFullscreen();
-          setFullscreen(false);
-        } catch (error) {
-          console.error('CAD workspace fullscreen exit failed', error);
-        }
-        return;
-      }
       if (document.fullscreenElement) return;
       if (typeof workspace.requestFullscreen === 'function') {
         await workspace.requestFullscreen({ navigationUI: 'hide' });
@@ -136,7 +133,7 @@ export function CADLab() {
       console.error('CAD workspace fullscreen request failed', error);
       setFullscreenFallback(true);
     }
-  }, [fullscreenFallback]);
+  }, []);
 
   return (
     <div
@@ -161,7 +158,7 @@ export function CADLab() {
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void toggleFullscreen()} aria-label={isFullscreen ? 'Exit full screen' : 'Open full screen'} title={isFullscreen ? 'Exit full screen' : 'Open full screen'} aria-pressed={isFullscreen} className="inline-flex items-center justify-center gap-2 px-3 py-2">
+          <button type="button" onClick={isFullscreen ? exitFullscreen : enterFullscreen} aria-label={isFullscreen ? 'Exit full screen' : 'Open full screen'} title={isFullscreen ? 'Exit full screen' : 'Open full screen'} aria-pressed={isFullscreen} className="inline-flex items-center justify-center gap-2 px-3 py-2">
             {isFullscreen ? <Minimize2 size={16} aria-hidden="true" /> : <Expand size={16} aria-hidden="true" />}
             <span>{isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}</span>
           </button>
