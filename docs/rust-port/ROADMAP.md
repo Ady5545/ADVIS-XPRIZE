@@ -24,7 +24,7 @@ rewrite-rs/skills @ `3401e96`).
 
 | Wave | Modules | Seam | Status |
 |---|---|---|---|
-| 1 | `src/pattern/drape.ts` (cloth solver) | `drape.worker.ts` | **Phases 1–4 in progress**: `rust/advis-drape/`, `npm run test:drape-parity` |
+| 1 | `src/pattern/drape.ts` (cloth solver) | `drape.worker.ts` | **Phases 1–4 done, audited**: `rust/advis-drape/`, `npm run test:drape-parity` (56 inputs, 52,224 Float32 elements, 0 differences). Cut-over waits on the toolchain decision below. |
 | 2 | `electronics/CircuitModel` + `CircuitSolver` (nodal analysis), `Sequencer`, `sketch` (Arduino subset interpreter) | `ElectronicsBench` imports | Not started |
 | 3 | `scientific/SimulationEngine`, `V8Kinematics`, `V8AudioMath`, `domains/AnalyticalModels`, `cad/CadExplosionMath` | Their module exports | Not started |
 | 4 | `LearnEngine/ValenceValidator`, `shared/chemistry-contract.mjs`, `study/matcher` | Their module exports. The chemistry contract also runs on the server. | Not started |

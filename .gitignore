@@ -16,3 +16,7 @@ bun.lock
 !.env.example
 public/mediapipe/
 public/ocr/
+
+# Rust/WASM drape port
+rust/advis-drape/target/
+rust/advis-drape/pkg/

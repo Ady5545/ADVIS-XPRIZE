@@ -39,6 +39,7 @@
     "test:pattern-drafting": "node scripts/test-pattern-drafting.mjs",
     "test:avr": "node scripts/test-avr.mjs",
     "test:drape": "node scripts/test-drape.mjs",
+    "test:drape-parity": "node scripts/test-drape-parity.mjs",
     "test:sequencer": "node scripts/test-sequencer.mjs",
     "test:bench-examples": "node scripts/test-bench-examples.mjs",
     "test:sketch": "node scripts/test-sketch.mjs",
