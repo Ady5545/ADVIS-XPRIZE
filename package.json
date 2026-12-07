@@ -50,6 +50,8 @@
     "test:flow": "node scripts/test-flow-scenarios.mjs",
     "test:practice-index": "node scripts/test-practice-index.mjs",
     "test:circuit": "node scripts/test-circuit-solver.mjs",
+    "test:circuit-parity": "node scripts/test-circuit-parity.mjs",
+    "build:circuit-wasm": "node scripts/build-circuit-wasm.mjs",
     "test:workstation-experiments": "node scripts/test-workstation-experiments.mjs"
   },
   "keywords": [

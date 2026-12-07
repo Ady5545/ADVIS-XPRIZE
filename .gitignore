@@ -20,3 +20,7 @@ public/ocr/
 # Rust/WASM drape port
 rust/advis-drape/target/
 rust/advis-drape/pkg/
+
+# Rust/WASM builds (npm run build:circuit-wasm)
+rust/advis-circuit/pkg/
+rust/advis-circuit/target/
