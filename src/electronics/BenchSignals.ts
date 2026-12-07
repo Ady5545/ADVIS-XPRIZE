@@ -2,7 +2,7 @@ import type { Circuit } from './CircuitModel';
 import { solveCircuit } from './CircuitSolver';
 import { connectPins, SEQUENCER_PINS, type PinConnection } from './Sequencer';
 import type { CompiledProgram } from './sketch';
-import { playbackLimitMs } from './playback';
+import { playbackLimitMs, whenReady } from './playback';
 import { MAX_ROBOT_PIN_HISTORY_MS, ROBOT_PIN_HISTORY_STEP_MS, type RobotPinHistory } from './robotBridge';
 
 interface PreparationOptions {
@@ -31,6 +31,9 @@ export async function prepareBenchSignals(
   };
 
   for (let timeMs = 0; ; timeMs = Math.min(durationMs, timeMs + stepMs)) {
+    checkCancelled();
+    // A .hex is emulated in a worker; wait for it to reach this sample instead of reading a stale state.
+    await whenReady(program, timeMs, options.signal);
     checkCancelled();
     const pins = program.pinsAt(timeMs);
     const coupled = connectPins(circuit, connections, pins);

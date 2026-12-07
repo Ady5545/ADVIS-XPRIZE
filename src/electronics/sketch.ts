@@ -10,9 +10,24 @@ import { parseProgramText, stateAt, type PinStates } from './Sequencer';
 
 export const SKETCH_LIMITS = { maxChars: 8192, maxOps: 200_000, maxMs: 60_000, maxCallDepth: 32, maxSerialLines: 500, maxArray: 64, maxNesting: 40 } as const;
 
+/**
+ * Present only on programs computed off the main thread (a .hex on the emulated chip). Reads past the
+ * frontier return the state at the frontier, so callers check isReady(t) and show a pending state first.
+ */
+export interface ProgramProgress {
+  frontierMs: () => number;
+  isReady: (timeMs: number) => boolean;
+  subscribe: (listener: () => void) => () => void;
+}
+
 export type CompiledProgram =
   | { error: string }
-  | { error: null; pinsAt: (timeMs: number) => PinStates; serialAt: (timeMs: number) => string[]; limitMs: number | null };
+  | {
+    error: null; pinsAt: (timeMs: number) => PinStates; serialAt: (timeMs: number) => string[]; limitMs: number | null;
+    progress?: ProgramProgress;
+    /** Stops background work when the program is replaced or its screen closes. */
+    dispose?: () => void;
+  };
 
 class SketchError extends Error {}
 const fail = (line: number, message: string): never => { throw new SketchError(`Line ${line}: ${message}`); };
