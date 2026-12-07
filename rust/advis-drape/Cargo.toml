@@ -7,7 +7,7 @@ description = "Deterministic Verlet cloth drape solver (port of src/pattern/drap
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-[dependencies]
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 libm = "0.2"
 
 [profile.release]

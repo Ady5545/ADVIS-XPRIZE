@@ -1079,3 +1079,13 @@ The owner's separate, explicitly directed performance-only Rust programme is in 
 - Delete `perf/rustforge-fast-anything` (safe).
 - Optional: convert the 5 remaining drei `RoundedBox` users.
 - Known sandbox-only e2e timeouts: electronics "only explicitly sent valid signals…" and `learning-workflows.spec.ts:9`.
+
+## Message 47 — Claude (`2026-12-07`) — stage: fix failing Vercel previews
+
+- **Symptom:** every Vercel preview since `4ad8963` (the drape cut-over) failed. The logs are not accessible from this session, because the Vercel connector lacks the `ady19` team grant.
+- **Reproduced:** in an `amazonlinux:2023` container (the image Vercel builds on), which has no `cc`/`gcc`, `rust/advis-drape` failed with ``linker `cc` not found`` while building the `libm` build script. `rust/advis-avr` built fine there.
+- **Fix:** `libm` is now a non-wasm dependency only. In wasm, std `sin`/`atan2` lower to compiler-builtins' vendored libm, and native builds keep `libm` for V8 fidelity.
+  - Both crates now build in the container without a C compiler.
+  - Drape parity is still 0 mismatches against the frozen TS fixture.
+  - Cargo checks pass.
+- **Not verified here:** the rustup download on Vercel itself (`sh.rustup.rs` is blocked from this sandbox). Confirm the next Vercel preview status.

@@ -100,6 +100,24 @@ impl fmt::Display for DrapeError {
 
 impl std::error::Error for DrapeError {}
 
+// wasm32 uses std (compiler-builtins' vendored libm) because Vercel has no C toolchain to build the libm crate's build script.
+#[cfg(target_arch = "wasm32")]
+fn sin(x: f64) -> f64 {
+    x.sin()
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn sin(x: f64) -> f64 {
+    libm::sin(x)
+}
+#[cfg(target_arch = "wasm32")]
+fn atan2(y: f64, x: f64) -> f64 {
+    y.atan2(x)
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn atan2(y: f64, x: f64) -> f64 {
+    libm::atan2(y, x)
+}
+
 // JS `Math.min` / `Math.max` semantics for NaN (propagates) — Rust's f64::min/max ignore NaN.
 fn js_min(a: f64, b: f64) -> f64 {
     if a.is_nan() || b.is_nan() {
@@ -249,11 +267,9 @@ pub fn drape(patches: &[Patch], opts: &DrapeOptions) -> Result<Vec<Vec<f32>>, Dr
         .collect();
     for i in (0..count).filter(|&i| !pinned[i]) {
         // A fixed ripple that grows towards the hem gives gravity somewhere to start folds.
-        let angle = libm::atan2(start[3 * i + 2], start[3 * i]);
-        let ripple = 1.0
-            + 0.05
-                * js_min(1.0, (pinned_above - start[3 * i + 1]) / 40.0)
-                * libm::sin(angle * 11.0);
+        let angle = atan2(start[3 * i + 2], start[3 * i]);
+        let ripple =
+            1.0 + 0.05 * js_min(1.0, (pinned_above - start[3 * i + 1]) / 40.0) * sin(angle * 11.0);
         pos[3 * i] *= ripple;
         pos[3 * i + 2] *= ripple;
     }

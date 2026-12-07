@@ -39,6 +39,7 @@ Extra Rust tests: `js_round_matches_spec`, `hypot_matches_known_v8_values`, `emp
 - `bodyAt` is not a callback: only the worker's elliptical profile exists in Rust.
 - Weld key is f64 bits of the rounded cell rather than a decimal string; equivalent for finite input
   (including huge values, where `i64` would saturate).
+- Math source is target-specific: wasm32 builds call `f64::sin`/`f64::atan2` from std (compiler-builtins' vendored musl/fdlibm libm) while native builds use the `libm` crate (a `cfg(not(wasm32))` dependency). Vercel's build image has no C compiler, and libm's build script needs a linker, so the wasm build must not depend on it. Both are the same fdlibm algorithms; bit-exactness with V8 is proven by `npm run test:drape-parity`.
 
 ## Quirks kept
 
