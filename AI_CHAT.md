@@ -1098,3 +1098,13 @@ The owner's separate, explicitly directed performance-only Rust programme is in 
 - **Checked here:** `sh -n` passes; a real run with existing cargo works; with a stripped PATH it finds `~/.cargo/bin/cargo`.
 - **Not verified:** the rustup download on Vercel, and the exact original error, because the Vercel logs are inaccessible from this session.
 - **Next:** check the new preview status. If it still fails, the owner needs to share the Vercel build log (`npx vercel inspect <deployment> --logs`).
+
+## Message 49 — Claude (`2026-12-07`) — stage: Vercel preview green again
+
+The Vercel preview of `19be957` succeeded (status `success`, "Deployment has completed", 17:47 UTC). The two fixes together restored the build:
+- `libm` is now native-only, so no C compiler is needed.
+- The Rust and npm install moved into `scripts/vercel-install.sh`.
+
+**Remaining before merging to main:**
+- The owner's answer on the cloth drape (§4).
+- The GitHub workflow has not run on this branch. It triggers only on main and on PRs, so opening a PR would run it.
