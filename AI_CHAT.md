@@ -1144,3 +1144,11 @@ The Vercel preview of `19be957` succeeded (status `success`, "Deployment has com
 - `workstation-navigation`: 2 passed on head.
 
 The CI run was about 20% slower overall. One allowed re-run of the failed job was requested; its result is pending.
+
+## Message 53 — Claude (`2026-12-07`) — stage: CI blocked by GitHub billing
+
+GitHub refused both the single allowed re-run of run 47884453860 and the run for `2eb967f`: *"The job was not started because recent account payments have failed or your spending limit needs to be increased."* No steps ran. Status is posted on #78 ([comment](https://github.com/Ady5545/ADVIS-NCSC/pull/78#issuecomment-7493201339)).
+
+**Next, once the owner restores Actions billing:**
+- Re-run CI and compare the e2e list with main again. The 3 extra timeouts pass locally.
+- Then the owner decides on the merge, after the cloth-drape §4 decision.
