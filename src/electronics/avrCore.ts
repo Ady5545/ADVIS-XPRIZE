@@ -64,7 +64,15 @@ export interface AvrBatch {
   truncated: boolean;
 }
 
-export function createEmulator(program: Uint16Array) {
+/** What the runner needs from an emulation engine: the avr8js one below or the Rust/WASM one (avrRust.ts). */
+export interface AvrEmulator {
+  runTo(timeMs: number): void;
+  take(): AvrBatch;
+  timeMs(): number;
+}
+export type AvrEmulatorFactory = (program: Uint16Array) => AvrEmulator;
+
+export function createEmulator(program: Uint16Array): AvrEmulator {
   const cpu = new CPU(program);
   for (const config of [timer0Config, timer1Config, timer2Config]) new AVRTimer(cpu, config);
   const portD = new AVRIOPort(cpu, portDConfig);
@@ -198,8 +206,8 @@ export class AvrHistory {
  * furthest time anyone has asked for, then idles until need() raises that.
  */
 export const LOOKAHEAD_MS = 2000;
-export function createRunner(program: Uint16Array, chunkMs = CHUNK_MS, lookaheadMs = LOOKAHEAD_MS) {
-  const emulator = createEmulator(program);
+export function createRunner(program: Uint16Array, chunkMs = CHUNK_MS, lookaheadMs = LOOKAHEAD_MS, make: AvrEmulatorFactory = createEmulator) {
+  const emulator = make(program);
   let target = 0, needMs = 0, frontier = -1, done = false;
   return {
     need: (timeMs: number) => { if (Number.isFinite(timeMs)) needMs = Math.max(needMs, Math.min(MAX_EMULATED_MS, timeMs)); },
@@ -217,8 +225,8 @@ export function createRunner(program: Uint16Array, chunkMs = CHUNK_MS, lookahead
 }
 
 /** The loop the worker runs: emulate CHUNK_MS at a time and hand each batch over. Also used directly by tests. */
-export function runChunked(program: Uint16Array, onBatch: (batch: AvrBatch) => void, shouldStop: () => boolean = () => false, chunkMs = CHUNK_MS) {
-  const emulator = createEmulator(program);
+export function runChunked(program: Uint16Array, onBatch: (batch: AvrBatch) => void, shouldStop: () => boolean = () => false, chunkMs = CHUNK_MS, make: AvrEmulatorFactory = createEmulator) {
+  const emulator = make(program);
   for (let target = 0; !shouldStop(); ) {
     target = Math.min(MAX_EMULATED_MS, target + chunkMs);
     emulator.runTo(target);

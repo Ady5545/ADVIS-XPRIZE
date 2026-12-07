@@ -1,6 +1,7 @@
-# advis-avr: port of the avr8js CPU core to Rust/WebAssembly
+# advis-avr: port of the avr8js ATmega328P emulation (as avrCore wires it) to Rust/WebAssembly
 
-Status: PHASE 1 only (CPU core + differential harness + speed gate). No peripherals yet. Not wired into the app.
+Status: phases 1 and 2 done. CPU core, interrupts, clock events, timers 0-2, GPIO ports D/B, USART0 TX, all behaviour-exact against avr8js.
+Wired into the worker behind an explicit, default-OFF switch (see Integration).
 Source of truth is avr8js 0.21.1 (`node_modules/avr8js/dist/esm/cpu/{instruction,cpu,interrupt}.js`), not the datasheet.
 
 ## Item correspondence
@@ -33,17 +34,87 @@ Source of truth is avr8js 0.21.1 (`node_modules/avr8js/dist/esm/cpu/{instruction
   treats the address as out of range. The harness never generates it.
 - `WDR`, `SLEEP`, `SPM` are no-ops as in avr8js (no watchdog attached).
 
-## Boundary (raw C ABI, no wasm-bindgen)
+## Phase 2: peripherals (src/periph.rs)
 
-`src/wasm.rs` holds every `unsafe` (all with SAFETY comments); the rest of the crate is `#![deny(unsafe_code)]`.
-Exports: `advis_alloc/advis_dealloc`, `advis_avr_new(prog, words)`, `advis_avr_free`, `advis_avr_data` (pointer to the 8448-byte
-data space the host reads/writes in place), `advis_avr_data_len`, `advis_avr_step(cpu, n)`, `advis_avr_run_until(cpu, target_cycles)`,
-`advis_avr_pc/set_pc`, `advis_avr_cycles/set_cycles` (f64).
+| avr8js | Rust (`periph.rs`) |
+| --- | --- |
+| `cpu.pendingInterrupts / nextInterrupt / maxInterrupt`, `setInterruptFlag`, `updateInterruptEnable`, `queueInterrupt`, `clearInterrupt`, `clearInterruptByFlag` | `Periph::{irqs, pending, next_irq, max_irq}` and the same-named `Cpu` methods. Interrupt objects are an `Irq` table (timers 0-2 OVF/OCFA/OCFB, USART RXC/UDRE/TXC, INT0/INT1, PCINT0/PCINT2, plus the two `constant: true` objects `checkExternalInterrupts` queues) addressed by index, so identity-dependent behaviour (INT0/INT1 `constant` mutated in `toggleInterrupt`) is kept |
+| clock-event linked list + `addClockEvent/updateClockEvent/clearClockEvent` | `Periph::events: Vec<(cycle, EventKind)>` sorted, inserted before the first event that is not strictly earlier; `EventKind::{Timer(n), UsartTx}`; `next_event` caches the head cycle |
+| `cpu.tick()` | `Cpu::tick`: at most one due clock event, then the lowest pending interrupt if SREG.I (`take_interrupt` = `avrInterrupt`) |
+| `readHooks / writeHooks` | `flags[256]` (HOOK_READ/HOOK_WRITE per I/O address) checked inline for addresses < 256; the cold `read_hook` / `write_hook` dispatch on the address. A hook returning truthy (store handled) is `true`, falsy (value is then stored) is `false` |
+| `AVRTimer` (timer0Config/timer1Config/timer2Config) | `Timer` + `TCFG`, `timer_count`, `phase_pwm_count`, `timer_updated`, `update_wgm_config`, `check_force_compare`, `update_comp_pin`, the WGM tables |
+| `AVRIOPort` D and B (`portDConfig`, `portBConfig`), INT0/INT1, PCINT0/PCINT2 | `Port`, `write_gpio`, `update_pin_register`, `toggle_interrupt`, `check_external_interrupts`, `timer_override_pin`; the avrCore `watch` listener is inlined in `write_gpio` (`record_pin_change`) |
+| `AVRUSART(cpu, usart0Config, 16 MHz)` | USART hooks in `write_hook`/`read_hook`, `usart_write_udr`, `cycles_per_char` |
+| avrCore listeners / `onByteTransmit` / limits | `Recorder`: pin changes as (f64 ms, u16 mask), serial lines as (f64 ms, text bytes), `MAX_PIN_EVENTS` (4,000,000), `MAX_SERIAL_LINES` (500), `MAX_SERIAL_LINE_CHARS` (200), `MAX_EMULATED_MS` (60,000) enforced in Rust with identical truncation: once the cap is hit `truncated` stops the run loop after the current instruction exactly as `runTo` does, and `done` follows avrCore's `take()` |
+| `runTo(timeMs)` | `Cpu::run_to_ms` (same clamp and `cycles < target` test; `target.ceil()` makes the integer compare identical) |
 
-## Verification
+### Quirks kept (peripherals)
 
-- `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (unit tests: decode, BLINK cycle counts,
-  quirks, negative/NaN pc, out-of-range memory, shim round trip), `cargo build --release --target wasm32-unknown-unknown`.
-- `node scripts/test-avr-rust-parity.mjs` builds the wasm (`scripts/build-avr-wasm.mjs` to `pkg/advis_avr.wasm`, git-ignored),
-  single-steps avr8js (`avrInstruction; tick`) and the Rust CPU in lockstep on BLINK, SERIAL and seeded random streams and compares
-  pc, cycles and the whole data space after EVERY instruction; then runs the speed gate.
+- `TIFR` write hook stores the raw value, so writing 0 to a flag bit also clears it (avr8js does not implement write-1-to-clear
+  by masking); the pending-interrupt entry is only cleared for bits written 1.
+- `PCMSK` hooks call `updateInterruptEnable(PCINT, value)` with the PCMSK value (not PCICR); there is no PCICR hook.
+- `EIFR` ("flag") writes do not store into data; `PCIFR` writes never store (flag clearing only).
+- `UCSRB` write: `setInterruptFlag(UDRE)` on TXEN rising uses the OLD enable bits (data[UCSRB] is stored after).
+- `UCSRA` write keeps only U2X and MPCM, so it clears UDRE/TXC bits in data (pending interrupts are cleared by `clearInterruptByFlag` for TXC only).
+- Timer0/2 `TCCRB` writes run `checkForceCompare` BEFORE `updateWGMConfig` (so FOC acts with the previous mode) and mask FOCA/FOCB
+  out of the stored value; timer1 FOC bits come from `TCCRC` writes (stored unmasked). `compToOverride(0)` is `Enable`, so a
+  FOC with COM = 0 re-enables the pin override.
+- The phase-correct counter captures `ocrA/ocrB/TOP/MAX/tcntUpdated` once before its loop; `TOP` in `count()` is evaluated before
+  `phasePwmCount` (which may change OCR at TOP); `value & MAX` truncates to int32 first.
+- `count()`'s reschedule/`updateDivider` handling, the `external` clock path (INT-like callbacks from `updatePinRegister` with
+  re-entrancy into `timerOverridePin`), and ELPM/`rampz` quirks from phase 1 are unchanged.
+- A NaN `pc` is pushed as 0 when an interrupt is taken (JS `NaN & 0xff`), which also un-sticks the CPU.
+- `XCH`, `PUSH`, `POP`, CALL/RCALL/ICALL/EICALL stack traffic and the interrupt push use RAW data access (no hooks), exactly as
+  avr8js; `IN/OUT/LD/ST/LDS/STS/CBI/SBI/SBIC/SBIS/LAC/LAS/LAT` go through the hooks (SBI/CBI pass their bit mask, which only the PIN hook uses).
+- Out of scope (as in avrCore): receiving (RXC is wired but nothing feeds the receiver; UDR reads return 0), ADC, SPI, TWI, EEPROM,
+  watchdog, port C, the 16-bit timer input capture (no ICP source) and OCRC (timers have none).
+
+### Interfaces added for the host (`src/wasm.rs`)
+
+`advis_avr_new_uno`, `advis_avr_run_to_ms`, `advis_avr_step_tick`, `advis_avr_time_ms`, `advis_avr_done`, `advis_avr_truncated`,
+`advis_avr_pin_len/pin_times/pin_masks` (f64 ms / u16 mask), `advis_avr_lines_len/lines` (records: f64 ms, u16 length, bytes),
+`advis_avr_drain`, and `advis_avr_debug` (flattened internal state for the lockstep harness only). The pointers returned are into the
+Rust vectors: copy them out before the next run or drain.
+
+## Integration (default OFF)
+
+- `src/electronics/avrRust.ts`: `createRustEmulator(wasm, program)` with the shape of avrCore's `createEmulator` (`runTo/take/timeMs`).
+  `avrCore.createRunner` and `runChunked` take an optional factory (default `createEmulator`).
+- `src/electronics/avr.ts`: `ADVIS_AVR_ENGINE: 'js' | 'rust'` read once from `localStorage['advis_avr_engine']` (default `'js'`), posted with the
+  program. `avr.worker.ts` only loads the wasm (`import wasmUrl from '.../advis_avr.wasm?url'`, fetched lazily) when `engine === 'rust'`; if
+  the fetch, compile or CPU creation fails it uses avr8js for that program and logs one console warning. With the flag unset nothing changes.
+- Build: `npm run build:avr-wasm` (in `dev` and `build`, after the drape wasm). The wasm is emitted into `dist/assets` by the `?url` import and
+  is therefore in `precache-manifest.json` through the existing `assets/*.wasm` rule in `vite.config.ts` (verified in a real build).
+
+## Verification (commands and real results)
+
+All from `/home/user/ADVIS-NCSC`; cargo 1.97.0, node 22.23.5.
+
+- `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` (also `--target wasm32-unknown-unknown`), `cargo test` (11 passed),
+  `cargo build --release --target wasm32-unknown-unknown`.
+- `node scripts/test-avr-rust-parity.mjs --parity-only` (phase 1, bare CPU).
+- `node scripts/test-avr-rust-peripherals-parity.mjs` (the full Uno, lockstep): see the numbers in the audit report; includes
+  per-peripheral and per-WGM/prescaler coverage.
+- `node scripts/test-avr-engine-parity.mjs` (batch-for-batch equality of the two engines through avrCore's chunk loop and `createRunner`).
+- Mutation sensitivity (temporary bugs in `periph.rs`, reverted): prescaler `>=` to `>`; event insertion `>=` to `>`; frame symbols without the
+  start bit (wrong UDRE timing); timer event scheduled without reschedule; external-clock edge inverted; `timerUpdated` overflow `>=`;
+  interrupt entry 3 cycles instead of 2; timer modulo `top + 2`; phase-correct direction flipped; all detected. Equivalent mutant (not detectable): setting TXC
+  before UDRE (both flags end up set and queued by address). Not reachable in lockstep: `MAX_PIN_EVENTS` boundary, covered by the RAPID cap case in the engine test.
+- `node scripts/bench-avr-engine.mjs`, `node scripts/bench-avr-engine-browser.mjs`: see the audit report.
+
+## Results (this machine: 4 cores, node 22.23.5, Chromium 1243 headless)
+
+Lockstep (peripherals): 4,130,000 instructions (BLINK, SERIAL, RAPID + 800 random programs, seed 20260608), 0 mismatches; second seed (777, 600
+programs) 1,560,000 instructions, 0 mismatches; every WGM (timer0/2: 0-7, timer1: 0-15) and every prescaler selection 1-7 exercised while running.
+Phase 1 CPU lockstep: 3,405,192 instructions, 0 mismatches. Engine batches: 14 programs / 627 batches equal (`--full`, BLINK and SERIAL to 60 s).
+
+Time to emulate (p50 / p95 ms, 30 iterations each, warm-up excluded; reduction = 1 - rust/js):
+
+| Where | Program | avr8js p50 / p95 | Rust p50 / p95 | reduction p50 / p95 |
+| --- | --- | --- | --- | --- |
+| node, createRunner loop | BLINK 60 s | 20382 / 21884 | 4927 / 5741 | 75.8% / 73.8% |
+| node | SERIAL 60 s | 11957 / 12630 | 2407 / 2643 | 79.9% / 79.1% |
+| node | RAPID to the 4M pin cap | 893 / 1219 | 152 / 249 | 83.0% / 79.6% |
+| Chromium, real Worker (`loadHex`) | BLINK 60 s | 15130 / 16323 | 6236 / 6626 | 58.8% / 59.4% |
+| Chromium | SERIAL 60 s | 9457 / 10694 | 3902 / 4340 | 58.7% / 59.4% |
+| Chromium | RAPID | 527 / 685 | 196 / 246 | 62.8% / 64.1% |

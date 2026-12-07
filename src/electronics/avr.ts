@@ -12,6 +12,19 @@ import type { CompiledProgram } from './sketch';
 
 export { MAX_EMULATED_MS, MAX_HEX_CHARS };
 
+/**
+ * Which engine the worker emulates with: avr8js ('js', the default) or the Rust/WebAssembly port in rust/advis-avr ('rust').
+ * Opt-in only: localStorage['advis_avr_engine'] = 'rust' (read once when this module loads; reload to change it).
+ * If the Rust engine cannot load, the worker falls back to avr8js for that program and logs one console message.
+ */
+export const ADVIS_AVR_ENGINE: 'js' | 'rust' = (() => {
+  try {
+    return globalThis.localStorage?.getItem('advis_avr_engine') === 'rust' ? 'rust' : 'js';
+  } catch {
+    return 'js';
+  }
+})();
+
 export function loadHex(text: string): CompiledProgram {
   let program: Uint16Array;
   try {
@@ -39,7 +52,7 @@ export function loadHex(text: string): CompiledProgram {
     stop();
   };
   history.onNeed = (timeMs) => worker?.postMessage({ need: timeMs });
-  worker.postMessage({ program });
+  worker.postMessage({ program, engine: ADVIS_AVR_ENGINE });
   return {
     error: null,
     get limitMs() { return history.limitMs; },

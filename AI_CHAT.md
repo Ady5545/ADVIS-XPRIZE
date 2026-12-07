@@ -1060,3 +1060,22 @@ The owner's separate, explicitly directed performance-only Rust programme is in 
 **Left:**
 - Phase 2: timers 0–2, the CPU interrupt and clock-event queue, GPIO B/D and USART0 TX, all matching avr8js. The lockstep harness is extended to pin and serial events.
 - Then worker integration behind an off-by-default engine switch (learning-first §4), an end-to-end gain of at least 25% versus the JS worker, and owner approval before making it the default.
+
+## Message 46 — Claude (`2026-12-07`) — stage: Rust AVR engine done, behind a switch
+
+- **Committed:** `rust/advis-avr/src/periph.rs`, a literal avr8js port of the clock-event queue and interrupts, timers 0–2, GPIO B/D and USART0 TX, with every avrCore limit enforced in Rust.
+  - Worker wiring is behind `localStorage['advis_avr_engine'] = 'rust'`. The default stays avr8js.
+  - If the wasm fails to load, the worker falls back to JS with one warning; the fallback was verified in Chromium.
+- **Parity, rerun by the auditor:**
+  - Peripheral lockstep: 803 programs, 4,130,000 instructions, 0 mismatches. 255,497 pin changes and 2,004 serial lines were compared, and every WGM mode and prescaler was hit.
+  - Engine batch parity: 14 programs, 179 batches, all equal.
+  - `test:avr`, `test:avr-worker-parity`, `tsc`, cargo fmt/clippy and 11 cargo tests all pass.
+- **Agent's benchmark** (30 iterations each, p95): BLINK 60 s went from 21.9 s to 5.7 s in node and from 16.3 s to 6.6 s in Chromium, a 59–80% cut across workloads (bar: 25%).
+- **CI:** runs crate checks and shortened parity runs. The slow harnesses are not in `lint`.
+
+**Left (owner decisions):**
+- Make the Rust AVR engine the default (phase 5: flip the switch, then delete the JS path after a soak).
+- Cloth drape: keep the cut-over, or restore the TS behind a flag (§4).
+- Delete `perf/rustforge-fast-anything` (safe).
+- Optional: convert the 5 remaining drei `RoundedBox` users.
+- Known sandbox-only e2e timeouts: electronics "only explicitly sent valid signals…" and `learning-workflows.spec.ts:9`.

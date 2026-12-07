@@ -1,15 +1,21 @@
 //! ATmega328P CPU core: a behaviour-exact port of avr8js 0.21.1 (`cpu/instruction.ts`, `cpu/cpu.ts`).
 //! Parity with avr8js is the contract, including its quirks (see PORTING.md): flag formulas are copied
 //! expression by expression with JS int32 semantics (`i32` here), and out-of-range reads/writes behave
-//! like JS typed arrays (reads give 0, writes are ignored). Phase 1 scope: CPU only, the I/O space is
-//! plain memory (no peripherals, no interrupts, no clock events).
+//! like JS typed arrays (reads give 0, writes are ignored). `Cpu::new` is the bare CPU (I/O space is plain memory);
+//! `Cpu::new_uno` attaches avrCore's peripherals (timers 0-2, ports D/B, USART0) with the avr8js interrupt queue
+//! and clock events (`periph.rs`).
 #![deny(unsafe_code)]
 
 mod decode;
+mod periph;
+pub use periph::{
+    Recorder, CLOCK_HZ, MAX_EMULATED_MS, MAX_PIN_EVENTS, MAX_SERIAL_LINES, MAX_SERIAL_LINE_CHARS,
+};
 #[allow(unsafe_code)]
 pub mod wasm;
 
 use decode::{decode, is_two_word, q_of, Op, UNDEF_INDEX};
+use periph::{Periph, HOOK_READ, HOOK_WRITE};
 use std::sync::OnceLock;
 
 /// Data space of `new CPU(progMem)` in avr8js: 8192 bytes of SRAM plus 0x100 register/I/O space.
@@ -60,6 +66,11 @@ pub struct Cpu {
     /// Clock cycle counter.
     pub cycles: u64,
     table: &'static [Op],
+    /// Per I/O address (0..256): HOOK_READ / HOOK_WRITE bits; all zero for the bare CPU.
+    flags: Box<[u8; 256]>,
+    /// Cycle of the earliest clock event (`u64::MAX` when none).
+    next_event: u64,
+    p: Periph,
 }
 
 impl Cpu {
@@ -75,6 +86,9 @@ impl Cpu {
             pc: 0,
             cycles: 0,
             table: table(),
+            flags: Box::new([0; 256]),
+            next_event: u64::MAX,
+            p: Periph::new(),
         };
         cpu.reset();
         Some(cpu)
@@ -98,9 +112,18 @@ impl Cpu {
         self.data[a + 1] = b[1];
     }
 
-    /// `cpu.readData(addr)` with no hooks: out of range reads `undefined`, which every use turns into 0.
+    /// `cpu.readData(addr)`: hooks apply to I/O addresses >= 32; out of range reads `undefined`, which every use turns into 0.
     #[inline(always)]
-    fn rd(&self, addr: i32) -> i32 {
+    fn rd(&mut self, addr: i32) -> i32 {
+        if (addr as u32) < 256 && addr >= 32 && self.flags[addr as usize] & HOOK_READ != 0 {
+            return self.read_hook(addr as usize);
+        }
+        self.rd_raw(addr)
+    }
+
+    /// `cpu.data[addr]` read without hooks.
+    #[inline(always)]
+    fn rd_raw(&self, addr: i32) -> i32 {
         if (addr as u32) < DATA_LEN as u32 {
             i32::from(self.data[addr as usize])
         } else {
@@ -108,9 +131,26 @@ impl Cpu {
         }
     }
 
-    /// `cpu.writeData(addr, value)` with no hooks: out-of-range typed-array writes are ignored.
+    /// `cpu.writeData(addr, value, mask)`: a write hook may consume the store.
+    #[inline(always)]
+    fn wr_mask(&mut self, addr: i32, v: i32, mask: i32) {
+        if (addr as u32) < 256 && self.flags[addr as usize] & HOOK_WRITE != 0 {
+            let old = i32::from(self.data[addr as usize]);
+            if self.write_hook(addr as usize, v & 0xff, old, mask) {
+                return;
+            }
+        }
+        self.wr_raw(addr, v);
+    }
+
     #[inline(always)]
     fn wr(&mut self, addr: i32, v: i32) {
+        self.wr_mask(addr, v, 0xff);
+    }
+
+    /// `cpu.data[addr] = v` without hooks: out-of-range typed-array writes are ignored.
+    #[inline(always)]
+    fn wr_raw(&mut self, addr: i32, v: i32) {
         if (addr as u32) < DATA_LEN as u32 {
             self.data[addr as usize] = v as u8;
         }
@@ -184,8 +224,8 @@ impl Cpu {
     #[inline(always)]
     fn push_ret(&mut self, ret: i32, size: i32) {
         let sp = self.get16(SPL);
-        self.wr(sp, ret & 255);
-        self.wr(sp - 1, (ret >> 8) & 255);
+        self.wr_raw(sp, ret & 255);
+        self.wr_raw(sp - 1, (ret >> 8) & 255);
         self.set16(SPL, sp - size);
     }
 
@@ -210,9 +250,11 @@ impl Cpu {
     }
 
     /// Run instructions until `cycles >= target` (avr8js: `while (cpu.cycles < target) { avrInstruction; tick }`).
+    /// The bare CPU has nothing to tick, so this is the phase 1 loop for it.
     pub fn run_until(&mut self, target: u64) {
         while self.cycles < target {
             self.step();
+            self.tick();
         }
     }
 
@@ -353,7 +395,7 @@ impl Cpu {
                 let a = ((o & 0xf8) >> 3) + 32;
                 let mask = 1 << (o & 7);
                 let r = self.rd(a);
-                self.wr(a, r & !mask);
+                self.wr_mask(a, r & !mask, mask);
             }
             Op::Com => {
                 let res = 255 - i32::from(self.data[d_reg]);
@@ -408,9 +450,9 @@ impl Cpu {
                 let ret_addr = pc.wrapping_add(1);
                 let sp = self.get16(SPL);
                 let eind = i32::from(self.data[0x5c]);
-                self.wr(sp, ret_addr & 255);
-                self.wr(sp - 1, (ret_addr >> 8) & 255);
-                self.wr(sp - 2, (ret_addr >> 16) & 255);
+                self.wr_raw(sp, ret_addr & 255);
+                self.wr_raw(sp - 1, (ret_addr >> 8) & 255);
+                self.wr_raw(sp - 2, (ret_addr >> 16) & 255);
                 self.set16(SPL, sp - 3);
                 self.pc = ((eind << 16) | self.get16(30)) - 1;
                 self.cycles += 3;
@@ -677,12 +719,12 @@ impl Cpu {
             Op::Pop => {
                 let value = self.get16(SPL) + 1;
                 self.set16(SPL, value);
-                self.data[d_reg] = self.rd(value) as u8;
+                self.data[d_reg] = self.rd_raw(value) as u8;
                 self.cycles += 1;
             }
             Op::Push => {
                 let value = self.get16(SPL);
-                self.wr(value, i32::from(self.data[d_reg]));
+                self.wr_raw(value, i32::from(self.data[d_reg]));
                 self.set16(SPL, value - 1);
                 self.cycles += 1;
             }
@@ -736,7 +778,7 @@ impl Cpu {
                 let target = ((o & 0xf8) >> 3) + 32;
                 let mask = 1 << (o & 7);
                 let v = self.rd(target) | mask;
-                self.wr(target, v);
+                self.wr_mask(target, v, mask);
                 self.cycles += 1;
             }
             Op::Sbic => {
@@ -861,8 +903,8 @@ impl Cpu {
             Op::Xch => {
                 let val1 = i32::from(self.data[d_reg]);
                 let z = self.get16(30);
-                let val2 = self.rd(z);
-                self.wr(z, val1);
+                let val2 = self.rd_raw(z);
+                self.wr_raw(z, val1);
                 self.data[d_reg] = val2 as u8;
             }
         }

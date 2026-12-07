@@ -147,6 +147,150 @@ pub unsafe extern "C" fn advis_avr_set_cycles(cpu: *mut Cpu, cycles: f64) {
     unsafe { &mut *cpu }.cycles = cycles as u64;
 }
 
+/// Create a CPU with the Arduino Uno peripherals of avrCore (timers 0-2, ports D/B, USART0 at 16 MHz).
+///
+/// # Safety
+/// Same contract as `advis_avr_new`.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_new_uno(prog: *const u16, words: u32) -> *mut Cpu {
+    if prog.is_null() {
+        return std::ptr::null_mut();
+    }
+    // SAFETY: non-null, aligned and valid for `words` u16 per the contract.
+    let program = unsafe { std::slice::from_raw_parts(prog, words as usize) };
+    match Cpu::new_uno(program) {
+        Some(cpu) => Box::into_raw(Box::new(cpu)),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// Execute one instruction and its `tick()` (the avrCore inner loop body).
+///
+/// # Safety
+/// `cpu` must be a live CPU from `advis_avr_new_uno`/`advis_avr_new`.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_step_tick(cpu: *mut Cpu) {
+    // SAFETY: `cpu` is live and not aliased per the contract.
+    let cpu = unsafe { &mut *cpu };
+    cpu.step();
+    cpu.tick();
+}
+
+/// avrCore `runTo(timeMs)` (clamped to 60 s; stops early when the pin-event cap is reached).
+///
+/// # Safety
+/// `cpu` must be a live CPU from `advis_avr_new_uno`.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_run_to_ms(cpu: *mut Cpu, time_ms: f64) {
+    // SAFETY: `cpu` is live and not aliased per the contract.
+    unsafe { &mut *cpu }.run_to_ms(time_ms);
+}
+
+/// `now()` in milliseconds.
+///
+/// # Safety
+/// `cpu` must be a live CPU.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_time_ms(cpu: *const Cpu) -> f64 {
+    // SAFETY: `cpu` is live per the contract.
+    unsafe { &*cpu }.time_ms()
+}
+
+/// 1 when the emulation is finished (60 s reached or the pin-event cap hit), else 0.
+///
+/// # Safety
+/// `cpu` must be a live CPU.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_done(cpu: *const Cpu) -> u32 {
+    // SAFETY: `cpu` is live per the contract.
+    u32::from(unsafe { &*cpu }.is_done())
+}
+
+/// 1 when recording stopped because of `MAX_PIN_EVENTS`.
+///
+/// # Safety
+/// `cpu` must be a live CPU.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_truncated(cpu: *const Cpu) -> u32 {
+    // SAFETY: `cpu` is live per the contract.
+    u32::from(unsafe { &*cpu }.truncated())
+}
+
+/// Number of pending pin changes (times: f64 ms, masks: u16).
+///
+/// # Safety
+/// `cpu` must be a live CPU.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_pin_len(cpu: *const Cpu) -> u32 {
+    // SAFETY: `cpu` is live per the contract.
+    unsafe { &*cpu }.pin_times().len() as u32
+}
+
+/// Pointer to the pending pin-change times (f64, `advis_avr_pin_len` values); valid until the next run or drain.
+///
+/// # Safety
+/// `cpu` must be a live CPU.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_pin_times(cpu: *const Cpu) -> *const f64 {
+    // SAFETY: `cpu` is live per the contract.
+    unsafe { &*cpu }.pin_times().as_ptr()
+}
+
+/// Pointer to the pending pin masks (u16, `advis_avr_pin_len` values); valid until the next run or drain.
+///
+/// # Safety
+/// `cpu` must be a live CPU.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_pin_masks(cpu: *const Cpu) -> *const u16 {
+    // SAFETY: `cpu` is live per the contract.
+    unsafe { &*cpu }.pin_masks().as_ptr()
+}
+
+/// Byte length of the pending serial-line records (f64 time, u16 length, bytes; repeated).
+///
+/// # Safety
+/// `cpu` must be a live CPU.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_lines_len(cpu: *const Cpu) -> u32 {
+    // SAFETY: `cpu` is live per the contract.
+    unsafe { &*cpu }.line_bytes().len() as u32
+}
+
+/// Pointer to the serial-line records; valid until the next run or drain.
+///
+/// # Safety
+/// `cpu` must be a live CPU.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_lines(cpu: *const Cpu) -> *const u8 {
+    // SAFETY: `cpu` is live per the contract.
+    unsafe { &*cpu }.line_bytes().as_ptr()
+}
+
+/// Forget the pending pin changes and lines (after the host copied them); cumulative limits are kept.
+///
+/// # Safety
+/// `cpu` must be a live CPU.
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_drain(cpu: *mut Cpu) {
+    // SAFETY: `cpu` is live and not aliased per the contract.
+    unsafe { &mut *cpu }.drain_records();
+}
+
+/// Copy the flattened internal state (test harness only) into `out` (up to `cap` f64); returns the full length.
+///
+/// # Safety
+/// `cpu` must be a live CPU and `out` valid for writes of `cap` f64 (8-byte aligned).
+#[no_mangle]
+pub unsafe extern "C" fn advis_avr_debug(cpu: *const Cpu, out: *mut f64, cap: u32) -> u32 {
+    // SAFETY: `cpu` is live per the contract.
+    let state = unsafe { &*cpu }.debug_state();
+    for (i, v) in state.iter().take(cap as usize).enumerate() {
+        // SAFETY: `i < cap` and `out` is valid for `cap` f64 writes per the contract.
+        unsafe { out.add(i).write(*v) };
+    }
+    state.len() as u32
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

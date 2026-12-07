@@ -103,3 +103,102 @@ fn rejects_bad_programs() {
     assert!(Cpu::new(&vec![0; MAX_PROG_WORDS + 1]).is_none());
     assert!(Cpu::new(&vec![0; MAX_PROG_WORDS]).is_some());
 }
+
+fn ldi(d: u16, k: u16) -> u16 {
+    0xe000 | ((k & 0xf0) << 4) | ((d - 16) << 4) | (k & 0xf)
+}
+
+fn out(addr: u16, r: u16) -> u16 {
+    0xb800 | (((addr - 0x20) & 0x30) << 5) | (r << 4) | ((addr - 0x20) & 0xf)
+}
+
+fn sts(r: u16, addr: u16) -> [u16; 2] {
+    [0x9200 | (r << 4), addr]
+}
+
+fn run_ticks(cpu: &mut Cpu, instructions: usize) {
+    for _ in 0..instructions {
+        cpu.step();
+        cpu.tick();
+    }
+}
+
+#[test]
+fn timer0_overflow_interrupt_runs_the_vector() {
+    // Vector 0x20 (timer 0 overflow): inc r15; reti. Main: TCCR0B = 1 (no prescaler), TOIE0, sei, spin.
+    let mut prog = vec![0u16; 64];
+    prog[0x20] = 0x94f3; // inc r15
+    prog[0x21] = 0x9518; // reti
+    let main: Vec<u16> = [
+        vec![ldi(16, 1), out(0x45, 16), ldi(16, 1)],
+        sts(16, 0x6e).to_vec(),
+        vec![0x9478, 0xcfff],
+    ]
+    .concat();
+    prog[..main.len()].copy_from_slice(&main);
+    let mut cpu = Cpu::new_uno(&prog).unwrap();
+    run_ticks(&mut cpu, 1500);
+    // 256-cycle overflows over roughly 1500+ cycles: several interrupts ran and I is set again after each RETI.
+    assert!(cpu.data[15] >= 3, "r15 = {}", cpu.data[15]);
+    assert_eq!(cpu.data[0x6e], 1);
+    assert_eq!(
+        cpu.data[0x35] & 1,
+        0,
+        "the flag is cleared when the interrupt is taken"
+    );
+}
+
+#[test]
+fn usart_line_is_recorded_and_udre_returns_after_one_frame() {
+    // UCSR0B = TXEN; UDR = 'H'; UDR = '\n'.
+    let main: Vec<u16> = [
+        vec![ldi(16, 8)],
+        sts(16, 0xc1).to_vec(),
+        vec![ldi(17, 0x48)],
+        sts(17, 0xc6).to_vec(),
+        vec![ldi(17, 0x0a)],
+        sts(17, 0xc6).to_vec(),
+        vec![0xcfff],
+    ]
+    .concat();
+    let mut cpu = Cpu::new_uno(&main).unwrap();
+    run_ticks(&mut cpu, 9);
+    let lines = cpu.line_bytes().to_vec();
+    let stamp = f64::from_le_bytes(lines[..8].try_into().unwrap());
+    assert!(stamp > 0.0 && stamp <= cpu.time_ms());
+    assert_eq!(u16::from_le_bytes([lines[8], lines[9]]), 1);
+    assert_eq!(&lines[10..], b"H");
+    // One 8N1 frame at UBRR = 0 is 16 * 10 = 160 cycles; after it UDRE and TXC are set again.
+    assert_eq!(cpu.data[0xc0] & 0x60, 0);
+    cpu.run_until(cpu.cycles + 400);
+    assert_eq!(cpu.data[0xc0] & 0x60, 0x60);
+}
+
+#[test]
+fn pin_changes_are_recorded_with_the_seen_bit() {
+    // DDRB5 output, PB5 high then low.
+    let prog = [0x9a25, 0x9a2d, 0x982d, 0xcfff];
+    let mut cpu = Cpu::new_uno(&prog).unwrap();
+    run_ticks(&mut cpu, 3);
+    assert_eq!(cpu.pin_masks(), &[0x8000, 0x8000 | (1 << 13), 0x8000]);
+    assert_eq!(cpu.pin_times().len(), 3);
+    cpu.drain_records();
+    assert!(cpu.pin_times().is_empty());
+}
+
+#[test]
+fn run_to_ms_clamps_and_reports_done() {
+    let mut cpu = Cpu::new_uno(&[0xcfff]).unwrap();
+    cpu.run_to_ms(f64::NAN);
+    assert_eq!(cpu.cycles, 0);
+    cpu.run_to_ms(-5.0);
+    assert_eq!(cpu.cycles, 0);
+    cpu.run_to_ms(1.0);
+    assert_eq!(cpu.cycles, 16_000);
+    assert!(!cpu.is_done());
+    // Clamped to the 60 s limit.
+    cpu.run_to_ms(1e12);
+    assert_eq!(cpu.cycles, 960_000_000);
+    assert!(cpu.is_done());
+    assert!(!cpu.truncated());
+}

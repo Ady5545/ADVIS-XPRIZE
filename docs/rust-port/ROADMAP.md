@@ -35,7 +35,7 @@ The owner narrowed the port to **the performance-heavy parts of the site only**.
 | 1 | `src/pattern/drape.ts` (cloth solver) | `drape.worker.ts` | **Phases 1–5 done**: `rust/advis-drape/`. Cut-over complete: `drape.ts` deleted, the worker runs the wasm, built on every deploy. `npm run test:drape-parity` compares against the frozen TypeScript oracle `scripts/fixtures/drape-reference.json` (56 inputs, 52,224 Float32 elements, 0 mismatching). |
 | — | `RoundedBox` creased-normal cost on model load | generators | **Done in TypeScript** (not Rust): `src/generators/SharedRoundedBox.tsx` shares one geometry per size; `toCreasedNormals` time on V12 open ~355 → ~32 ms; geometry identical to drei (101 parameter sets) |
 | — | AVR emulator off the main thread | `src/electronics/avr.worker.ts` | **Done in TypeScript**: on-demand worker; trace freeze 734 ms → sandbox floor; parity 51,163 comparisons |
-| 2 | AVR emulator in Rust | `rust/advis-avr/` | Phase-1 gate running: CPU-only core, 0 mismatches against avr8js and ≥ 2× faster, or stop |
+| 2 | AVR emulator in Rust | `rust/advis-avr/`, `src/electronics/avrRust.ts` | **Phases 1–4 done; behind an off-by-default switch** (`localStorage['advis_avr_engine'] = 'rust'`). Lockstep with avr8js after every instruction, CPU plus timers 0–2, interrupts, GPIO and USART TX: 0 mismatches over 4.13M instructions. All `AvrBatch` streams are equal. p95 time to emulate 60 s: −74 to −80% in node, −59 to −64% in Chromium, against a 25% bar. Making it the default (phase 5) needs owner approval. |
 
 ## Blockers before any cut-over (phase 5)
 
