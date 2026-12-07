@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
-import { Box, Cylinder, RoundedBox, Torus } from '@react-three/drei';
+import { Box, Cylinder, Torus } from '@react-three/drei';
+import { RoundedBox } from './SharedRoundedBox';
 import { renderCutawayEngineeringModel } from './EngineeringCutawayModels';
 export interface AdvancedEngineeringModelProps {
   isHovered?: boolean;

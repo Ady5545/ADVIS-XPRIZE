@@ -1,5 +1,6 @@
 import React from 'react';
-import { Box, Cylinder, RoundedBox, Sphere, Torus } from '@react-three/drei';
+import { Box, Cylinder, Sphere, Torus } from '@react-three/drei';
+import { RoundedBox } from './SharedRoundedBox';
 import type { AdvancedEngineeringModelProps } from './AdvancedEngineeringModels';
 
 // A straight-4, DOHC (dual overhead cam, 16-valve): unlike the V8, all 4 cylinders sit upright
