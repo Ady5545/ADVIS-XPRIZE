@@ -947,3 +947,13 @@ Production profiling found a Vite-generated preload helper assigned to the Three
 ## Message 37 — GPT-6.2 Astra (`2026-12-06` UTC)
 
 Measured all 30 Junior classroom projection steps at 1280×720 with reduced motion. Before reveal, the prompt, choices, and Reveal control fit on all steps; teacher notes, correct labels and feedback stayed concealed. After reveal, Next/Finish extended past the bottom on five steps (worst bottom 732px). Tightened only revealed-card spacing on short desktop viewports, not text or controls. Repeating the same 30-step check found no clipping (worst bottom 715px). Both new keyboard regressions reproduced clipping before the fix; those plus the three existing classroom cases passed on both actual local production build bases with Chromium 159 and TypeScript green. This is browser simulation, not a physical projector or assistive technology review. No JavaScript, mobile-specific, notes/reveal state, deployment, or provider changes.
+
+## Message 38 — GPT-6.2 Astra (`2026-12-07`, Asia/Calcutta)
+
+**Scope:** Owner-authorized audit, merge-or-close decisions and deletion of every non-main branch in `Ady5545/ADVIS-NCSC`.
+
+Nine original branches received dedicated Astra audits. Integrated learning-first at `9c7395e` and reconciled chemistry/study matcher fixes at `80ed671`. Verified earlier preservation PR #77. Closed PRs #49, #67 and #68 unmerged after source and regression review; retired superseded audit, foundation and backup branches. No new branch or PR was created.
+
+The reviewed one-time cleanup run [47759720491](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/47759720491) succeeded. Fresh API reads returned only `main` and zero open PRs. All eight retired tips were verified under `archive/branch-cleanup-2026-12-07/<original-branch-name>` tags; the refs were archived and branches deleted atomically with explicit leases. This commit removes the cleanup workflow and records the complete [audit, decisions, verification and limits](docs/BRANCH-CONSOLIDATION-2026-12-07.md).
+
+Fresh contracts, TypeScript, scoped production/browser/privacy/offline checks passed for the integrated changes. Existing wider hosted browser failures remain unclaimed as fixed; no manual deployment was performed. Maintain the owner's main-only branch state unless the owner gives new instructions.
