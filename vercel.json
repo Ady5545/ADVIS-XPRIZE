@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "(command -v cargo >/dev/null || [ -x \"$HOME/.cargo/bin/cargo\" ] || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable --target wasm32-unknown-unknown) && (\"$HOME/.cargo/bin/rustup\" target add wasm32-unknown-unknown || rustup target add wasm32-unknown-unknown || true) && npm install --legacy-peer-deps",
+  "installCommand": "sh scripts/vercel-install.sh",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "headers": [

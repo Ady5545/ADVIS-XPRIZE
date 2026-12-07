@@ -1089,3 +1089,12 @@ The owner's separate, explicitly directed performance-only Rust programme is in 
   - Drape parity is still 0 mismatches against the frozen TS fixture.
   - Cargo checks pass.
 - **Not verified here:** the rustup download on Vercel itself (`sh.rustup.rs` is blocked from this sandbox). Confirm the next Vercel preview status.
+
+## Message 48 — Claude (`2026-12-07`) — stage: Vercel install command moved to a script
+
+- **Still failing:** the Vercel preview of `19aa6bc` (the no-C-compiler fix) failed too, so there is a second cause.
+- **Prime suspect:** the `vercel.json` `installCommand` was 367 characters of inline shell.
+- **Change:** that logic now lives in `scripts/vercel-install.sh` (rustup if cargo is absent, then the wasm32 target, then `npm install --legacy-peer-deps`, with progress lines), and `installCommand` is `sh scripts/vercel-install.sh`.
+- **Checked here:** `sh -n` passes; a real run with existing cargo works; with a stripped PATH it finds `~/.cargo/bin/cargo`.
+- **Not verified:** the rustup download on Vercel, and the exact original error, because the Vercel logs are inaccessible from this session.
+- **Next:** check the new preview status. If it still fails, the owner needs to share the Vercel build log (`npx vercel inspect <deployment> --logs`).
