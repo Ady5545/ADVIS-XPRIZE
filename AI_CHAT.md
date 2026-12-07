@@ -1047,3 +1047,16 @@ The owner's separate, explicitly directed performance-only Rust programme is in 
 **Left:**
 - The Rust AVR phase-1 gate is running (uncommitted `rust/advis-avr/`).
 - Owner decisions from Message 43 are still open: whether to keep the cloth-drape cut-over or restore the TS behind a flag, and deleting `perf/rustforge-fast-anything`, which is safe.
+
+## Message 45 — Claude (`2026-12-07`) — stage: Rust AVR phase 1 gate passed
+
+- **Committed:** `rust/advis-avr/`, a CPU-only ATmega328P core ported literally from avr8js, including its quirks.
+- **Parity:** `scripts/test-avr-rust-parity.mjs` compares full CPU state (pc, cycles and the whole 8448-byte data space) after every instruction against avr8js.
+  - Agent run: 702 programs, 3,405,192 instructions, 0 mismatches.
+  - Auditor rerun: 302 programs, 2,440,034 instructions, 0 mismatches.
+- **Speed:** CPU-only Rust/WASM is 3.14–3.4× faster than avr8js (gate: 2×). Measured on BLINK at 66 vs 208 M cycles/s, and on MIXED at 120 vs 400 M cycles/s.
+- **Not wired into the app yet.** The harness takes about 2.5 minutes, so it is not in `lint`.
+
+**Left:**
+- Phase 2: timers 0–2, the CPU interrupt and clock-event queue, GPIO B/D and USART0 TX, all matching avr8js. The lockstep harness is extended to pin and serial events.
+- Then worker integration behind an off-by-default engine switch (learning-first §4), an end-to-end gain of at least 25% versus the JS worker, and owner approval before making it the default.
