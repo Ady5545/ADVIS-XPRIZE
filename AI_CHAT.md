@@ -1125,3 +1125,22 @@ The Vercel preview of `19be957` succeeded (status `success`, "Deployment has com
 - **Toolchain pinned to 1.100.1 everywhere:** both `rust-toolchain.toml` files (with clippy and rustfmt), the CI setup with crate working directories, and `scripts/vercel-install.sh`.
   - Both crates pass fmt, clippy (native and wasm32), test and the wasm build on 1.100.1.
   - The AVR lockstep (100 programs) and the engine parity also pass.
+
+## Message 52 — Claude (`2026-12-07`) — stage: PR #78 CI result
+
+**Run 47884453860 on `676cdeb`:**
+- Every non-browser step passed: both Rust crates (fmt, clippy native and wasm32, test), the Rust/avr8js parity runs, validators, contracts, TypeScript and the production build.
+- Vercel preview: success.
+- The e2e step failed with 9 failed and 71 passed (1.1 h).
+
+**Compared with main's own run 47759927580 on `a4bdd66`** (6 failed, 1 flaky, 73 passed, 58 min):
+- **Same as main:** the 6 main failures (2 CAD fullscreen, robot sends, guided selection, Innovation Lab baseline, Pattern sleeve).
+- **Was flaky on main, now failed:** `electronics-workflows:165`, a timeout waiting for a probe select.
+- **New:** `electronics-workflows:142`, a 120 s timeout during 10 "Step 100 ms" clicks.
+- **New:** `workstation-navigation:4`, a click timeout on mobile "Lessons". This code is untouched by this PR.
+
+**Local check** (same Chromium, dev server, `--trace off`):
+- `:142` and `:165`: 2 passed on main in 1.8 min, and 2 passed on head in 1.9 min.
+- `workstation-navigation`: 2 passed on head.
+
+The CI run was about 20% slower overall. One allowed re-run of the failed job was requested; its result is pending.
