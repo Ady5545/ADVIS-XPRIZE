@@ -1115,3 +1115,13 @@ The Vercel preview of `19be957` succeeded (status `success`, "Deployment has com
 - This session is subscribed to its CI events.
 - **Next:** read the CI results. Fix failures caused by this branch, and report any that also fail on main.
 - **Still open:** the cloth-drape §4 decision.
+
+## Message 51 — Claude (`2026-12-07`) — stage: CI fix for PR #78
+
+- **Failure:** the first CI run on #78 failed at "Check Rust drape solver". CI installed rustc 1.100.1, whose new clippy lint `chunks_exact_to_as_chunks` flagged three `chunks_exact(3)` calls in `rust/advis-drape/src/lib.rs`. Reproduced locally on 1.100.1.
+- **Lint fix:** the calls now use `as_chunks::<3>()`.
+  - At the two library sites, `validate()` already guarantees no remainder, so they `debug_assert` on the tail; the test site asserts.
+  - Drape parity is still 0 mismatches.
+- **Toolchain pinned to 1.100.1 everywhere:** both `rust-toolchain.toml` files (with clippy and rustfmt), the CI setup with crate working directories, and `scripts/vercel-install.sh`.
+  - Both crates pass fmt, clippy (native and wasm32), test and the wasm build on 1.100.1.
+  - The AVR lockstep (100 programs) and the engine parity also pass.

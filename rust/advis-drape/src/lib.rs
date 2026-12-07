@@ -226,7 +226,10 @@ pub fn drape(patches: &[Patch], opts: &DrapeOptions) -> Result<Vec<Vec<f32>>, Dr
     let mut maps: Vec<Vec<u32>> = Vec::with_capacity(patches.len());
     for p in patches {
         let mut map = Vec::with_capacity(p.positions.len() / 3);
-        for v in p.positions.chunks_exact(3) {
+        // `validate` guarantees the length is a multiple of 3, so no remainder.
+        let (verts, tail) = p.positions.as_chunks::<3>();
+        debug_assert!(tail.is_empty());
+        for v in verts {
             let key = [weld_cell(v[0]), weld_cell(v[1]), weld_cell(v[2])];
             let next = u32::try_from(start.len() / 3).map_err(|_| DrapeError::TooLarge)?;
             let id = *ids.entry(key).or_insert_with(|| {
@@ -244,7 +247,10 @@ pub fn drape(patches: &[Patch], opts: &DrapeOptions) -> Result<Vec<Vec<f32>>, Dr
     let mut edges: Vec<(usize, usize)> = Vec::new();
     let mut rest: Vec<f64> = Vec::new();
     for (p, map) in patches.iter().zip(&maps) {
-        for tri in p.indices.chunks_exact(3) {
+        // `validate` guarantees the length is a multiple of 3, so no remainder.
+        let (tris, tail) = p.indices.as_chunks::<3>();
+        debug_assert!(tail.is_empty());
+        for tri in tris {
             for k in 0..3 {
                 let a = map[tri[k] as usize] as usize;
                 let b = map[tri[(k + 1) % 3] as usize] as usize;
@@ -416,7 +422,9 @@ mod tests {
             .iter()
             .fold((f64::MIN, f64::MAX), |(a, b), &v| (a.max(v), b.min(v)));
         assert!(mx - mn > 1.0, "hem should fold");
-        for v in front.chunks_exact(3).filter(|v| v[1] < -0.1) {
+        let (front_verts, tail) = front.as_chunks::<3>();
+        assert!(tail.is_empty(), "front is xyz triples");
+        for v in front_verts.iter().filter(|v| v[1] < -0.1) {
             assert!(
                 (v[0] as f64).hypot(v[2] as f64) >= 11.99,
                 "outside the body"

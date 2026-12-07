@@ -87,10 +87,9 @@ Changed:
   `WebAssembly.instantiate(await (await fetch(wasmUrl)).arrayBuffer())`, then calls `drapeWasm`. Same validation, same message
   protocol (`{ positions }` with a transfer list, or `{ error }`; load failures read "Cloth solver failed to load: ...").
   `GarmentPreview.tsx` needed no logic change (only a comment that named `drape.ts`).
-- Toolchain: `rust/advis-drape/rust-toolchain.toml` (stable, minimal, wasm32 target) so local, CI and Vercel agree;
+- Toolchain: `rust/advis-drape/rust-toolchain.toml` (pinned to Rust 1.100.1, minimal profile plus clippy/rustfmt, wasm32 target) so local, CI and Vercel agree;
   `scripts/build-drape-wasm.mjs` finds cargo on PATH or `~/.cargo/bin` and runs in the crate directory;
-  `npm run build` and `npm run dev` build the wasm first; `vercel.json` `installCommand` runs `sh scripts/vercel-install.sh`, which installs a minimal Rust toolchain if
-  cargo is absent; `.github/workflows/static.yml` installs Rust and runs `cargo fmt --check`, `cargo clippy -D warnings`,
+  `npm run build` and `npm run dev` build the wasm first; `vercel.json` `installCommand` runs `sh scripts/vercel-install.sh`, which installs the pinned Rust 1.100.1 toolchain; `.github/workflows/static.yml` installs Rust and runs `cargo fmt --check`, `cargo clippy -D warnings`,
   `cargo test` and `npm run test:drape-parity`; `npm run lint` includes `test:drape-parity`.
 - Oracle: `scripts/fixtures/drape-reference.json` holds, per corpus input (56), an id, the element count and the SHA-256 of the
   raw little-endian Float32 bytes of each patch, recorded from the TypeScript `drape()` immediately before deletion

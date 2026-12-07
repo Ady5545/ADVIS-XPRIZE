@@ -28,8 +28,9 @@ jobs:
           node-version: 22
 
       - name: Setup Rust (wasm32 target, rustfmt, clippy)
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: 1.100.1
           targets: wasm32-unknown-unknown
           components: clippy, rustfmt
 
@@ -41,7 +42,7 @@ jobs:
             ~/.cargo/git
             rust/advis-drape/target
             rust/advis-avr/target
-          key: rust-${{ runner.os }}-${{ hashFiles('rust/advis-drape/Cargo.lock', 'rust/advis-drape/rust-toolchain.toml', 'rust/advis-avr/Cargo.lock', 'rust/advis-avr/rust-toolchain.toml') }}
+          key: rust-1.100.1-${{ runner.os }}-${{ hashFiles('rust/advis-drape/Cargo.lock', 'rust/advis-drape/rust-toolchain.toml', 'rust/advis-avr/Cargo.lock', 'rust/advis-avr/rust-toolchain.toml') }}
 
       - name: Install dependencies
         run: npm install --legacy-peer-deps
@@ -122,19 +123,25 @@ jobs:
           npm run test:workstation-experiments
 
       - name: Check Rust drape solver (fmt, clippy, unit tests)
+        working-directory: rust/advis-drape
         run: |
-          cargo fmt --check --manifest-path rust/advis-drape/Cargo.toml
-          cargo clippy --all-targets --manifest-path rust/advis-drape/Cargo.toml -- -D warnings
-          cargo test --manifest-path rust/advis-drape/Cargo.toml
+          rustc --version
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo clippy --target wasm32-unknown-unknown -- -D warnings
+          cargo test
 
       - name: Test Rust/WASM drape parity against the frozen TypeScript reference
         run: npm run test:drape-parity
 
       - name: Check Rust AVR core (fmt, clippy, unit tests)
+        working-directory: rust/advis-avr
         run: |
-          cargo fmt --check --manifest-path rust/advis-avr/Cargo.toml
-          cargo clippy --all-targets --manifest-path rust/advis-avr/Cargo.toml -- -D warnings
-          cargo test --manifest-path rust/advis-avr/Cargo.toml
+          rustc --version
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo clippy --target wasm32-unknown-unknown -- -D warnings
+          cargo test
 
       - name: Test Rust/WASM AVR engine against avr8js (CPU lockstep, peripheral lockstep, engine batches)
         run: |

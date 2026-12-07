@@ -88,6 +88,8 @@ Rust vectors: copy them out before the next run or drain.
 
 ## Verification (commands and real results)
 
+Toolchain: `rust-toolchain.toml` pins Rust 1.100.1 (with clippy, rustfmt and the wasm32 target), matching CI and `scripts/vercel-install.sh`.
+
 All from `/home/user/ADVIS-NCSC`; cargo 1.97.0, node 22.23.5.
 
 - `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` (also `--target wasm32-unknown-unknown`), `cargo test` (11 passed),
