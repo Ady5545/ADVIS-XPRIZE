@@ -159,7 +159,8 @@ export function ViewModal({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 overflow-y-auto max-h-[60vh] pr-1 custom-scrollbar">
               {molecules.map(({ id: key, entity: item, hasLocalModel }) => {
                 return (
-                  <div 
+                  <article
+                    aria-label={item.name}
                     key={key} 
                     className="bg-white/88 p-4 rounded-xl border border-slate-200 hover:border-blue-200 transition-all flex flex-col justify-between group hover:bg-blue-50/70 shadow-[0_0_20px_rgba(6,182,212,0.05)]"
                   >
@@ -189,9 +190,9 @@ export function ViewModal({
                           <span>VSEPR Geometry:</span>
                           <span className="text-blue-800 font-bold">{item.geometry}</span>
                         </div>
-                        <div className="flex justify-between text-blue-700">
-                          <span>Bond Angle:</span>
-                          <span className="text-blue-800 font-bold">{item.bondAngles?.[0] || 'N/A'}</span>
+                        <div className="flex justify-between gap-2 text-blue-700">
+                          <span className="shrink-0">Bond Angle:</span>
+                          <span className="min-w-0 text-right text-blue-800 font-bold">{item.bondAngles || 'N/A'}</span>
                         </div>
                         <div className="flex justify-between text-blue-700">
                           <span>Valence Electrons:</span>
@@ -204,7 +205,7 @@ export function ViewModal({
                         <div className="flex justify-between text-blue-700">
                           <span>Net Polarity:</span>
                           <span className="text-blue-800 font-bold">
-                            {item.dipoleMoment !== undefined && parseFloat(item.dipoleMoment as any) > 0 ? `Polar (${item.dipoleMoment} D)` : 'Non-Polar'}
+                            {item.dipoleMoment !== undefined && parseFloat(item.dipoleMoment) > 0 ? `Polar (${item.dipoleMoment})` : 'Non-Polar'}
                           </span>
                         </div>
                       </div>
@@ -247,7 +248,7 @@ export function ViewModal({
                         <span>In Builder</span>
                       </button>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
               {molecules.length === 0 && (

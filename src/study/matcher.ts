@@ -74,7 +74,7 @@ interface Rule {
 }
 
 const BEAM_RULES: Rule[] = [
-  { key: 'spanM', dimension: 'length', before: 'span(?: length)?|beam length|length of the beam', after: '(?:long )?(?:simply[- ]supported )?(?:span|beam)|long (?:span|beam)' },
+  { key: 'spanM', dimension: 'length', before: 'span(?: length)?|beam (?:of )?length|length of the beam', after: '(?:long )?(?:simply[- ]supported )?(?:span|beam)|long (?:span|beam)' },
   { key: 'loadN', dimension: 'force', before: '(?:point |concentrated |moving )?(?:load|force)', after: '(?:point |concentrated |moving )?(?:load|force)', veto: /distributed|\budl\b|reaction|self[- ]weight/i },
 ];
 const CONE_RULES: Rule[] = [

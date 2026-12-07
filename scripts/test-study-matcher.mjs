@@ -27,6 +27,11 @@ try {
   assert.deepEqual(params('A 5 kN point load moves along a 12-m simply supported beam.'), { spanM: 12, loadN: 5000 });
   assert.deepEqual(params('Simply supported beam: span 450 cm, load 1,200 N'), { spanM: 4.5, loadN: 1200 });
 
+  const fromLength = 'A simply supported beam of length 6 m carries a moving point load of 10 kN. Find the support reactions and bending moment.';
+  assert.deepEqual(params(fromLength), { spanM: 6, loadN: 10000 });
+  assert.equal(status(fromLength, 'spanM'), 'found');
+  assert.deepEqual(params('A simply supported beam carries an 800 N load. Its load travels a distance of 2 m.'), { loadN: 800 });
+
   const cone = only('A conical tank has a radius of 150 cm and a height of 3 m. Water flows in at 20 L/s.');
   assert.equal(cone.modelId, 'physics-cone-tank');
   assert.deepEqual(cone.parameters, { radiusM: 1.5, tankHeightM: 3, flowM3ps: 0.02 });

@@ -156,6 +156,10 @@ test('Molecular Library includes methane and routes its 3D action through the sh
   const dialog = page.getByRole('dialog', { name: /molecular library/i });
   await expect(dialog.getByRole('button', { name: /Inspect .* 3D model/ })).toHaveCount(18);
   await expect(dialog.getByText('Methane', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('article', { name: 'Water' }).getByText('104.5°', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('article', { name: 'Methane' }).getByText('109.5°', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('article', { name: 'Sulfur Hexafluoride' }).getByText('90.0°, 180.0°', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('article', { name: 'Water' }).getByText('Polar (1.85 D)', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Common compounds', exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Common compounds', exact: true }).click();
   await expect(dialog.getByText('NaCl', { exact: true })).toBeVisible();
@@ -166,6 +170,25 @@ test('Molecular Library includes methane and routes its 3D action through the sh
   await expect(page.getByText(/matches multiple compounds/i)).toHaveCount(0);
 });
 
+
+test('molecular comparison reports full angles and names both controls', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Compare systems', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: /scientific comparator/i });
+  const a = dialog.getByRole('combobox', { name: /select specimen a/i });
+  const b = dialog.getByRole('combobox', { name: /select specimen b/i });
+  await expect(a).toHaveValue('H2O');
+  await expect(b).toHaveValue('H2S');
+  await expect(dialog.getByText('104.5°', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('92.1°', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Polar (1.85 D)', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: /lone pair steric effect/i }).click();
+  await expect(a).toHaveValue('CH4');
+  await expect(b).toHaveValue('NH3');
+  await expect(dialog.getByText('109.5°', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('107.3°', { exact: true })).toBeVisible();
+});
 
 test('closing an in-flight chemistry lookup suppresses late resolver errors', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
