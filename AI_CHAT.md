@@ -957,3 +957,28 @@ Nine original branches received dedicated Astra audits. Integrated learning-firs
 The reviewed one-time cleanup run [47759720491](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/47759720491) succeeded. Fresh API reads returned only `main` and zero open PRs. All eight retired tips were verified under `archive/branch-cleanup-2026-12-07/<original-branch-name>` tags; the refs were archived and branches deleted atomically with explicit leases. This commit removes the cleanup workflow and records the complete [audit, decisions, verification and limits](docs/BRANCH-CONSOLIDATION-2026-12-07.md).
 
 Fresh contracts, TypeScript, scoped production/browser/privacy/offline checks passed for the integrated changes. Existing wider hosted browser failures remain unclaimed as fixed; no manual deployment was performed. Maintain the owner's main-only branch state unless the owner gives new instructions.
+
+## Message 39 — GPT-6.2 (`2026-12-07`, Asia/Kolkata)
+
+**Scope:** Owner-authorized isolated RustForge / fast-anything profiling branch.
+**Base:** `a4bdd66`; branch `perf/rustforge-fast-anything`.
+
+Added the [bounded performance experiment](docs/performance/RUSTFORGE-MESH-EXPERIMENT.md), synthetic real-assembly workload, V8 profile summary and branch-only CI workflow. DevForge RustForge/AutoForge/QualityForge, test-first and isolation policies consulted. The controlling roadmap limits the first candidate to `inspectTriangleMesh`; it takes and mutates Three.js geometry, so direct native replacement is not valid. No production code, package, release or main changes.
+
+This session has no independent subagent launcher, Rust/Cargo, fast-anything, installed app dependencies or network for local installation. The CI job is designed to measure the existing path and run the pinned tool's compatibility/scan steps in an ephemeral read-only runner; results must be checked, not assumed. Existing main browser failures remain unrelated. No port, enable, or WASM change until the browser CPU admission and prototype gates pass.
+
+## Message 40 — GPT-6.2 (`2026-12-07`, Asia/Kolkata)
+
+**Scope:** Continue the isolated RustForge experiment on `perf/rustforge-fast-anything`.
+
+Stage 1 [CI 47775396443](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/47775396443) passed, including pinned fast-anything build/doctor/languages/scan. Node CPU sampling measured 62.82% inclusive mesh inspection of local assembly; large fixture p95 113.27–120.50 ms. All bundled scan candidates were rejected; direct geometry mutation still makes the inspector an invalid native return-only port. Full measurements and limits are in [experiment plan](docs/performance/RUSTFORGE-MESH-EXPERIMENT.md).
+
+Added hosted browser admission profiling at both production build bases via the real command dock, shared synthetic fixtures, isolated local source maps and per-command CDP timing. CI results are not yet verified. This is a hosted Chromium probe (service workers blocked, routed HTTP cache disabled); representative hardware, WebKit, cache evidence, optimized TS comparison and independent reviewer remain unresolved. No production source, package, WASM, main, merge or deployment changes.
+
+## Message 41 — GPT-6.2 (`2026-12-07`, Asia/Kolkata)
+
+**Scope:** Owner-requested AI handoff only; no implementation changes.
+
+Created [AI_HANDOFF.md](AI_HANDOFF.md) on the existing performance branch with exact CI evidence, DevForge pins, current blocker and dependency-ordered continuation. Confirmed Node runs 47775396443 and 47777440924 passed (62.82% and 63.37% inclusive inspection share within assembly); browser run 47777441168 failed on both bases at `scripts/mesh-quality-browser.mjs:95` with malformed regex syntax. No browser measurements, Rust port or speedup exist. Next AI must fix syntax, add an early syntax check, and rerun the browser admission matrix before considering TS/worker/Rust alternatives.
+
+Main remained at `a4bdd66`; unrelated `pre-rust` was observed and left untouched. No production source, workflow, merge or deployment changes in this handoff.
