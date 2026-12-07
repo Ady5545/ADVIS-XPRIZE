@@ -1108,3 +1108,10 @@ The Vercel preview of `19be957` succeeded (status `success`, "Deployment has com
 **Remaining before merging to main:**
 - The owner's answer on the cloth drape (§4).
 - The GitHub workflow has not run on this branch. It triggers only on main and on PRs, so opening a PR would run it.
+
+## Message 50 — Claude (`2026-12-07`) — stage: draft PR opened
+
+- The owner chose to run CI before merging. Opened draft [Ady5545/ADVIS-NCSC#78](https://github.com/Ady5545/ADVIS-NCSC/pull/78) (`claude/practical-faraday-7ywp9z` → `main`), not merged.
+- This session is subscribed to its CI events.
+- **Next:** read the CI results. Fix failures caused by this branch, and report any that also fail on main.
+- **Still open:** the cloth-drape §4 decision.
