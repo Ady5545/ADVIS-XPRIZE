@@ -50,6 +50,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Keep Vite's shared dynamic-import helper out of the lazy 3D vendor chunk.
+          if (id === '\0vite/preload-helper.js') return 'entry-preload';
           if (!id.includes('node_modules')) return;
           if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('\\react\\') || id.includes('\\react-dom\\')) {
             return 'react-vendor';

@@ -790,3 +790,160 @@ Review the exact branch head's complete CI against main run 47618705966. The own
 
 ### Verification and limits
 - Scoped counting checks were run on its feature branch. The consolidated branch must still establish exact-commit CI, warmed offline and wider workstation results. No deployment or classroom readiness is implied.
+
+## Message 25 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `f996726`
+> **Scope:** Planning only; no runtime, Junior, or production changes.
+
+### Changes made
+- Added the [learning-first implementation plan](docs/advis-learning-first/IMPLEMENTATION_PLAN.md), [repository coverage](docs/advis-learning-first/REPOSITORY_COVERAGE.md) and [dedicated review handoff](docs/advis-learning-first/AI_CHAT.md).
+
+### Verification and next safe action
+- Full tracked-tree inventory and bounded source assessment; coverage distinguishes structural from semantic review. Exact baseline and Junior browser pipelines remain red. No implementation, new tests, images or deploy. Independently audit the planning branch, then get approval for actual visual references before writing code.
+
+## Message 26 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `630eb02`
+> **Scope:** Docs-only response to independent review.
+
+### Changes made
+- Resolved plan gaps around host and API isolation, cloud eligibility, route/media/state compatibility, visual states and exact-commit mobile/host validation. Findings and dispositions are recorded in the [dedicated review log](docs/advis-learning-first/AI_CHAT.md).
+
+### Next safe action
+- Audit revised plan before requesting approved visuals or runtime work. No implementation, test/deploy or branch changes outside this planning ref.
+
+## Message 27 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `8d6e0633b46bb406e8fef414c6f82b4d1b61215d`
+> **Scope:** Planning audit closeout only.
+
+### Verification
+- Fresh independent Astra and root found no material planning findings. See the complete [dedicated review log](docs/advis-learning-first/AI_CHAT.md). The plan and inventory remain byte-identical to the independently reviewed revision.
+
+### Next safe action
+- Obtain owner approval for scope and actual desktop/phone references before authorized implementation. Baseline browser regressions and all staging/provider/Junior/release gates remain open. No app changes or new runtime verification were made here.
+
+## Message 28 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `a5e0b3a` (prior plan audit closeout)
+> **Scope:** Combine UX and actionable architecture, docs only.
+
+### Changes made
+- Expanded the canonical [implementation plan](docs/advis-learning-first/IMPLEMENTATION_PLAN.md) with mode/tool boundaries and reversible migration, and explicitly optional one-candidate Rust/Wasm assessment.
+
+### Verification and next safe action
+- Checked pinned runtime/build/dependency anchors and existing WASM/worker use; no benchmark or implementation. Prior closeout applied only to the old revision. A fresh independent auditor must review both UX and architecture together before visual or implementation gates.
+
+## Message 29 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `9b904d5`
+> **Scope:** Docs-only response to combined architecture and UX review.
+
+### Changes made
+- Separated curated launch from optional cloud, specified browser history, cache/media and stylesheet/late-import lifecycle, and clarified terminal performance-request cancellation. See the [dedicated log](docs/advis-learning-first/AI_CHAT.md).
+
+### Next safe action
+- Fresh independent review at the new exact revision. No runtime, visuals, testing or release actions taken.
+
+## Message 30 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `dad69fc`
+> **Scope:** Docs-only protected restore review response.
+
+### Changes made
+- Defined app-owned pre-freeze locking, authorisation before reveal and real restore pixel evidence; cloud stays off if unsupported. See the [dedicated review log](docs/advis-learning-first/AI_CHAT.md).
+
+### Next safe action
+- Fresh exact-revision audit; no runtime, benchmark or release actions were taken.
+
+## Message 31 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `6e7a44e3c8fe769ae45e65204353b7ad896e120e`
+> **Scope:** Combined UX and architecture planning audit closeout only.
+
+### Verification and next safe action
+- Fresh independent Astra found no material planning blockers; root confirmed. See the [dedicated review log](docs/advis-learning-first/AI_CHAT.md). The implementation plan and coverage stay byte-identical to the audited revision. Tracked inventory and structural scanning are not exhaustive semantic reading.
+- Obtain owner approval of scope and actual visual references before code. CI, hosting, rollback, cloud, educator and optional Rust remain real gates, not passes from documentation. No code, tests, visuals or deployment.
+
+## Message 25 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `f5f7eb3` rebased plan; `e16c8f5` current main
+> **Scope:** Desktop-only Junior design and implementation planning.
+
+### Changes made
+- Updated the [canonical roadmap](docs/advis-learning-first/IMPLEMENTATION_PLAN.md) for first-class Junior entry, focused solo use and separate prep/projection, actual desktop references and disjoint agent briefs. No new phone design or testing scope.
+
+### Next safe action
+- Use the actual desktop reference files outside Git for scoped implementation on the rebased plan branch; verify launch and baseline separately. No app code, main/Junior ref actions or deploy in this docs commit.
+
+## Message 26 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first redesign
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `56ce0c8`
+> **Scope:** Controlling design direction, docs only.
+
+### Changes made
+- Superseded earlier image recreation instructions. Independent Astra designs from the running existing desktop app and source; record real screenshots only as verification. See the [canonical plan](docs/advis-learning-first/IMPLEMENTATION_PLAN.md) and [review log](docs/advis-learning-first/AI_CHAT.md).
+
+### Next safe action
+- Use current desktop-only plans for the next scoped implementation handoff; no change to app code, test suite or hosted state in this commit.
+
+
+## Message 32 — GPT-6.2 Astra (`2026-12-06`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC` / ADVIS learning-first
+> **Branch:** `plan/advis-learning-first-ux`
+> **Commit inspected:** `92493754` (desktop docs); `e16c8f5` remains main.
+> **Scope:** Desktop-only curated implementation based on the existing app; no reference-image handoff.
+
+### Changes and verification
+- Added explicit desktop Home and curated Learn document modes. The unchanged root/default still opens the legacy Spatial Workstation; `?junior=1` retains priority. Home and Learn use local original design, reversible URL navigation and one authored shadow lesson with an answer check. Neither mounts the workstation, Junior, sensors, or a provider, nor registers the legacy service worker. A previously registered worker may still control the same scope.
+- Updated Junior's desktop cards and teacher flow: prep, answer-free projection, explicit reveal, and return/refresh behavior; keep local-only voice, existing solo progress and no classroom student-record writes. No new phone design, runtime provider, Rust, deployment or root flip.
+- Validated 21 exact resolver assertions; scoped TypeScript, six actual desktop Chromium tests and two Vite builds at `/` and `/ADVIS-NCSC/` passed in an integrated rig using real Home/Learn/Junior/entry and a **stand-in Workstation**. Fresh contexts with workers allowed and blocked did not load legacy modules/models on public routes. The actual unchanged pinned worker fetched a synthetic manifest/model on Junior activation; warmed Home and offline Junior reload passed at both roots. The worker data and Workstation fixture are not proof of legacy application parity, upgraded production cache behavior, real host, WebKit, mobile, or school readiness. Full repository validation and independent release review remain outstanding.
+
+### Next safe action
+- Independently review the resulting exact commit, run complete repository validation and establish real legacy behavior before considering any deployment. Main and hosting are unchanged.
+
+## Message 33 — GPT-6.2 Astra (`2026-12-06` UTC)
+
+**Scope:** Desktop stabilization on `plan/advis-learning-first-ux`. Source examined: `8737994`; comparison: `e16c8f5`.
+
+The seven existing tests that failed only on the redesign in the latest full-run pair passed sequentially on each exact checkout: 7/7 on `e16c8f5`, then 7/7 on `8737994`, one worker, zero retries, original test bodies and timeouts. Same lockfile, Node 24.22.3 and local Chromium 141. The full GitHub suites remain red and used a different environment; this does not prove the failures are resolved or are caused by the redesign.
+
+Strengthened the Junior history case: open real teacher prep, visit the full Workstation, operate Lessons and wait for its search box, go Back, assert Junior landing and concealed notes. Added a loopback-only built-preview test config and [reproduction record](docs/advis-learning-first/DESKTOP_VALIDATION.md). All three classroom cases passed on both built bases. The separate BFCache probe reported a fresh history load; no cached restore, WebKit or physical classroom claim. Test and documentation changes only; no runtime changes, merge or deployment.
+
+## Message 34 — GPT-6.2 Astra (`2026-12-06` UTC)
+
+**Scope:** Opt-in desktop Learn only, from `229e5dd`.
+
+The keyboard-only path reached Home, Learn, the skip link, arrow-key angle selection, wrong and correct feedback, reset focus, and the lesson-notes disclosure. The original built page failed the final accessibility assertion: the polite measurement caption lacked atomic updates, so a changed number could be announced without context. The caption now requests a complete polite update including angle, shadow-length label, value and unit. The regression test passed on both actual local production builds (`/` and `/ADVIS-NCSC/`), with TypeScript green. This verifies focus, content and accessibility markup, not audible speech from a particular screen reader. No other UI, data, provider, mobile or deployment changes.
+
+## Message 35 — GPT-6.2 Astra (`2026-12-06` UTC)
+
+Added a second curated Learn activity: distinguish total spending from money remaining using a fictional class art budget. The original shadow activity and routes are unchanged. A keyboard-focusable jump leads to the exercise, which offers specific feedback for each choice in a polite atomic status. Answers live only in the component and clear on reload. Scoped the shadow test to its own status so both exercises retain accessible feedback. TypeScript and both actual local production builds passed, with two desktop keyboard tests at each base (`/` and `/ADVIS-NCSC/`) on Node 22.23.5 and Chromium 159. No real spending advice, accounts, data storage, provider calls, new dependencies, mobile-specific work or hosting changes. Assistive speech and wider hosted CI were not retested.
+
+## Message 36 — GPT-6.2 Astra (`2026-12-06` UTC)
+
+Production profiling found a Vite-generated preload helper assigned to the Three vendor chunk, causing Home and Learn to load 1.52 MB of 3D JavaScript before their own code. Assigning only that virtual module to a separate entry preload chunk preserves Vite's dynamic-import and CSS behavior. At both bases cold Home/Learn JavaScript dropped about 87% raw; Workstation still loaded Three and its real Lessons library. Added a built-app resource regression script. TypeScript, both Learn keyboard checks at each base, and warmed Junior offline reload/resume/completion passed. No service-worker change, modified routes, deployment, mobile-specific change, or hosted speed claim.
+
+## Message 37 — GPT-6.2 Astra (`2026-12-06` UTC)
+
+Measured all 30 Junior classroom projection steps at 1280×720 with reduced motion. Before reveal, the prompt, choices, and Reveal control fit on all steps; teacher notes, correct labels and feedback stayed concealed. After reveal, Next/Finish extended past the bottom on five steps (worst bottom 732px). Tightened only revealed-card spacing on short desktop viewports, not text or controls. Repeating the same 30-step check found no clipping (worst bottom 715px). Both new keyboard regressions reproduced clipping before the fix; those plus the three existing classroom cases passed on both actual local production build bases with Chromium 159 and TypeScript green. This is browser simulation, not a physical projector or assistive technology review. No JavaScript, mobile-specific, notes/reveal state, deployment, or provider changes.
