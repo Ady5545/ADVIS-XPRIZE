@@ -1,7 +1,7 @@
 # RustForge / fast-anything — bounded mesh-inspection experiment
 
 **Base:** `a4bdd66cf1dc6769162e9e3ca23cb14793844ffe` (main, 7 December 2026). **Branch:** `perf/rustforge-fast-anything`.
-**Status:** Stage 1 evidence harness; production source, dependencies, routes, deployment and main unchanged. The owner requested a new branch and execution; release/merge and further candidate selection are not authorized by this request.
+**Status:** Stage 1 passed; stage 2a hosted browser admission probe committed for verification; production source, dependencies, routes, deployment and main unchanged. The owner requested a new branch and execution; release/merge and further candidate selection are not authorized by this request.
 
 ## Decision and skill routing
 
@@ -37,3 +37,21 @@ fast-anything --json scan --calibrate -- node .tmp/mesh-quality-profile/workload
 ```
 
 Use a disposable checkout. The branch-only CI workflow performs these checks on synthetic data. Timing is host-specific; the two runs provide initial A/A context, not a Rust speedup or performance pass. `.tmp/` is ignored; `.fast/` must remain untracked and not be shared. CI publishes bounded summaries, not recordings, and does not port, enable or deploy. Local environment lacks installed Three/esbuild, Rust/Cargo, fast-anything and network connectivity; actual execution must be verified from the isolated CI run or another authorized environment. No measured results claimed at authoring time.
+
+## Stage 1 evidence (7 December 2026)
+
+[CI run 47775396443](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/47775396443), commit `13572403d4f2d3f4d387711cdbcf7d60634f061f`: all steps passed on Node 22.23.5, Rust/Cargo 1.100.1, pinned fast-anything 1.6.0. Two A/A runs, 30 warm iterations each:
+
+| Fixture | Vertices | Triangles | p50 ms (runs 1/2) | p95 ms (runs 1/2) |
+|---|---:|---:|---:|---:|
+| Small | 316 | 204 | 0.61 / 0.81 | 2.09 / 2.19 |
+| Mixed | 4,206 | 7,852 | 7.40 / 6.96 | 16.18 / 18.15 |
+| Large | 113,032 | 209,408 | 104.61 / 96.81 | 120.50 / 113.27 |
+
+3,485 timed V8 samples: 2,297.379 ms inclusive mesh inspection of 3,657.063 ms inclusive local assembly (62.82%); 57.53% of all sampled time. This is Node evidence only, not browser latency or a speedup. All emitted scan candidates were marked `worth_porting: false`; the bundled entry-script blocker is a measurement harness limitation, and the production inspector's geometry mutation is an independent semantic blocker. No recording, native port or enable was attempted. The hosted runner reported deprecated action runtime warnings, not a test failure.
+
+## Stage 2a: hosted browser admission probe
+
+The new branch-only workflow builds minified Vite production bundles with local source maps for each base and uses the existing command dock (`Ask ADVIS`, `Send command`) to generate the identical synthetic fixtures. It captures per-command CDP main-thread profiles with source-mapped inclusive inspection/assembly stacks, non-idle/GC time, wall click-to-visible-title time, resource and optional heap observations. Three fresh browser contexts per fixture, each followed by a same-document warm command with a distinct model name. External HTTP requests and remote generation are blocked; no production credentials, deployment, or persisted user data. It validates the existing local assembly contract first, checks title visibility/no remote generation/no page errors, and closes each isolated context. Source maps are never published by this workflow.
+
+Limitations: hosted headless Chromium is not representative physical hardware or WebKit; routed contexts disable HTTP cache and service workers are blocked for reproducibility. The warm command measures loaded-document behavior, not a warmed HTTP or controlled service-worker cache. Click-to-title is not a first rendered frame/GPU benchmark. CPU source maps can miss inlined frames; missing or sparse candidate samples are inconclusive. These probes cannot alone admit a WASM prototype. Stage 2 still needs representative desktop/browser and cache evidence, followed by the parity/TypeScript alternatives gate. No production code or feature flag has changed.

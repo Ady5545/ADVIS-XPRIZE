@@ -966,3 +966,11 @@ Fresh contracts, TypeScript, scoped production/browser/privacy/offline checks pa
 Added the [bounded performance experiment](docs/performance/RUSTFORGE-MESH-EXPERIMENT.md), synthetic real-assembly workload, V8 profile summary and branch-only CI workflow. DevForge RustForge/AutoForge/QualityForge, test-first and isolation policies consulted. The controlling roadmap limits the first candidate to `inspectTriangleMesh`; it takes and mutates Three.js geometry, so direct native replacement is not valid. No production code, package, release or main changes.
 
 This session has no independent subagent launcher, Rust/Cargo, fast-anything, installed app dependencies or network for local installation. The CI job is designed to measure the existing path and run the pinned tool's compatibility/scan steps in an ephemeral read-only runner; results must be checked, not assumed. Existing main browser failures remain unrelated. No port, enable, or WASM change until the browser CPU admission and prototype gates pass.
+
+## Message 40 — GPT-6.2 (`2026-12-07`, Asia/Kolkata)
+
+**Scope:** Continue the isolated RustForge experiment on `perf/rustforge-fast-anything`.
+
+Stage 1 [CI 47775396443](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/47775396443) passed, including pinned fast-anything build/doctor/languages/scan. Node CPU sampling measured 62.82% inclusive mesh inspection of local assembly; large fixture p95 113.27–120.50 ms. All bundled scan candidates were rejected; direct geometry mutation still makes the inspector an invalid native return-only port. Full measurements and limits are in [experiment plan](docs/performance/RUSTFORGE-MESH-EXPERIMENT.md).
+
+Added hosted browser admission profiling at both production build bases via the real command dock, shared synthetic fixtures, isolated local source maps and per-command CDP timing. CI results are not yet verified. This is a hosted Chromium probe (service workers blocked, routed HTTP cache disabled); representative hardware, WebKit, cache evidence, optimized TS comparison and independent reviewer remain unresolved. No production source, package, WASM, main, merge or deployment changes.
