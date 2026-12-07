@@ -24,7 +24,8 @@ The owner narrowed the port to **the performance-heavy parts of the site only**.
 | Arduino sketch interpreter | blink, 60 s | 1–2 ms | main | Light, not ported |
 | Circuit solver | ≤64 components | <1 ms | main | Light, not ported (the wave started earlier was cancelled) |
 | Hologram particles | 46 points | negligible | rAF | Light |
-| 3D scenes (V8, V12, molecules, CAD import) | frame time, long tasks | not yet profiled | main / GPU | Browser profile pending; GPU-bound work does not benefit from Rust |
+| 3D steady state (idle hologram, idle V12 workspace) | Chromium CPU profile, 6 s | JS 0–4% of main thread | main / GPU | Light on the CPU: frame time is spent rendering on the GPU (SwiftShader here), which Rust cannot speed up |
+| Opening the V12 engine (Demonstrations → Project into 3D Workspace) | Chromium CPU profile | ~560 ms in drei `RoundedBox` → `toCreasedNormals` (BufferGeometryUtils), ~660 ms shader compile/link | main | **Heavy, one-off.** Each `RoundedBox` instance recomputes creased normals; the generators render many (V8Precision 36 call sites, V12IndustrialCutaway 20, many in loops). Recommended fix is TypeScript, not Rust: share one geometry per size. Shader compile time is driver/GPU work and Rust cannot change it. |
 
 ## Waves
 
@@ -32,7 +33,7 @@ The owner narrowed the port to **the performance-heavy parts of the site only**.
 |---|---|---|---|
 | 1 | `src/pattern/drape.ts` (cloth solver) | `drape.worker.ts` | **Phases 1–5 done**: `rust/advis-drape/`. Cut-over complete: `drape.ts` deleted, the worker runs the wasm, built on every deploy. `npm run test:drape-parity` compares against the frozen TypeScript oracle `scripts/fixtures/drape-reference.json` (56 inputs, 52,224 Float32 elements, 0 mismatching). |
 | 2 | AVR emulator | `loadHex` in `src/electronics/avr.ts` | Proposed, pending owner approval: a cycle-exact Rust ATmega328P core (CPU, timers, GPIO, USART) verified against `avr8js` step by step. Moving it off the main thread into a worker removes the freezes independently. |
-| next | 3D scene hot spots | to be determined | Pending browser profile |
+| — | `RoundedBox` creased-normal cost on model load | generators | Not a Rust candidate (fix by caching geometry in TypeScript) |
 
 ## Blockers before any cut-over (phase 5)
 
