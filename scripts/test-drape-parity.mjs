@@ -1,8 +1,10 @@
-// Differential test: TypeScript drape() vs the Rust/WASM port, bit-exact on Float32 output.
+// Parity test: the Rust/WASM drape vs the frozen TypeScript reference (SHA-256 of Float32 output per patch).
+// `--record` regenerates the fixture from src/pattern/drape.ts (only possible in a checkout that still has it).
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { build } from 'esbuild';
 
 const built = spawnSync(process.execPath, ['scripts/build-drape-wasm.mjs'], { stdio: 'inherit' });
@@ -15,7 +17,8 @@ try {
     await build({ entryPoints: [resolve(entry)], outfile, bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent' });
     return createRequire(import.meta.url)(outfile);
   };
-  const { drape } = await load('src/pattern/drape.ts', 'drape');
+  const RECORD = process.argv.includes('--record');
+  const { drape } = RECORD ? await load('src/pattern/drape.ts', 'drape') : {};
   const { drapeWasm } = await load('src/pattern/drapeWasm.ts', 'drapeWasm');
   const { instance } = await WebAssembly.instantiate(await readFile('rust/advis-drape/pkg/advis_drape.wasm'), {});
 
@@ -142,20 +145,34 @@ try {
     });
   };
 
-  let nanCount = 0, elements = 0, differing = 0, maxDiff = 0, shapeMismatch = 0;
-  const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
-  const bits = (v) => { f32[0] = v; return u32[0]; };
-  for (const { name, patches, opts } of corpus) {
-    const expected = reference(patches, opts), actual = drapeWasm(instance, patches, opts);
-    if (expected.length !== actual.length || expected.some((e, p) => e.length !== actual[p].length)) { shapeMismatch++; console.error(`SHAPE MISMATCH: ${name}`); continue; }
-    let local = 0;
-    expected.forEach((e, p) => e.forEach((v, i) => {
-      elements++;
-      if (Number.isNaN(v)) nanCount++;
-      if (bits(v) !== bits(actual[p][i])) { differing++; local++; const d = Math.abs(v - actual[p][i]); maxDiff = Number.isNaN(d) ? Infinity : Math.max(maxDiff, d); }
-    }));
-    if (local) console.error(`DIFF: ${name}: ${local} elements`);
+  // Frozen oracle: SHA-256 of the raw little-endian Float32 bytes of each patch output, produced by the
+  // (now deleted) TypeScript solver. Regenerate only from a checkout that still has src/pattern/drape.ts.
+  const FIXTURE = resolve('scripts/fixtures/drape-reference.json');
+  const sha = (f) => createHash('sha256').update(Buffer.from(f.buffer, f.byteOffset, f.byteLength)).digest('hex');
+  const digest = (out) => ({ patches: out.map((f) => sha(Float32Array.from(f))), elements: out.reduce((n, f) => n + f.length, 0) });
+
+  if (RECORD) {
+    const inputs = corpus.map(({ name, patches, opts }, i) => ({ id: `${String(i).padStart(2, '0')} ${name}`, ...digest(reference(patches, opts)) }));
+    await mkdir(dirname(FIXTURE), { recursive: true });
+    await writeFile(FIXTURE, `${JSON.stringify({ source: 'TypeScript drape() at cut-over', hash: 'sha256 of little-endian Float32 bytes per patch', inputs }, null, 1)}\n`);
+    console.log(`Recorded ${inputs.length} inputs to ${FIXTURE}`);
+    await rm(dir, { recursive: true, force: true });
+    process.exit(0);
   }
+
+  const fixture = JSON.parse(await readFile(FIXTURE, 'utf8')).inputs;
+  let elements = 0, shapeMismatch = 0;
+  const mismatching = [];
+  if (fixture.length !== corpus.length) { shapeMismatch++; console.error(`Corpus has ${corpus.length} inputs, fixture ${fixture.length}`); }
+  corpus.forEach(({ name, patches, opts }, i) => {
+    const want = fixture[i], id = `${String(i).padStart(2, '0')} ${name}`;
+    if (!want || want.id !== id) { mismatching.push(`${id} (id changed)`); return; }
+    const got = digest(drapeWasm(instance, patches, opts));
+    elements += got.elements;
+    if (got.elements !== want.elements || got.patches.length !== want.patches.length || got.patches.some((h, p) => h !== want.patches[p])) mismatching.push(id);
+  });
+  const differing = mismatching.length;
+  for (const id of mismatching) console.error(`DIFF: ${id}`);
 
   // Error handling stays an error in Rust (JS silently yields NaN garbage).
   const throws = (patches, o = body()) => { try { drapeWasm(instance, patches, o); return false; } catch { return true; } };
@@ -166,18 +183,12 @@ try {
 
   console.log(`Inputs compared: ${corpus.length}`);
   console.log(`Float elements compared: ${elements}`);
-  console.log(`NaN elements in reference output: ${nanCount}`);
-  console.log(`Differing elements (bitwise): ${differing}`);
-  console.log(`Max abs diff: ${maxDiff}`);
+  console.log(`Mismatching inputs (SHA-256 vs frozen TypeScript reference): ${differing}`);
   console.log(`Shape mismatches: ${shapeMismatch}`);
   console.log(`Error cases rejected by wasm: ${errorsOk ? 'ok' : 'FAILED'}`);
   if (corpus.length < 30 || differing || shapeMismatch || !errorsOk) { process.exitCode = 1; console.error('Parity FAILED'); }
   else console.log('Drape wasm parity passed.');
 
-  // Informational timing on the skirt case.
-  const time = (fn) => { fn(); const t = []; for (let i = 0; i < 10; i++) { const s = performance.now(); fn(); t.push(performance.now() - s); } return t.sort((a, b) => a - b)[5]; };
-  const skirt = corpus[0];
-  console.log(`Timing skirt (median of 10): TS ${time(() => reference(skirt.patches, skirt.opts)).toFixed(2)} ms, wasm ${time(() => drapeWasm(instance, skirt.patches, skirt.opts)).toFixed(2)} ms`);
 } finally {
   await rm(dir, { recursive: true, force: true });
 }

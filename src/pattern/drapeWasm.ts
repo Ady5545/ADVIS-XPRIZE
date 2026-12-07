@@ -1,4 +1,5 @@
-import type { DrapePatch } from './drape';
+/** One flat cloth surface: xyz triples and triangle indices. */
+export interface DrapePatch { positions: ArrayLike<number>; indices: ArrayLike<number> }
 
 /** Exports of the advis-drape wasm module (see rust/advis-drape/src/wasm.rs for the memory layout). */
 export interface DrapeWasmExports {

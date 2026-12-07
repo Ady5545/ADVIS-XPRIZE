@@ -1,7 +1,7 @@
 # advis-drape: port of `src/pattern/drape.ts` to Rust/WebAssembly
 
-Phase 1-4 (leaf-first, behaviour-preserving). Production still uses the TypeScript solver; `drape.worker.ts`,
-`drape.ts`, `GarmentPreview.tsx`, vite config, `build` and `lint` are untouched.
+Phases 1-5 done (leaf-first, behaviour-preserving). Phase 5 (cut-over) is described at the end: production now
+runs this crate through `drape.worker.ts`, and `src/pattern/drape.ts` is deleted.
 
 ## Item correspondence
 
@@ -53,8 +53,7 @@ multiply-add anywhere (Rust does not contract by default).
 - (Done) direct hypot cross-check: `tests::hypot_matches_node_table`, 36 triples with node-generated bit patterns; 13 differ from plain sqrt.
 - `libm::sin/atan2` are used explicitly so native tests match V8's fdlibm. In wasm, swapping them for std's gave 0 differing
   elements in the corpus (std also resolves to a software libm there), so the explicit choice is for native fidelity.
-- Not wired to the worker or vite; loading the .wasm in production (fetch/URL handling, fallback) is a later phase.
-- `pkg/` and `target/` are git-ignored; CI does not build wasm yet.
+- `pkg/` and `target/` are git-ignored; the wasm is built on every deploy (see Phase 5).
 
 ## Verification (commands and real results)
 
@@ -73,4 +72,37 @@ All run from `/home/user/ADVIS-NCSC` (cargo ones in `rust/advis-drape`), cargo 1
 - Timing, skirt case (2 patches x 651 vertices, 120 steps), median of 10 after a warm-up, node:
   TS ~68-69 ms, wasm ~60-61 ms (informational; wasm timing includes copying in/out).
 
-Not run: browser execution of the wasm, `npm run lint`/`build` (unchanged), any CI.
+(The phase 1-4 run above predates the cut-over; see Phase 5 for the final verification.)
+
+## Phase 5: cut-over (done)
+
+Owner decision: install Rust in the builds and build the wasm on every deploy; no generated binaries in git.
+
+Deleted: `src/pattern/drape.ts` (the TypeScript solver). Its `DrapePatch` type moved to `src/pattern/drapeWasm.ts`.
+
+Changed:
+- `src/pattern/drape.worker.ts` loads `rust/advis-drape/pkg/advis_drape.wasm` once (lazy, cached promise; a failed load is not
+  cached so a later request retries) via `import wasmUrl from '...wasm?url'` and
+  `WebAssembly.instantiate(await (await fetch(wasmUrl)).arrayBuffer())`, then calls `drapeWasm`. Same validation, same message
+  protocol (`{ positions }` with a transfer list, or `{ error }`; load failures read "Cloth solver failed to load: ...").
+  `GarmentPreview.tsx` needed no logic change (only a comment that named `drape.ts`).
+- Toolchain: `rust/advis-drape/rust-toolchain.toml` (stable, minimal, wasm32 target) so local, CI and Vercel agree;
+  `scripts/build-drape-wasm.mjs` finds cargo on PATH or `~/.cargo/bin` and runs in the crate directory;
+  `npm run build` and `npm run dev` build the wasm first; `vercel.json` `installCommand` installs a minimal Rust toolchain if
+  cargo is absent; `.github/workflows/static.yml` installs Rust and runs `cargo fmt --check`, `cargo clippy -D warnings`,
+  `cargo test` and `npm run test:drape-parity`; `npm run lint` includes `test:drape-parity`.
+- Oracle: `scripts/fixtures/drape-reference.json` holds, per corpus input (56), an id, the element count and the SHA-256 of the
+  raw little-endian Float32 bytes of each patch, recorded from the TypeScript `drape()` immediately before deletion
+  (`node scripts/test-drape-parity.mjs --record`, which needs a checkout that still has `src/pattern/drape.ts`, i.e. git
+  history before the cut-over). The seeded corpus lives in `scripts/test-drape-parity.mjs`; the test now compares the wasm
+  against the fixture hashes. Mutation check: `f64::round` instead of `js_round` makes 4 inputs (the weld half-boundary
+  cases) fail; reverted.
+- `scripts/test-drape.mjs` now runs the same assertions through `drapeWasm` (waist = hip = 12, depth = 1, hipDepth = 1, which is
+  equivalent to the old `bodyAt: () => [12, 12]`); it builds the wasm if missing.
+- Offline: `vite.config.ts` already collects `dist/assets/*.wasm` into `precache-manifest.json`, and the service worker serves
+  `.wasm` from its shell cache (`isShellAsset`). No change was needed; verified in a real build and an offline browser run.
+
+Verification: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (8 passed), `npm run test:drape`,
+`npm run test:drape-parity` (56 inputs, 52,224 elements, 0 mismatching), `npx tsc --noEmit`, `npm run build`, `npm run lint`,
+the Pattern Studio e2e specs, and a production-server browser run (wasm served as `application/wasm`, 200; "Simplified cloth
+drape ready."; works offline from the service worker cache).

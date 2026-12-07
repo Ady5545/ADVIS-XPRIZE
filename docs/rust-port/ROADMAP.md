@@ -11,33 +11,31 @@ rewrite-rs/skills @ `3401e96`).
 - **Parity is measured.** A differential harness runs both implementations on the same inputs and reports how many inputs and float elements it compared and how many differed, not just pass/fail.
 - **`AGENTS.md` still applies.** The port must not change the look, motion, gestures or persistence of the Spatial OS.
 
-## End-state decision
+## Scope (revised 2026-12-07)
 
-| Layer | Size | Decision | Why |
+The owner narrowed the port to **the performance-heavy parts of the site only**. A module is ported only when measurement shows it costs real CPU time on the user's device. Everything else stays in TypeScript: the React/R3F interface, light pure logic, data catalogs and the backend. The earlier plan of porting every computation module and the backend (waves 2–5 of the first draft) is cancelled.
+
+## Measured candidates (Node 22, this container)
+
+| Module | Workload | Cost | Thread | Verdict |
+|---|---|---|---|---|
+| Cloth drape (`src/pattern/drape.ts`) | skirt, 120 steps | ~70 ms TS, ~60 ms wasm | worker | Ported (wave 1) |
+| AVR emulator (`src/electronics/avr.ts` over `avr8js`) | 1 s of 16 MHz | 331 ms | **main** | **Heavy**: playback spends ~33 ms per 100 ms tick, the trace takes ~1.3 s, and scrubbing the robot slider to 60 s takes ~19 s |
+| Arduino sketch interpreter | blink, 60 s | 1–2 ms | main | Light, not ported |
+| Circuit solver | ≤64 components | <1 ms | main | Light, not ported (the wave started earlier was cancelled) |
+| Hologram particles | 46 points | negligible | rAF | Light |
+| 3D scenes (V8, V12, molecules, CAD import) | frame time, long tasks | not yet profiled | main / GPU | Browser profile pending; GPU-bound work does not benefit from Rust |
+
+## Waves
+
+| Wave | Module | Seam | Status |
 |---|---|---|---|
-| React UI, R3F/drei scene, Framer Motion, Tailwind, holographic HUD | ~50k lines TSX | **Stays in TypeScript** | Rust web UI frameworks (Leptos, Dioxus, Yew) have nothing like React Three Fiber, drei, postprocessing or Framer Motion. A rewrite would mean a new 3D engine on wgpu or three-d, rebuilt from zero. That is a new product, not a port, and it would break the single visual language `AGENTS.md` requires. |
-| Third-party engines: MediaPipe Hands, pdf.js, tesseract.js, occt-wasm, avr8js | — | **Kept** | They are already WebAssembly or C++ compiled to WebAssembly. Rewriting them is out of scope. |
-| Pure computation modules (solvers, simulators, interpreters, validators) | ~25k lines TS | **End state B: Rust core compiled to WASM, behind the module's existing TypeScript interface** | They are CPU-bound, deterministic and testable. These are the modules where Rust makes the product faster and more robust. |
-| Backend: `server.js`, `ButlerEngine.js`, `KnowledgeEngine.js`, `api/*.js` | ~3.4k lines JS | **End state A (standalone Axum binary), but only if the deployment target changes** | Vercel runs `api/*.js` as Node functions. A Rust backend needs either Vercel's community Rust runtime or a different host. **Owner decision required** before phase 3. |
+| 1 | `src/pattern/drape.ts` (cloth solver) | `drape.worker.ts` | **Phases 1–5 done**: `rust/advis-drape/`. Cut-over complete: `drape.ts` deleted, the worker runs the wasm, built on every deploy. `npm run test:drape-parity` compares against the frozen TypeScript oracle `scripts/fixtures/drape-reference.json` (56 inputs, 52,224 Float32 elements, 0 mismatching). |
+| 2 | AVR emulator | `loadHex` in `src/electronics/avr.ts` | Proposed, pending owner approval: a cycle-exact Rust ATmega328P core (CPU, timers, GPIO, USART) verified against `avr8js` step by step. Moving it off the main thread into a worker removes the freezes independently. |
+| next | 3D scene hot spots | to be determined | Pending browser profile |
 
-## Waves (each module goes through phases 1–5 on its own)
+## Blockers before any cut-over (phase 5)
 
-| Wave | Modules | Seam | Status |
-|---|---|---|---|
-| 1 | `src/pattern/drape.ts` (cloth solver) | `drape.worker.ts` | **Phases 1–4 done, audited**: `rust/advis-drape/`, `npm run test:drape-parity` (56 inputs, 52,224 Float32 elements, 0 differences). Cut-over waits on the toolchain decision below. |
-| 2 | `electronics/CircuitModel` + `CircuitSolver` (nodal analysis), `Sequencer`, `sketch` (Arduino subset interpreter) | `ElectronicsBench` imports | Not started |
-| 3 | `scientific/SimulationEngine`, `V8Kinematics`, `V8AudioMath`, `domains/AnalyticalModels`, `cad/CadExplosionMath` | Their module exports | Not started |
-| 4 | `LearnEngine/ValenceValidator`, `shared/chemistry-contract.mjs`, `study/matcher` | Their module exports. The chemistry contract also runs on the server. | Not started |
-| 5 | Backend (only after the hosting decision) | HTTP routes, one at a time (strangler pattern) | Blocked on owner decision |
-
-Not planned for porting: data and catalog files (`SpatialLibrary`, `LessonCatalog`, `ChemistryDatabase`). They are data, not computation. Rust would add a serialization cost at the WASM boundary and bring no gain.
-
-## Blockers that must be cleared before any cut-over (phase 5)
-
-1. **Build toolchain in deployment.** Vercel (`npm run build`) and the GitHub workflow have no Rust compiler. Options:
-   - Install `rustup` with the `wasm32-unknown-unknown` target in CI and Vercel.
-   - Or build the `.wasm` in CI and commit it.
-
-   This needs a decision, because it changes the release pipeline.
-2. **Fallback policy.** RustForge says the TypeScript copy is deleted at cut-over. ADVIS runs offline through a service worker, so the `.wasm` must be added to the precache list in `public/advis-learning-sw.js` before cut-over.
-3. **Cut-over acceptance.** The parity harness must report zero differing elements, `npm run lint` and the end-to-end tests must stay green, and the module must be checked in a real browser.
+1. **Build toolchain in deployment. Resolved (owner decision): install Rust in the builds.** `vercel.json` `installCommand` installs a minimal Rust toolchain with the `wasm32-unknown-unknown` target when cargo is absent; the GitHub workflow uses `dtolnay/rust-toolchain`; `npm run build` builds the `.wasm` on every deploy and no generated binaries are committed. `rust/advis-drape/rust-toolchain.toml` pins the channel for all environments. Every later wave repeats this pattern.
+2. **Fallback policy and offline. Resolved for wave 1.** `vite.config.ts` already adds `dist/assets/*.wasm` to `precache-manifest.json` and the service worker caches `.wasm`; verified with a real build and an offline browser run (the drape worked with the network off). No TypeScript fallback is kept, as RustForge prescribes.
+3. **Cut-over acceptance (applies to every wave).** The parity harness must report zero mismatches, `npm run lint` and the end-to-end tests must stay green, and the module must be checked in a real browser. Wave 1 met all three.

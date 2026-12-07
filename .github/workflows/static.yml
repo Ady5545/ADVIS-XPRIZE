@@ -27,6 +27,21 @@ jobs:
         with:
           node-version: 22
 
+      - name: Setup Rust (wasm32 target, rustfmt, clippy)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+
+      - name: Cache Rust build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/advis-drape/target
+          key: rust-${{ runner.os }}-${{ hashFiles('rust/advis-drape/Cargo.lock', 'rust/advis-drape/rust-toolchain.toml') }}
+
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
@@ -104,6 +119,15 @@ jobs:
           npm run test:pattern-drafting
           npm run test:drape
           npm run test:workstation-experiments
+
+      - name: Check Rust drape solver (fmt, clippy, unit tests)
+        run: |
+          cargo fmt --check --manifest-path rust/advis-drape/Cargo.toml
+          cargo clippy --all-targets --manifest-path rust/advis-drape/Cargo.toml -- -D warnings
+          cargo test --manifest-path rust/advis-drape/Cargo.toml
+
+      - name: Test Rust/WASM drape parity against the frozen TypeScript reference
+        run: npm run test:drape-parity
 
       - name: TypeScript validation
         run: npx tsc --noEmit --pretty false

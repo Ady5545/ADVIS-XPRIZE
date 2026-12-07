@@ -1,4 +1,4 @@
-// The drafted outlines are wrapped onto elliptical body rings, then optionally draped (see drape.ts).
+// The drafted outlines are wrapped onto elliptical body rings, then optionally draped (see drapeWasm.ts and rust/advis-drape).
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Maximize, RotateCcw, RotateCw } from 'lucide-react';
 import { Canvas, useThree } from '@react-three/fiber';
