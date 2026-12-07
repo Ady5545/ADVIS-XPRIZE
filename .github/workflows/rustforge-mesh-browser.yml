@@ -1,11 +1,7 @@
 name: RustForge browser mesh admission
 on:
-  push:
-    branches: ["perf/rustforge-fast-anything"]
-    paths:
-      - "scripts/mesh-quality-browser.mjs"
-      - "scripts/mesh-quality-fixtures.mjs"
-      - ".github/workflows/rustforge-mesh-browser.yml"
+  # Manual only: the experiment branch was merged and deleted; run on demand.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

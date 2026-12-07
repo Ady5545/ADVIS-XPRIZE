@@ -1,12 +1,7 @@
 name: RustForge mesh profiling experiment
 on:
-  push:
-    branches: ["perf/rustforge-fast-anything"]
-    paths:
-      - "scripts/mesh-quality-workload.mjs"
-      - "scripts/mesh-quality-fixtures.mjs"
-      - "scripts/summarize-mesh-profile.mjs"
-      - ".github/workflows/rustforge-mesh-profile.yml"
+  # Manual only: the experiment branch was merged and deleted; run on demand.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

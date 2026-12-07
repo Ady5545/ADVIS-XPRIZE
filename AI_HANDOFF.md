@@ -5,7 +5,7 @@
 **Working branch:** [perf/rustforge-fast-anything](https://github.com/Ady5545/ADVIS-NCSC/tree/perf/rustforge-fast-anything)  
 **Base main:** a4bdd66cf1dc6769162e9e3ca23cb14793844ffe  
 **Last implementation commit:** 2805bdaa789219502e66c8c36f3796e5f8d1ff59  
-**Status:** Node profiling verified; browser probe blocked by a script syntax error. No production Rust/WASM implementation or demonstrated speedup.
+**Status (superseded 2026-12-07 by Claude):** Branch merged into `claude/practical-faraday-7ywp9z` for deletion. The browser probe was repaired and run. Mesh inspection is ≤2.1% of active main-thread time, so the experiment stopped with **no Rust**. See [the experiment doc](docs/performance/RUSTFORGE-MESH-EXPERIMENT.md#stage-2a-result-and-admission-decision-7-december-2026-claude) and `docs/rust-port/ROADMAP.md`. The sections below are historical.
 
 ## 1. Mission and authorization
 

@@ -982,3 +982,20 @@ Added hosted browser admission profiling at both production build bases via the 
 Created [AI_HANDOFF.md](AI_HANDOFF.md) on the existing performance branch with exact CI evidence, DevForge pins, current blocker and dependency-ordered continuation. Confirmed Node runs 47775396443 and 47777440924 passed (62.82% and 63.37% inclusive inspection share within assembly); browser run 47777441168 failed on both bases at `scripts/mesh-quality-browser.mjs:95` with malformed regex syntax. No browser measurements, Rust port or speedup exist. Next AI must fix syntax, add an early syntax check, and rerun the browser admission matrix before considering TS/worker/Rust alternatives.
 
 Main remained at `a4bdd66`; unrelated `pre-rust` was observed and left untouched. No production source, workflow, merge or deployment changes in this handoff.
+
+## Message 42 — Claude (`2026-12-07`)
+
+**Scope:** The owner asked that `perf/rustforge-fast-anything` be merged into `claude/practical-faraday-7ywp9z` so the experiment branch can be deleted, and that its findings be used.
+
+- **Merge:** done with no conflicts.
+- **Repairs:** fixed the two defects that kept the browser admission probe from running: the over-escaped route regex, and a rejection of negative CDP sample deltas. Both workflows are now manual.
+- **Run:** ran the probe on base `/` with Chromium 158, 3 repeats per fixture, and 0 page errors, external requests or remote-generation requests.
+- **Result:** mesh inspection is at most 2.1% of active main-thread time, even for the large fixture (39–113 ms of a 2.4–5.6 s interaction).
+- **Decision:** per learning-first plan §4, the candidate stops with **no Rust**. No other candidate was chosen automatically from this experiment.
+
+Evidence and limits are in `docs/performance/RUSTFORGE-MESH-EXPERIMENT.md`. Base `/ADVIS-NCSC/`, WebKit and physical hardware were not run.
+
+The owner's separate, explicitly directed performance-only Rust programme is in `docs/rust-port/ROADMAP.md`:
+- cloth drape: cut over
+- AVR emulator: worker first, then a Rust core
+- `RoundedBox` geometry sharing: TypeScript only

@@ -49,8 +49,9 @@ try {
     let sampledUs = 0, activeUs = 0, meshUs = 0, assemblyUs = 0, mappedUs = 0;
     let gcUs = 0, idleUs = 0, meshSamples = 0;
     for (let i = 0; i < samples.length; i++) {
-      const elapsed = deltas[i];
-      assert.ok(Number.isFinite(elapsed) && elapsed >= 0, 'Invalid CDP sample delta');
+      // Chrome's sampler occasionally reports small negative deltas (out-of-order timestamps); count them as zero.
+      assert.ok(Number.isFinite(deltas[i]), 'Invalid CDP sample delta');
+      const elapsed = Math.max(0, deltas[i]);
       sampledUs += elapsed;
       const leaf = nodes.get(samples[i])?.callFrame.functionName;
       if (leaf === '(idle)') { idleUs += elapsed; continue; }
@@ -78,7 +79,7 @@ try {
     };
   }
 
-  browser = await chromium.launch();
+  browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   console.log(JSON.stringify({ browser: browser.version(), base, environment: 'hosted headless Chromium, source-mapped minified production build', cachePolicy: 'fresh context followed by same-document warm command; routes disable HTTP cache; service worker blocked', repeats: 3 }));
   for (const fixture of fixtures) {
     for (let repeat = 1; repeat <= 3; repeat++) {
@@ -92,7 +93,7 @@ try {
           const target = new URL(route.request().url());
           if (target.protocol !== 'http:' && target.protocol !== 'https:') return route.continue();
           if (target.origin !== origin) { externalRequestsBlocked++; return route.abort(); }
-          if (/\\/api\\/(?:advis|chemistry|generate-structure)(?:\\/|$)/.test(target.pathname)) {
+          if (/\/api\/(?:advis|chemistry|generate-structure)(?:\/|$)/.test(target.pathname)) {
             remoteGeneration++;
             return route.abort();
           }

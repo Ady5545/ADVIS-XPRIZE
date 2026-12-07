@@ -24,6 +24,7 @@ The owner narrowed the port to **the performance-heavy parts of the site only**.
 | Arduino sketch interpreter | blink, 60 s | 1–2 ms | main | Light, not ported |
 | Circuit solver | ≤64 components | <1 ms | main | Light, not ported (the wave started earlier was cancelled) |
 | Hologram particles | 46 points | negligible | rAF | Light |
+| Mesh inspection (`inspectTriangleMesh`, local assembly from the command dock), from the GPT-6.2 experiment merged from `perf/rustforge-fast-anything` | browser, small/mixed/large fixtures | ≤2.1% of active main thread (39–113 ms of 2.4–5.6 s, large fixture) | main | Light in the real flow; stopped, no Rust (see `docs/performance/RUSTFORGE-MESH-EXPERIMENT.md`) |
 | 3D steady state (idle hologram, idle V12 workspace) | Chromium CPU profile, 6 s | JS 0–4% of main thread | main / GPU | Light on the CPU: frame time is spent rendering on the GPU (SwiftShader here), which Rust cannot speed up |
 | Opening the V12 engine (Demonstrations → Project into 3D Workspace) | Chromium CPU profile | ~560 ms in drei `RoundedBox` → `toCreasedNormals` (BufferGeometryUtils), ~660 ms shader compile/link | main | **Heavy, one-off.** Each `RoundedBox` instance recomputes creased normals; the generators render many (V8Precision 36 call sites, V12IndustrialCutaway 20, many in loops). Recommended fix is TypeScript, not Rust: share one geometry per size. Shader compile time is driver/GPU work and Rust cannot change it. |
 

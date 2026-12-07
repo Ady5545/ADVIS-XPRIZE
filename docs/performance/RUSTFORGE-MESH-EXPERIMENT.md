@@ -55,3 +55,39 @@ Use a disposable checkout. The branch-only CI workflow performs these checks on 
 The new branch-only workflow builds minified Vite production bundles with local source maps for each base and uses the existing command dock (`Ask ADVIS`, `Send command`) to generate the identical synthetic fixtures. It captures per-command CDP main-thread profiles with source-mapped inclusive inspection/assembly stacks, non-idle/GC time, wall click-to-visible-title time, resource and optional heap observations. Three fresh browser contexts per fixture, each followed by a same-document warm command with a distinct model name. External HTTP requests and remote generation are blocked; no production credentials, deployment, or persisted user data. It validates the existing local assembly contract first, checks title visibility/no remote generation/no page errors, and closes each isolated context. Source maps are never published by this workflow.
 
 Limitations: hosted headless Chromium is not representative physical hardware or WebKit; routed contexts disable HTTP cache and service workers are blocked for reproducibility. The warm command measures loaded-document behavior, not a warmed HTTP or controlled service-worker cache. Click-to-title is not a first rendered frame/GPU benchmark. CPU source maps can miss inlined frames; missing or sparse candidate samples are inconclusive. These probes cannot alone admit a WASM prototype. Stage 2 still needs representative desktop/browser and cache evidence, followed by the parity/TypeScript alternatives gate. No production code or feature flag has changed.
+
+## Stage 2a result and admission decision (7 December 2026, Claude)
+
+The branch was merged into `claude/practical-faraday-7ywp9z` so it could be deleted. Two defects in `scripts/mesh-quality-browser.mjs` had kept the probe from running. Both are now fixed:
+
+- The remote-generation route regex was over-escaped, which made the script fail to parse.
+- CDP `timeDeltas` can include small negative values, and the script rejected them. They are now counted as zero.
+
+The fixed predicate matches `/api/advis` and `/ADVIS-NCSC/api/chemistry/...`. It does not match `/api/advisor`, `/apix/advis` or `/api/history`. `CHROMIUM_PATH` optionally selects a local browser. Both workflows are now manual (`workflow_dispatch`) because their trigger branch no longer exists.
+
+**Run:**
+- Chromium 158 (headless, SwiftShader) in a cloud container.
+- Base `/`, a `VERCEL=1 vite build --sourcemap` build of the experiment branch.
+- `node scripts/test-local-assembly.mjs` passed first.
+- 3 repeats per fixture. Each repeat is a fresh document followed by a warm command in the same document.
+- 0 page errors, 0 external requests and 0 remote-generation requests.
+
+All times are in milliseconds and show the range across the 3 repeats.
+
+| Fixture | Phase | Click to visible title | Active main thread | Assembly (inclusive) | Mesh inspection (inclusive) | Mesh share of active % |
+|---|---|---|---|---|---|---|
+| small | fresh | 4402.0–4536.2 | 4436.5–4584.1 | 2.9–4.0 | 0.1–1.1 | 0.0–0.0 |
+| small | warm | 1659.8–1770.2 | 1731.4–1843.2 | 1.1–1.8 | 0.0–0.2 | 0.0–0.0 |
+| mixed | fresh | 3934.2–4737.0 | 4595.6–4782.8 | 27.1–34.7 | 1.3–12.8 | 0.0–0.3 |
+| mixed | warm | 1793.6–1890.9 | 1858.1–1995.7 | 12.0–20.8 | 4.2–11.3 | 0.2–0.6 |
+| large | fresh | 4415.8–5406.5 | 5092.9–5588.9 | 134.8–243.8 | 61.1–112.5 | 1.2–2.0 |
+| large | warm | 2440.5–2704.8 | 2549.3–2852.5 | 119.3–148.8 | 39.0–58.7 | 1.4–2.1 |
+
+**Decision: stop; no Rust for mesh inspection.** In the real browser flow, mesh inspection takes at most 2.1% of active main-thread time, even for the large 80-part fixture. It is 39–113 ms of a 2.4–5.6 s interaction. The Node profile's 63% share was a share of the assembly function alone, not of the user-visible task. Under §4 of the learning-first plan, a candidate that is not the dominant remaining CPU cost is stopped, and no other candidate is chosen automatically.
+
+**Limits:**
+- Base `/ADVIS-NCSC/` was not run.
+- One hosted headless Chromium only, not WebKit or physical mid-range hardware.
+- The SwiftShader GPU inflates frame and render time, but the share is computed against active main-thread CPU.
+
+The owner's separate performance-only programme is tracked in `docs/rust-port/ROADMAP.md`.
