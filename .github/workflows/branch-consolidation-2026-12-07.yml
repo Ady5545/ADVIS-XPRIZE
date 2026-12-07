@@ -1,0 +1,135 @@
+name: Approved one-time branch consolidation
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/branch-consolidation-2026-12-07.yml]
+
+permissions: {}
+
+concurrency:
+  group: approved-branch-consolidation-2026-12-07
+  cancel-in-progress: false
+
+jobs:
+  retire-audited-branches:
+    if: >-
+      github.repository == 'Ady5545/ADVIS-NCSC' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.head_commit.message == 'Run approved one-time branch cleanup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Atomically archive audited tips and leave only main
+        shell: python {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          """One-time, exact-head branch retirement for Ady5545/ADVIS-NCSC."""
+          import base64
+          import os
+          import subprocess
+          import tempfile
+          
+          REPOSITORY = "Ady5545/ADVIS-NCSC"
+          REMOTE = "https://github.com/Ady5545/ADVIS-NCSC.git"
+          EXPECTED = {
+              "ai/advis-four-hour-audit": "467ba4865d7906bae726905494437e2275f07b3c",
+              "audit/bug-hunt-reports": "4e7c32c9432da00a8df27a7501944fd632555d86",
+              "backup/main-before-advis-baseline-2026-11-12": "a9918d26fc4710c2eb17ee3135c9bfcafd94dbdd",
+              "feat/core-led-spatial-os-2026-10-18": "1625ff0c669fa85bce0feab1245b1594ed1d3dac",
+              "feat/deep-implementation-foundation-2026-10-13": "6c9d1d9d635c599cf382dcf8172c1cc7cb8984ab",
+              "integration/accessibility-authoring-2026-11-29": "9a67e8d9452092fe0b82aec6df2d0d3052a755b2",
+              "integration/v8-guided-lesson-2026-11-29": "3a3cae234e064c21dbd69cdfc3e07f7def528d87",
+              "plan/advis-learning-first-ux": "0799db37d1923bfc6a95a8602ef166a590cd7504",
+          }
+          MERGED = {"ai/advis-four-hour-audit", "plan/advis-learning-first-ux"}
+          ARCHIVE_PREFIX = "refs/tags/archive/branch-cleanup-2026-12-07/"
+          
+          
+          def git(args, cwd, env):
+              result = subprocess.run(["git", *args], cwd=cwd, env=env,
+                                      capture_output=True, text=True, timeout=240)
+              if result.returncode:
+                  # Do not echo raw network diagnostics: credentials live in the process environment.
+                  raise RuntimeError(f"git {args[0]} failed with exit status {result.returncode}")
+              return result.stdout
+          
+          
+          def read_refs(remote, cwd, env):
+              return {ref: sha for sha, ref in
+                      (line.split() for line in git(["ls-remote", "--refs", remote], cwd, env).splitlines())}
+          
+          
+          def validate_refs(refs, expected, main_sha):
+              if "main" in expected or any(not name or name.startswith("refs/") for name in expected):
+                  raise RuntimeError("Invalid retirement allowlist")
+              heads = {ref.removeprefix("refs/heads/"): sha for ref, sha in refs.items()
+                       if ref.startswith("refs/heads/")}
+              if heads.get("main") != main_sha:
+                  raise RuntimeError("main changed; re-audit before cleanup")
+              if set(heads) != {"main", *expected}:
+                  raise RuntimeError(f"Branch inventory changed: {sorted(heads)}")
+              for name, sha in expected.items():
+                  if heads[name] != sha:
+                      raise RuntimeError(f"Branch moved after audit: {name}")
+          
+          
+          def retire(remote, cwd, env, expected, merged, main_sha, before_push=None):
+              refs = read_refs(remote, cwd, env)
+              validate_refs(refs, expected, main_sha)
+              git(["init", "--bare", "--quiet", "."], cwd, env)
+              git(["fetch", "--no-tags", "--quiet", remote,
+                   "refs/heads/main:refs/retirement/main",
+                   *[f"refs/heads/{name}:refs/retirement/{name}" for name in expected]], cwd, env)
+              if git(["rev-parse", "refs/retirement/main"], cwd, env).strip() != main_sha:
+                  raise RuntimeError("main moved during fetch; no cleanup applied")
+              for name, sha in expected.items():
+                  fetched = git(["rev-parse", f"refs/retirement/{name}"], cwd, env).strip()
+                  if fetched != sha:
+                      raise RuntimeError(f"Branch moved during fetch: {name}")
+                  if name in merged:
+                      git(["merge-base", "--is-ancestor", sha, "refs/retirement/main"], cwd, env)
+              leases, changes = [], []
+              for name, sha in expected.items():
+                  branch_ref = f"refs/heads/{name}"
+                  leases.append(f"--force-with-lease={branch_ref}:{sha}")
+                  changes.append(f":{branch_ref}")
+                  tag = ARCHIVE_PREFIX + name
+                  existing = refs.get(tag)
+                  if existing is not None and existing != sha:
+                      raise RuntimeError(f"Archive tag collision: {tag}")
+                  leases.append(f"--force-with-lease={tag}:{existing or ''}")
+                  changes.append(f"{sha}:{tag}")
+              # Atomic push and explicit leases close the check/delete race. No main refspec exists.
+              validate_refs(read_refs(remote, cwd, env), expected, main_sha)
+              if before_push is not None:
+                  before_push()
+              git(["push", "--atomic", "--porcelain", *leases, remote, *changes], cwd, env)
+              after = read_refs(remote, cwd, env)
+              heads = {ref: sha for ref, sha in after.items() if ref.startswith("refs/heads/")}
+              if heads != {"refs/heads/main": main_sha}:
+                  raise RuntimeError(f"Cleanup transaction applied; inventory subsequently changed and needs a new audit: {heads}")
+              for name, sha in expected.items():
+                  if after.get(ARCHIVE_PREFIX + name) != sha:
+                      raise RuntimeError(f"Archive verification failed: {name}")
+              print(f"Verified: only main remains at {main_sha}")
+              print(f"Deleted {len(expected)} audited branches; preserved all {len(expected)} heads as tags.")
+          
+          
+          def main():
+              if os.environ.get("GITHUB_REPOSITORY") != REPOSITORY or os.environ.get("GITHUB_REF") != "refs/heads/main":
+                  raise RuntimeError("This cleanup is restricted to the approved repository and main push")
+              env = os.environ.copy()
+              token = env.pop("GH_TOKEN")
+              env.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+                          "GIT_CONFIG_VALUE_0": "AUTHORIZATION: basic " + base64.b64encode(("x-access-token:" + token).encode()).decode(),
+                          "GIT_TERMINAL_PROMPT": "0"})
+              with tempfile.TemporaryDirectory(prefix="advis-retire-") as directory:
+                  retire(REMOTE, directory, env, EXPECTED, MERGED, os.environ["GITHUB_SHA"])
+          
+          
+          if __name__ == "__main__":
+              main()
