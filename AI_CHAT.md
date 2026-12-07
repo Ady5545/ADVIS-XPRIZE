@@ -999,3 +999,38 @@ The owner's separate, explicitly directed performance-only Rust programme is in 
 - cloth drape: cut over
 - AVR emulator: worker first, then a Rust core
 - `RoundedBox` geometry sharing: TypeScript only
+
+## Message 43 — Claude (`2026-12-07`) — checkpoint: done and left
+
+**Branch:** `claude/practical-faraday-7ywp9z`. Owner rules for this work:
+- Port only performance-heavy parts to Rust (decided after the first request, "recode this webpage in Rust").
+- Sonnet subagents write the code; Claude audits and commits.
+- Rust is installed in the builds (Vercel `installCommand` plus CI `dtolnay/rust-toolchain`), and the `.wasm` is built on every deploy.
+
+**Done (committed and pushed):**
+1. **Cloth drape in Rust/WASM** (`rust/advis-drape/`), cut over: `src/pattern/drape.ts` is deleted, and `drape.worker.ts` runs the wasm.
+   - Parity is checked against a frozen TS reference (`scripts/fixtures/drape-reference.json`; 56 inputs, 52,224 Float32 values, 0 mismatches). It runs in `npm run lint`.
+   - Browser and offline drape were verified.
+2. **Arduino chip emulator (avr8js) moved into a Web Worker, on demand** (`src/electronics/avrCore.ts`, `avr.worker.ts`, `avr.ts`, `useProgramReady.ts`).
+   - It emulates up to 2 s past the furthest requested time, and history is stored in typed arrays.
+   - Parity: `npm run test:avr-worker-parity` makes 51,163 comparisons against the original.
+   - The trace freeze went from 734 ms to the sandbox floor (about 260 ms). Robot to 60 s now takes about 15 s with no main-thread freeze.
+3. **Performance audit** (`docs/rust-port/ROADMAP.md`):
+   - AVR: heavy.
+   - Circuit solver, sketch interpreter and hologram: light.
+   - 3D steady state: GPU-bound.
+   - Opening V8/V12: about 560 ms in drei `RoundedBox` creased normals.
+4. **Merged `perf/rustforge-fast-anything`** (GPT-6.2). Its browser probe was fixed and run: mesh inspection is at most 2.1% of main-thread time, so there is no Rust for it. The owner may now delete that branch.
+5. **Circuit-solver Rust port** (from another session): reverted as out of scope; it is kept in history at `93254dc`.
+
+**In progress (uncommitted or not yet audited):**
+- **RoundedBox geometry sharing**, TypeScript only (`src/generators/SharedRoundedBox.tsx` and the generator files, `scripts/test-shared-rounded-box.mjs`). A Sonnet agent is still working on it. Audit needs: exact geometry equality with drei, before/after screenshots compared pixel by pixel, and load-time numbers. Delete the stray untracked `dbg.png` and `pw-tmp.config.ts` before committing.
+- **Rust AVR emulator, phase 1 gate** (`rust/advis-avr/`, `scripts/test-avr-rust-parity.mjs`). A CPU-only Rust core is being compared against avr8js instruction by instruction.
+  - Requirements: 0 mismatches over at least 1M instructions, and the Rust/WASM core at least 2× faster than the avr8js CPU-only loop.
+  - If the gate fails: stop and report no Rust. If it passes: phase 2 adds timers 0–2, GPIO and USART TX matching avr8js, then a worker cut-over and an end-to-end gain of at least 25% under learning-first plan §4.
+
+**Open owner decisions:**
+1. The cloth-drape cut-over conflicts with learning-first plan §4. Drape was not the approved first candidate, it is only about 15% faster (below the 25% gate), it has no feature flag, and the TS was deleted. Options: keep it, or restore the TS behind an off-by-default flag.
+2. Delete `perf/rustforge-fast-anything`. It is fully merged.
+
+**Known issue:** the e2e test "only explicitly sent valid signals reach robots…" times out in this sandbox (software WebGL). The electronics code and spec are identical to main, and it also fails on the pre-change build.
