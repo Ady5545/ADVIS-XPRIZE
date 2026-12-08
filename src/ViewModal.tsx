@@ -32,6 +32,19 @@ const ParametricInnovationLab = React.lazy(() => import('./cad/ParametricInnovat
 const LessonLibrary = React.lazy(() => import('./LessonLibrary').then((m) => ({ default: m.LessonLibrary })));
 
 
+// The uptime ticks every second. It owns that state so the clock re-renders only
+// itself; a tick in ViewModal would re-render the open module, and any on-demand
+// WebGL canvas inside it would redraw once a second (react-three-fiber
+// invalidates whenever its Canvas re-renders).
+function WorkspaceUptime() {
+  const [uptimeMs, setUptimeMs] = useState(() => performance.now());
+  useEffect(() => {
+    const interval = setInterval(() => setUptimeMs(performance.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+  return <>{(uptimeMs / 1000).toFixed(0)}s</>;
+}
+
 export function ViewModal({ 
   currentView, 
   setView, 
@@ -91,7 +104,6 @@ export function ViewModal({
   isExploded?: boolean,
   selectedComponentId?: string | null
 }) {
-  const [perfTime, setPerfTime] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedGeometry, setSelectedGeometry] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -102,13 +114,6 @@ export function ViewModal({
     setSelectedGeometry('ALL');
     setSearchQuery('');
   }, [currentView]);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setPerfTime(performance.now());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
 
   const renderContent = () => {
     switch (currentView) {
@@ -603,7 +608,7 @@ export function ViewModal({
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div className="bg-white/82 p-3.5 rounded border border-slate-200 text-center">
                 <div className="text-slate-500 text-[10px] font-mono mb-1">WORKSPACE UPTIME</div>
-                <div className="text-xl font-bold text-blue-700 font-mono">{(perfTime / 1000).toFixed(0)}s</div>
+                <div className="text-xl font-bold text-blue-700 font-mono"><WorkspaceUptime /></div>
               </div>
               <div className="bg-white/82 p-3.5 rounded border border-slate-200 text-center">
                 <div className="text-slate-500 text-[10px] font-mono mb-1">WEBGL RENDER ENGINE</div>

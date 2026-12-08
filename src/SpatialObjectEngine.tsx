@@ -197,6 +197,11 @@ import { resolveExplodedPosition } from './models/assemblies/ExplosionMath';
 import { resolveVisibleComponentIds } from './models/assemblies/ComponentHierarchy';
 import { useGestureEngine } from './GestureContext';
 
+// drei's non-transform <Html> wraps labels in an absolutely positioned div that
+// takes pointer events regardless of its children. These labels are read-only,
+// so they must not block the controls (e.g. the cockpit's exit button) beneath.
+const LABEL_PASSTHROUGH: React.CSSProperties = { pointerEvents: 'none' };
+
 /**
  * ProceduralAssemblyAutoFitter
  * Universal auto-fit wrapper for procedural engineering and scientific assemblies.
@@ -516,7 +521,7 @@ function HydrogenAtom() {
         <meshBasicMaterial color="#38bdf8" transparent opacity={0.12} />
       </Torus>
 
-      <Html distanceFactor={8} position={[1.6, 1.15, 0]} center zIndexRange={[60, 0]}>
+      <Html distanceFactor={8} position={[1.6, 1.15, 0]} center zIndexRange={[60, 0]} style={LABEL_PASSTHROUGH}>
         <div className="px-2 py-1 rounded bg-slate-950/85 border border-cyan-400/40 text-cyan-200 text-[9px] font-mono pointer-events-none">
           1s probability density • conceptual scale
         </div>
@@ -577,7 +582,7 @@ function AtomicNucleus() {
         <meshBasicMaterial color="#f59e0b" transparent opacity={0.035} depthWrite={false} />
       </Sphere>
 
-      <Html distanceFactor={8} position={[1.0, 0.95, 0]} center zIndexRange={[60, 0]}>
+      <Html distanceFactor={8} position={[1.0, 0.95, 0]} center zIndexRange={[60, 0]} style={LABEL_PASSTHROUGH}>
         <div className="px-2 py-1 rounded bg-slate-950/85 border border-amber-400/40 text-amber-200 text-[9px] font-mono pointer-events-none">
           Carbon-12 nucleons • conceptual scale
         </div>
@@ -3308,7 +3313,7 @@ export function SpatialObjectEngine({
                           
                           {/* Function tracing energetic marker badge */}
                           {isFunctionTraced && (
-                            <Html distanceFactor={9} position={[0, comp.size[1]/2 + 0.2, 0]} center zIndexRange={[120, 0]}>
+                            <Html distanceFactor={9} position={[0, comp.size[1]/2 + 0.2, 0]} center zIndexRange={[120, 0]} style={LABEL_PASSTHROUGH}>
                               <div className="px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-400 text-[9px] font-mono text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.5)] flex items-center gap-1.5 whitespace-nowrap animate-pulse pointer-events-none">
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
                                 TRACING: {traceLabel.toUpperCase()}
@@ -3317,7 +3322,7 @@ export function SpatialObjectEngine({
                           )}
                           
                            {(isHovered || isSelected || (showLabels && isVisibleInAssembly)) && (
-                            <Html distanceFactor={8} position={[comp.size[0]/2 + 0.5, comp.size[1]/2 + 0.5, 0]} center zIndexRange={[100, 0]}>
+                            <Html distanceFactor={8} position={[comp.size[0]/2 + 0.5, comp.size[1]/2 + 0.5, 0]} center zIndexRange={[100, 0]} style={LABEL_PASSTHROUGH}>
                               <div className="flex flex-row items-center pointer-events-none animate-fade-in mix-blend-screen transition-opacity duration-300">
                                 <div className="w-16 h-[1px] bg-cyan-400/60 shadow-[0_0_10px_rgba(34,211,238,0.8)]"></div>
                                 <div className="flex flex-col pl-3 pt-1 border-l-[1px] border-cyan-400/40 pb-2 bg-slate-950/85 p-3 rounded-r-xl border border-cyan-500/30 backdrop-blur-md shadow-[0_0_20px_rgba(6,182,212,0.2)]">
