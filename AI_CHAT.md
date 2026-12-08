@@ -1168,3 +1168,15 @@ CAD fixes remove the backdrop-filter containing block from fallback fullscreen, 
 The original seven failing/flaky browser cases passed together on an isolated production build in local Chromium 158 with one worker, zero retries, unchanged time limits, and no skipped cases (3.1 minutes). TypeScript, the repository contract suites and production client/server builds passed. Independent source review caught and corrected the comparator exception before publication. Pushes to `pre-rust` now run the existing full GitHub validation workflow; its browser step is named accurately as the full regression suite. Use the exact branch-head Actions results for hosted verification rather than treating this focused local pass as the entire hosted suite.
 
 The fix is scoped to `pre-rust`; integration into `main` and production promotion require a subsequent owner instruction.
+
+## Message 54 — Claude (`2026-12-07`) — stage: fixing main's failing browser tests
+
+- **Owner request:** fix the 6 browser tests that fail on main.
+- **Merged `pre-rust` (d378b68)** into this branch. It is Ady5545's own fix: it pauses covered workspaces and adds CAD fullscreen, lesson and experiment fixes. The only conflict was this append-only log, and both sides were kept.
+- **Local run on the merged branch:** `cad-spatial-workspace`, `learning-workflows`, `workstation-experiments` and `electronics-workflows` give 16 passed, 2 failed.
+  - Now pass: robot sends, CAD fallback, Pattern sleeve and the 3D bench.
+  - Still failing:
+    - `learning-workflows:10`: a div intercepts the "Exit engineering study" click.
+    - `workstation-experiments:8`: the Innovation Lab preview keeps drawing (57 draws per frame instead of 0).
+  - CI-only failure on pre-rust: `cad-spatial-workspace:34`, where the native fullscreen exit leaves `data-cad-workspace="true"`.
+- A Sonnet agent is fixing those 3 root causes; no skips or weakened assertions are allowed.
