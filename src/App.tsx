@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OfflineStudioEnvironment } from './OfflineStudioEnvironment';
 import { CHEMISTRY_DATABASE, resolveChemicalEntity } from './LearnEngine/ChemistryDatabase';
 import { normalizeCompoundInput } from '../shared/chemistry-contract.mjs';
@@ -16,7 +16,7 @@ import { useSpeechRecognition } from './useSpeechRecognition';
 import { playStateTransitionSound } from './audioEffects';
 const ViewModal = React.lazy(() => import('./ViewModal').then((m) => ({ default: m.ViewModal })));
 import { MobileNav } from './MobileNav';
-import { Fingerprint, Lock, X, Mic, MicOff } from 'lucide-react';
+import { Fingerprint, Lock, X } from 'lucide-react';
 const ParametricInnovationLab = React.lazy(() => import('./cad/ParametricInnovationLab').then((m) => ({ default: m.ParametricInnovationLab })));
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useHandTracking, HandTrackingData } from './useHandTracking';
@@ -44,6 +44,25 @@ const ElectronicsBench = React.lazy(() => import('./electronics/ElectronicsBench
 const RobotTemplates = React.lazy(() => import('./electronics/RobotTemplates').then((m) => ({ default: m.RobotTemplates })));
 
 // These views are full-screen workspaces of their own, so ViewModal must not open for them.
+// Keep the scene mounted while a dialog covers it. Demand mode still redraws
+// when scene data changes, and the active workspace schedules its next frame.
+function WorkspaceAnimation({ active }: { active: boolean }) {
+  const clock = useThree((state) => state.clock);
+  const invalidate = useThree((state) => state.invalidate);
+  React.useLayoutEffect(() => {
+    if (active) {
+      const elapsed = clock.elapsedTime;
+      clock.start();
+      clock.elapsedTime = elapsed;
+      invalidate();
+    } else {
+      clock.stop();
+    }
+  }, [active, clock, invalidate]);
+  useFrame(() => { if (active) invalidate(); });
+  return null;
+}
+
 const STANDALONE_VIEWS = ['home', 'physics-explainers', 'flow-explainer', 'practice', 'pattern-studio', 'study', 'electronics-bench', 'robot-templates'];
 import { useEngineTelemetry } from './scientific/EngineKinematicsBus';
 import { CameraPreset } from './scientific/V12ScientificConfig';
@@ -457,6 +476,7 @@ function AppContent() {
   const [spatialMode, setSpatialMode] = useState<SpatialMode>('INSPECTION');
   const [isUserInteracting, setIsUserInteracting] = useState<boolean>(false);
   const [showLessonRunner, setShowLessonRunner] = useState<boolean>(false);
+  const [inspectingLessonModel, setInspectingLessonModel] = useState(false);
   const [requestedLessonId, setRequestedLessonId] = useState<string | null>(null);
   const [physicsInitial, setPhysicsInitial] = useState<{ modelId: string; parameters: Record<string, number> } | undefined>(undefined);
   const [flowScenarioId, setFlowScenarioId] = useState<string | undefined>(undefined);
@@ -2111,6 +2131,8 @@ function AppContent() {
 
   useSpeechRecognition(systemState, setSystemState, handleSendMessage, sessionActiveRef, setWakeWordEnergy, micEnabled, setMicEnabled, setVoiceError);
 
+  const animateWorkspace = (currentView === 'home' || currentView === 'compare')
+    && !showInnovationLab && (!showLessonRunner || inspectingLessonModel);
   const shouldReduceMotion = useReducedMotion();
   const isSpatial = !!currentSpatialObject || !!activeLearningSession || (sessionMolecule.isSessionActive && !!sessionMolecule.molecule);
   const [environmentTransition, setEnvironmentTransition] = useState<'enter' | 'exit' | null>(null);
@@ -2131,22 +2153,12 @@ function AppContent() {
   return (
     <GestureProvider handTracking={handTracking} isSpatial={isSpatial}>
       <div ref={containerRef} className={`relative w-screen h-screen overflow-hidden font-sans transition-colors duration-500 ${isEngineeringMode ? 'bg-[#101013] text-slate-900 selection:bg-red-500/20' : 'bg-[#080809] text-slate-800 selection:bg-red-500/20'}`}>
-      <div className="hidden lg:flex fixed right-4 top-4 z-[40] flex-col items-end gap-1.5 pointer-events-auto">
-        <button
-          type="button"
-          onClick={toggleWakeWord}
-          aria-label={micEnabled ? 'Turn off ADVIS wake word microphone' : 'Turn on ADVIS wake word microphone'}
-          aria-pressed={micEnabled}
-          title={micEnabled ? 'Wake Word ON — say “ADVIS” to give a command. Click to turn microphone off.' : 'Wake Word OFF — click to enable microphone access.'}
-          className={`flex items-center gap-2 rounded-full border px-3.5 py-2.5 font-mono text-[10px] font-bold tracking-[0.16em] shadow-xl backdrop-blur-xl transition-all ${micEnabled ? 'border-rose-500/50 bg-[#250b14]/90 text-rose-200 shadow-rose-950/30' : 'border-white/15 bg-[#15161c]/90 text-slate-300 hover:border-rose-500/40 hover:text-rose-200'}`}
-        >
-          {micEnabled ? <Mic size={15} className="animate-pulse" /> : <MicOff size={15} />}
-          <span>{micEnabled ? 'WAKE WORD ON' : 'MIC OFF'}</span>
-          <span className={`h-1.5 w-1.5 rounded-full ${micEnabled ? 'bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.8)]' : 'bg-slate-500'}`} />
-        </button>
-        {voiceError && <div role="status" className="max-w-[280px] rounded-lg border border-rose-500/30 bg-[#1a0b11]/95 px-3 py-2 text-right text-[10px] leading-relaxed text-rose-200 shadow-xl">{voiceError}</div>}
-      </div>
-      
+      {isSpatial && voiceError && (
+        <div role="status" className="advis-dock-voice-error fixed right-4 top-4 z-[40] max-w-[min(22rem,calc(100vw-2rem))] pointer-events-none">
+          {voiceError}
+        </div>
+      )}
+
       {/* Low-profile environment transition: reinforces the camera hand-off without blocking input. */}
       <AnimatePresence>
         {environmentTransition && (
@@ -2204,7 +2216,7 @@ function AppContent() {
         }}
       />
       
-      {!isEngineeringMode && <Background systemState={systemState} themeColor={themeColor} />}
+      {!isEngineeringMode && <Background active={animateWorkspace} systemState={systemState} themeColor={themeColor} />}
       
       
       {/* Learn Engine Layer */}
@@ -2222,12 +2234,14 @@ function AppContent() {
       {/* 3D Canvas Layer */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <Canvas
+          frameloop="demand"
           dpr={1}
           gl={{ antialias: false, alpha: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }}
           camera={{ position: [0, 0, 15], fov: 45 }}
           eventSource={containerRef as any}
           eventPrefix="client"
         >
+          <WorkspaceAnimation active={animateWorkspace} />
           {/* Neutral Studio HDR Environment: Realistic PBR reflections, metal/roughness responses & ambient IBL */}
           <EnvironmentErrorBoundary>
             <React.Suspense fallback={null}>
@@ -2385,7 +2399,7 @@ function AppContent() {
           handTracking={handTracking}
           micEnabled={micEnabled}
           onToggleMic={toggleWakeWord}
-          voiceError={voiceError}
+          voiceError={isSpatial ? null : voiceError}
         />
       </div>
     </div>
@@ -2488,7 +2502,9 @@ function AppContent() {
         <LessonRunner
           key={requestedLessonId ?? 'default'}
           open={showLessonRunner}
-          onClose={() => { setShowLessonRunner(false); setRequestedLessonId(null); }}
+          inspecting={inspectingLessonModel}
+          onInspectionChange={setInspectingLessonModel}
+          onClose={() => { setShowLessonRunner(false); setRequestedLessonId(null); setInspectingLessonModel(false); }}
           initialLessonId={requestedLessonId ?? (currentSpatialObject === 'hydrogen_atom' ? 'hydrogen-atom-probability-cloud' : 'v8-four-stroke-explorer')}
           selectedComponentId={selectedComponentId}
           onOpenModel={handleOpenLessonModel}

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { drawsAcrossFrames, readCanvasDraws, trackCanvasDraws } from './rendering';
 
 async function openWorkspace(page: Page, name: string) {
   await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name, exact: true }).click();
@@ -6,16 +7,23 @@ async function openWorkspace(page: Page, name: string) {
 
 test('Innovation Lab retains a deliberately chosen baseline when saving and reopening a study', async ({ page }, info) => {
   test.setTimeout(120_000);
+  await trackCanvasDraws(page);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto('/');
   await openWorkspace(page, 'Innovation Lab');
   const lab = page.locator('[data-advis-module-surface="innovation-lab"]');
+  const preview = lab.locator('canvas');
+  await expect.poll(() => readCanvasDraws(preview)).toBeGreaterThan(0);
+  await expect.poll(() => drawsAcrossFrames(preview)).toBe(0);
   await lab.getByRole('button', { name: 'MARK BASELINE', exact: true }).click();
   const sun = lab.getByRole('slider', { name: /^Sun teeth/ });
+  const beforeEdit = await readCanvasDraws(preview);
   await sun.press('End');
   await expect(sun).toHaveValue('40');
+  await expect.poll(() => readCanvasDraws(preview)).toBeGreaterThan(beforeEdit);
+  await expect.poll(() => drawsAcrossFrames(preview)).toBe(0);
   await lab.getByRole('button', { name: 'SAVE', exact: true }).click();
   await lab.getByRole('button', { name: 'COMPARE', exact: true }).click();
   const comparison = lab.getByLabel('Current design compared with baseline');

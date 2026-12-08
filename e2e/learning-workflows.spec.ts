@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { trackCanvasDraws, drawsAcrossFrames } from './rendering';
 
 const lessonStorage = 'advis-ncsc.lesson-progress.v1';
 
@@ -9,6 +10,8 @@ async function openWorkspace(page: Page, name: string) {
 test('guided selection requires a learner action and the inspection coach preserves the step', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
+  await trackCanvasDraws(page);
+  const scene = page.locator('canvas[data-engine^="three.js"]');
   await page.goto('/');
   await openWorkspace(page, 'Practice Index');
   await page.getByRole('dialog', { name: 'Practice index', exact: true }).getByRole('button', { name: /^Inside a Cross-Plane V8/ }).click();
@@ -16,10 +19,12 @@ test('guided selection requires a learner action and the inspection coach preser
   await lesson.getByRole('button', { name: 'Mark step complete', exact: true }).click();
   await lesson.getByRole('button', { name: 'Next step', exact: true }).click();
   await expect(lesson.getByRole('heading', { name: 'Find the engine block', exact: true })).toBeVisible();
+  await expect.poll(() => drawsAcrossFrames(scene)).toBe(0);
   await expect(lesson.getByRole('button', { name: 'Next step', exact: true })).toBeDisabled();
   await lesson.getByRole('button', { name: 'Inspect model', exact: true }).click();
   const coach = page.getByRole('complementary', { name: 'Lesson model inspection' });
   await expect(coach).toBeVisible();
+  await expect.poll(() => drawsAcrossFrames(scene)).toBeGreaterThan(0);
   await expect(lesson).toHaveCount(0);
   await coach.getByRole('button', { name: 'Return to lesson', exact: true }).click();
   await expect(lesson.getByRole('heading', { name: 'Find the engine block', exact: true })).toBeVisible();

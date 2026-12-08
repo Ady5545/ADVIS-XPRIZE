@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { drawsAcrossFrames, trackCanvasDraws } from './rendering';
 
 test('home presents the ADVIS shell without stale catalog-count claims', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -172,6 +173,7 @@ test('Molecular Library includes methane and routes its 3D action through the sh
 
 
 test('molecular comparison reports full angles and names both controls', async ({ page }) => {
+  await trackCanvasDraws(page);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Compare systems', exact: true }).click();
@@ -188,6 +190,8 @@ test('molecular comparison reports full angles and names both controls', async (
   await expect(b).toHaveValue('NH3');
   await expect(dialog.getByText('109.5°', { exact: true })).toBeVisible();
   await expect(dialog.getByText('107.3°', { exact: true })).toBeVisible();
+  const scene = page.locator('canvas[data-engine^="three.js"]');
+  await expect.poll(() => drawsAcrossFrames(scene)).toBeGreaterThan(0);
 });
 
 test('closing an in-flight chemistry lookup suppresses late resolver errors', async ({ page }) => {
