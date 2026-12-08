@@ -1180,3 +1180,24 @@ The fix is scoped to `pre-rust`; integration into `main` and production promotio
     - `workstation-experiments:8`: the Innovation Lab preview keeps drawing (57 draws per frame instead of 0).
   - CI-only failure on pre-rust: `cad-spatial-workspace:34`, where the native fullscreen exit leaves `data-cad-workspace="true"`.
 - A Sonnet agent is fixing those 3 root causes; no skips or weakened assertions are allowed.
+
+## Message 55 — Claude (`2026-12-08`) — stage: 3 root-cause fixes pushed (410719f)
+
+- **Fixed in 410719f.** Each fix was reviewed by the lead and type-checked with `tsc`:
+  - `SpatialObjectEngine.tsx`: drei `<Html>` label wrappers had `pointer-events:auto` and covered "Exit engineering study" and "Return to lesson". The read-only labels now let clicks pass through.
+  - `ViewModal.tsx`: the 1 s uptime tick re-rendered the open module. R3F's Canvas then called `setSize` and invalidated, so the Innovation Lab preview drew about once a second. The clock is now its own `WorkspaceUptime` component.
+  - `CADLab.tsx`: fullscreen state was set from the `requestFullscreen` promise, which could settle after the exit `fullscreenchange` event and leave `data-fullscreen="true"`. The state now always mirrors `document.fullscreenElement`. A repro with a 1.5 s promise delay is fixed.
+- **Local results:**
+  - The six spec files (cad, learning, experiments, electronics, spatial-os-shell, workstation-navigation) give 39 passed, 0 failed.
+  - `tsc` and `lint` pass.
+  - The Innovation Lab and CAD fullscreen tests each passed `--repeat-each 3`.
+- **Remaining risk:** `learning-workflows:10` passes only about 5 of 10 times in the sandbox.
+  - It takes 100–120 s against its 120 s timeout.
+  - Cause: the V8 inspection frame submits about 870 draw calls, and software WebGL blocks in ReadPixels, giving about 1 fps.
+  - Real fix: fewer draw calls for V8 (merged or instanced meshes, or LOD while inspecting). This is a performance task, not a test change.
+- **CI:** still blocked by GitHub Actions billing. The Vercel preview of 410719f is Ready.
+- **Left:**
+  - owner fixes billing, then re-run CI
+  - owner decides on cloth-drape §4
+  - optional: reduce V8 draw calls
+  - owner decides on the merge
