@@ -101,6 +101,11 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
 
   return (
     <div className="absolute bottom-2 sm:bottom-4 lg:bottom-7 left-1/2 -translate-x-1/2 w-full max-w-3xl px-3 sm:px-4 pointer-events-auto flex flex-col gap-2 z-20">
+      {voiceError && (
+        <div role="status" className="advis-dock-voice-error self-end max-w-full">
+          {voiceError}
+        </div>
+      )}
       {attachedFile && (
         <div className="self-start flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-xs text-blue-800 shadow-sm">
           <Paperclip size={12} />
@@ -135,11 +140,11 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             aria-label="Ask ADVIS" placeholder="Ask ADVIS to explore, explain, or investigate…"
-            className="flex-1 bg-transparent border-none outline-none text-slate-800 placeholder-slate-400 tracking-wider text-sm font-mono"
+            className="min-w-0 flex-1 bg-transparent border-none outline-none text-slate-800 placeholder-slate-400 tracking-wider text-sm font-mono"
             disabled={systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING'}
           />
           
-          <div className="relative flex items-center justify-center">
+          <div className="relative flex shrink-0 items-center justify-center">
             {systemState === 'ONLINE' && wakeWordEnergy > 5 && (
               <div 
                 className="absolute inset-0 bg-blue-400 rounded-lg blur-md transition-opacity duration-75 pointer-events-none"
@@ -169,7 +174,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
       
       <AudioSpectrumBar audioLevel={audioLevel} systemState={systemState} />
             <div className="flex justify-between items-center mt-2 px-2">
-        <div className="flex gap-4 text-[10px] font-mono tracking-widest items-center">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 text-[10px] font-mono tracking-widest">
           <div className="flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
              {systemState === 'ONLINE' && <><div className={`w-1.5 h-1.5 rounded-full ${micEnabled ? 'bg-rose-400 animate-pulse' : 'bg-slate-500'}`}></div><span className="text-slate-300">{micEnabled ? 'WAKE WORD ARMED' : 'MIC OFF'}</span></>}
              {systemState === 'LISTENING' && <><div className="w-1.5 h-1.5 rounded-full bg-rose-400 shadow-[0_0_8px_rgba(226,2,70,0.45)] animate-pulse"></div><span className="text-rose-200 font-bold">SAY COMMAND...</span></>}
