@@ -1201,3 +1201,21 @@ The fix is scoped to `pre-rust`; integration into `main` and production promotio
   - owner decides on cloth-drape §4
   - optional: reduce V8 draw calls
   - owner decides on the merge
+
+## Message 56 — Claude (`2026-12-08`) — stage: V8 draw calls cut
+
+- The owner delegated the choice. The lead had Sonnet cut V8 draw calls; the new `src/generators/MergedPart.tsx` and the rewritten `V8Precision.tsx` are in the commit before this one.
+- **Result:** about 974 draws per frame down to about 83.
+- **Lesson test duration:** `learning-workflows:10` now takes 72–84 s. Before, it took 100–120 s against its 120 s timeout and passed about half the time.
+- **Checks:**
+  - Sonnet's run: 39/39 across six spec files.
+  - Lead audit: learning-workflows and spatial-os-shell give 23/23.
+  - `tsc` and `lint` pass.
+- **Material parity:** same per-part colour, metalness, roughness and clearcoat; the same xray, blueprint and emissive-highlight values as the old `PartMaterial`.
+- **Watch:**
+  - The shader patch relies on three r185 chunk names, so re-check after a three.js upgrade.
+  - Highlight, explode and picking were not checked by hand.
+- **Left:**
+  - owner fixes GitHub Actions billing, then re-run CI
+  - owner decides on cloth-drape §4
+  - owner decides on the merge
