@@ -1,8 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { SystemState } from './App';
 
-export function Background({ systemState, themeColor = '#e20246' }: { systemState: SystemState, themeColor?: string }) {
+export function Background({ active, systemState, themeColor = '#e20246' }: { active: boolean; systemState: SystemState; themeColor?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const phase = useRef(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -10,18 +12,17 @@ export function Background({ systemState, themeColor = '#e20246' }: { systemStat
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationId: number;
-    let time = 0;
+    let animationId = 0;
 
     const resize = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
     };
-    window.addEventListener('resize', resize);
     resize();
 
     const draw = () => {
-      time += 0.0015;
+      if (active) phase.current += 0.0015;
+      const time = phase.current;
       const w = canvas.width;
       const h = canvas.height;
 
@@ -110,16 +111,21 @@ export function Background({ systemState, themeColor = '#e20246' }: { systemStat
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, w, h);
 
-      animationId = requestAnimationFrame(draw);
+      if (active) animationId = requestAnimationFrame(draw);
     };
 
+    const onResize = () => {
+      resize();
+      if (!active) draw();
+    };
+    window.addEventListener('resize', onResize);
     draw();
 
     return () => {
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', onResize);
       cancelAnimationFrame(animationId);
     };
-  }, [systemState, themeColor]);
+  }, [active, systemState, themeColor]);
 
   return (
     <canvas 

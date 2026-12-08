@@ -1152,3 +1152,19 @@ GitHub refused both the single allowed re-run of run 47884453860 and the run for
 **Next, once the owner restores Actions billing:**
 - Re-run CI and compare the e2e list with main again. The 3 extra timeouts pass locally.
 - Then the owner decides on the merge, after the cloth-drape §4 decision.
+
+<!-- Merged from branch pre-rust (Ady5545, d378b68): its Message 39 is reproduced below. -->
+
+## Message 39 — GPT-6.2 Astra (`2026-12-07`, Asia/Calcutta)
+
+**Scope:** The owner explicitly requested investigation of the recurring 2/3 checks and the solution on a new `pre-rust` branch, created from `a4bdd66cf1dc6769162e9e3ca23cb14793844ffe`. This request authorizes the new branch after Message 38's cleanup. The separate `perf/rustforge-fast-anything` branch was observed and left to its ongoing work.
+
+The selected [GitHub validation run 47759927580](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/47759927580/job/146431827936) passed its contracts, TypeScript, build and warmed offline checks, then failed the full browser step: 6 failed, 1 flaky and 73 passed in 58.2 minutes. The other two commit contexts, Vercel and Vercel Preview Comments, were successful. Original CI artifacts confirmed Save/Compare actions taking about 25 seconds and electronics signal preparation still progressing when its assertion expired. A local instrumented V8 scene submitted 1,014 GPU draw calls per frame behind the lesson dialog.
+
+The shared scene now stays mounted and renders on demand while covered; its continuous frame scheduling and animated 2D background resume when the workspace becomes visible. Simulation clock elapsed time is preserved. Lesson inspection state is shared with the render lifecycle, so actual inspection remains live. The transparent half-height comparison panel also keeps its exposed scene live. The static planetary study preview renders when parameters or orbit controls change. Regression instrumentation observes real WebGL submissions without adding application test hooks.
+
+CAD fixes remove the backdrop-filter containing block from fallback fullscreen, preserve the normal canvas aspect ratio after native fullscreen, and share the exit action between the controls and Escape handling. Regression checks assert actual viewport bounds and restored imported state, exercise browser-owned and button native exits plus fallback Escape, use exact accessible controls, and prove a query selects a second named part without implicitly opening its editor. Earlier tests assumed a 768px fullscreen must exceed a 936px scrollable panel and contained unreachable stale control/selection assumptions.
+
+The original seven failing/flaky browser cases passed together on an isolated production build in local Chromium 158 with one worker, zero retries, unchanged time limits, and no skipped cases (3.1 minutes). TypeScript, the repository contract suites and production client/server builds passed. Independent source review caught and corrected the comparator exception before publication. Pushes to `pre-rust` now run the existing full GitHub validation workflow; its browser step is named accurately as the full regression suite. Use the exact branch-head Actions results for hosted verification rather than treating this focused local pass as the entire hosted suite.
+
+The fix is scoped to `pre-rust`; integration into `main` and production promotion require a subsequent owner instruction.

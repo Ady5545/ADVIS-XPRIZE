@@ -2,7 +2,7 @@ name: A.D.V.I.S. validation
 
 on:
   push:
-    branches: ["main", "integration/advis-junior"]
+    branches: ["main", "pre-rust", "integration/advis-junior"]
   pull_request:
   workflow_dispatch:
 
@@ -166,7 +166,7 @@ jobs:
           VERCEL=1 npx vite build
           node scripts/test-junior-offline.mjs /
 
-      - name: Run browser startup and narrow-viewport smoke tests
+      - name: Run full browser regression suite
         run: npm run test:e2e
 
       - name: Preserve browser failure diagnostics

@@ -348,6 +348,12 @@
   min-height: 28px;
 }
 
+/* The WebGL drawing buffer also changes size in fullscreen. Keep the normal
+   canvas at its original aspect ratio when returning to the scrollable dialog. */
+.cad-reference-lab[data-cad-fullscreen-mode="normal"] [data-cad-model-viewer] canvas {
+  aspect-ratio: 2 / 1;
+}
+
 .cad-reference-lab [data-cad-model-viewer] canvas {
   display: block;
   width: 100% !important;
@@ -456,6 +462,7 @@
   inset: 0;
   z-index: 10000;
   padding: 0;
+  -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 [data-advis-module-surface="cad-lab"]:has([data-cad-fullscreen-mode="fallback"]) [data-advis-module-dialog],
@@ -463,4 +470,6 @@
 [data-advis-module-surface="cad-lab"]:has([data-cad-fullscreen-mode="fallback"]) [data-advis-module-content] {
   overflow: visible;
   transform: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }

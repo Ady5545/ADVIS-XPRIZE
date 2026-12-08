@@ -8,6 +8,8 @@ import type { LessonAction, LessonProgress, LessonStep } from './LessonSchema';
 
 export interface LessonRunnerProps {
   open: boolean;
+  inspecting: boolean;
+  onInspectionChange: (inspecting: boolean) => void;
   onClose: () => void;
   initialLessonId?: string;
   selectedComponentId?: string | null;
@@ -18,6 +20,8 @@ export interface LessonRunnerProps {
 
 export function LessonRunner({
   open,
+  inspecting,
+  onInspectionChange,
   onClose,
   initialLessonId,
   selectedComponentId,
@@ -32,7 +36,6 @@ export function LessonRunner({
   });
   const [draftChoice, setDraftChoice] = useState('');
   const [showHint, setShowHint] = useState(false);
-  const [inspecting, setInspecting] = useState(false);
   const [progressSaved, setProgressSaved] = useState<boolean | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const lastActionToken = useRef('');
@@ -45,10 +48,10 @@ export function LessonRunner({
     setDraftChoice('');
     setShowHint(false);
     setActionError(null);
-    setInspecting(false);
+    onInspectionChange(false);
     lastActionToken.current = '';
     lastOpenedLesson.current = '';
-  }, [lesson?.id, lesson?.version]);
+  }, [lesson?.id, lesson?.version, onInspectionChange]);
 
   const progressMatches = Boolean(lesson && progress.lessonId === lesson.id && progress.lessonVersion === lesson.version);
   const isFinished = Boolean(lesson && progressMatches && progress.currentStepIndex >= lesson.steps.length
@@ -143,7 +146,7 @@ export function LessonRunner({
     setDraftChoice('');
     setShowHint(false);
     setActionError(null);
-    setInspecting(false);
+    onInspectionChange(false);
     lastActionToken.current = '';
     lastOpenedLesson.current = '';
   };
@@ -155,10 +158,10 @@ export function LessonRunner({
   };
 
   const inspectVisual = () => {
-    setInspecting(true);
+    onInspectionChange(true);
     if (lesson.modelId.startsWith('physics-')) {
       try { onOpenExplainer?.(lesson.modelId); } catch (error) {
-        setInspecting(false);
+        onInspectionChange(false);
         setActionError(error instanceof Error ? error.message : String(error));
       }
     }
@@ -192,7 +195,7 @@ export function LessonRunner({
         <p role="status" className="mb-2 text-sm">{selectionRequirementMet ? 'Correct component selected' : 'Choose the part in the model or component explorer.'}</p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" autoFocus className="advis-button min-h-10" onClick={() => setInspecting(false)}>Return to lesson</button>
+        <button type="button" autoFocus className="advis-button min-h-10" onClick={() => onInspectionChange(false)}>Return to lesson</button>
         <button type="button" className="advis-button min-h-10" onClick={onClose}>Close lesson</button>
       </div>
     </aside>
