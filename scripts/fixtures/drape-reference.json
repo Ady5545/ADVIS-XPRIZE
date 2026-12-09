@@ -1,0 +1,428 @@
+{
+ "source": "TypeScript drape() at cut-over",
+ "hash": "sha256 of little-endian Float32 bytes per patch",
+ "inputs": [
+  {
+   "id": "00 skirt",
+   "patches": [
+    "3060c4c6b631f2978797c360c9d06274d40ac713d0d616a6a06bab8cf4e3eb2a",
+    "6b2a77d210c04b134761e2fa72a37123fcbf4863169c81ddcb6c58b163bc29af"
+   ],
+   "elements": 3906
+  },
+  {
+   "id": "01 skirt steps 0",
+   "patches": [
+    "234ef612c74be5e855c99f7fe7a0def801ff3e7e233ba99694048abcd05e0eb2",
+    "81f7748a6643e4d3a6f5088afe2191d50b99624b0e8c1d955ef1f98b001ac0fa"
+   ],
+   "elements": 3906
+  },
+  {
+   "id": "02 skirt steps 1",
+   "patches": [
+    "a95ab11ee1bb14c61ed16765f0c0dbf45bdaca2eb1292ceddb3bf148df9196f0",
+    "085721356196e16cc64971287cb6bead7e23d6d616372df13de900ae8b920dd4"
+   ],
+   "elements": 3906
+  },
+  {
+   "id": "03 skirt steps 300",
+   "patches": [
+    "c54e945d768a02d66d0a1fe8d5c30ad522f0b21b7ca6729cd4e24232c001ccdb",
+    "b204e836979e89c191a9e609016e0ef283f8ddc278dbb302c709cfb03d9d86aa"
+   ],
+   "elements": 3906
+  },
+  {
+   "id": "04 steps 1.5",
+   "patches": [
+    "5500a0503deef8bd6843bfa3b1aa4491dea3051f06312022715c9911f906cdd5",
+    "5168227fdd66cd775dd639c1dbeb02587f44e44f563e8beb3ef5ae741f69a335"
+   ],
+   "elements": 378
+  },
+  {
+   "id": "05 steps 0.2",
+   "patches": [
+    "198ac919f673155900fa044390641cab93189a8e94868f226c42733777770067",
+    "eec99b01ce6db5c2650c4db316cd52e504c0b8973d565d47ed052e34ef88157e"
+   ],
+   "elements": 378
+  },
+  {
+   "id": "06 steps -1",
+   "patches": [
+    "7cae3cb514dfb8fdfd95b82db21877a764e23424a11b8258c548f357c6a4a1c8",
+    "f511251873debfab6098cf8b0b468a0bea8d8f336811f7567e3f276f7d915040"
+   ],
+   "elements": 378
+  },
+  {
+   "id": "07 steps NaN",
+   "patches": [
+    "7cae3cb514dfb8fdfd95b82db21877a764e23424a11b8258c548f357c6a4a1c8",
+    "f511251873debfab6098cf8b0b468a0bea8d8f336811f7567e3f276f7d915040"
+   ],
+   "elements": 378
+  },
+  {
+   "id": "08 steps 2.0000001",
+   "patches": [
+    "d9051e4bd81911845199e0787ef5b46f2b88e1594601c2212fe60d2df7328c65",
+    "3c5b30a5d1ee5058498a1265252cd43d6d21828fc20746b715bcf801281989b5"
+   ],
+   "elements": 378
+  },
+  {
+   "id": "09 steps 0",
+   "patches": [
+    "7cae3cb514dfb8fdfd95b82db21877a764e23424a11b8258c548f357c6a4a1c8",
+    "f511251873debfab6098cf8b0b468a0bea8d8f336811f7567e3f276f7d915040"
+   ],
+   "elements": 378
+  },
+  {
+   "id": "10 skirt sloped body",
+   "patches": [
+    "c5196209377dc8a1d8645d5e64bdde129711ac1d3d345c1b83658a563e2f2ca1",
+    "8232720082ba71e3bee75d739bfb9e610d27097470ec93af6c7a1fc6753a6728"
+   ],
+   "elements": 3906
+  },
+  {
+   "id": "11 skirt tiny hipDepth",
+   "patches": [
+    "d1587cd986bb4744ae2dae9d34103fd0c8511d5fecb70299b78ca64ac209af85",
+    "66e287563386672daf74c1d3df9c5c9cbac2bcd290ee704087703bec756e3d1d"
+   ],
+   "elements": 3906
+  },
+  {
+   "id": "12 skirt small hipDepth 0.3",
+   "patches": [
+    "3060c4c6b631f2978797c360c9d06274d40ac713d0d616a6a06bab8cf4e3eb2a",
+    "6b2a77d210c04b134761e2fa72a37123fcbf4863169c81ddcb6c58b163bc29af"
+   ],
+   "elements": 3906
+  },
+  {
+   "id": "13 skirt high pin",
+   "patches": [
+    "a66ca5bac2e45abe1cee37580c78d95c1fb8e0ccd9ecb3f28219a6bfd65e9e38",
+    "847d9eca3dd143c83e02d4512f0c76dc421f342f0161cd589664431228049989"
+   ],
+   "elements": 3906
+  },
+  {
+   "id": "14 skirt pinned above all",
+   "patches": [
+    "ef3ebc0f87791cc5f2233a8d7b96d29234eeec8ac31d860175f9d6549d6850ae",
+    "7d0a15e4d0b3ab01e9567f952be5291f004b2a36d8cbf10e726b84f5bb086aef"
+   ],
+   "elements": 3906
+  },
+  {
+   "id": "15 skirt small wide body",
+   "patches": [
+    "5dafc2870c09da932d93f1d0a2e1a0964b44b23e3097de469b1cadbba7fde6f0",
+    "9654757ffa46a659a3a9b56524cac68a9f175e1bc13fe73784e4d8c65544f9aa"
+   ],
+   "elements": 3906
+  },
+  {
+   "id": "16 single half skirt",
+   "patches": [
+    "0f2aafb79dfecb9ac517d562f5fec7344c7ca99e2dd0d8a87d0583cc4cd22cf0"
+   ],
+   "elements": 1953
+  },
+  {
+   "id": "17 three-fold skirt",
+   "patches": [
+    "51663c55465bcdb6a9e28e96dd58c58901eb70dad57cf462324f118d0d90c4a3",
+    "50b9dcac64b2b60659c809a85640a94bea54aeef2eaf6c7ff432d69b99503a2c",
+    "51663c55465bcdb6a9e28e96dd58c58901eb70dad57cf462324f118d0d90c4a3"
+   ],
+   "elements": 1053
+  },
+  {
+   "id": "18 random mesh 1",
+   "patches": [
+    "5501b99aace917ab78f2baaabc5ddd5027ad606bdee596dc4bbb395d37b9c304"
+   ],
+   "elements": 141
+  },
+  {
+   "id": "19 random mesh 2",
+   "patches": [
+    "0bea9426d81e25932ef4d75e7eca1ecb4a0a441e9931598f7ca9d31a08acc855"
+   ],
+   "elements": 162
+  },
+  {
+   "id": "20 random mesh 3",
+   "patches": [
+    "e2cec6617f5d90e9feb673182741568ff6681b92dac20330c0a47a87b2f21da8"
+   ],
+   "elements": 183
+  },
+  {
+   "id": "21 random mesh 4",
+   "patches": [
+    "571ac76b636a5298cfe5773215444ff4527dcf83639b7e4abd397e0910b69bc4"
+   ],
+   "elements": 204
+  },
+  {
+   "id": "22 random mesh 5",
+   "patches": [
+    "bb5cfafceb5955393c3889990ca6d52f9b721d59dcfa6c8f9399539f2496bc57"
+   ],
+   "elements": 225
+  },
+  {
+   "id": "23 random mesh 6",
+   "patches": [
+    "9795977a7432197922d27eeafc1f64a94a6282c955b59cbe571c3ea67d8460fd"
+   ],
+   "elements": 246
+  },
+  {
+   "id": "24 random mesh 7",
+   "patches": [
+    "40a8016d479597edb7d33c605907e2f97b6d6fd7e1eb8fe705a911ba308ec07e"
+   ],
+   "elements": 267
+  },
+  {
+   "id": "25 random mesh 8",
+   "patches": [
+    "739bfeedbedd00d96f688a06d878f1cff543fde8eb1993cf4e8c914ada1a49dc"
+   ],
+   "elements": 288
+  },
+  {
+   "id": "26 jittered grid 1",
+   "patches": [
+    "70afce887c639329ef03623cb4b2530acb04717106bdfe540187a49995df399e"
+   ],
+   "elements": 630
+  },
+  {
+   "id": "27 jittered grid 2",
+   "patches": [
+    "57e26aafe7bebd3823a034bc2d786ae28d8e3ce11a2c0cf9dc1586dc62371511"
+   ],
+   "elements": 675
+  },
+  {
+   "id": "28 jittered grid 3",
+   "patches": [
+    "a1c88918bcba3b1eee668c5d76672df8b4ee73d65aaf1923c68308619921489d"
+   ],
+   "elements": 720
+  },
+  {
+   "id": "29 jittered grid 4",
+   "patches": [
+    "980e8e4b51fa846ff5885406547a8efaca454033e70e6943f3128066385e092a"
+   ],
+   "elements": 765
+  },
+  {
+   "id": "30 multi random patches 1",
+   "patches": [
+    "ce9615878275e500b770dce7d79158309f9df7bef12f73da2a95ae49d6202ab5",
+    "8e0a78ef718ba0f349576413dcf523086b6331f79b5bd325baf0fa17cd681280",
+    "59f99e0574b04260e3311f6e86f06fb6d240ef692241a024ca82017655a47683"
+   ],
+   "elements": 240
+  },
+  {
+   "id": "31 multi random patches 2",
+   "patches": [
+    "7b1f6345f02987ab4f915296c5d6b4a2850113b81d597c4e5821a5b873783241",
+    "638719b40e42ea3e4823267fa8a7fe800a50ecc5aa28988df3a55b4de873db83",
+    "d7650d3e8d85774cb92894a3bbacf945fe67661cde074ede5619f34f7e51107f"
+   ],
+   "elements": 240
+  },
+  {
+   "id": "32 multi random patches 3",
+   "patches": [
+    "9803a617a7f2c501e56bf770685fc641f19ea34785ddb6b513f1ad5a54265197",
+    "9f391776684a8ae4bf3c706e867eaad21977b843e958ff166f87338282709d27",
+    "808330e3f49144e53f676afd7c676435f65ca1971dc41c3e08529d01860f11d1"
+   ],
+   "elements": 240
+  },
+  {
+   "id": "33 shared seam grids",
+   "patches": [
+    "7f1007b5fb1b23972d27e6e747e3de673159b9cf008a987adf856230483e37cb",
+    "ab36930ff5685fefac0842da8c13694c2b5e2ddfb14e1fc2549dad6d1a89e951"
+   ],
+   "elements": 378
+  },
+  {
+   "id": "34 seam within weld tolerance",
+   "patches": [
+    "51903da0958f62b1bdb42371e7bc2accd97016c03a4cd338c41d3a502f11114d",
+    "990a532410b5b3ffabf25a4142179ffce46c40318061489432a09b6b6cdfc71c"
+   ],
+   "elements": 378
+  },
+  {
+   "id": "35 seam three patches ring",
+   "patches": [
+    "480359c128e25d3ecc8764480b4f70d01aa05bd4c473e806b53458067ac4d682",
+    "770a96c7c64b0d7a21c259af418ee1e4c1685a5ca6072eab5d7d716e01331b58",
+    "480359c128e25d3ecc8764480b4f70d01aa05bd4c473e806b53458067ac4d682"
+   ],
+   "elements": 315
+  },
+  {
+   "id": "36 weld half-boundaries explicit",
+   "patches": [
+    "0a00462e5786f6d9074caebddb1ec45db133e910ecff64a4bdbd339bfbd28cf7"
+   ],
+   "elements": 15
+  },
+  {
+   "id": "37 weld half-boundaries random 1",
+   "patches": [
+    "39c15bdecc54ae042faaf17a94c831a393c4d1c8d119d048421461e37e0c7d0d",
+    "fe2050d08618076349b1ae65261d9cce9b20ba5cb69965bb90ed8e6700980886"
+   ],
+   "elements": 288
+  },
+  {
+   "id": "38 weld half-boundaries random 2",
+   "patches": [
+    "f663b38fd6193a2ca8f4eb001d4d4f8720fd9887dfdb7ae5e53020cbb014d746",
+    "5b6ebc124ef5fde1c31da9e572f6bd789305c95126fac6443c9edee4c8ad9fca"
+   ],
+   "elements": 288
+  },
+  {
+   "id": "39 weld half-boundaries random 3",
+   "patches": [
+    "5549d558e5dcf9eb360b16c2decc66e487e537acfdc8d5d195afdfe6dc629552",
+    "8d978fc1e2446be9e4ff326a3dc082d4fab2375c325d1be2a70cdeacc4cdec37"
+   ],
+   "elements": 288
+  },
+  {
+   "id": "40 negative zero vs zero weld",
+   "patches": [
+    "81a577b05f567076c27847bc2038c3c15591861ba6e0974b114fbf93db433d8f"
+   ],
+   "elements": 15
+  },
+  {
+   "id": "41 vertices exactly at pinnedAbove",
+   "patches": [
+    "2ac86971ffcd8acc7cad71ded04dce4ee56dd8728aa0e0c7d3d524901a80b726"
+   ],
+   "elements": 108
+  },
+  {
+   "id": "42 all pinned",
+   "patches": [
+    "d14a4642d21849be19c2df558e8c08c65b080709a10f077dc2154f53dd6e1865"
+   ],
+   "elements": 108
+  },
+  {
+   "id": "43 pinnedAbove exactly on weld-half y",
+   "patches": [
+    "f7bd076238388b3127e3861042f2009ce1dbdfc363cc92fa4143edeb94c266ad"
+   ],
+   "elements": 12
+  },
+  {
+   "id": "44 degenerate triangles (repeated index)",
+   "patches": [
+    "798887adbec515082055a2ca6077855689b00de21affc76ee2753ad11276fc20"
+   ],
+   "elements": 12
+  },
+  {
+   "id": "45 zero-length edges (coincident vertices, separate indices)",
+   "patches": [
+    "0ca76f24072ecfcbd02cd506d51d2f016fe009a20e5704d5f05d68cf0915ee8f"
+   ],
+   "elements": 15
+  },
+  {
+   "id": "46 zero-length via weld tolerance",
+   "patches": [
+    "96eb5f3d70e3bf08f38da10efb04966ba461cba545e9151fd17e23cef4f5c9ca"
+   ],
+   "elements": 12
+  },
+  {
+   "id": "47 all vertices on y axis (atan2(0,0), d=0 collision)",
+   "patches": [
+    "dc54ecdf374610c26e844c216e55a09584eb382021adf286e54c2cb409467e91"
+   ],
+   "elements": 12
+  },
+  {
+   "id": "48 vertices inside body",
+   "patches": [
+    "6e26144648bbfa1f2ed8375192f53f3ab740ee20c10adae1386d4d6ee1a94764"
+   ],
+   "elements": 105
+  },
+  {
+   "id": "49 large coordinates",
+   "patches": [
+    "a5d7dfb7b8d3cd3a37c141f5a69b9b3931f41027b8be4eea0ff87c43d5d1761d"
+   ],
+   "elements": 105
+  },
+  {
+   "id": "50 single vertex",
+   "patches": [
+    "523b0c3b51e432cdd840b5da57ad140680e14835f8cae21e1cf74d4bdca14973"
+   ],
+   "elements": 3
+  },
+  {
+   "id": "51 unreferenced vertices only",
+   "patches": [
+    "e6e61504453a50ce382f8028096df83f523e636a1b9ac712df75cd2cb9f13d59"
+   ],
+   "elements": 6
+  },
+  {
+   "id": "52 empty patch list",
+   "patches": [],
+   "elements": 0
+  },
+  {
+   "id": "53 patch with empty indices",
+   "patches": [
+    "673601fc04b5c4abeb6e0b8225aaf05d114a724f5589d9c990a357c84f567389"
+   ],
+   "elements": 9
+  },
+  {
+   "id": "54 empty positions and indices",
+   "patches": [
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "6d71a454626a3f7124dcba72b690a98a197033766b4bb1c7893bbb0b0bc3a525"
+   ],
+   "elements": 48
+  },
+  {
+   "id": "55 typed array input",
+   "patches": [
+    "77fec2b9cb4b230c664f42f4059bb4ff9546b7f5aa6e73b7b90728518762f4dc"
+   ],
+   "elements": 144
+  }
+ ]
+}

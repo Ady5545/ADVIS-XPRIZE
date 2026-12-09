@@ -1,8 +1,8 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Box, Cylinder, RoundedBox, Sphere, Torus, Tube } from '@react-three/drei';
 import type { AdvancedEngineeringModelProps } from './AdvancedEngineeringModels';
+import { InstancedPart, MergedPartMesh, pm, useMergedPart, type PartBuilder, type V3 } from './MergedPart';
 import { V8_BANK_ANGLE as BANK, V8_CYLINDER_Z as Z, V8_THROW_PHASES as THROW_PHASES, resolveV8PistonKinematics, resolveV8ValveLift } from '../scientific/V8Kinematics';
 
 type State = AdvancedEngineeringModelProps & {
@@ -13,40 +13,14 @@ type State = AdvancedEngineeringModelProps & {
 };
 
 // Shared bank, bore and throw references keep the renderer aligned with the V8 telemetry HUD.
+//
+// Every part is baked into merged geometry (see MergedPart.tsx): a part that moves rigidly
+// (crank, camshaft, pulleys, timing gear) is one mesh inside its animated group, and parts whose
+// pieces move independently (pistons, rods, valves, spring coils) are one InstancedMesh per kind.
+// Colour, metalness, roughness and clearcoat per primitive are unchanged from the per-mesh version.
 
-function M({
-  state,
-  color,
-  metalness = 0.78,
-  roughness = 0.30,
-  clearcoat = 0.16,
-}: {
-  state: State;
-  color: string;
-  metalness?: number;
-  roughness?: number;
-  clearcoat?: number;
-}) {
-  if (state.blueprintEnabled) {
-    return <meshBasicMaterial color="#7dd3fc" wireframe transparent opacity={0.48} />;
-  }
-  return (
-    <meshPhysicalMaterial
-      color={color}
-      metalness={metalness}
-      roughness={state.xrayEnabled ? 0.2 : roughness}
-      transparent={Boolean(state.xrayEnabled)}
-      opacity={state.xrayEnabled ? 0.28 : 1}
-      transmission={state.xrayEnabled ? 0.25 : 0}
-      depthWrite={!state.xrayEnabled}
-      clearcoat={clearcoat}
-      clearcoatRoughness={0.2}
-      envMapIntensity={1.15}
-      emissive={state.isSelected ? '#168fd0' : state.isHovered ? '#38bdf8' : '#000000'}
-      emissiveIntensity={state.isSelected ? 0.13 : state.isHovered ? 0.04 : 0}
-    />
-  );
-}
+const HALF_PI = Math.PI / 2;
+const ROT_X: V3 = [HALF_PI, 0, 0];
 
 export function V8StudioLightRig() {
   return (
@@ -62,111 +36,67 @@ export function V8StudioLightRig() {
   );
 }
 
-function Bolt({
-  state,
-  position,
-  radius = 0.012,
-  length = 0.018,
-}: {
-  state: State;
-  position: [number, number, number];
-  radius?: number;
-  length?: number;
-}) {
-  return (
-    <Cylinder args={[radius, radius, length, 10]} position={position}>
-      <M state={state} color="#d7dde2" metalness={0.98} roughness={0.10} />
-    </Cylinder>
-  );
+
+/** A static part: one merged mesh, rebuilt only when `deps` change. */
+function StaticPart({ state, build, deps = [] }: { state: State; build: (b: PartBuilder) => void; deps?: React.DependencyList }) {
+  const data = useMergedPart(build, deps);
+  return <MergedPartMesh state={state} data={data} />;
 }
 
-function BoltLine({
-  state,
-  points,
-}: {
-  state: State;
-  points: Array<[number, number, number]>;
-}) {
-  return (
-    <>
-      {points.map((p, i) => <Bolt key={i} state={state} position={p} />)}
-    </>
-  );
+function buildPiston(b: PartBuilder) {
+  // Machined crown and skirt; the ring pack is separated into real visible bands.
+  b.cyl([0.148, 0.143, 0.17, 48], pm('#c4cbd0', 0.72, 0.26));
+  b.cyl([0.136, 0.136, 0.075, 48], pm('#929da5', 0.66, 0.32), [0, -0.055, 0]);
+  [-0.018, -0.045, -0.071].forEach((y, i) => {
+    b.tor([0.143 - i * 0.003, 0.0045, 8, 48], pm(i === 2 ? '#434b51' : '#e0e5e8', 0.9, 0.2, 0.08), [0, y, 0], ROT_X);
+    b.tor([0.139 - i * 0.003, 0.003, 8, 48], pm('#30383e', 0.78, 0.34, 0.05), [0, y - 0.007, 0], ROT_X);
+  });
+  // Wrist pin runs parallel to the crankshaft.
+  b.cyl([0.026, 0.026, 0.23, 28], pm('#aab4bb', 0.96, 0.16), undefined, ROT_X);
+  b.cyl([0.031, 0.031, 0.018, 24], pm('#515b63', 0.86, 0.22), [0, 0, -0.09], ROT_X);
+  b.cyl([0.031, 0.031, 0.018, 24], pm('#515b63', 0.86, 0.22), [0, 0, 0.09], ROT_X);
 }
 
-function Piston({
-  state,
-}: {
-  state: State;
-}) {
-  return (
-    <group>
-      {/* Machined crown and skirt; the ring pack is separated into real visible bands. */}
-      <Cylinder args={[0.148, 0.143, 0.17, 48]}>
-        <M state={state} color="#c4cbd0" metalness={0.72} roughness={0.26} />
-      </Cylinder>
-      <Cylinder args={[0.136, 0.136, 0.075, 48]} position={[0, -0.055, 0]}>
-        <M state={state} color="#929da5" metalness={0.66} roughness={0.32} />
-      </Cylinder>
-      {[-0.018, -0.045, -0.071].map((y, i) => (
-        <React.Fragment key={i}>
-          <Torus args={[0.143 - i * 0.003, 0.0045, 8, 48]} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <M state={state} color={i === 2 ? "#434b51" : "#e0e5e8"} metalness={0.9} roughness={0.2} clearcoat={0.08} />
-          </Torus>
-          <Torus args={[0.139 - i * 0.003, 0.003, 8, 48]} position={[0, y - 0.007, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <M state={state} color="#30383e" metalness={0.78} roughness={0.34} clearcoat={0.05} />
-          </Torus>
-        </React.Fragment>
-      ))}
-      {/* Wrist pin runs parallel to the crankshaft. */}
-      <Cylinder args={[0.026, 0.026, 0.23, 28]} rotation={[Math.PI / 2, 0, 0]}>
-        <M state={state} color="#aab4bb" metalness={0.96} roughness={0.16} />
-      </Cylinder>
-      <Cylinder args={[0.031, 0.031, 0.018, 24]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.09]}>
-        <M state={state} color="#515b63" metalness={0.86} roughness={0.22} />
-      </Cylinder>
-      <Cylinder args={[0.031, 0.031, 0.018, 24]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.09]}>
-        <M state={state} color="#515b63" metalness={0.86} roughness={0.22} />
-      </Cylinder>
-    </group>
-  );
-}
-
-function Rod({ state }: { state: State }) {
-  return (
-    <group>
-      {/* Forged I/H-beam shank with the small and big ends concentric with their pins. */}
-      <RoundedBox args={[0.064, 0.34, 0.046]} radius={0.012} smoothness={5}>
-        <M state={state} color="#87939c" metalness={0.91} roughness={0.22} />
-      </RoundedBox>
-      <Box args={[0.026, 0.255, 0.054]}>
-        <M state={state} color="#b8c1c7" metalness={0.92} roughness={0.18} clearcoat={0.08} />
-      </Box>
-      <Torus args={[0.044, 0.011, 10, 32]} position={[0, 0.16, 0]}>
-        <M state={state} color="#c0c8ce" metalness={0.94} roughness={0.17} />
-      </Torus>
-      <Torus args={[0.063, 0.014, 10, 36]} position={[0, -0.16, 0]}>
-        <M state={state} color="#9ba6ae" metalness={0.93} roughness={0.2} />
-      </Torus>
-      <Cylinder args={[0.029, 0.029, 0.066, 24]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0.16, 0]}>
-        <M state={state} color="#252d33" metalness={0.28} roughness={0.62} />
-      </Cylinder>
-      <Cylinder args={[0.043, 0.043, 0.074, 24]} rotation={[Math.PI / 2, 0, 0]} position={[0, -0.16, 0]}>
-        <M state={state} color="#252d33" metalness={0.28} roughness={0.62} />
-      </Cylinder>
-      {[-0.025, 0.025].map((x) => (
-        <React.Fragment key={x}>
-          <Cylinder args={[0.008, 0.008, 0.012, 8]} position={[x, -0.185, 0.026]}>
-            <M state={state} color="#d7dee3" metalness={0.95} roughness={0.15} />
-          </Cylinder>
-        </React.Fragment>
-      ))}
-    </group>
-  );
+function buildRod(b: PartBuilder) {
+  // Forged I/H-beam shank with the small and big ends concentric with their pins.
+  b.rbox([0.064, 0.34, 0.046], 0.012, 5, pm('#87939c', 0.91, 0.22));
+  b.box([0.026, 0.255, 0.054], pm('#b8c1c7', 0.92, 0.18, 0.08));
+  b.tor([0.044, 0.011, 10, 32], pm('#c0c8ce', 0.94, 0.17), [0, 0.16, 0]);
+  b.tor([0.063, 0.014, 10, 36], pm('#9ba6ae', 0.93, 0.2), [0, -0.16, 0]);
+  b.cyl([0.029, 0.029, 0.066, 24], pm('#252d33', 0.28, 0.62), [0, 0.16, 0], ROT_X);
+  b.cyl([0.043, 0.043, 0.074, 24], pm('#252d33', 0.28, 0.62), [0, -0.16, 0], ROT_X);
+  [-0.025, 0.025].forEach((x) => b.cyl([0.008, 0.008, 0.012, 8], pm('#d7dee3', 0.95, 0.15), [x, -0.185, 0.026]));
 }
 
 function V8CrankCore({ state }: { state: State }) {
   const crankRef = useRef<THREE.Group>(null);
+  const data = useMergedPart((b) => {
+    // Main journal axis and five bearing lands: true Z-axis crankshaft orientation.
+    b.cyl([0.052, 0.052, 2.05, 40], pm('#aeb8c0', 0.98, 0.15), undefined, ROT_X);
+    Z.forEach((z, i) => {
+      const throwAngle = THROW_PHASES[i];
+      const x = Math.cos(throwAngle) * 0.108;
+      const y = Math.sin(throwAngle) * 0.108;
+      // Forged counterweight webs flank each shared crankpin.
+      [-0.086, 0.086].forEach((offset) => {
+        b.rbox([0.13, 0.235, 0.065], 0.025, 5, pm('#56626b', 0.92, 0.22), [x * 0.45, y * 0.45, z + offset], [0, 0, throwAngle - Math.PI / 2]);
+      });
+      b.cyl([0.061, 0.061, 0.145, 36], pm('#d1d8dd', 0.99, 0.12, 0.08), [x, y, z], ROT_X);
+    });
+    [-0.94, -0.47, 0, 0.47, 0.94].forEach((z) => {
+      b.cyl([0.075, 0.075, 0.095, 36], pm('#a4afb7', 0.96, 0.19), [0, 0, z], ROT_X);
+      b.tor([0.077, 0.006, 8, 40], pm('#65717a', 0.93, 0.26), [0, 0, z + 0.045]);
+    });
+    // Rear crank flange: the flywheel itself is a separate selectable part.
+    b.group([0, 0, 1.015], undefined, () => {
+      b.cyl([0.115, 0.115, 0.09, 40], pm('#7a8790', 0.94, 0.18), undefined, ROT_X);
+      b.tor([0.112, 0.008, 8, 40], pm('#d0d7dc', 0.97, 0.14));
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        b.bolt([Math.cos(a) * 0.082, Math.sin(a) * 0.082, 0.052], 0.008, 0.014);
+      }
+    });
+  }, []);
 
   useFrame(() => {
     if (crankRef.current) {
@@ -177,372 +107,231 @@ function V8CrankCore({ state }: { state: State }) {
 
   return (
     <group ref={crankRef}>
-      {/* Main journal axis and five bearing lands: true Z-axis crankshaft orientation. */}
-      <Cylinder args={[0.052, 0.052, 2.05, 40]} rotation={[Math.PI / 2, 0, 0]}>
-        <M state={state} color="#aeb8c0" metalness={0.98} roughness={0.15} />
-      </Cylinder>
-
-      {Z.map((z, i) => {
-        const throwAngle = THROW_PHASES[i];
-        const x = Math.cos(throwAngle) * 0.108;
-        const y = Math.sin(throwAngle) * 0.108;
-        return (
-          <group key={z}>
-            {/* Forged counterweight webs flank each shared crankpin. */}
-            {[-0.086, 0.086].map((offset) => (
-              <RoundedBox
-                key={offset}
-                args={[0.13, 0.235, 0.065]}
-                radius={0.025}
-                smoothness={5}
-                position={[x * 0.45, y * 0.45, z + offset]}
-                rotation={[0, 0, throwAngle - Math.PI / 2]}
-              >
-                <M state={state} color="#56626b" metalness={0.92} roughness={0.22} />
-              </RoundedBox>
-            ))}
-            <Cylinder args={[0.061, 0.061, 0.145, 36]} position={[x, y, z]} rotation={[Math.PI / 2, 0, 0]}>
-              <M state={state} color="#d1d8dd" metalness={0.99} roughness={0.12} clearcoat={0.08} />
-            </Cylinder>
-          </group>
-        );
-      })}
-
-      {[-0.94, -0.47, 0, 0.47, 0.94].map((z) => (
-        <group key={z} position={[0, 0, z]}>
-          <Cylinder args={[0.075, 0.075, 0.095, 36]} rotation={[Math.PI / 2, 0, 0]}>
-            <M state={state} color="#a4afb7" metalness={0.96} roughness={0.19} />
-          </Cylinder>
-          <Torus args={[0.077, 0.006, 8, 40]} position={[0, 0, 0.045]}>
-            <M state={state} color="#65717a" metalness={0.93} roughness={0.26} />
-          </Torus>
-        </group>
-      ))}
-
-      {/* Rear crank flange: the flywheel itself is a separate selectable part. */}
-      <group position={[0, 0, 1.015]}>
-        <Cylinder args={[0.115, 0.115, 0.09, 40]} rotation={[Math.PI / 2, 0, 0]}>
-          <M state={state} color="#7a8790" metalness={0.94} roughness={0.18} />
-        </Cylinder>
-        <Torus args={[0.112, 0.008, 8, 40]}>
-          <M state={state} color="#d0d7dc" metalness={0.97} roughness={0.14} />
-        </Torus>
-        {Array.from({ length: 6 }).map((_, i) => {
-          const a = (i / 6) * Math.PI * 2;
-          return <Bolt key={i} state={state} position={[Math.cos(a) * 0.082, Math.sin(a) * 0.082, 0.052]} radius={0.008} length={0.014} />;
-        })}
-      </group>
+      <MergedPartMesh state={state} data={data} />
     </group>
   );
 }
 
 function V8BlockShell({ state }: { state: State }) {
-  return (
-    <group>
-      {/* Open-deck crankcase: the cylinder barrels remain visible in the assembled view. */}
-      <RoundedBox args={[0.84, 0.20, 1.98]} radius={0.055} smoothness={6} position={[0, -0.36, 0]}>
-        <M state={state} color="#303941" metalness={0.52} roughness={0.52} clearcoat={0.06} />
-      </RoundedBox>
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <RoundedBox args={[0.10, 0.34, 1.88]} radius={0.025} smoothness={4} position={[side * 0.405, -0.17, 0]}>
-            <M state={state} color="#3a454e" metalness={0.62} roughness={0.46} clearcoat={0.05} />
-          </RoundedBox>
-          <RoundedBox args={[0.035, 0.09, 1.82]} radius={0.012} smoothness={3} position={[side * 0.455, -0.08, 0]}>
-            <M state={state} color="#68757e" metalness={0.72} roughness={0.36} />
-          </RoundedBox>
-        </group>
-      ))}
-
-      {/* Narrow deck rails follow each 45-degree bank while leaving all four bores open. */}
-      {[-1, 1].map((sign) => (
-        <group key={sign} position={[sign * 0.19, 0.18, sign * 0.035]} rotation={[0, 0, -sign * BANK]}>
-          {[-1, 1].map((edge) => (
-            <group key={edge} position={[edge * 0.255, 0.035, 0]}>
-              <RoundedBox args={[0.065, 0.105, 1.84]} radius={0.018} smoothness={4}>
-                <M state={state} color="#414c55" metalness={0.74} roughness={0.38} clearcoat={0.06} />
-              </RoundedBox>
-              <RoundedBox args={[0.078, 0.018, 1.86]} radius={0.008} smoothness={3} position={[0, 0.061, 0]}>
-                <M state={state} color="#89969e" metalness={0.68} roughness={0.32} clearcoat={0.08} />
-              </RoundedBox>
-            </group>
-          ))}
-          {Z.flatMap((z) => ([-1, 1] as const).map((edge) => (
-            <React.Fragment key={edge + ':' + z}>
-              <Cylinder args={[0.018, 0.018, 0.012, 14]} position={[edge * 0.255, 0.102, z]}>
-                <M state={state} color="#59656d" metalness={0.8} roughness={0.31} />
-              </Cylinder>
-              <Bolt state={state} position={[edge * 0.255, 0.114, z]} radius={0.007} length={0.012} />
-            </React.Fragment>
-          )))}
-        </group>
-      ))}
-
-      {/* Casting ribs and cross-bolted main-cap structure below the exposed cylinders. */}
-      {[-0.73, -0.36, 0, 0.36, 0.73].map((z) => (
-        <React.Fragment key={z}>
-          <RoundedBox args={[0.055, 0.30, 0.09]} radius={0.012} smoothness={3} position={[-0.39, -0.17, z]} rotation={[0, 0, -0.25]}>
-            <M state={state} color="#46525b" metalness={0.68} roughness={0.43} clearcoat={0.04} />
-          </RoundedBox>
-          <RoundedBox args={[0.055, 0.30, 0.09]} radius={0.012} smoothness={3} position={[0.39, -0.17, z]} rotation={[0, 0, 0.25]}>
-            <M state={state} color="#46525b" metalness={0.68} roughness={0.43} clearcoat={0.04} />
-          </RoundedBox>
-          <RoundedBox args={[0.16, 0.12, 0.15]} radius={0.02} smoothness={3} position={[0, -0.31, z]}>
-            <M state={state} color="#424d56" metalness={0.76} roughness={0.36} />
-          </RoundedBox>
-          {[-0.055, 0.055].map((x) => (
-            <Bolt key={x} state={state} position={[x, -0.285, z]} radius={0.009} length={0.016} />
-          ))}
-        </React.Fragment>
-      ))}
-
-      {[-1, 1].map((side) => (
-        <group key={side} position={[side * 0.465, -0.245, 0]}>
-          <RoundedBox args={[0.026, 0.075, 1.78]} radius={0.012} smoothness={3}>
-            <M state={state} color="#68757e" metalness={0.72} roughness={0.36} />
-          </RoundedBox>
-          {[-0.78, -0.39, 0, 0.39, 0.78].map((z) => (
-            <Bolt key={z} state={state} position={[side * 0.012, 0.014, z]} radius={0.008} length={0.014} />
-          ))}
-        </group>
-      ))}
-
-      {/* Core plugs remain on the outer crankcase walls. */}
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          {[-0.62, -0.20, 0.22, 0.62].map((z) => (
-            <group key={z} position={[side * 0.421, -0.17, z]} rotation={[0, 0, side * Math.PI / 2]}>
-              <Cylinder args={[0.048, 0.048, 0.014, 32]}>
-                <M state={state} color="#69757d" metalness={0.78} roughness={0.31} />
-              </Cylinder>
-              <Torus args={[0.041, 0.004, 8, 32]} rotation={[Math.PI / 2, 0, 0]}>
-                <M state={state} color="#242d34" metalness={0.48} roughness={0.5} clearcoat={0.03} />
-              </Torus>
-            </group>
-          ))}
-        </group>
-      ))}
-
-      <RoundedBox args={[0.62, 0.72, 0.055]} radius={0.035} smoothness={4} position={[0, 0.02, 0.96]}>
-        <M state={state} color="#3a444d" metalness={0.74} roughness={0.38} />
-      </RoundedBox>
-      {Array.from({ length: 10 }).map((_, i) => {
-        const a = (i / 10) * Math.PI * 2;
-        return <Bolt key={i} state={state} position={[Math.cos(a) * 0.27, Math.sin(a) * 0.25, 0.995]} radius={0.009} length={0.014} />;
-      })}
-    </group>
-  );
+  return <StaticPart state={state} build={buildBlockShell} />;
 }
-function V8MovingCylinder({
-  state,
-  side,
-  index,
-  z,
-}: {
-  state: State;
-  side: -1 | 1;
-  index: number;
-  z: number;
-}) {
-  const pistonRef = useRef<THREE.Group>(null);
-  const rodRef = useRef<THREE.Group>(null);
-  useFrame(() => {
-    // Keep piston TDC positions synchronized with the representative firing order in the HUD.
-    const motion = resolveV8PistonKinematics(state.crankAngleRef?.current ?? 0, side, index);
-    const { crankX, crankY, pistonY, rodAngle } = motion;
 
-    if (pistonRef.current) pistonRef.current.position.y = pistonY;
-    if (rodRef.current) {
-      rodRef.current.position.set(crankX * 0.5, (pistonY + crankY) * 0.5, 0);
-      rodRef.current.rotation.z = rodAngle;
-    }
+function buildBlockShell(b: PartBuilder) {
+  // Open-deck crankcase: the cylinder barrels remain visible in the assembled view.
+  b.rbox([0.84, 0.20, 1.98], 0.055, 6, pm('#303941', 0.52, 0.52, 0.06), [0, -0.36, 0]);
+  [-1, 1].forEach((side) => {
+    b.rbox([0.10, 0.34, 1.88], 0.025, 4, pm('#3a454e', 0.62, 0.46, 0.05), [side * 0.405, -0.17, 0]);
+    b.rbox([0.035, 0.09, 1.82], 0.012, 3, pm('#68757e', 0.72, 0.36), [side * 0.455, -0.08, 0]);
   });
 
-  return (
-    <group position={[0, 0, z]}>
-      {/* Open liner makes the piston/ring pack readable in inspection and X-ray modes. */}
-      <Cylinder args={[0.171, 0.171, 0.44, 48, 1, true]} position={[0, -0.05, 0]}>
-        <M state={state} color="#697781" metalness={0.87} roughness={0.25} clearcoat={0.08} />
-      </Cylinder>
-      <Torus args={[0.171, 0.012, 10, 48]} position={[0, 0.17, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <M state={state} color="#c5cdd2" metalness={0.94} roughness={0.19} />
-      </Torus>
-      <Torus args={[0.166, 0.005, 8, 48]} position={[0, 0.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <M state={state} color="#2b3339" metalness={0.75} roughness={0.34} />
-      </Torus>
-      <group ref={pistonRef}>
-        <Piston state={state} />
-      </group>
-      <group ref={rodRef}>
-        <Rod state={state} />
-      </group>
-    </group>
-  );
+  // Narrow deck rails follow each 45-degree bank while leaving all four bores open.
+  [-1, 1].forEach((sign) => {
+    b.group([sign * 0.19, 0.18, sign * 0.035], [0, 0, -sign * BANK], () => {
+      [-1, 1].forEach((edge) => {
+        b.group([edge * 0.255, 0.035, 0], undefined, () => {
+          b.rbox([0.065, 0.105, 1.84], 0.018, 4, pm('#414c55', 0.74, 0.38, 0.06));
+          b.rbox([0.078, 0.018, 1.86], 0.008, 3, pm('#89969e', 0.68, 0.32, 0.08), [0, 0.061, 0]);
+        });
+      });
+      Z.forEach((z) => ([-1, 1] as const).forEach((edge) => {
+        b.cyl([0.018, 0.018, 0.012, 14], pm('#59656d', 0.8, 0.31), [edge * 0.255, 0.102, z]);
+        b.bolt([edge * 0.255, 0.114, z], 0.007, 0.012);
+      }));
+    });
+  });
+
+  // Casting ribs and cross-bolted main-cap structure below the exposed cylinders.
+  [-0.73, -0.36, 0, 0.36, 0.73].forEach((z) => {
+    b.rbox([0.055, 0.30, 0.09], 0.012, 3, pm('#46525b', 0.68, 0.43, 0.04), [-0.39, -0.17, z], [0, 0, -0.25]);
+    b.rbox([0.055, 0.30, 0.09], 0.012, 3, pm('#46525b', 0.68, 0.43, 0.04), [0.39, -0.17, z], [0, 0, 0.25]);
+    b.rbox([0.16, 0.12, 0.15], 0.02, 3, pm('#424d56', 0.76, 0.36), [0, -0.31, z]);
+    [-0.055, 0.055].forEach((x) => b.bolt([x, -0.285, z], 0.009, 0.016));
+  });
+
+  [-1, 1].forEach((side) => {
+    b.group([side * 0.465, -0.245, 0], undefined, () => {
+      b.rbox([0.026, 0.075, 1.78], 0.012, 3, pm('#68757e', 0.72, 0.36));
+      [-0.78, -0.39, 0, 0.39, 0.78].forEach((z) => b.bolt([side * 0.012, 0.014, z], 0.008, 0.014));
+    });
+  });
+
+  // Core plugs remain on the outer crankcase walls.
+  [-1, 1].forEach((side) => {
+    [-0.62, -0.20, 0.22, 0.62].forEach((z) => {
+      b.group([side * 0.421, -0.17, z], [0, 0, side * HALF_PI], () => {
+        b.cyl([0.048, 0.048, 0.014, 32], pm('#69757d', 0.78, 0.31));
+        b.tor([0.041, 0.004, 8, 32], pm('#242d34', 0.48, 0.5, 0.03), undefined, ROT_X);
+      });
+    });
+  });
+
+  b.rbox([0.62, 0.72, 0.055], 0.035, 4, pm('#3a444d', 0.74, 0.38), [0, 0.02, 0.96]);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    b.bolt([Math.cos(a) * 0.27, Math.sin(a) * 0.25, 0.995], 0.009, 0.014);
+  }
 }
 
 function V8PistonBankPart({ state, side }: { state: State; side: -1 | 1 }) {
   // The SpatialLibrary parent already supplies this bank's position and 45-degree angle.
   // Keeping this geometry local prevents the old double translation/rotation error.
+  const liners = useMergedPart((b) => {
+    Z.forEach((z) => {
+      b.group([0, 0, z], undefined, () => {
+        // Open liner makes the piston/ring pack readable in inspection and X-ray modes.
+        b.cyl([0.171, 0.171, 0.44, 48, 1, true], pm('#697781', 0.87, 0.25, 0.08), [0, -0.05, 0]);
+        b.tor([0.171, 0.012, 10, 48], pm('#c5cdd2', 0.94, 0.19), [0, 0.17, 0], ROT_X);
+        b.tor([0.166, 0.005, 8, 48], pm('#2b3339', 0.75, 0.34), [0, 0.15, 0], ROT_X);
+      });
+    });
+  }, []);
+  const pistons = useMergedPart(buildPiston, []);
+  const rods = useMergedPart(buildRod, []);
+  const mat = React.useMemo(() => new THREE.Matrix4(), []);
+  const q = React.useMemo(() => new THREE.Quaternion(), []);
+  const pos = React.useMemo(() => new THREE.Vector3(), []);
+  const one = React.useMemo(() => new THREE.Vector3(1, 1, 1), []);
+  const zAxis = React.useMemo(() => new THREE.Vector3(0, 0, 1), []);
+
   return (
     <group>
-      {Z.map((z, index) => (
-        <V8MovingCylinder key={z} state={state} side={side} index={index} z={z} />
-      ))}
+      <MergedPartMesh state={state} data={liners} />
+      <InstancedPart
+        state={state}
+        data={pistons}
+        count={Z.length}
+        update={(set) => {
+          const angle = state.crankAngleRef?.current ?? 0;
+          Z.forEach((z, index) => {
+            // Keep piston TDC positions synchronized with the representative firing order in the HUD.
+            const { pistonY } = resolveV8PistonKinematics(angle, side, index);
+            set(index, mat.makeTranslation(0, pistonY, z));
+          });
+        }}
+      />
+      <InstancedPart
+        state={state}
+        data={rods}
+        count={Z.length}
+        update={(set) => {
+          const angle = state.crankAngleRef?.current ?? 0;
+          Z.forEach((z, index) => {
+            const { crankX, crankY, pistonY, rodAngle } = resolveV8PistonKinematics(angle, side, index);
+            q.setFromAxisAngle(zAxis, rodAngle);
+            pos.set(crankX * 0.5, (pistonY + crankY) * 0.5, z);
+            set(index, mat.compose(pos, q, one));
+          });
+        }}
+      />
     </group>
   );
 }
 
-function V8ValveAssembly({
-  state,
-  side,
-  index,
-  z,
-  x,
-  valveIndex,
-}: {
-  state: State;
-  side: -1 | 1;
-  index: number;
-  z: number;
-  x: number;
-  valveIndex: number;
-}) {
-  const movingValveRef = useRef<THREE.Group>(null);
-  const springRefs = useRef<Array<THREE.Mesh | null>>([]);
+const VALVE_SLOTS = [-0.68, -0.22, 0.22, 0.68].flatMap((z, index) => (
+  [-0.075, 0.075].map((x, valveIndex) => ({ z, x, index, valveIndex }))
+));
 
-  useFrame(() => {
-    const crankAngle = state.crankAngleRef?.current ?? 0;
-    // Valve lift follows the same 720-degree cylinder cycle as the HUD's firing reference.
-    const lift = resolveV8ValveLift(crankAngle, side, index, valveIndex);
-
-    // Valve opens down toward the combustion chamber. Keep the spring seat fixed and
-    // compress the visible coil stack progressively toward the moving retainer.
-    if (movingValveRef.current) movingValveRef.current.position.y = -lift;
-    springRefs.current.forEach((coil, coilIndex) => {
-      if (coil) coil.position.y = -0.022 + coilIndex * 0.017 - lift * (coilIndex / 4);
-    });
-  });
-
-  return (
-    <group position={[x, 0, z]}>
-      <group ref={movingValveRef}>
-        <Cylinder args={[0.008, 0.008, 0.145, 12]} position={[0, -0.01, 0]}>
-          <M state={state} color="#abb6be" metalness={0.96} roughness={0.18} />
-        </Cylinder>
-        <Cylinder args={[0.022, 0.022, 0.012, 20]} position={[0, -0.082, 0]}>
-          <M state={state} color="#d1d8dd" metalness={0.93} roughness={0.22} />
-        </Cylinder>
-        <Cylinder args={[0.035, 0.035, 0.014, 20]} position={[0, 0.052, 0]}>
-          <M state={state} color="#aeb8bf" metalness={0.9} roughness={0.2} />
-        </Cylinder>
-      </group>
-      {/* Individual coil turns compress as the valve and retainer move down. */}
-      {Array.from({ length: 5 }).map((_, i) => (
-        <Torus
-          key={i}
-          ref={(el) => { springRefs.current[i] = el; }}
-          args={[0.027, 0.0032, 7, 24]}
-          position={[0, -0.022 + i * 0.017, 0]}
-          rotation={[Math.PI / 2, 0, 0]}
-        >
-          <M state={state} color="#8c989f" metalness={0.91} roughness={0.25} />
-        </Torus>
-      ))}
-    </group>
-  );
+function buildValve(b: PartBuilder) {
+  b.cyl([0.008, 0.008, 0.145, 12], pm('#abb6be', 0.96, 0.18), [0, -0.01, 0]);
+  b.cyl([0.022, 0.022, 0.012, 20], pm('#d1d8dd', 0.93, 0.22), [0, -0.082, 0]);
+  b.cyl([0.035, 0.035, 0.014, 20], pm('#aeb8bf', 0.9, 0.2), [0, 0.052, 0]);
 }
 
 function V8CylinderHeadPart({ state, side }: { state: State; side: -1 | 1 }) {
+  const body = useMergedPart((b) => {
+    // Dark compressed head gasket and bright machined deck seam beneath the casting.
+    b.rbox([0.545, 0.018, 1.89], 0.018, 3, pm('#303941', 0.28, 0.68, 0.02), [0, -0.119, 0]);
+    b.rbox([0.535, 0.012, 1.88], 0.014, 3, pm('#b1bbc1', 0.84, 0.24, 0.08), [0, -0.132, 0]);
+    // Cast-aluminium OHV head: ports and 2 valves per cylinder, not an overhead cam head.
+    b.rbox([0.52, 0.22, 1.86], 0.045, 6, pm('#89969d', 0.48, 0.42, 0.08));
+    [-0.68, -0.22, 0.22, 0.68].forEach((z) => {
+      // Machined combustion-chamber/seat recess cues on the underside.
+      [-0.075, 0.075].forEach((x) => {
+        b.cyl([0.044, 0.039, 0.014, 28], pm('#717e87', 0.65, 0.38), [x, -0.097, z]);
+        b.tor([0.034, 0.004, 8, 28], pm('#cfd6db', 0.82, 0.25), [x, -0.106, z], ROT_X);
+      });
+      // Spark plug with ceramic insulator and a steel hex base, placed at each chamber.
+      b.group([-side * 0.165, 0.005, z], [0, 0, side * 0.12], () => {
+        b.cyl([0.022, 0.022, 0.075, 18], pm('#c3cbd1', 0.92, 0.2), [0, 0.035, 0]);
+        b.cyl([0.014, 0.014, 0.068, 16], pm('#e5e7eb', 0.1, 0.28, 0.3), [0, 0.094, 0]);
+        b.cyl([0.008, 0.008, 0.025, 12], pm('#8b969e', 0.92, 0.18), [0, 0.14, 0]);
+      });
+      // Rocker arms and pushrod tips make the classic in-block-cam OHV architecture legible.
+      [-0.08, 0.08].forEach((x, j) => {
+        b.cyl([0.009, 0.009, 0.25, 12], pm('#c3ccd2', 0.94, 0.2), [-side * 0.15, -0.04, z + (j ? 0.035 : -0.035)], [0, 0, side * 0.08]);
+        b.rbox([0.12, 0.026, 0.045], 0.009, 3, pm('#68757e', 0.9, 0.24), [x, 0.118, z + (j ? 0.04 : -0.04)], [0, 0, side * 0.13]);
+        b.cyl([0.011, 0.011, 0.02, 10], pm('#d2d9de', 0.95, 0.17), [x, 0.13, z + (j ? 0.04 : -0.04)]);
+      });
+      // Machined port covers / casting ribs on the outside edge.
+      [-1, 1].forEach((s) => b.box([0.032, 0.06, 0.30], pm('#8b989f', 0.68, 0.37), [s * 0.205, -0.01, z]));
+    });
+    [-0.72, -0.24, 0.24, 0.72].forEach((z) => {
+      b.bolt([-0.18, 0.094, z], 0.009, 0.014);
+      b.bolt([0.18, 0.094, z], 0.009, 0.014);
+    });
+  }, [side]);
+  const valve = useMergedPart(buildValve, []);
+  const coil = useMergedPart((b) => {
+    b.tor([0.027, 0.0032, 7, 24], pm('#8c989f', 0.91, 0.25), undefined, ROT_X);
+  }, []);
+  const mat = React.useMemo(() => new THREE.Matrix4(), []);
+
+  // Valve lift follows the same 720-degree cylinder cycle as the HUD's firing reference.
+  const liftOf = (slot: (typeof VALVE_SLOTS)[number]) => resolveV8ValveLift(state.crankAngleRef?.current ?? 0, side, slot.index, slot.valveIndex);
+
   return (
     <group>
-      {/* Dark compressed head gasket and bright machined deck seam beneath the casting. */}
-      <RoundedBox args={[0.545, 0.018, 1.89]} radius={0.018} smoothness={3} position={[0, -0.119, 0]}>
-        <M state={state} color="#303941" metalness={0.28} roughness={0.68} clearcoat={0.02} />
-      </RoundedBox>
-      <RoundedBox args={[0.535, 0.012, 1.88]} radius={0.014} smoothness={3} position={[0, -0.132, 0]}>
-        <M state={state} color="#b1bbc1" metalness={0.84} roughness={0.24} clearcoat={0.08} />
-      </RoundedBox>
-      {/* Cast-aluminium OHV head: ports and 2 valves per cylinder, not an overhead cam head. */}
-      <RoundedBox args={[0.52, 0.22, 1.86]} radius={0.045} smoothness={6}>
-        <M state={state} color="#89969d" metalness={0.48} roughness={0.42} clearcoat={0.08} />
-      </RoundedBox>
-      {[-0.68, -0.22, 0.22, 0.68].map((z, index) => (
-        <group key={z}>
-          {/* Machined combustion-chamber/seat recess cues on the underside. */}
-          {[-0.075, 0.075].map((x, valveIndex) => (
-            <group key={x}>
-              <Cylinder args={[0.044, 0.039, 0.014, 28]} position={[x, -0.097, z]}>
-                <M state={state} color="#717e87" metalness={0.65} roughness={0.38} />
-              </Cylinder>
-              <Torus args={[0.034, 0.004, 8, 28]} position={[x, -0.106, z]} rotation={[Math.PI / 2, 0, 0]}>
-                <M state={state} color="#cfd6db" metalness={0.82} roughness={0.25} />
-              </Torus>
-              <V8ValveAssembly state={state} side={side} index={index} z={z} x={x} valveIndex={valveIndex} />
-            </group>
-          ))}
-          {/* Spark plug with ceramic insulator and a steel hex base, placed at each chamber. */}
-          <group position={[-side * 0.165, 0.005, z]} rotation={[0, 0, side * 0.12]}>
-            <Cylinder args={[0.022, 0.022, 0.075, 18]} position={[0, 0.035, 0]}>
-              <M state={state} color="#c3cbd1" metalness={0.92} roughness={0.2} />
-            </Cylinder>
-            <Cylinder args={[0.014, 0.014, 0.068, 16]} position={[0, 0.094, 0]}>
-              <M state={state} color="#e5e7eb" metalness={0.1} roughness={0.28} clearcoat={0.3} />
-            </Cylinder>
-            <Cylinder args={[0.008, 0.008, 0.025, 12]} position={[0, 0.14, 0]}>
-              <M state={state} color="#8b969e" metalness={0.92} roughness={0.18} />
-            </Cylinder>
-          </group>
-          {/* Rocker arms and pushrod tips make the classic in-block-cam OHV architecture legible. */}
-          {[-0.08, 0.08].map((x, j) => (
-            <group key={x}>
-              <Cylinder args={[0.009, 0.009, 0.25, 12]} position={[-side * 0.15, -0.04, z + (j ? 0.035 : -0.035)]} rotation={[0, 0, side * 0.08]}>
-                <M state={state} color="#c3ccd2" metalness={0.94} roughness={0.2} />
-              </Cylinder>
-              <RoundedBox args={[0.12, 0.026, 0.045]} radius={0.009} smoothness={3} position={[x, 0.118, z + (j ? 0.04 : -0.04)]} rotation={[0, 0, side * 0.13]}>
-                <M state={state} color="#68757e" metalness={0.9} roughness={0.24} />
-              </RoundedBox>
-              <Cylinder args={[0.011, 0.011, 0.02, 10]} position={[x, 0.13, z + (j ? 0.04 : -0.04)]}>
-                <M state={state} color="#d2d9de" metalness={0.95} roughness={0.17} />
-              </Cylinder>
-            </group>
-          ))}
-          {/* Machined port covers / casting ribs on the outside edge. */}
-          {[-1, 1].map((s) => (
-            <Box key={s} args={[0.032, 0.06, 0.30]} position={[s * 0.205, -0.01, z]}>
-              <M state={state} color="#8b989f" metalness={0.68} roughness={0.37} />
-            </Box>
-          ))}
-        </group>
-      ))}
-      {[-0.72, -0.24, 0.24, 0.72].map((z) => (
-        <React.Fragment key={z}>
-          <Bolt state={state} position={[-0.18, 0.094, z]} radius={0.009} length={0.014} />
-          <Bolt state={state} position={[0.18, 0.094, z]} radius={0.009} length={0.014} />
-        </React.Fragment>
-      ))}
+      <MergedPartMesh state={state} data={body} />
+      <InstancedPart
+        state={state}
+        data={valve}
+        count={VALVE_SLOTS.length}
+        update={(set) => {
+          // Valve opens down toward the combustion chamber.
+          VALVE_SLOTS.forEach((slot, i) => set(i, mat.makeTranslation(slot.x, -liftOf(slot), slot.z)));
+        }}
+      />
+      {/* Individual coil turns compress progressively toward the moving retainer. */}
+      <InstancedPart
+        state={state}
+        data={coil}
+        count={VALVE_SLOTS.length * 5}
+        update={(set) => {
+          VALVE_SLOTS.forEach((slot, v) => {
+            const lift = liftOf(slot);
+            for (let c = 0; c < 5; c++) set(v * 5 + c, mat.makeTranslation(slot.x, -0.022 + c * 0.017 - lift * (c / 4), slot.z));
+          });
+        }}
+      />
     </group>
   );
 }
 
 function V8PushrodAndRocker({ state, side }: { state: State; side: -1 | 1 }) {
   return (
-    <group>
-      {Z.flatMap((z) => [-0.085, 0.085].map((x, j) => (
-        <group key={x + ':' + z}>
-          <Cylinder args={[0.009, 0.009, 0.34, 12]} position={[-side * 0.12, -0.01, z + (j ? 0.055 : -0.055)]}>
-            <M state={state} color="#c6cfd5" metalness={0.94} roughness={0.19} />
-          </Cylinder>
-          <RoundedBox args={[0.095, 0.028, 0.045]} radius={0.008} smoothness={3} position={[x, 0.17, z + (j ? 0.055 : -0.055)]}>
-            <M state={state} color="#67747d" metalness={0.9} roughness={0.24} />
-          </RoundedBox>
-        </group>
-      )))}
-    </group>
+    <StaticPart state={state} deps={[side]} build={(b) => {
+      Z.forEach((z) => [-0.085, 0.085].forEach((x, j) => {
+        b.cyl([0.009, 0.009, 0.34, 12], pm('#c6cfd5', 0.94, 0.19), [-side * 0.12, -0.01, z + (j ? 0.055 : -0.055)]);
+        b.rbox([0.095, 0.028, 0.045], 0.008, 3, pm('#67747d', 0.9, 0.24), [x, 0.17, z + (j ? 0.055 : -0.055)]);
+      }));
+    }} />
   );
 }
 
 function V8CamshaftPart({ state }: { state: State }) {
   const camRef = useRef<THREE.Group>(null);
+  const data = useMergedPart((b) => {
+    // Single in-block camshaft appropriate to this representative pushrod V8.
+    b.cyl([0.034, 0.034, 1.95, 32], pm('#9eaab2', 0.97, 0.18), undefined, ROT_X);
+    Z.forEach((z, index) => [-0.16, -0.055, 0.055, 0.16].forEach((offset, lobe) => {
+      const phase = THROW_PHASES[index] + (lobe % 2 ? Math.PI * 0.74 : 0.18) + (lobe > 1 ? 0.22 : 0);
+      b.group([0, 0, z + offset], [0, 0, phase], () => {
+        b.sph([0.048, 24, 16], pm('#b9c3ca', 0.93, 0.2), [0, 0.043, 0], undefined, [0.75, 1.35, 0.72]);
+      });
+    }));
+    b.cyl([0.085, 0.085, 0.08, 32], pm('#59656d', 0.9, 0.24), [0, 0, -0.96], ROT_X);
+    b.tor([0.078, 0.009, 8, 36], pm('#c2cbd1', 0.91, 0.2), [0, 0, -1.005]);
+  }, []);
 
   useFrame(() => {
     if (camRef.current) camRef.current.rotation.z = (state.crankAngleRef?.current ?? 0) * 0.5;
@@ -550,233 +339,130 @@ function V8CamshaftPart({ state }: { state: State }) {
 
   return (
     <group ref={camRef}>
-      {/* Single in-block camshaft appropriate to this representative pushrod V8. */}
-      <Cylinder args={[0.034, 0.034, 1.95, 32]} rotation={[Math.PI / 2, 0, 0]}>
-        <M state={state} color="#9eaab2" metalness={0.97} roughness={0.18} />
-      </Cylinder>
-      {Z.flatMap((z, index) => [-0.16, -0.055, 0.055, 0.16].map((offset, lobe) => {
-        const phase = THROW_PHASES[index] + (lobe % 2 ? Math.PI * 0.74 : 0.18) + (lobe > 1 ? 0.22 : 0);
-        return (
-          <group key={z + ':' + lobe} position={[0, 0, z + offset]} rotation={[0, 0, phase]}>
-            <Sphere args={[0.048, 24, 16]} scale={[0.75, 1.35, 0.72]} position={[0, 0.043, 0]}>
-              <M state={state} color="#b9c3ca" metalness={0.93} roughness={0.2} />
-            </Sphere>
-          </group>
-        );
-      }))}
-      <Cylinder args={[0.085, 0.085, 0.08, 32]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.96]}>
-        <M state={state} color="#59656d" metalness={0.9} roughness={0.24} />
-      </Cylinder>
-      <Torus args={[0.078, 0.009, 8, 36]} position={[0, 0, -1.005]}>
-        <M state={state} color="#c2cbd1" metalness={0.91} roughness={0.2} />
-      </Torus>
+      <MergedPartMesh state={state} data={data} />
     </group>
   );
 }
 
 function V8IntakePart({ state }: { state: State }) {
-  const runners = Z.flatMap((z, i) => ([-1, 1] as const).map((side) => {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * 0.10, 0.025, z),
-      new THREE.Vector3(side * 0.14, -0.04, z + (i - 1.5) * 0.025),
-      new THREE.Vector3(side * 0.22, -0.16, z + side * 0.02),
-      new THREE.Vector3(side * 0.25, -0.23, z + side * 0.035),
-    ]);
-    return (
-      <group key={i + ':' + side}>
-        <Tube args={[curve, 28, 0.032, 12, false]}>
-          <M state={state} color="#8e7760" metalness={0.62} roughness={0.40} clearcoat={0.05} />
-        </Tube>
-        <Cylinder args={[0.018, 0.018, 0.055, 16]} position={[side * 0.20, -0.15, z]} rotation={[0, 0, side * 0.38]}>
-          <M state={state} color="#b8833d" metalness={0.72} roughness={0.28} />
-        </Cylinder>
-      </group>
-    );
-  }));
-
   return (
-    <group>
-      {/* Cast aluminium intake manifold spans the V valley, with eight individual runners. */}
-      <RoundedBox args={[0.53, 0.21, 1.65]} radius={0.065} smoothness={7} position={[0, 0.055, 0]}>
-        <M state={state} color="#46525b" metalness={0.42} roughness={0.48} clearcoat={0.08} />
-      </RoundedBox>
-      <RoundedBox args={[0.40, 0.05, 1.42]} radius={0.022} smoothness={4} position={[0, 0.17, 0]}>
-        <M state={state} color="#67737b" metalness={0.48} roughness={0.45} />
-      </RoundedBox>
-      {runners}
-      {/* Throttle body, bore lip and butterfly plate at the front of the manifold. */}
-      <group position={[0, 0.12, -0.83]}>
-        <Cylinder args={[0.105, 0.12, 0.16, 40]} rotation={[Math.PI / 2, 0, 0]}>
-          <M state={state} color="#9aa5ad" metalness={0.86} roughness={0.22} />
-        </Cylinder>
-        <Torus args={[0.103, 0.012, 10, 40]} position={[0, 0, -0.085]}>
-          <M state={state} color="#d4dade" metalness={0.95} roughness={0.16} />
-        </Torus>
-        <Cylinder args={[0.072, 0.072, 0.012, 32]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.088]}>
-          <M state={state} color="#333e46" metalness={0.35} roughness={0.52} />
-        </Cylinder>
-        <Box args={[0.012, 0.13, 0.014]} rotation={[0, 0, 0.28]} position={[0, 0, -0.097]}>
-          <M state={state} color="#7d8992" metalness={0.82} roughness={0.25} />
-        </Box>
-      </group>
-      {[-0.56, -0.28, 0, 0.28, 0.56].map((z) => (
-        <Bolt key={z} state={state} position={[0, 0.15, z]} radius={0.008} length={0.012} />
-      ))}
-    </group>
+    <StaticPart state={state} build={(b) => {
+      // Cast aluminium intake manifold spans the V valley, with eight individual runners.
+      b.rbox([0.53, 0.21, 1.65], 0.065, 7, pm('#46525b', 0.42, 0.48, 0.08), [0, 0.055, 0]);
+      b.rbox([0.40, 0.05, 1.42], 0.022, 4, pm('#67737b', 0.48, 0.45), [0, 0.17, 0]);
+      Z.forEach((z, i) => ([-1, 1] as const).forEach((side) => {
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 0.10, 0.025, z),
+          new THREE.Vector3(side * 0.14, -0.04, z + (i - 1.5) * 0.025),
+          new THREE.Vector3(side * 0.22, -0.16, z + side * 0.02),
+          new THREE.Vector3(side * 0.25, -0.23, z + side * 0.035),
+        ]);
+        b.tube(curve, 28, 0.032, 12, false, pm('#8e7760', 0.62, 0.40, 0.05));
+        b.cyl([0.018, 0.018, 0.055, 16], pm('#b8833d', 0.72, 0.28), [side * 0.20, -0.15, z], [0, 0, side * 0.38]);
+      }));
+      // Throttle body, bore lip and butterfly plate at the front of the manifold.
+      b.group([0, 0.12, -0.83], undefined, () => {
+        b.cyl([0.105, 0.12, 0.16, 40], pm('#9aa5ad', 0.86, 0.22), undefined, ROT_X);
+        b.tor([0.103, 0.012, 10, 40], pm('#d4dade', 0.95, 0.16), [0, 0, -0.085]);
+        b.cyl([0.072, 0.072, 0.012, 32], pm('#333e46', 0.35, 0.52), [0, 0, -0.088], ROT_X);
+        b.box([0.012, 0.13, 0.014], pm('#7d8992', 0.82, 0.25), [0, 0, -0.097], [0, 0, 0.28]);
+      });
+      [-0.56, -0.28, 0, 0.28, 0.56].forEach((z) => b.bolt([0, 0.15, z], 0.008, 0.012));
+    }} />
   );
 }
 
 function V8ValveCoversPart({ state, side }: { state: State; side: -1 | 1 }) {
   return (
-    <group>
-      {/* Satin enamel valve covers in deep engine-blue, with restrained machined ribs. */}
-      <RoundedBox args={[0.32, 0.145, 1.84]} radius={0.045} smoothness={6}>
-        <M state={state} color="#103c69" metalness={0.34} roughness={0.34} clearcoat={0.32} />
-      </RoundedBox>
-      <RoundedBox args={[0.21, 0.035, 1.57]} radius={0.018} smoothness={4} position={[0, 0.072, 0]}>
-        <M state={state} color="#1d5684" metalness={0.38} roughness={0.31} clearcoat={0.3} />
-      </RoundedBox>
-      {[-0.63, -0.42, -0.21, 0, 0.21, 0.42, 0.63].map((z) => (
-        <Box key={z} args={[0.20, 0.012, 0.022]} position={[0, 0.094, z]}>
-          <M state={state} color="#4f87ad" metalness={0.5} roughness={0.24} clearcoat={0.2} />
-        </Box>
-      ))}
-      {[-0.72, -0.24, 0.24, 0.72].map((z) => (
-        <React.Fragment key={z}>
-          <Bolt state={state} position={[-0.095, 0.083, z]} radius={0.008} length={0.012} />
-          <Bolt state={state} position={[0.095, 0.083, z]} radius={0.008} length={0.012} />
-        </React.Fragment>
-      ))}
-      <RoundedBox args={[0.13, 0.035, 0.24]} radius={0.012} smoothness={3} position={[0, 0.104, -0.48]}>
-        <M state={state} color="#c2cbd2" metalness={0.86} roughness={0.2} />
-      </RoundedBox>
-      {/* One bank carries a real-looking service filler cap; the opposing bank gets a breather. */}
-      <group position={[0, 0.088, side < 0 ? 0.49 : -0.49]}>
-        <Cylinder args={[0.052, 0.052, 0.025, 32]} position={[0, 0.012, 0]}>
-          <M state={state} color="#182a39" metalness={0.44} roughness={0.34} clearcoat={0.28} />
-        </Cylinder>
-        <Torus args={[0.044, 0.0045, 8, 32]} position={[0, 0.026, 0]}>
-          <M state={state} color="#c3ccd2" metalness={0.9} roughness={0.18} />
-        </Torus>
-        <Cylinder args={[0.034, 0.034, 0.012, 8]} position={[0, 0.033, 0]}>
-          <M state={state} color={side < 0 ? "#c5cdd2" : "#263c4c"} metalness={0.62} roughness={0.29} />
-        </Cylinder>
-        {[-1, 1].map((x) => (
-          <Box key={x} args={[0.009, 0.006, 0.055]} position={[x * 0.025, 0.041, 0]}>
-            <M state={state} color="#d2d9de" metalness={0.9} roughness={0.2} />
-          </Box>
-        ))}
-      </group>
-    </group>
+    <StaticPart state={state} deps={[side]} build={(b) => {
+      // Satin enamel valve covers in deep engine-blue, with restrained machined ribs.
+      b.rbox([0.32, 0.145, 1.84], 0.045, 6, pm('#103c69', 0.34, 0.34, 0.32));
+      b.rbox([0.21, 0.035, 1.57], 0.018, 4, pm('#1d5684', 0.38, 0.31, 0.3), [0, 0.072, 0]);
+      [-0.63, -0.42, -0.21, 0, 0.21, 0.42, 0.63].forEach((z) => b.box([0.20, 0.012, 0.022], pm('#4f87ad', 0.5, 0.24, 0.2), [0, 0.094, z]));
+      [-0.72, -0.24, 0.24, 0.72].forEach((z) => {
+        b.bolt([-0.095, 0.083, z], 0.008, 0.012);
+        b.bolt([0.095, 0.083, z], 0.008, 0.012);
+      });
+      b.rbox([0.13, 0.035, 0.24], 0.012, 3, pm('#c2cbd2', 0.86, 0.2), [0, 0.104, -0.48]);
+      // One bank carries a real-looking service filler cap; the opposing bank gets a breather.
+      b.group([0, 0.088, side < 0 ? 0.49 : -0.49], undefined, () => {
+        b.cyl([0.052, 0.052, 0.025, 32], pm('#182a39', 0.44, 0.34, 0.28), [0, 0.012, 0]);
+        b.tor([0.044, 0.0045, 8, 32], pm('#c3ccd2', 0.9, 0.18), [0, 0.026, 0]);
+        b.cyl([0.034, 0.034, 0.012, 8], pm(side < 0 ? '#c5cdd2' : '#263c4c', 0.62, 0.29), [0, 0.033, 0]);
+        [-1, 1].forEach((x) => b.box([0.009, 0.006, 0.055], pm('#d2d9de', 0.9, 0.2), [x * 0.025, 0.041, 0]));
+      });
+    }} />
   );
 }
 
 function V8ExhaustPart({ state, side }: { state: State; side: -1 | 1 }) {
-  const curves = Z.map((z, i) => new THREE.CatmullRomCurve3([
-    new THREE.Vector3(side * 0.16, 0.015, z),
-    new THREE.Vector3(side * 0.26, -0.055, z + (i - 1.5) * 0.035),
-    new THREE.Vector3(side * 0.36, -0.17, -0.42 + i * 0.28),
-    new THREE.Vector3(side * 0.43, -0.22, -0.30 + i * 0.20),
-  ]));
-
   return (
-    <group>
-      {Z.map((z) => (
-        <RoundedBox key={z} args={[0.10, 0.085, 0.12]} radius={0.012} smoothness={3} position={[side * 0.15, 0.015, z]}>
-          <M state={state} color="#73716b" metalness={0.72} roughness={0.38} />
-        </RoundedBox>
-      ))}
-      {curves.map((curve, i) => (
-        <Tube key={i} args={[curve, 32, 0.026, 12, false]}>
-          <M state={state} color="#7b766e" metalness={0.86} roughness={0.31} clearcoat={0.08} />
-        </Tube>
-      ))}
-      {/* Four primary pipes merge into a collector rather than ending as disconnected tubes. */}
-      <Cylinder args={[0.067, 0.073, 0.82, 28]} rotation={[Math.PI / 2, 0, 0]} position={[side * 0.43, -0.22, 0.10]}>
-        <M state={state} color="#55585b" metalness={0.84} roughness={0.36} />
-      </Cylinder>
-      {/* Machined collector lips and subtle weld seams at both pipe ends. */}
-      <Torus args={[0.069, 0.006, 8, 32]} position={[side * 0.43, -0.22, -0.305]}>
-        <M state={state} color="#c0b29e" metalness={0.78} roughness={0.3} />
-      </Torus>
-      <Torus args={[0.069, 0.006, 8, 32]} position={[side * 0.43, -0.22, 0.505]}>
-        <M state={state} color="#9b8c7b" metalness={0.78} roughness={0.32} />
-      </Torus>
-      <Torus args={[0.068, 0.009, 8, 32]} position={[side * 0.43, -0.22, -0.315]}>
-        <M state={state} color="#b0a18e" metalness={0.82} roughness={0.28} />
-      </Torus>
-      {[-0.25, 0.25].map((z) => (
-        <Bolt key={z} state={state} position={[side * 0.44, -0.22, z]} radius={0.008} length={0.014} />
-      ))}
-    </group>
+    <StaticPart state={state} deps={[side]} build={(b) => {
+      Z.forEach((z) => b.rbox([0.10, 0.085, 0.12], 0.012, 3, pm('#73716b', 0.72, 0.38), [side * 0.15, 0.015, z]));
+      Z.forEach((z, i) => {
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 0.16, 0.015, z),
+          new THREE.Vector3(side * 0.26, -0.055, z + (i - 1.5) * 0.035),
+          new THREE.Vector3(side * 0.36, -0.17, -0.42 + i * 0.28),
+          new THREE.Vector3(side * 0.43, -0.22, -0.30 + i * 0.20),
+        ]);
+        b.tube(curve, 32, 0.026, 12, false, pm('#7b766e', 0.86, 0.31, 0.08));
+      });
+      // Four primary pipes merge into a collector rather than ending as disconnected tubes.
+      b.cyl([0.067, 0.073, 0.82, 28], pm('#55585b', 0.84, 0.36), [side * 0.43, -0.22, 0.10], ROT_X);
+      // Machined collector lips and subtle weld seams at both pipe ends.
+      b.tor([0.069, 0.006, 8, 32], pm('#c0b29e', 0.78, 0.3), [side * 0.43, -0.22, -0.305]);
+      b.tor([0.069, 0.006, 8, 32], pm('#9b8c7b', 0.78, 0.32), [side * 0.43, -0.22, 0.505]);
+      b.tor([0.068, 0.009, 8, 32], pm('#b0a18e', 0.82, 0.28), [side * 0.43, -0.22, -0.315]);
+      [-0.25, 0.25].forEach((z) => b.bolt([side * 0.44, -0.22, z], 0.008, 0.014));
+    }} />
   );
 }
 
 function V8TimingPart({ state }: { state: State }) {
   const gearRef = useRef<THREE.Group>(null);
+  const cover = useMergedPart((b) => {
+    // Front timing cover is local to the library's front-face transform.
+    b.rbox([0.58, 0.72, 0.075], 0.04, 6, pm('#3a454e', 0.69, 0.38, 0.08));
+    b.rbox([0.48, 0.61, 0.018], 0.03, 4, pm('#2b343c', 0.62, 0.43, 0.06), [0, 0, -0.045]);
+    [-0.26, 0.26].forEach((x) => [-0.31, 0.31].forEach((y) => b.bolt([x, y, 0.04], 0.009, 0.014)));
+    b.tor([0.12, 0.009, 8, 40], pm('#1c242a', 0.38, 0.56), [0, -0.01, -0.085]);
+  }, []);
+  const gear = useMergedPart((b) => {
+    b.tor([0.22, 0.028, 12, 64], pm('#262e34', 0.45, 0.53));
+    b.cyl([0.18, 0.18, 0.055, 48], pm('#7c8992', 0.94, 0.19), undefined, ROT_X);
+    b.cyl([0.055, 0.055, 0.062, 32], pm('#b7c1c8', 0.96, 0.16), [0, 0, -0.03], ROT_X);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      b.bolt([Math.cos(a) * 0.22, Math.sin(a) * 0.27, 0], 0.009, 0.014);
+    }
+  }, []);
+
   useFrame(() => {
     if (gearRef.current) gearRef.current.rotation.z = state.crankAngleRef?.current ?? 0;
   });
 
   return (
     <group>
-      {/* Front timing cover is local to the library's front-face transform. */}
-      <RoundedBox args={[0.58, 0.72, 0.075]} radius={0.04} smoothness={6}>
-        <M state={state} color="#3a454e" metalness={0.69} roughness={0.38} clearcoat={0.08} />
-      </RoundedBox>
-      <RoundedBox args={[0.48, 0.61, 0.018]} radius={0.03} smoothness={4} position={[0, 0, -0.045]}>
-        <M state={state} color="#2b343c" metalness={0.62} roughness={0.43} clearcoat={0.06} />
-      </RoundedBox>
+      <MergedPartMesh state={state} data={cover} />
       <group ref={gearRef} position={[0, 0, -0.072]}>
-        <Torus args={[0.22, 0.028, 12, 64]}>
-          <M state={state} color="#262e34" metalness={0.45} roughness={0.53} />
-        </Torus>
-        <Cylinder args={[0.18, 0.18, 0.055, 48]} rotation={[Math.PI / 2, 0, 0]}>
-          <M state={state} color="#7c8992" metalness={0.94} roughness={0.19} />
-        </Cylinder>
-        <Cylinder args={[0.055, 0.055, 0.062, 32]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.03]}>
-          <M state={state} color="#b7c1c8" metalness={0.96} roughness={0.16} />
-        </Cylinder>
-        {Array.from({ length: 8 }).map((_, i) => {
-          const a = (i / 8) * Math.PI * 2;
-          return <Bolt key={i} state={state} position={[Math.cos(a) * 0.22, Math.sin(a) * 0.27, 0]} radius={0.009} length={0.014} />;
-        })}
+        <MergedPartMesh state={state} data={gear} />
       </group>
-      {[-0.26, 0.26].map((x) => [-0.31, 0.31].map((y) => (
-        <Bolt key={x + ':' + y} state={state} position={[x, y, 0.04]} radius={0.009} length={0.014} />
-      )))}
-      <Torus args={[0.12, 0.009, 8, 40]} position={[0, -0.01, -0.085]}>
-        <M state={state} color="#1c242a" metalness={0.38} roughness={0.56} />
-      </Torus>
     </group>
   );
 }
 
 function V8OilPanPart({ state }: { state: State }) {
   return (
-    <group>
-      {/* Pressed steel sump with stepped lower bowl, flange and drain plug. */}
-      <RoundedBox args={[0.78, 0.15, 1.90]} radius={0.045} smoothness={5} position={[0, 0.015, 0]}>
-        <M state={state} color="#20272d" metalness={0.48} roughness={0.5} clearcoat={0.04} />
-      </RoundedBox>
-      <RoundedBox args={[0.49, 0.16, 1.36]} radius={0.05} smoothness={5} position={[0, -0.12, 0.02]}>
-        <M state={state} color="#161d22" metalness={0.4} roughness={0.58} clearcoat={0.03} />
-      </RoundedBox>
-      {[-0.34, 0, 0.34].flatMap((x) => Z.map((z) => (
-        <Bolt key={x + ':' + z} state={state} position={[x, 0.10, z]} radius={0.008} length={0.014} />
-      )))}
-      {[-0.62, -0.22, 0.22, 0.62].map((z) => (
-        <Box key={z} args={[0.045, 0.018, 0.20]} position={[0.24, -0.19, z]}>
-          <M state={state} color="#3b454c" metalness={0.46} roughness={0.52} />
-        </Box>
-      ))}
-      <Cylinder args={[0.024, 0.024, 0.065, 16]} position={[0.16, -0.21, 0.64]} rotation={[0, 0, Math.PI / 2]}>
-        <M state={state} color="#a8b2b9" metalness={0.92} roughness={0.22} />
-      </Cylinder>
-      <Torus args={[0.029, 0.004, 8, 24]} position={[0.195, -0.21, 0.64]} rotation={[0, Math.PI / 2, 0]}>
-        <M state={state} color="#d1d8dc" metalness={0.9} roughness={0.22} />
-      </Torus>
-    </group>
+    <StaticPart state={state} build={(b) => {
+      // Pressed steel sump with stepped lower bowl, flange and drain plug.
+      b.rbox([0.78, 0.15, 1.90], 0.045, 5, pm('#20272d', 0.48, 0.5, 0.04), [0, 0.015, 0]);
+      b.rbox([0.49, 0.16, 1.36], 0.05, 5, pm('#161d22', 0.4, 0.58, 0.03), [0, -0.12, 0.02]);
+      [-0.34, 0, 0.34].forEach((x) => Z.forEach((z) => b.bolt([x, 0.10, z], 0.008, 0.014)));
+      [-0.62, -0.22, 0.22, 0.62].forEach((z) => b.box([0.045, 0.018, 0.20], pm('#3b454c', 0.46, 0.52), [0.24, -0.19, z]));
+      b.cyl([0.024, 0.024, 0.065, 16], pm('#a8b2b9', 0.92, 0.22), [0.16, -0.21, 0.64], [0, 0, HALF_PI]);
+      b.tor([0.029, 0.004, 8, 24], pm('#d1d8dc', 0.9, 0.22), [0.195, -0.21, 0.64], [0, HALF_PI, 0]);
+    }} />
   );
 }
 
@@ -794,182 +480,125 @@ function RotatingPulley({
   const pulleyRef = useRef<THREE.Group>(null);
   // Belt-driven accessories turn faster as driven-pulley radius decreases.
   const speedRatio = 0.245 / radius;
+  const data = useMergedPart((b) => {
+    b.cyl([radius, radius, 0.075, 48], pm('#59656d', 0.86, 0.25), undefined, ROT_X);
+    for (let i = 0; i < ribCount; i++) {
+      b.tor([radius * (0.65 + i * 0.045), 0.0045, 6, 40], pm('#252d33', 0.36, 0.58), [0, 0, -0.042]);
+    }
+    b.cyl([radius * 0.30, radius * 0.30, 0.095, 12], pm('#c3cbd1', 0.97, 0.15), [0, 0, -0.01], ROT_X);
+    for (let i = 0; i < 6; i++) {
+      const angle = (i / 6) * Math.PI * 2;
+      b.cyl([0.008, 0.008, 0.012, 8], pm('#e0e6ea', 0.92, 0.18), [Math.cos(angle) * radius * 0.48, Math.sin(angle) * radius * 0.48, -0.044], ROT_X);
+    }
+  }, [radius, ribCount]);
   useFrame(() => {
     if (pulleyRef.current) pulleyRef.current.rotation.z = (state.crankAngleRef?.current ?? 0) * speedRatio;
   });
 
   return (
     <group ref={pulleyRef} position={position}>
-      <Cylinder args={[radius, radius, 0.075, 48]} rotation={[Math.PI / 2, 0, 0]}>
-        <M state={state} color="#59656d" metalness={0.86} roughness={0.25} />
-      </Cylinder>
-      {Array.from({ length: ribCount }).map((_, i) => (
-        <Torus key={i} args={[radius * (0.65 + i * 0.045), 0.0045, 6, 40]} position={[0, 0, -0.042]}>
-          <M state={state} color="#252d33" metalness={0.36} roughness={0.58} />
-        </Torus>
-      ))}
-      <Cylinder args={[radius * 0.30, radius * 0.30, 0.095, 12]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.01]}>
-        <M state={state} color="#c3cbd1" metalness={0.97} roughness={0.15} />
-      </Cylinder>
-      {Array.from({ length: 6 }).map((_, i) => {
-        const angle = (i / 6) * Math.PI * 2;
-        return (
-          <Cylinder key={i} args={[0.008, 0.008, 0.012, 8]} position={[Math.cos(angle) * radius * 0.48, Math.sin(angle) * radius * 0.48, -0.044]} rotation={[Math.PI / 2, 0, 0]}>
-            <M state={state} color="#e0e6ea" metalness={0.92} roughness={0.18} />
-          </Cylinder>
-        );
-      })}
+      <MergedPartMesh state={state} data={data} />
     </group>
   );
 }
 
 function V8AccessoriesPart({ state }: { state: State }) {
-  const beltPoints = [
-    [-0.54, 0.19, -0.182], [-0.49, 0.38, -0.182], [-0.27, 0.49, -0.182],
-    [0.08, 0.49, -0.182], [0.24, 0.34, -0.182], [0.27, 0.02, -0.182],
-    [0.25, -0.36, -0.182], [0.10, -0.51, -0.182], [-0.12, -0.49, -0.182],
-    [-0.29, -0.34, -0.182], [-0.49, -0.14, -0.182], [-0.56, 0.02, -0.182],
-  ].map((p) => new THREE.Vector3(p[0], p[1], p[2]));
-  const beltCurve = new THREE.CatmullRomCurve3(beltPoints, true, 'centripetal');
-
   return (
     <group>
-      {/* Alternator, coolant-pump housing, crank damper and a continuous rubber belt. */}
-      <group position={[-0.42, 0.20, 0]}>
-        <Cylinder args={[0.15, 0.15, 0.22, 40]} rotation={[Math.PI / 2, 0, 0]}>
-          <M state={state} color="#7d8a92" metalness={0.62} roughness={0.42} />
-        </Cylinder>
-        <Cylinder args={[0.115, 0.115, 0.23, 32]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.015]}>
-          <M state={state} color="#5c6871" metalness={0.84} roughness={0.3} />
-        </Cylinder>
-        {Array.from({ length: 12 }).map((_, i) => {
-          const a = (i / 12) * Math.PI * 2;
-          return (
-            <Box key={i} args={[0.018, 0.072, 0.16]} position={[Math.cos(a) * 0.125, Math.sin(a) * 0.125, 0.0]} rotation={[0, 0, a]}>
-              <M state={state} color="#3b454d" metalness={0.62} roughness={0.4} />
-            </Box>
-          );
-        })}
-      </group>
-      <group position={[0, 0.31, 0]}>
-        <Cylinder args={[0.17, 0.19, 0.15, 40]} rotation={[Math.PI / 2, 0, 0]}>
-          <M state={state} color="#55636c" metalness={0.52} roughness={0.46} />
-        </Cylinder>
-        <Torus args={[0.17, 0.012, 8, 44]} position={[0, 0, -0.08]}>
-          <M state={state} color="#c4cbd0" metalness={0.9} roughness={0.2} />
-        </Torus>
-      </group>
+      <StaticPart state={state} build={(b) => {
+        const beltPoints = [
+          [-0.54, 0.19, -0.182], [-0.49, 0.38, -0.182], [-0.27, 0.49, -0.182],
+          [0.08, 0.49, -0.182], [0.24, 0.34, -0.182], [0.27, 0.02, -0.182],
+          [0.25, -0.36, -0.182], [0.10, -0.51, -0.182], [-0.12, -0.49, -0.182],
+          [-0.29, -0.34, -0.182], [-0.49, -0.14, -0.182], [-0.56, 0.02, -0.182],
+        ].map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+        const beltCurve = new THREE.CatmullRomCurve3(beltPoints, true, 'centripetal');
+        // Alternator, coolant-pump housing, crank damper and a continuous rubber belt.
+        b.group([-0.42, 0.20, 0], undefined, () => {
+          b.cyl([0.15, 0.15, 0.22, 40], pm('#7d8a92', 0.62, 0.42), undefined, ROT_X);
+          b.cyl([0.115, 0.115, 0.23, 32], pm('#5c6871', 0.84, 0.3), [0, 0, 0.015], ROT_X);
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2;
+            b.box([0.018, 0.072, 0.16], pm('#3b454d', 0.62, 0.4), [Math.cos(a) * 0.125, Math.sin(a) * 0.125, 0.0], [0, 0, a]);
+          }
+        });
+        b.group([0, 0.31, 0], undefined, () => {
+          b.cyl([0.17, 0.19, 0.15, 40], pm('#55636c', 0.52, 0.46), undefined, ROT_X);
+          b.tor([0.17, 0.012, 8, 44], pm('#c4cbd0', 0.9, 0.2), [0, 0, -0.08]);
+        });
+        b.tube(beltCurve, 96, 0.018, 10, true, pm('#171c20', 0.08, 0.83, 0.02));
+        // Bracket and tensioner support.
+        b.rbox([0.08, 0.48, 0.12], 0.015, 3, pm('#545f67', 0.79, 0.34), [0.26, -0.10, 0.02]);
+        b.bolt([0.26, 0.12, 0.09], 0.009, 0.014);
+        b.bolt([0.26, -0.31, 0.09], 0.009, 0.014);
+      }} />
       <RotatingPulley state={state} radius={0.145} position={[-0.42, 0.20, -0.14]} ribCount={5} />
       <RotatingPulley state={state} radius={0.185} position={[0, 0.31, -0.12]} ribCount={5} />
       <RotatingPulley state={state} radius={0.245} position={[0, -0.28, -0.10]} ribCount={7} />
       <RotatingPulley state={state} radius={0.082} position={[0.25, 0.04, -0.10]} ribCount={4} />
-      <Tube args={[beltCurve, 96, 0.018, 10, true]}>
-        <M state={state} color="#171c20" metalness={0.08} roughness={0.83} clearcoat={0.02} />
-      </Tube>
-      {/* Bracket and tensioner support. */}
-      <RoundedBox args={[0.08, 0.48, 0.12]} radius={0.015} smoothness={3} position={[0.26, -0.10, 0.02]}>
-        <M state={state} color="#545f67" metalness={0.79} roughness={0.34} />
-      </RoundedBox>
-      <Bolt state={state} position={[0.26, 0.12, 0.09]} radius={0.009} length={0.014} />
-      <Bolt state={state} position={[0.26, -0.31, 0.09]} radius={0.009} length={0.014} />
     </group>
   );
 }
 
-
 function V8FlywheelPart({ state }: { state: State }) {
   return (
-    <group>
-      {/* Heavy flywheel and toothed starter ring at the rear crank flange. */}
-      <Cylinder args={[0.39, 0.39, 0.075, 64]} rotation={[Math.PI / 2, 0, 0]}>
-        <M state={state} color="#59656d" metalness={0.72} roughness={0.34} />
-      </Cylinder>
-      <Torus args={[0.365, 0.022, 10, 64]}>
-        <M state={state} color="#323a40" metalness={0.52} roughness={0.48} />
-      </Torus>
-      <Torus args={[0.29, 0.012, 8, 64]} position={[0, 0, -0.042]}>
-        <M state={state} color="#a8b2b8" metalness={0.72} roughness={0.3} />
-      </Torus>
-      <Cylinder args={[0.22, 0.22, 0.025, 48]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.044]}>
-        <M state={state} color="#77848c" metalness={0.7} roughness={0.36} />
-      </Cylinder>
-      <Torus args={[0.155, 0.006, 8, 48]} position={[0, 0, -0.06]}>
-        <M state={state} color="#d1d8dd" metalness={0.94} roughness={0.17} />
-      </Torus>
-      <Cylinder args={[0.105, 0.105, 0.025, 40]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.062]}>
-        <M state={state} color="#929ea6" metalness={0.86} roughness={0.24} />
-      </Cylinder>
-      {Array.from({ length: 48 }).map((_, i) => {
+    <StaticPart state={state} build={(b) => {
+      // Heavy flywheel and toothed starter ring at the rear crank flange.
+      b.cyl([0.39, 0.39, 0.075, 64], pm('#59656d', 0.72, 0.34), undefined, ROT_X);
+      b.tor([0.365, 0.022, 10, 64], pm('#323a40', 0.52, 0.48));
+      b.tor([0.29, 0.012, 8, 64], pm('#a8b2b8', 0.72, 0.3), [0, 0, -0.042]);
+      b.cyl([0.22, 0.22, 0.025, 48], pm('#77848c', 0.7, 0.36), [0, 0, -0.044], ROT_X);
+      b.tor([0.155, 0.006, 8, 48], pm('#d1d8dd', 0.94, 0.17), [0, 0, -0.06]);
+      b.cyl([0.105, 0.105, 0.025, 40], pm('#929ea6', 0.86, 0.24), [0, 0, -0.062], ROT_X);
+      for (let i = 0; i < 48; i++) {
         const a = (i / 48) * Math.PI * 2;
-        return <Box key={i} args={[0.024, 0.038, 0.07]} position={[Math.cos(a) * 0.39, Math.sin(a) * 0.39, 0]} rotation={[0, 0, a]}>
-          <M state={state} color="#a5afb5" metalness={0.72} roughness={0.32} />
-        </Box>;
-      })}
-      {Array.from({ length: 8 }).map((_, i) => {
+        b.box([0.024, 0.038, 0.07], pm('#a5afb5', 0.72, 0.32), [Math.cos(a) * 0.39, Math.sin(a) * 0.39, 0], [0, 0, a]);
+      }
+      for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
-        return <Bolt key={i} state={state} position={[Math.cos(a) * 0.245, Math.sin(a) * 0.245, 0.045]} radius={0.012} length={0.02} />;
-      })}
-    </group>
+        b.bolt([Math.cos(a) * 0.245, Math.sin(a) * 0.245, 0.045], 0.012, 0.02);
+      }
+    }} />
   );
 }
 
 function V8StarterPart({ state }: { state: State }) {
   return (
     <group rotation={[0.15, 0.1, -0.18]}>
-      <Cylinder args={[0.112, 0.112, 0.34, 36]} rotation={[Math.PI / 2, 0, 0]}>
-        <M state={state} color="#354047" metalness={0.48} roughness={0.52} />
-      </Cylinder>
-      <Cylinder args={[0.075, 0.075, 0.10, 28]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.205]}>
-        <M state={state} color="#9aa4aa" metalness={0.68} roughness={0.38} />
-      </Cylinder>
-      <RoundedBox args={[0.10, 0.15, 0.25]} radius={0.025} smoothness={4} position={[0.085, 0.11, 0.015]}>
-        <M state={state} color="#29343b" metalness={0.32} roughness={0.56} />
-      </RoundedBox>
-      <Cylinder args={[0.046, 0.046, 0.14, 24]} position={[0.085, 0.19, 0.035]}>
-        <M state={state} color="#b8c1c6" metalness={0.75} roughness={0.3} />
-      </Cylinder>
-      <RoundedBox args={[0.25, 0.06, 0.19]} radius={0.018} smoothness={3} position={[0, -0.12, 0.10]}>
-        <M state={state} color="#59666f" metalness={0.54} roughness={0.48} />
-      </RoundedBox>
-      {[-0.075, 0.075].map((x) => <Bolt key={x} state={state} position={[x, -0.155, 0.16]} radius={0.011} length={0.02} />)}
+      <StaticPart state={state} build={(b) => {
+        b.cyl([0.112, 0.112, 0.34, 36], pm('#354047', 0.48, 0.52), undefined, ROT_X);
+        b.cyl([0.075, 0.075, 0.10, 28], pm('#9aa4aa', 0.68, 0.38), [0, 0, -0.205], ROT_X);
+        b.rbox([0.10, 0.15, 0.25], 0.025, 4, pm('#29343b', 0.32, 0.56), [0.085, 0.11, 0.015]);
+        b.cyl([0.046, 0.046, 0.14, 24], pm('#b8c1c6', 0.75, 0.3), [0.085, 0.19, 0.035]);
+        b.rbox([0.25, 0.06, 0.19], 0.018, 3, pm('#59666f', 0.54, 0.48), [0, -0.12, 0.10]);
+        [-0.075, 0.075].forEach((x) => b.bolt([x, -0.155, 0.16], 0.011, 0.02));
+      }} />
     </group>
   );
 }
 
 function V8FuelSystemPart({ state }: { state: State }) {
   return (
-    <group>
-      {([-1, 1] as const).map((side) => (
-        <group key={side}>
-          <RoundedBox args={[0.075, 0.075, 1.48]} radius={0.022} smoothness={4} position={[side * 0.29, 0.015, 0]}>
-            <M state={state} color="#737f87" metalness={0.68} roughness={0.38} />
-          </RoundedBox>
-          {Z.map((z, i) => (
-            <group key={z} position={[side * 0.245, -0.09, z]}>
-              <Cylinder args={[0.024, 0.018, 0.13, 18]} rotation={[0, 0, side * 0.24]}>
-                <M state={state} color="#d3a65f" metalness={0.55} roughness={0.36} />
-              </Cylinder>
-              <Cylinder args={[0.012, 0.012, 0.035, 16]} position={[0, -0.078, 0]}>
-                <M state={state} color="#26343d" metalness={0.2} roughness={0.54} />
-              </Cylinder>
-              <Box args={[0.048, 0.045, 0.07]} position={[side * 0.04, 0.055, 0]}>
-                <M state={state} color="#45545e" metalness={0.55} roughness={0.44} />
-              </Box>
-            </group>
-          ))}
-          <Cylinder args={[0.035, 0.035, 0.08, 20]} position={[side * 0.29, 0.015, -0.78]} rotation={[Math.PI / 2, 0, 0]}>
-            <M state={state} color="#9faab0" metalness={0.65} roughness={0.35} />
-          </Cylinder>
-        </group>
-      ))}
-    </group>
+    <StaticPart state={state} build={(b) => {
+      ([-1, 1] as const).forEach((side) => {
+        b.rbox([0.075, 0.075, 1.48], 0.022, 4, pm('#737f87', 0.68, 0.38), [side * 0.29, 0.015, 0]);
+        Z.forEach((z) => {
+          b.group([side * 0.245, -0.09, z], undefined, () => {
+            b.cyl([0.024, 0.018, 0.13, 18], pm('#d3a65f', 0.55, 0.36), undefined, [0, 0, side * 0.24]);
+            b.cyl([0.012, 0.012, 0.035, 16], pm('#26343d', 0.2, 0.54), [0, -0.078, 0]);
+            b.box([0.048, 0.045, 0.07], pm('#45545e', 0.55, 0.44), [side * 0.04, 0.055, 0]);
+          });
+        });
+        b.cyl([0.035, 0.035, 0.08, 20], pm('#9faab0', 0.65, 0.35), [side * 0.29, 0.015, -0.78], ROT_X);
+      });
+    }} />
   );
 }
 
 function V8IgnitionPart({ state }: { state: State }) {
   return (
-    <group>
-      {([-1, 1] as const).flatMap((side) => Z.map((z, i) => {
+    <StaticPart state={state} build={(b) => {
+      ([-1, 1] as const).forEach((side) => Z.forEach((z, i) => {
         const coilX = side * 0.57;
         const coilY = 0.08;
         const wireCurve = new THREE.CatmullRomCurve3([
@@ -978,99 +607,63 @@ function V8IgnitionPart({ state }: { state: State }) {
           new THREE.Vector3(side * 0.43, coilY + 0.12, z),
           new THREE.Vector3(side * 0.35, coilY + 0.15, z + 0.02),
         ]);
-        return (
-          <group key={side + ':' + z}>
-            <RoundedBox args={[0.105, 0.09, 0.17]} radius={0.018} smoothness={4} position={[coilX, coilY, z]}>
-              <M state={state} color="#20272d" metalness={0.22} roughness={0.6} />
-            </RoundedBox>
-            <Box args={[0.078, 0.022, 0.14]} position={[coilX, coilY + 0.05, z]}>
-              <M state={state} color="#37434b" metalness={0.28} roughness={0.52} />
-            </Box>
-            <Tube args={[wireCurve, 18, 0.009, 8, false]}>
-              <M state={state} color={i % 2 ? "#b83a32" : "#252b30"} metalness={0.08} roughness={0.68} />
-            </Tube>
-            <Cylinder args={[0.019, 0.019, 0.055, 14]} position={[side * 0.35, coilY + 0.145, z + 0.02]} rotation={[0, 0, side * 0.18]}>
-              <M state={state} color="#4e5b64" metalness={0.42} roughness={0.48} />
-            </Cylinder>
-          </group>
-        );
-      }))}
-    </group>
+        b.rbox([0.105, 0.09, 0.17], 0.018, 4, pm('#20272d', 0.22, 0.6), [coilX, coilY, z]);
+        b.box([0.078, 0.022, 0.14], pm('#37434b', 0.28, 0.52), [coilX, coilY + 0.05, z]);
+        b.tube(wireCurve, 18, 0.009, 8, false, pm(i % 2 ? '#b83a32' : '#252b30', 0.08, 0.68));
+        b.cyl([0.019, 0.019, 0.055, 14], pm('#4e5b64', 0.42, 0.48), [side * 0.35, coilY + 0.145, z + 0.02], [0, 0, side * 0.18]);
+      }));
+    }} />
   );
 }
 
 function V8OilFilterPart({ state }: { state: State }) {
   return (
     <group rotation={[0.2, 0.05, -0.24]}>
-      <Cylinder args={[0.105, 0.11, 0.29, 40]}>
-        <M state={state} color="#b52d25" metalness={0.22} roughness={0.44} clearcoat={0.12} />
-      </Cylinder>
-      <Cylinder args={[0.108, 0.108, 0.018, 40]} position={[0, 0.15, 0]}>
-        <M state={state} color="#7c201b" metalness={0.28} roughness={0.48} />
-      </Cylinder>
-      <Torus args={[0.075, 0.006, 8, 32]} position={[0, -0.15, 0]}>
-        <M state={state} color="#aeb8be" metalness={0.48} roughness={0.42} />
-      </Torus>
-      <Cylinder args={[0.038, 0.038, 0.035, 24]} position={[0, 0.17, 0]}>
-        <M state={state} color="#aeb8be" metalness={0.78} roughness={0.3} />
-      </Cylinder>
+      <StaticPart state={state} build={(b) => {
+        b.cyl([0.105, 0.11, 0.29, 40], pm('#b52d25', 0.22, 0.44, 0.12));
+        b.cyl([0.108, 0.108, 0.018, 40], pm('#7c201b', 0.28, 0.48), [0, 0.15, 0]);
+        b.tor([0.075, 0.006, 8, 32], pm('#aeb8be', 0.48, 0.42), [0, -0.15, 0]);
+        b.cyl([0.038, 0.038, 0.035, 24], pm('#aeb8be', 0.78, 0.3), [0, 0.17, 0]);
+      }} />
     </group>
   );
 }
 
 function V8EngineMountsPart({ state }: { state: State }) {
   return (
-    <group>
-      {([-1, 1] as const).map((side) => (
-        <group key={side} position={[side * 0.46, 0, 0]}>
-          <RoundedBox args={[0.14, 0.20, 0.28]} radius={0.025} smoothness={4} position={[0, 0.04, 0]}>
-            <M state={state} color="#414b52" metalness={0.54} roughness={0.5} />
-          </RoundedBox>
-          <RoundedBox args={[0.18, 0.09, 0.25]} radius={0.03} smoothness={4} position={[0, -0.07, 0]}>
-            <M state={state} color="#252a2e" metalness={0.08} roughness={0.82} />
-          </RoundedBox>
-          <RoundedBox args={[0.24, 0.035, 0.32]} radius={0.012} smoothness={3} position={[0, -0.12, 0]}>
-            <M state={state} color="#6a767e" metalness={0.66} roughness={0.4} />
-          </RoundedBox>
-          {[-0.10, 0.10].map((z) => <Bolt key={z} state={state} position={[0, -0.14, z]} radius={0.01} length={0.018} />)}
-        </group>
-      ))}
-    </group>
+    <StaticPart state={state} build={(b) => {
+      ([-1, 1] as const).forEach((side) => {
+        b.group([side * 0.46, 0, 0], undefined, () => {
+          b.rbox([0.14, 0.20, 0.28], 0.025, 4, pm('#414b52', 0.54, 0.5), [0, 0.04, 0]);
+          b.rbox([0.18, 0.09, 0.25], 0.03, 4, pm('#252a2e', 0.08, 0.82), [0, -0.07, 0]);
+          b.rbox([0.24, 0.035, 0.32], 0.012, 3, pm('#6a767e', 0.66, 0.4), [0, -0.12, 0]);
+          [-0.10, 0.10].forEach((z) => b.bolt([0, -0.14, z], 0.01, 0.018));
+        });
+      });
+    }} />
   );
 }
 
 function V8SensorsPart({ state }: { state: State }) {
-  const cable = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.36, -0.12, -0.40),
-    new THREE.Vector3(-0.5, -0.05, -0.25),
-    new THREE.Vector3(-0.49, 0.04, -0.05),
-    new THREE.Vector3(-0.40, 0.06, 0.10),
-  ]);
   return (
-    <group>
-      <group position={[-0.39, -0.12, -0.42]}>
-        <Cylinder args={[0.042, 0.042, 0.095, 20]} rotation={[0, 0, Math.PI / 2]}>
-          <M state={state} color="#9aa6ad" metalness={0.62} roughness={0.38} />
-        </Cylinder>
-        <Box args={[0.07, 0.07, 0.08]} position={[0.045, 0, 0]}>
-          <M state={state} color="#20272d" metalness={0.12} roughness={0.62} />
-        </Box>
-      </group>
-      <group position={[0.38, -0.10, 0.60]}>
-        <Cylinder args={[0.035, 0.035, 0.08, 18]} rotation={[0, 0, Math.PI / 2]}>
-          <M state={state} color="#c0c9ce" metalness={0.72} roughness={0.32} />
-        </Cylinder>
-        <Box args={[0.06, 0.06, 0.065]} position={[-0.04, 0, 0]}>
-          <M state={state} color="#20272d" metalness={0.12} roughness={0.62} />
-        </Box>
-      </group>
-      <Tube args={[cable, 22, 0.012, 8, false]}>
-        <M state={state} color="#242b30" metalness={0.04} roughness={0.86} />
-      </Tube>
-      <RoundedBox args={[0.16, 0.055, 0.24]} radius={0.015} smoothness={3} position={[0, -0.28, 0.05]}>
-        <M state={state} color="#3b464e" metalness={0.48} roughness={0.52} />
-      </RoundedBox>
-    </group>
+    <StaticPart state={state} build={(b) => {
+      const cable = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.36, -0.12, -0.40),
+        new THREE.Vector3(-0.5, -0.05, -0.25),
+        new THREE.Vector3(-0.49, 0.04, -0.05),
+        new THREE.Vector3(-0.40, 0.06, 0.10),
+      ]);
+      b.group([-0.39, -0.12, -0.42], undefined, () => {
+        b.cyl([0.042, 0.042, 0.095, 20], pm('#9aa6ad', 0.62, 0.38), undefined, [0, 0, HALF_PI]);
+        b.box([0.07, 0.07, 0.08], pm('#20272d', 0.12, 0.62), [0.045, 0, 0]);
+      });
+      b.group([0.38, -0.10, 0.60], undefined, () => {
+        b.cyl([0.035, 0.035, 0.08, 18], pm('#c0c9ce', 0.72, 0.32), undefined, [0, 0, HALF_PI]);
+        b.box([0.06, 0.06, 0.065], pm('#20272d', 0.12, 0.62), [-0.04, 0, 0]);
+      });
+      b.tube(cable, 22, 0.012, 8, false, pm('#242b30', 0.04, 0.86));
+      b.rbox([0.16, 0.055, 0.24], 0.015, 3, pm('#3b464e', 0.48, 0.52), [0, -0.28, 0.05]);
+    }} />
   );
 }
 

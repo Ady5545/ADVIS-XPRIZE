@@ -1,0 +1,54 @@
+name: RustForge mesh profiling experiment
+on:
+  # Manual only: the experiment branch was merged and deleted; run on demand.
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install locked ADVIS dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Validate original local assembly contract
+        run: node scripts/test-local-assembly.mjs
+      - name: Build bounded synthetic workload
+        run: |
+          node --version
+          mkdir -p .tmp/mesh-quality-profile
+          ./node_modules/.bin/esbuild scripts/mesh-quality-workload.mjs --bundle --platform=node --format=esm --packages=external --keep-names --sourcemap=inline --outfile=.tmp/mesh-quality-profile/workload.mjs
+      - name: Run baseline and A/A timing repetitions
+        run: |
+          node .tmp/mesh-quality-profile/workload.mjs > .tmp/mesh-quality-profile/first.json
+          node .tmp/mesh-quality-profile/workload.mjs > .tmp/mesh-quality-profile/second.json
+          cmp .tmp/mesh-quality-profile/first.json .tmp/mesh-quality-profile/second.json
+          cat .tmp/mesh-quality-profile/first.json
+          node .tmp/mesh-quality-profile/workload.mjs --timings
+          node .tmp/mesh-quality-profile/workload.mjs --timings
+      - name: Capture and summarize original CPU profile
+        run: |
+          node --cpu-prof --cpu-prof-dir=.tmp/mesh-quality-profile --cpu-prof-name=baseline.cpuprofile .tmp/mesh-quality-profile/workload.mjs
+          node scripts/summarize-mesh-profile.mjs .tmp/mesh-quality-profile/baseline.cpuprofile
+      - name: Build pinned fast-anything CLI in ephemeral tool directory
+        run: |
+          rustc --version
+          cargo --version
+          cargo install --locked --git https://github.com/EL4CTEO/fast-anything --rev 029942b822119bdbcb8a7762c59d257aec026a51 --root "$RUNNER_TEMP/fast-anything-tools"
+      - name: Fast-anything compatibility and read-only profiling
+        run: |
+          tool="$RUNNER_TEMP/fast-anything-tools/bin/fast-anything"
+          "$tool" --version
+          "$tool" doctor
+          "$tool" languages
+          "$tool" scan --explain -- node .tmp/mesh-quality-profile/workload.mjs
+          "$tool" --json scan --calibrate -- node .tmp/mesh-quality-profile/workload.mjs > .tmp/mesh-quality-profile/scan.json
+          node --input-type=module -e 'import fs from "node:fs"; const scan=JSON.parse(fs.readFileSync(".tmp/mesh-quality-profile/scan.json","utf8")); if(!Array.isArray(scan.hotspots)) throw Error("Missing hotspot results"); console.log(JSON.stringify(scan.hotspots.slice(0,20).map(({id,worth_porting,blockers,covered_by,self_ms,total_ms})=>({id,worth_porting,blockers,covered_by,self_ms,total_ms})),null,2));'
+          git diff --exit-code
+          git status --short

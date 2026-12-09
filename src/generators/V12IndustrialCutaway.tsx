@@ -1,6 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { Box, Cylinder, RoundedBox, Torus, Tube } from '@react-three/drei';
+import { Box, Cylinder, Torus, Tube } from '@react-three/drei';
+import { RoundedBox } from './SharedRoundedBox';
 import { useFrame } from '@react-three/fiber';
 import { CYLINDER_Z, BANK_ANGLE, CRANK_RADIUS, CRANK_OFFSETS, EngineMaterial, HexBolt } from './MechanicalGenerator';
 

@@ -1,0 +1,42 @@
+name: RustForge browser mesh admission
+on:
+  # Manual only: the experiment branch was merged and deleted; run on demand.
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-profile:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - base: /ADVIS-NCSC/
+            vercel: ""
+          - base: /
+            vercel: "1"
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install locked dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Validate local assembly contract
+        run: node scripts/test-local-assembly.mjs
+      - name: Install browser
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Build local diagnostic production bundle
+        env:
+          VERCEL: ${{ matrix.vercel }}
+        run: |
+          npm run sync:mediapipe
+          ./node_modules/.bin/vite build --sourcemap
+      - name: Profile actual Workstation commands
+        env:
+          VERCEL: ${{ matrix.vercel }}
+          ADVIS_TEST_BASE: ${{ matrix.base }}
+        run: node scripts/mesh-quality-browser.mjs "$ADVIS_TEST_BASE"

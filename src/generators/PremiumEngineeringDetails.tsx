@@ -1,5 +1,6 @@
 import React from 'react';
-import { Box, Cylinder, RoundedBox, Sphere, Torus } from '@react-three/drei';
+import { Box, Cylinder, Sphere, Torus } from '@react-three/drei';
+import { RoundedBox } from './SharedRoundedBox';
 import type { AdvancedEngineeringModelProps } from './AdvancedEngineeringModels';
 
 type State = AdvancedEngineeringModelProps;

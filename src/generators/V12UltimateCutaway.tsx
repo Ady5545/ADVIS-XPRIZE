@@ -14,7 +14,7 @@
 
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { RoundedBox } from '@react-three/drei';
+import { RoundedBox } from './SharedRoundedBox';
 import { useFrame } from '@react-three/fiber';
 import {
   BANK_ANGLE,

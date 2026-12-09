@@ -83,15 +83,20 @@ export function CADLab() {
   const isCadFormat = model ? ['STEP', 'STP', 'BREP'].includes(model.format) : false;
   const isFullscreen = fullscreen || fullscreenFallback;
 
+  // The browser owns native fullscreen: the state mirrors document.fullscreenElement
+  // and is never set from a request/exit promise. Those promises can settle after a
+  // later fullscreenchange (the exit event can precede a slow request's resolution),
+  // and applying their stale outcome would leave the workspace stuck in fullscreen.
+  const syncFullscreen = useCallback(() => {
+    const active = document.fullscreenElement === workspaceRef.current;
+    setFullscreen(active);
+    if (active) setFullscreenFallback(false);
+  }, []);
+
   useEffect(() => {
-    const syncFullscreen = () => {
-      const active = document.fullscreenElement === workspaceRef.current;
-      setFullscreen(active);
-      if (active) setFullscreenFallback(false);
-    };
     document.addEventListener('fullscreenchange', syncFullscreen);
     return () => document.removeEventListener('fullscreenchange', syncFullscreen);
-  }, []);
+  }, [syncFullscreen]);
 
   const exitFullscreen = useCallback(async () => {
     if (document.fullscreenElement && document.fullscreenElement === workspaceRef.current) {
@@ -102,7 +107,8 @@ export function CADLab() {
       }
     }
     setFullscreenFallback(false);
-  }, []);
+    syncFullscreen();
+  }, [syncFullscreen]);
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -124,8 +130,7 @@ export function CADLab() {
       if (document.fullscreenElement) return;
       if (typeof workspace.requestFullscreen === 'function') {
         await workspace.requestFullscreen({ navigationUI: 'hide' });
-        setFullscreen(true);
-        setFullscreenFallback(false);
+        syncFullscreen();
       } else {
         setFullscreenFallback(true);
       }
@@ -133,7 +138,7 @@ export function CADLab() {
       console.error('CAD workspace fullscreen request failed', error);
       setFullscreenFallback(true);
     }
-  }, []);
+  }, [syncFullscreen]);
 
   return (
     <div

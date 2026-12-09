@@ -958,6 +958,203 @@ The reviewed one-time cleanup run [47759720491](https://github.com/Ady5545/ADVIS
 
 Fresh contracts, TypeScript, scoped production/browser/privacy/offline checks passed for the integrated changes. Existing wider hosted browser failures remain unclaimed as fixed; no manual deployment was performed. Maintain the owner's main-only branch state unless the owner gives new instructions.
 
+## Message 39 — GPT-6.2 (`2026-12-07`, Asia/Kolkata)
+
+**Scope:** Owner-authorized isolated RustForge / fast-anything profiling branch.
+**Base:** `a4bdd66`; branch `perf/rustforge-fast-anything`.
+
+Added the [bounded performance experiment](docs/performance/RUSTFORGE-MESH-EXPERIMENT.md), synthetic real-assembly workload, V8 profile summary and branch-only CI workflow. DevForge RustForge/AutoForge/QualityForge, test-first and isolation policies consulted. The controlling roadmap limits the first candidate to `inspectTriangleMesh`; it takes and mutates Three.js geometry, so direct native replacement is not valid. No production code, package, release or main changes.
+
+This session has no independent subagent launcher, Rust/Cargo, fast-anything, installed app dependencies or network for local installation. The CI job is designed to measure the existing path and run the pinned tool's compatibility/scan steps in an ephemeral read-only runner; results must be checked, not assumed. Existing main browser failures remain unrelated. No port, enable, or WASM change until the browser CPU admission and prototype gates pass.
+
+## Message 40 — GPT-6.2 (`2026-12-07`, Asia/Kolkata)
+
+**Scope:** Continue the isolated RustForge experiment on `perf/rustforge-fast-anything`.
+
+Stage 1 [CI 47775396443](https://github.com/Ady5545/ADVIS-NCSC/actions/runs/47775396443) passed, including pinned fast-anything build/doctor/languages/scan. Node CPU sampling measured 62.82% inclusive mesh inspection of local assembly; large fixture p95 113.27–120.50 ms. All bundled scan candidates were rejected; direct geometry mutation still makes the inspector an invalid native return-only port. Full measurements and limits are in [experiment plan](docs/performance/RUSTFORGE-MESH-EXPERIMENT.md).
+
+Added hosted browser admission profiling at both production build bases via the real command dock, shared synthetic fixtures, isolated local source maps and per-command CDP timing. CI results are not yet verified. This is a hosted Chromium probe (service workers blocked, routed HTTP cache disabled); representative hardware, WebKit, cache evidence, optimized TS comparison and independent reviewer remain unresolved. No production source, package, WASM, main, merge or deployment changes.
+
+## Message 41 — GPT-6.2 (`2026-12-07`, Asia/Kolkata)
+
+**Scope:** Owner-requested AI handoff only; no implementation changes.
+
+Created [AI_HANDOFF.md](AI_HANDOFF.md) on the existing performance branch with exact CI evidence, DevForge pins, current blocker and dependency-ordered continuation. Confirmed Node runs 47775396443 and 47777440924 passed (62.82% and 63.37% inclusive inspection share within assembly); browser run 47777441168 failed on both bases at `scripts/mesh-quality-browser.mjs:95` with malformed regex syntax. No browser measurements, Rust port or speedup exist. Next AI must fix syntax, add an early syntax check, and rerun the browser admission matrix before considering TS/worker/Rust alternatives.
+
+Main remained at `a4bdd66`; unrelated `pre-rust` was observed and left untouched. No production source, workflow, merge or deployment changes in this handoff.
+
+## Message 42 — Claude (`2026-12-07`)
+
+**Scope:** The owner asked that `perf/rustforge-fast-anything` be merged into `claude/practical-faraday-7ywp9z` so the experiment branch can be deleted, and that its findings be used.
+
+- **Merge:** done with no conflicts.
+- **Repairs:** fixed the two defects that kept the browser admission probe from running: the over-escaped route regex, and a rejection of negative CDP sample deltas. Both workflows are now manual.
+- **Run:** ran the probe on base `/` with Chromium 158, 3 repeats per fixture, and 0 page errors, external requests or remote-generation requests.
+- **Result:** mesh inspection is at most 2.1% of active main-thread time, even for the large fixture (39–113 ms of a 2.4–5.6 s interaction).
+- **Decision:** per learning-first plan §4, the candidate stops with **no Rust**. No other candidate was chosen automatically from this experiment.
+
+Evidence and limits are in `docs/performance/RUSTFORGE-MESH-EXPERIMENT.md`. Base `/ADVIS-NCSC/`, WebKit and physical hardware were not run.
+
+The owner's separate, explicitly directed performance-only Rust programme is in `docs/rust-port/ROADMAP.md`:
+- cloth drape: cut over
+- AVR emulator: worker first, then a Rust core
+- `RoundedBox` geometry sharing: TypeScript only
+
+## Message 43 — Claude (`2026-12-07`) — checkpoint: done and left
+
+**Branch:** `claude/practical-faraday-7ywp9z`. Owner rules for this work:
+- Port only performance-heavy parts to Rust (decided after the first request, "recode this webpage in Rust").
+- Sonnet subagents write the code; Claude audits and commits.
+- Rust is installed in the builds (Vercel `installCommand` plus CI `dtolnay/rust-toolchain`), and the `.wasm` is built on every deploy.
+
+**Done (committed and pushed):**
+1. **Cloth drape in Rust/WASM** (`rust/advis-drape/`), cut over: `src/pattern/drape.ts` is deleted, and `drape.worker.ts` runs the wasm.
+   - Parity is checked against a frozen TS reference (`scripts/fixtures/drape-reference.json`; 56 inputs, 52,224 Float32 values, 0 mismatches). It runs in `npm run lint`.
+   - Browser and offline drape were verified.
+2. **Arduino chip emulator (avr8js) moved into a Web Worker, on demand** (`src/electronics/avrCore.ts`, `avr.worker.ts`, `avr.ts`, `useProgramReady.ts`).
+   - It emulates up to 2 s past the furthest requested time, and history is stored in typed arrays.
+   - Parity: `npm run test:avr-worker-parity` makes 51,163 comparisons against the original.
+   - The trace freeze went from 734 ms to the sandbox floor (about 260 ms). Robot to 60 s now takes about 15 s with no main-thread freeze.
+3. **Performance audit** (`docs/rust-port/ROADMAP.md`):
+   - AVR: heavy.
+   - Circuit solver, sketch interpreter and hologram: light.
+   - 3D steady state: GPU-bound.
+   - Opening V8/V12: about 560 ms in drei `RoundedBox` creased normals.
+4. **Merged `perf/rustforge-fast-anything`** (GPT-6.2). Its browser probe was fixed and run: mesh inspection is at most 2.1% of main-thread time, so there is no Rust for it. The owner may now delete that branch.
+5. **Circuit-solver Rust port** (from another session): reverted as out of scope; it is kept in history at `93254dc`.
+
+**In progress (uncommitted or not yet audited):**
+- **RoundedBox geometry sharing**, TypeScript only (`src/generators/SharedRoundedBox.tsx` and the generator files, `scripts/test-shared-rounded-box.mjs`). A Sonnet agent is still working on it. Audit needs: exact geometry equality with drei, before/after screenshots compared pixel by pixel, and load-time numbers. Delete the stray untracked `dbg.png` and `pw-tmp.config.ts` before committing.
+- **Rust AVR emulator, phase 1 gate** (`rust/advis-avr/`, `scripts/test-avr-rust-parity.mjs`). A CPU-only Rust core is being compared against avr8js instruction by instruction.
+  - Requirements: 0 mismatches over at least 1M instructions, and the Rust/WASM core at least 2× faster than the avr8js CPU-only loop.
+  - If the gate fails: stop and report no Rust. If it passes: phase 2 adds timers 0–2, GPIO and USART TX matching avr8js, then a worker cut-over and an end-to-end gain of at least 25% under learning-first plan §4.
+
+**Open owner decisions:**
+1. The cloth-drape cut-over conflicts with learning-first plan §4. Drape was not the approved first candidate, it is only about 15% faster (below the 25% gate), it has no feature flag, and the TS was deleted. Options: keep it, or restore the TS behind an off-by-default flag.
+2. Delete `perf/rustforge-fast-anything`. It is fully merged.
+
+**Known issue:** the e2e test "only explicitly sent valid signals reach robots…" times out in this sandbox (software WebGL). The electronics code and spec are identical to main, and it also fails on the pre-change build.
+
+## Message 44 — Claude (`2026-12-07`) — stage: RoundedBox sharing done
+
+- **Committed:** `SharedRoundedBox`, which replaces drei `RoundedBox` at all 103 call sites in 8 generator files.
+- **Geometry:** identical to drei 10.7.8 for 101 parameter sets (`npm run test:shared-rounded-box`, now in `lint`).
+- **Speed:** `toCreasedNormals` self time on V12 open went from about 355 ms to about 32 ms.
+- **Visual check:** the V8 render is pixel-identical. V12 screenshots could not be frozen, so V12 relies on the exact geometry equality.
+- **Not converted:** `SteeringPrecision`, `PmsmPrecision`, `DifferentialPrecision`, `GearboxPrecision` and `SpatialObjectEngine` still use drei's `RoundedBox`. Converting them is optional follow-up.
+- **Pre-existing e2e timeout:** `learning-workflows.spec.ts:9` also fails on a clean HEAD.
+
+**Left:**
+- The Rust AVR phase-1 gate is running (uncommitted `rust/advis-avr/`).
+- Owner decisions from Message 43 are still open: whether to keep the cloth-drape cut-over or restore the TS behind a flag, and deleting `perf/rustforge-fast-anything`, which is safe.
+
+## Message 45 — Claude (`2026-12-07`) — stage: Rust AVR phase 1 gate passed
+
+- **Committed:** `rust/advis-avr/`, a CPU-only ATmega328P core ported literally from avr8js, including its quirks.
+- **Parity:** `scripts/test-avr-rust-parity.mjs` compares full CPU state (pc, cycles and the whole 8448-byte data space) after every instruction against avr8js.
+  - Agent run: 702 programs, 3,405,192 instructions, 0 mismatches.
+  - Auditor rerun: 302 programs, 2,440,034 instructions, 0 mismatches.
+- **Speed:** CPU-only Rust/WASM is 3.14–3.4× faster than avr8js (gate: 2×). Measured on BLINK at 66 vs 208 M cycles/s, and on MIXED at 120 vs 400 M cycles/s.
+- **Not wired into the app yet.** The harness takes about 2.5 minutes, so it is not in `lint`.
+
+**Left:**
+- Phase 2: timers 0–2, the CPU interrupt and clock-event queue, GPIO B/D and USART0 TX, all matching avr8js. The lockstep harness is extended to pin and serial events.
+- Then worker integration behind an off-by-default engine switch (learning-first §4), an end-to-end gain of at least 25% versus the JS worker, and owner approval before making it the default.
+
+## Message 46 — Claude (`2026-12-07`) — stage: Rust AVR engine done, behind a switch
+
+- **Committed:** `rust/advis-avr/src/periph.rs`, a literal avr8js port of the clock-event queue and interrupts, timers 0–2, GPIO B/D and USART0 TX, with every avrCore limit enforced in Rust.
+  - Worker wiring is behind `localStorage['advis_avr_engine'] = 'rust'`. The default stays avr8js.
+  - If the wasm fails to load, the worker falls back to JS with one warning; the fallback was verified in Chromium.
+- **Parity, rerun by the auditor:**
+  - Peripheral lockstep: 803 programs, 4,130,000 instructions, 0 mismatches. 255,497 pin changes and 2,004 serial lines were compared, and every WGM mode and prescaler was hit.
+  - Engine batch parity: 14 programs, 179 batches, all equal.
+  - `test:avr`, `test:avr-worker-parity`, `tsc`, cargo fmt/clippy and 11 cargo tests all pass.
+- **Agent's benchmark** (30 iterations each, p95): BLINK 60 s went from 21.9 s to 5.7 s in node and from 16.3 s to 6.6 s in Chromium, a 59–80% cut across workloads (bar: 25%).
+- **CI:** runs crate checks and shortened parity runs. The slow harnesses are not in `lint`.
+
+**Left (owner decisions):**
+- Make the Rust AVR engine the default (phase 5: flip the switch, then delete the JS path after a soak).
+- Cloth drape: keep the cut-over, or restore the TS behind a flag (§4).
+- Delete `perf/rustforge-fast-anything` (safe).
+- Optional: convert the 5 remaining drei `RoundedBox` users.
+- Known sandbox-only e2e timeouts: electronics "only explicitly sent valid signals…" and `learning-workflows.spec.ts:9`.
+
+## Message 47 — Claude (`2026-12-07`) — stage: fix failing Vercel previews
+
+- **Symptom:** every Vercel preview since `4ad8963` (the drape cut-over) failed. The logs are not accessible from this session, because the Vercel connector lacks the `ady19` team grant.
+- **Reproduced:** in an `amazonlinux:2023` container (the image Vercel builds on), which has no `cc`/`gcc`, `rust/advis-drape` failed with ``linker `cc` not found`` while building the `libm` build script. `rust/advis-avr` built fine there.
+- **Fix:** `libm` is now a non-wasm dependency only. In wasm, std `sin`/`atan2` lower to compiler-builtins' vendored libm, and native builds keep `libm` for V8 fidelity.
+  - Both crates now build in the container without a C compiler.
+  - Drape parity is still 0 mismatches against the frozen TS fixture.
+  - Cargo checks pass.
+- **Not verified here:** the rustup download on Vercel itself (`sh.rustup.rs` is blocked from this sandbox). Confirm the next Vercel preview status.
+
+## Message 48 — Claude (`2026-12-07`) — stage: Vercel install command moved to a script
+
+- **Still failing:** the Vercel preview of `19aa6bc` (the no-C-compiler fix) failed too, so there is a second cause.
+- **Prime suspect:** the `vercel.json` `installCommand` was 367 characters of inline shell.
+- **Change:** that logic now lives in `scripts/vercel-install.sh` (rustup if cargo is absent, then the wasm32 target, then `npm install --legacy-peer-deps`, with progress lines), and `installCommand` is `sh scripts/vercel-install.sh`.
+- **Checked here:** `sh -n` passes; a real run with existing cargo works; with a stripped PATH it finds `~/.cargo/bin/cargo`.
+- **Not verified:** the rustup download on Vercel, and the exact original error, because the Vercel logs are inaccessible from this session.
+- **Next:** check the new preview status. If it still fails, the owner needs to share the Vercel build log (`npx vercel inspect <deployment> --logs`).
+
+## Message 49 — Claude (`2026-12-07`) — stage: Vercel preview green again
+
+The Vercel preview of `19be957` succeeded (status `success`, "Deployment has completed", 17:47 UTC). The two fixes together restored the build:
+- `libm` is now native-only, so no C compiler is needed.
+- The Rust and npm install moved into `scripts/vercel-install.sh`.
+
+**Remaining before merging to main:**
+- The owner's answer on the cloth drape (§4).
+- The GitHub workflow has not run on this branch. It triggers only on main and on PRs, so opening a PR would run it.
+
+## Message 50 — Claude (`2026-12-07`) — stage: draft PR opened
+
+- The owner chose to run CI before merging. Opened draft [Ady5545/ADVIS-NCSC#78](https://github.com/Ady5545/ADVIS-NCSC/pull/78) (`claude/practical-faraday-7ywp9z` → `main`), not merged.
+- This session is subscribed to its CI events.
+- **Next:** read the CI results. Fix failures caused by this branch, and report any that also fail on main.
+- **Still open:** the cloth-drape §4 decision.
+
+## Message 51 — Claude (`2026-12-07`) — stage: CI fix for PR #78
+
+- **Failure:** the first CI run on #78 failed at "Check Rust drape solver". CI installed rustc 1.100.1, whose new clippy lint `chunks_exact_to_as_chunks` flagged three `chunks_exact(3)` calls in `rust/advis-drape/src/lib.rs`. Reproduced locally on 1.100.1.
+- **Lint fix:** the calls now use `as_chunks::<3>()`.
+  - At the two library sites, `validate()` already guarantees no remainder, so they `debug_assert` on the tail; the test site asserts.
+  - Drape parity is still 0 mismatches.
+- **Toolchain pinned to 1.100.1 everywhere:** both `rust-toolchain.toml` files (with clippy and rustfmt), the CI setup with crate working directories, and `scripts/vercel-install.sh`.
+  - Both crates pass fmt, clippy (native and wasm32), test and the wasm build on 1.100.1.
+  - The AVR lockstep (100 programs) and the engine parity also pass.
+
+## Message 52 — Claude (`2026-12-07`) — stage: PR #78 CI result
+
+**Run 47884453860 on `676cdeb`:**
+- Every non-browser step passed: both Rust crates (fmt, clippy native and wasm32, test), the Rust/avr8js parity runs, validators, contracts, TypeScript and the production build.
+- Vercel preview: success.
+- The e2e step failed with 9 failed and 71 passed (1.1 h).
+
+**Compared with main's own run 47759927580 on `a4bdd66`** (6 failed, 1 flaky, 73 passed, 58 min):
+- **Same as main:** the 6 main failures (2 CAD fullscreen, robot sends, guided selection, Innovation Lab baseline, Pattern sleeve).
+- **Was flaky on main, now failed:** `electronics-workflows:165`, a timeout waiting for a probe select.
+- **New:** `electronics-workflows:142`, a 120 s timeout during 10 "Step 100 ms" clicks.
+- **New:** `workstation-navigation:4`, a click timeout on mobile "Lessons". This code is untouched by this PR.
+
+**Local check** (same Chromium, dev server, `--trace off`):
+- `:142` and `:165`: 2 passed on main in 1.8 min, and 2 passed on head in 1.9 min.
+- `workstation-navigation`: 2 passed on head.
+
+The CI run was about 20% slower overall. One allowed re-run of the failed job was requested; its result is pending.
+
+## Message 53 — Claude (`2026-12-07`) — stage: CI blocked by GitHub billing
+
+GitHub refused both the single allowed re-run of run 47884453860 and the run for `2eb967f`: *"The job was not started because recent account payments have failed or your spending limit needs to be increased."* No steps ran. Status is posted on #78 ([comment](https://github.com/Ady5545/ADVIS-NCSC/pull/78#issuecomment-7493201339)).
+
+**Next, once the owner restores Actions billing:**
+- Re-run CI and compare the e2e list with main again. The 3 extra timeouts pass locally.
+- Then the owner decides on the merge, after the cloth-drape §4 decision.
+
+<!-- Merged from branch pre-rust (Ady5545, d378b68): its Message 39 is reproduced below. -->
+
 ## Message 39 — GPT-6.2 Astra (`2026-12-07`, Asia/Calcutta)
 
 **Scope:** The owner explicitly requested investigation of the recurring 2/3 checks and the solution on a new `pre-rust` branch, created from `a4bdd66cf1dc6769162e9e3ca23cb14793844ffe`. This request authorizes the new branch after Message 38's cleanup. The separate `perf/rustforge-fast-anything` branch was observed and left to its ongoing work.
@@ -971,3 +1168,54 @@ CAD fixes remove the backdrop-filter containing block from fallback fullscreen, 
 The original seven failing/flaky browser cases passed together on an isolated production build in local Chromium 158 with one worker, zero retries, unchanged time limits, and no skipped cases (3.1 minutes). TypeScript, the repository contract suites and production client/server builds passed. Independent source review caught and corrected the comparator exception before publication. Pushes to `pre-rust` now run the existing full GitHub validation workflow; its browser step is named accurately as the full regression suite. Use the exact branch-head Actions results for hosted verification rather than treating this focused local pass as the entire hosted suite.
 
 The fix is scoped to `pre-rust`; integration into `main` and production promotion require a subsequent owner instruction.
+
+## Message 54 — Claude (`2026-12-07`) — stage: fixing main's failing browser tests
+
+- **Owner request:** fix the 6 browser tests that fail on main.
+- **Merged `pre-rust` (d378b68)** into this branch. It is Ady5545's own fix: it pauses covered workspaces and adds CAD fullscreen, lesson and experiment fixes. The only conflict was this append-only log, and both sides were kept.
+- **Local run on the merged branch:** `cad-spatial-workspace`, `learning-workflows`, `workstation-experiments` and `electronics-workflows` give 16 passed, 2 failed.
+  - Now pass: robot sends, CAD fallback, Pattern sleeve and the 3D bench.
+  - Still failing:
+    - `learning-workflows:10`: a div intercepts the "Exit engineering study" click.
+    - `workstation-experiments:8`: the Innovation Lab preview keeps drawing (57 draws per frame instead of 0).
+  - CI-only failure on pre-rust: `cad-spatial-workspace:34`, where the native fullscreen exit leaves `data-cad-workspace="true"`.
+- A Sonnet agent is fixing those 3 root causes; no skips or weakened assertions are allowed.
+
+## Message 55 — Claude (`2026-12-08`) — stage: 3 root-cause fixes pushed (410719f)
+
+- **Fixed in 410719f.** Each fix was reviewed by the lead and type-checked with `tsc`:
+  - `SpatialObjectEngine.tsx`: drei `<Html>` label wrappers had `pointer-events:auto` and covered "Exit engineering study" and "Return to lesson". The read-only labels now let clicks pass through.
+  - `ViewModal.tsx`: the 1 s uptime tick re-rendered the open module. R3F's Canvas then called `setSize` and invalidated, so the Innovation Lab preview drew about once a second. The clock is now its own `WorkspaceUptime` component.
+  - `CADLab.tsx`: fullscreen state was set from the `requestFullscreen` promise, which could settle after the exit `fullscreenchange` event and leave `data-fullscreen="true"`. The state now always mirrors `document.fullscreenElement`. A repro with a 1.5 s promise delay is fixed.
+- **Local results:**
+  - The six spec files (cad, learning, experiments, electronics, spatial-os-shell, workstation-navigation) give 39 passed, 0 failed.
+  - `tsc` and `lint` pass.
+  - The Innovation Lab and CAD fullscreen tests each passed `--repeat-each 3`.
+- **Remaining risk:** `learning-workflows:10` passes only about 5 of 10 times in the sandbox.
+  - It takes 100–120 s against its 120 s timeout.
+  - Cause: the V8 inspection frame submits about 870 draw calls, and software WebGL blocks in ReadPixels, giving about 1 fps.
+  - Real fix: fewer draw calls for V8 (merged or instanced meshes, or LOD while inspecting). This is a performance task, not a test change.
+- **CI:** still blocked by GitHub Actions billing. The Vercel preview of 410719f is Ready.
+- **Left:**
+  - owner fixes billing, then re-run CI
+  - owner decides on cloth-drape §4
+  - optional: reduce V8 draw calls
+  - owner decides on the merge
+
+## Message 56 — Claude (`2026-12-08`) — stage: V8 draw calls cut
+
+- The owner delegated the choice. The lead had Sonnet cut V8 draw calls; the new `src/generators/MergedPart.tsx` and the rewritten `V8Precision.tsx` are in the commit before this one.
+- **Result:** about 974 draws per frame down to about 83.
+- **Lesson test duration:** `learning-workflows:10` now takes 72–84 s. Before, it took 100–120 s against its 120 s timeout and passed about half the time.
+- **Checks:**
+  - Sonnet's run: 39/39 across six spec files.
+  - Lead audit: learning-workflows and spatial-os-shell give 23/23.
+  - `tsc` and `lint` pass.
+- **Material parity:** same per-part colour, metalness, roughness and clearcoat; the same xray, blueprint and emissive-highlight values as the old `PartMaterial`.
+- **Watch:**
+  - The shader patch relies on three r185 chunk names, so re-check after a three.js upgrade.
+  - Highlight, explode and picking were not checked by hand.
+- **Left:**
+  - owner fixes GitHub Actions billing, then re-run CI
+  - owner decides on cloth-drape §4
+  - owner decides on the merge

@@ -6,7 +6,8 @@ import { compileProgram } from './sketch';
 import { HexLoader, type LoadedHex } from './HexLoader';
 import { MAX_ROBOT_MS, ROBOT_TEMPLATES, poseAt, type Pose, type RobotTemplate } from './robot';
 import { readRobotPinHistory, robotPinsAt, subscribeRobotPinHistory, type RobotPinHistory } from './robotBridge';
-import { clampPlaybackMs, playbackLimitMs } from './playback';
+import { clampPlaybackMs, isReadyAt, playbackLimitMs } from './playback';
+import { useDelayedFlag, useProgramReady } from './useProgramReady';
 
 const color = (on: boolean) => (on ? '#ff426f' : '#4b4d5a');
 const wrap = (value: number) => (((value + 3) % 6) + 6) % 6 - 3;
@@ -105,10 +106,19 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
   const activeLimit = driveFromBench && benchHistory
     ? Math.min(MAX_ROBOT_MS, benchHistory.durationMs)
     : playbackLimitMs(compiled) ?? 0;
-  const signalPose = useMemo(() => {
+  // A .hex is emulated in a worker: until it reaches timeMs the last pose stays and a calm status shows.
+  const hexReady = useProgramReady(compiled, timeMs);
+  const pending = !driveFromBench && !hexReady;
+  useEffect(() => () => hex?.program.dispose?.(), [hex]);
+  const computedPose = useMemo(() => {
     if (driveFromBench) return benchHistory ? poseAt((time) => robotPinsAt(benchHistory, time), timeMs) : null;
+    if (!hexReady) return undefined;
     return compiled.error === null ? poseAt(compiled.pinsAt, timeMs) : null;
-  }, [benchHistory, compiled, driveFromBench, timeMs]);
+  }, [benchHistory, compiled, driveFromBench, timeMs, hexReady]);
+  const lastPose = useRef<Pose | null>(null);
+  if (computedPose !== undefined) lastPose.current = computedPose;
+  const signalPose = computedPose === undefined ? lastPose.current : computedPose;
+  const showPending = useDelayedFlag(pending);
   const pose: Pose | null = manualMode ? { ...manualJoints, x: 0, z: 0, heading: 0, pins: {} } : signalPose;
   const canPlay = signalPose !== null && activeLimit > 0 && !manualMode;
 
@@ -134,9 +144,13 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
   }, [activeLimit, canPlay, reducedMotion, running, timeMs]);
   useEffect(() => {
     if (!running || !canPlay || reducedMotion) return;
-    const timer = window.setInterval(() => setTimeMs((t) => clampPlaybackMs(t + 100, activeLimit)), 100);
+    const timer = window.setInterval(() => setTimeMs((t) => {
+      const next = clampPlaybackMs(t + 100, activeLimit);
+      // Playback waits for the emulation to catch up, then carries on.
+      return driveFromBench || isReadyAt(compiled, next) ? next : t;
+    }), 100);
     return () => window.clearInterval(timer);
-  }, [activeLimit, canPlay, running, reducedMotion]);
+  }, [activeLimit, canPlay, compiled, driveFromBench, running, reducedMotion]);
 
   const restart = () => { setRunning(false); setTimeMs(0); setManualJoints(null); };
 
@@ -194,7 +208,8 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
             <span>Drag to orbit · scroll or pinch to zoom · right-drag to pan</span>
             <button type="button" className="advis-button min-h-11" onClick={() => setCameraResetKey((key) => key + 1)}>Reset camera</button>
           </div>
-          {!pose && <p role="status">No pose is available. Correct the program to resume signal playback.</p>}
+          {!pose && !pending && <p role="status">No pose is available. Correct the program to resume signal playback.</p>}
+          {pending && <p role="status" aria-live="polite" aria-busy="true" className="text-xs" style={{ visibility: showPending ? 'visible' : 'hidden', color: 'var(--advis-text-muted)' }}>Simulating the chip… the pose appears when the emulation reaches t = {(timeMs / 1000).toFixed(1)} s.</p>}
           </div>
           <div className="space-y-2">
             <label className="block">Arduino sketch (subset)
@@ -233,12 +248,12 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {(!hex || driveFromBench) && <label className="flex w-full items-center gap-3">
+          <label className="flex w-full items-center gap-3">
             Playback position
             <input type="range" min={0} max={activeLimit} step={50} value={timeMs} disabled={!canPlay}
               aria-valuetext={(timeMs / 1000).toFixed(2) + ' seconds'} className="min-w-0 flex-1"
               onChange={(event) => { setRunning(false); setTimeMs(clampPlaybackMs(Number(event.target.value), activeLimit)); }} />
-          </label>}
+          </label>
           {!reducedMotion && <button type="button" className="advis-button min-h-11" disabled={!canPlay} onClick={() => { if (!running && timeMs >= activeLimit) setTimeMs(0); setRunning((value) => !value); }}>{running ? 'Pause' : 'Run'}</button>}
           <button type="button" className="advis-button min-h-11" disabled={!canPlay || timeMs >= activeLimit} onClick={() => { setRunning(false); setTimeMs((t) => clampPlaybackMs(t + 500, activeLimit)); }}>Step 0.5 s</button>
           <button type="button" className="advis-button min-h-11" onClick={restart}>Reset</button>

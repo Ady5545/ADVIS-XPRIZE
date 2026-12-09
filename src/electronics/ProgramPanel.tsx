@@ -8,7 +8,8 @@ import { HexLoader, type LoadedHex } from './HexLoader';
 import { formatQuantity } from './benchModel';
 import { publishRobotPinHistory, readRobotPinHistory, ROBOT_PIN_HISTORY_STEP_MS } from './robotBridge';
 import { prepareBenchSignals } from './BenchSignals';
-import { clampPlaybackMs, playbackLimitMs } from './playback';
+import { clampPlaybackMs, isReadyAt, playbackLimitMs } from './playback';
+import { useDelayedFlag, useProgramReady } from './useProgramReady';
 
 const TRACE_MS = 4000;
 
@@ -41,16 +42,21 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
   const [sentHistory, setSentHistory] = useState(readRobotPinHistory);
   const [sentDraft, setSentDraft] = useState<object | null>(null);
 
+  // A .hex is emulated in a worker: reads past its frontier wait instead of returning stale data.
+  const ready = useProgramReady(compiled, timeMs);
+  useEffect(() => () => hex?.program.dispose?.(), [hex]);
   const view = useMemo(() => {
     if (compiled.error !== null) return { ok: false as const, error: compiled.error };
     if (!connections) return { ok: false as const, error: 'Each connection line needs: pin, output hole, ground hole.' };
     if (!connections.length) return { ok: false as const, error: 'Connect at least one digital output to run this program.' };
+    if (!ready) return { ok: true as const, pending: true as const, limit: compiled.limitMs };
     const pins = compiled.pinsAt(timeMs);
     const coupled = connectPins(circuit, connections, pins);
     if (!coupled.circuit) return { ok: false as const, error: coupled.errors[0].message };
-    return { ok: true as const, pins, serial: compiled.serialAt(timeMs).slice(-6), limit: compiled.limitMs, result: solveCircuit(coupled.circuit) };
-  }, [compiled, connections, circuit, timeMs]);
-  const canPlay = view.ok && view.result.solved && activeLimit > 0;
+    return { ok: true as const, pending: false as const, pins, serial: compiled.serialAt(timeMs).slice(-6), limit: compiled.limitMs, result: solveCircuit(coupled.circuit) };
+  }, [compiled, connections, circuit, timeMs, ready]);
+  const canPlay = view.ok && (view.pending || view.result.solved) && activeLimit > 0;
+  const showPending = useDelayedFlag(view.ok && view.pending);
 
   useEffect(() => {
     setRunning(false);
@@ -74,9 +80,13 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
   }, [activeLimit, canPlay, reducedMotion, timeMs]);
   useEffect(() => {
     if (!running || !canPlay || reducedMotion) return;
-    const timer = window.setInterval(() => setTimeMs((t) => clampPlaybackMs(t + 100, activeLimit)), 100);
+    const timer = window.setInterval(() => setTimeMs((t) => {
+      const next = clampPlaybackMs(t + 100, activeLimit);
+      // Playback waits for the emulation to catch up, then carries on.
+      return isReadyAt(compiled, next) ? next : t;
+    }), 100);
     return () => window.clearInterval(timer);
-  }, [activeLimit, canPlay, running, reducedMotion]);
+  }, [activeLimit, canPlay, compiled, running, reducedMotion]);
 
   const sendSignals = async () => {
     if (!canPlay || !connections || sending) return;
@@ -115,13 +125,16 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
     }
   };
 
-  // Emulating a .hex takes about as long as the time it covers, so its trace is drawn only on request.
+  // A .hex is emulated in the background; its trace is drawn on request, once the emulation has covered it.
   const [tracedHex, setTracedHex] = useState<LoadedHex | null>(null);
   const traceWaiting = hex !== null && tracedHex !== hex;
   const traceDurationMs = Math.min(TRACE_MS, activeLimit);
-  const trace = useMemo(() => (!traceWaiting && compiled.error === null && connections
+  // Asking for the trace's end is what makes the emulation run that far, so only ask once it is requested.
+  const traceReady = useProgramReady(compiled, traceWaiting ? 0 : traceDurationMs);
+  const showTracePending = useDelayedFlag(!traceWaiting && !traceReady);
+  const trace = useMemo(() => (!traceWaiting && traceReady && compiled.error === null && connections
     ? sampleTrace({ circuit, connections, program: compiled.pinsAt, probe: { componentId: probe }, durationMs: traceDurationMs, stepMs: 20 })
-    : null), [traceWaiting, compiled, connections, circuit, probe, traceDurationMs]);
+    : null), [traceWaiting, traceReady, compiled, connections, circuit, probe, traceDurationMs]);
   const samples = trace && trace.ok ? trace.samples : [];
   const values = samples.flatMap((s) => (s.value === null ? [] : [Math.abs(s.value)]));
   const peak = Math.max(1e-6, ...values);
@@ -137,7 +150,9 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
   const marker = traceDurationMs > 0 ? (Math.min(timeMs, traceDurationMs) / traceDurationMs) * 400 : 0;
 
   let readings = null;
-  if (view.ok === true) {
+  if (view.ok === true && view.pending) {
+    readings = <p role="status" aria-live="polite" aria-busy="true" className="mt-2 font-mono text-xs" style={{ visibility: showPending ? 'visible' : 'hidden', color: 'var(--advis-text-muted)' }}>Simulating the chip… the reading appears when the emulation reaches t = {(timeMs / 1000).toFixed(1)} s.</p>;
+  } else if (view.ok === true) {
     const { result } = view;
     readings = (
       <div className="mt-2 font-mono text-xs">
@@ -185,8 +200,9 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
           {[...new Set([probe, ...probes])].map((id) => <option key={id}>{id}</option>)}
         </select>
       </label>
-      {traceWaiting && <button type="button" className="advis-button mt-1 min-h-11" onClick={() => setTracedHex(hex)}>Draw .hex trace (pauses the screen for a few seconds)</button>}
-      {!traceWaiting && (trace && trace.ok === false ? <p role="alert">{trace.error}</p> : (
+      {traceWaiting && <button type="button" className="advis-button mt-1 min-h-11" onClick={() => setTracedHex(hex)}>Draw .hex trace (the chip is simulated in the background)</button>}
+      {!traceWaiting && !traceReady && <p role="status" aria-live="polite" aria-busy="true" className="mt-1 text-xs" style={{ visibility: showTracePending ? 'visible' : 'hidden', color: 'var(--advis-text-muted)' }}>Simulating the chip… the trace is drawn when the first {traceDurationMs / 1000} s have been emulated.</p>}
+      {!traceWaiting && traceReady && (trace && trace.ok === false ? <p role="alert">{trace.error}</p> : (
         <svg viewBox="0 -2 400 124" className="mt-1 block w-full max-w-2xl" role="img" aria-label={`Current of ${probe} over ${traceDurationMs / 1000} seconds, peak ${values.length ? formatQuantity(peak, 'A') : 'unknown'}`}>
           <line x1="0" x2="400" y1="60" y2="60" stroke="var(--advis-text-muted)" />
           <path d={path} fill="none" stroke="var(--advis-red-bright)" strokeWidth="2" />

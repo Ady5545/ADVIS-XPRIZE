@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
-import { Box, Cylinder, RoundedBox, Torus } from '@react-three/drei';
+import { Box, Cylinder, Torus } from '@react-three/drei';
+import { RoundedBox } from './SharedRoundedBox';
 import type { AdvancedEngineeringModelProps } from './AdvancedEngineeringModels';
 
 function Metal({
