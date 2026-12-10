@@ -1219,3 +1219,7 @@ The fix is scoped to `pre-rust`; integration into `main` and production promotio
   - owner fixes GitHub Actions billing, then re-run CI
   - owner decides on cloth-drape §4
   - owner decides on the merge
+
+## 2026-12-10 · Junior offline cache diagnosis (documentation only)
+
+A fresh Junior-only visit fetched the 22,225,005-byte adult CAD engine with the current worker; a clean worker-blocked control did not. Warmed Junior resumed offline. [Measurements, fixture limits and migration gates](docs/junior/OFFLINE_CACHE_HANDOFF.md). No runtime change.
