@@ -37,7 +37,7 @@ The course video pitches a new prize, so it uses the XP16/XP17 elements directly
 | Impact (slide 28) | What would change if the prize succeeds, stated as conditional |
 | Limit (XP17 slide 16) | 8 minutes at most |
 
-ADVIS is not named. The prize defines the **outcome and constraints**, not one required technology.
+ADVIS is named once, in AA's closing line (Seg 7), as context. It is never pitched as the solution. The prize defines the **outcome and constraints**, not one required technology.
 
 The order of these elements may change only when the story needs it, and the change must be written into the script as a deliberate decision (the course script shows "Map your mission" before "What if?" for this reason).
 
@@ -67,7 +67,7 @@ We make **two videos**. They share the same opening story, problem section and c
 | What it pitches | A **new prize** (Prize Sketch) | **Our solution** |
 | Script | `pitch-script-course.md` | `pitch-script.md` (v4, approved 2 Dec 2026) |
 | Limit | 8:00 max | 10:00 |
-| ADVIS the app | Not named | About 20 seconds: one line on what we have built |
+| ADVIS the app | Named once, in Seg 7 (AA), as context, never as the solution | About 20 seconds: one line on what we have built |
 | Problem and story | Most of the video | About 2:30 (up from about 1:20) |
 
 **Why not "problem only" for the XPRIZE video:** judges score the solution (effective, cost, scalable, community fit). The professional examples (Silicate, Aifred) show their solution and how they measure it. What we cut is the **app** (engines, Spatial Mode, 3D), not the **solution** (shared screen, mango lesson, mastery approach).

@@ -4,9 +4,9 @@
 **Audience:** XPRIZE Connect course: teacher, classmates, the XP18 gallery
 **Format:** recorded video over a Prize Sketch Deck (XP16 template)
 **Limit:** 8:00 maximum (XP17, slide 16).
-**Runtime:** 964 spoken words, including the two personal lines: **about 7:38** at 130 wpm including planned pauses and about 1 s per cut. About 0:22 of headroom under 8:00. Recount with a stopwatch before recording.
+**Runtime:** 955 spoken words, including the two personal lines: **about 7:34** at 130 wpm including planned pauses and about 1 s per cut. About 0:26 of headroom under 8:00. Recount with a stopwatch before recording; a full read-through must come in under 7:45.
 **Rules:** `pitch-guidelines.md`, §0 (course-video rules) and §6. This pitch proposes a **prize**, not ADVIS, and is mostly about the problem.
-**Shared with the entry script (v4, approved 2 Dec 2026):** the opening classroom story makes the same claims in both scripts. The ASER problem section and the closing mango moment with the personal lines are reused in `pitch-script.md` v4 Seg 1, 2 and 12, with entry-specific wording around them.
+**Shared with the entry script (v4, approved 2 Dec 2026):** the opening classroom story makes the same claims in both scripts. The ASER problem section, the closing mango moment and AF's personal line are reused in `pitch-script.md` v4 Seg 1, 2 and 12, with entry-specific wording around them. The course AA line differs.
 
 > **Before recording, fill in:**
 > - read the two personal lines in Seg 7 aloud and change any word that isn't true for you (drafted for you, 2 Dec 2026);
@@ -21,17 +21,17 @@
 
 ## Running order
 
-Ranges are estimates at 130 wpm from the current word counts (54, 94, 69, 154, 405, 53, 135), plus planned pauses and about 1 s per cut.
+Ranges are estimates at 130 wpm from the current word counts (54, 94, 69, 152, 369, 63, 154), plus planned pauses and about 1 s per cut.
 
 | # | Segment | Course part (XP17) | Deck slide (XP16) | Speaker | Range |
 |---|---|---|---|---|---|
 | 1 | A classroom moment | 1. Start with a story | Cover | AF | 0:00–0:27 |
 | 2 | The problem in numbers | 1. Start with a story | Map your mission (step 3), then What if? (step 2) | AA | 0:27–1:15 |
 | 3 | What it costs if we wait | 3. Raise the risks of inaction | Supporting card (not an XP16 step) | AF | 1:15–1:48 |
-| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA + AF | 1:48–3:00 |
-| 5 | The prize | — | Summary | AF + AA | 3:00–6:08 |
-| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 6:08–6:34 |
-| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 6:34–7:38 |
+| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA + AF | 1:48–2:59 |
+| 5 | The prize | — | Summary | AF + AA | 2:59–5:50 |
+| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 5:50–6:20 |
+| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 6:20–7:34 |
 
 ---
 
@@ -90,7 +90,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 4 · Why a prize (1:48–3:00) · AA + AF
+## 4 · Why a prize (1:48–2:59) · AA + AF
 
 **Slide:** "What's your why?". Four short reasons, no more (XP16 rule):
 1. A device per child: costly
@@ -100,7 +100,7 @@ Hold the card for 4 seconds of silence.
 
 **AA:** Why does this need a prize? Four reasons.
 
-**AA:** One: a device in every child's hands costs a lot. XPRIZE's own learning prize sets its cost target at under ten dollars per child per year.
+**AA:** One: a device in every child's hands costs a lot, but XPRIZE's own learning prize asks for under ten dollars per child per year.
 
 **AA:** Two: a teacher's day is already full. A tool that needs hours of preparation is hard to fit in.
 
@@ -116,11 +116,11 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 5 · The prize (3:00–6:08) · AF + AA
+## 5 · The prize (2:59–5:50) · AF + AA
 
 **Slide:** "Summary", 1–3 slides (XP16 step 5): The problem · The winning team will · Testing & judging · Prize purse · Timeline.
 
-**Prize rules (put on the Testing & judging slide; not spoken in full):**
+**Prize rules (full record, not spoken in full; on the slides, show them as short phrases split across 2–3 Summary cards):**
 - **Assignment:** in the round-two district, the independent testing team randomly assigns classrooms to use the team's approach or to continue as usual (comparison group).
 - **Measurement:** every child in both groups is tested one at a time at the start (baseline) and end (endline) of the school year, away from any screen, with items they've never practised.
 - **Gain:** for each outcome, the gain is the rise in the share of children who meet the skill bar, minus the same rise in comparison classrooms.
@@ -134,29 +134,27 @@ Hold the card for 4 seconds of silence.
 
 > **Prize values decided by the owners on 2 Dec 2026.** They are design choices for the prize, not facts. The purse adds up: up to $10 million = up to 10 × $100,000 + $9 million.
 
-**AF:** So here's our prize. **The problem:** by Standard Three, most children in rural government schools still can't read a Standard Two text or do a subtraction. Our prize targets the year where those foundations should start: first grade.
+**AF:** So here's our prize. **The problem:** by Standard Three, most children in rural government schools still can't read a Standard Two text, and most can't do a subtraction. Our prize targets the year where those foundations should start: first grade.
 
-**AA:** **The winning team will** build a way for one teacher to teach foundational reading and maths to a whole first-grade class at once, with no device for each child. It has to fit in no more than twenty minutes a day, work without internet, use the children's own language, and cost less than ten dollars per child per year. That's everything the district pays, including any teacher equipment, divided by every child taught.
+**AA:** **The winning team will** help one teacher teach first-grade reading and maths to a whole class at once, with no device per child. It must take twenty minutes a day or less, work offline, and use the children's own language. And it must cost under ten dollars per child a year: everything the district pays, including teacher equipment, divided by the children taught.
 
-**AF:** And it has to work. Over one school year, two things are measured separately. First, the share of first-graders who meet a reading bar, like retelling a short story on their own. Second, the share who meet a maths bar, like counting and comparing numbers. Both bars are published before round one. Each must rise by at least twenty percentage points more than in classrooms that didn't use it.
+**AF:** And it has to work. Over one school year, two things are measured separately. First, the share of first-graders who meet a reading bar, like retelling a short story on their own. Second, the share who meet a maths bar, like counting and comparing numbers. Both bars are published before round one. Each must rise at least twenty percentage points more than in classrooms without the tool.
 
-**AF:** In plain words: in every hundred first-graders, at least twenty more meet each bar than would have without it. That's hard on purpose, but it doesn't ask for every child.
+**AA:** **Testing and judging.** Round one: any team can enter with a written plan. Judges pick up to ten teams to test in a few classrooms. Round two: the strongest move on to a full district. There, an independent team runs a randomised trial: classrooms are picked by chance to use the approach or not. Every child is tested alone, away from any screen, on questions they've never practised. Teams never grade their own work. To win, a team must reach the twenty-point gain in both reading and maths. The biggest combined gain wins. If no team does, there's no winner.
 
-**AA:** **Testing and judging.** Round one: any team can enter with a written plan. Judges pick up to ten to test in a few classrooms. Round two: the strongest move on to a full district. There, an independent team runs a randomised trial: classrooms are picked by chance to use the approach or not. Every child is tested alone, away from any screen, on questions they've never practised. Teams never grade their own work. To win, a team must clear the bar in both reading and maths. The biggest combined gain wins. If no team clears it, there's no winner.
+**AF:** The finish happens in public. The results are announced in the district itself, and the winning team teaches one lesson live, in a real first-grade classroom, with the whole class answering at once.
 
-**AA:** The finish happens in public. The results are announced in the district itself, and the winning team teaches one lesson live, in a real first-grade classroom, with the whole class answering at once.
-
-**AF:** **Prize purse:** up to $10 million. Each team chosen for round one gets $100,000, up to ten teams, and the $9 million grand prize goes to the winner, or is split equally in a tie.
+**AF:** **Prize purse:** up to ten million dollars. Up to one million goes to round-one teams: one hundred thousand dollars each, for up to ten teams. The remaining nine million is the grand prize, split equally in a tie.
 
 **AA:** **Timeline:** three years. One year to build and test in a few classrooms, one year in a full district, and one year to check the results and judge.
 
 ---
 
-## 6 · Impact, if a team succeeds (6:08–6:34) · AA
+## 6 · Impact, if a team succeeds (5:50–6:20) · AA
 
 **Slide:** "Impact". Max three lines, each marked as what *would* happen.
 
-**AA:** If a team wins this prize, one teacher could reach a whole class at once: every child, for under ten dollars each a year.
+**AA:** If a team wins this prize, one teacher could reach a whole class at once. In every hundred children, at least twenty more would meet each bar, for under ten dollars each a year.
 
 **AA:** It would also fit schools as they are today, with the teacher still in charge.
 
@@ -164,17 +162,17 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 7 · Back to the classroom (6:34–7:38) · AF + AA
+## 7 · Back to the classroom (6:20–7:34) · AF + AA
 
 **Slide:** the cover image again. End on the prize title.
 
-**AF:** Now imagine that same classroom, a few years from now. On the board at the front, two baskets of mangoes. Four in one, six in the other.
+**AF:** Now imagine that same village school, a few years from now, in a first-grade classroom. On the board at the front, two baskets of mangoes. Four in one, six in the other.
 
 **AF:** The mangoes line up in pairs. Two are left over. And from the middle of the room, a child calls out: "Six has two more!"
 
 *[1 s pause]*
 
-**AA:** We've been building ADVIS, an app that makes hard ideas easier to see. Its newest lessons, like those mangoes, are for one shared screen in a first-grade class. No real class has tried them yet. That's why we think this prize should exist.
+**AA:** We've been building ADVIS, an app where high-school students explore science and engineering in 3D. This month we added its first lessons for first grade, like those mangoes, made for one shared screen. No real class has tried them yet, and nobody should take our word that they work. That's why we think this prize should exist.
 
 **AF:** We're students too, and we know how much depends on the basics. Every child in that room deserves the chance to get them right.
 
@@ -203,7 +201,7 @@ Not fixed: trend data (1) and evidence a +20-point gain was reached before (3) n
 
 ## Checklist
 
-- [ ] Both personal lines in Seg 7 checked as true by the speaker
+- [x] Both personal lines in Seg 7 checked as true by the speaker (14 Dec 2026; AA line rewritten to match the repo)
 - [x] All segment 5 values chosen (2 Dec 2026), and the purse adds up
 - [x] Overlap with XPRIZE Accelerate Learning decided (note at the top; spoken in Seg 4)
 - [ ] Cover has the title, image, school name (Delhi World Public School) and XPRIZE domain (LEARNING)
