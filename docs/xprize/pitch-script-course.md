@@ -4,7 +4,7 @@
 **Audience:** XPRIZE Connect course: teacher, classmates, the XP18 gallery
 **Format:** recorded video over a Prize Sketch Deck (XP16 template)
 **Limit:** 8:00 maximum (XP17, slide 16).
-**Runtime:** 849 spoken words, including the two personal lines: **about 6:45** at 130 wpm including planned pauses and about 1 s per cut. About 1:15 of headroom under 8:00. Recount with a stopwatch before recording.
+**Runtime:** 949 spoken words, including the two personal lines: **about 7:31** at 130 wpm including planned pauses and about 1 s per cut. About 0:29 of headroom under 8:00. Recount with a stopwatch before recording.
 **Rules:** `pitch-guidelines.md`, §0 (course-video rules) and §6. This pitch proposes a **prize**, not ADVIS, and is mostly about the problem.
 **Shared with the entry script (v4, approved 2 Dec 2026):** the opening classroom story makes the same claims in both scripts. The ASER problem section and the closing mango moment with the personal lines are reused in `pitch-script.md` v4 Seg 1, 2 and 12, with entry-specific wording around them.
 
@@ -21,17 +21,17 @@
 
 ## Running order
 
-Ranges are estimates at 130 wpm from the current word counts (45, 91, 73, 135, 321, 69, 115), plus planned pauses and about 1 s per cut.
+Ranges are estimates at 130 wpm from the current word counts (45, 91, 73, 165, 391, 69, 115), plus planned pauses and about 1 s per cut.
 
 | # | Segment | Course part (XP17) | Deck slide (XP16) | Speaker | Range |
 |---|---|---|---|---|---|
 | 1 | A classroom moment | 1. Start with a story | Cover | AF | 0:00–0:23 |
 | 2 | The problem in numbers | 1. Start with a story | Map your mission (step 3), then What if? (step 2) | AA | 0:23–1:10 |
 | 3 | What it costs if we wait | 3. Raise the risks of inaction | Supporting card (not an XP16 step) | AF | 1:10–1:44 |
-| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA | 1:44–2:48 |
-| 5 | The prize | — | Summary | AF + AA | 2:48–5:17 |
-| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 5:17–5:50 |
-| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 5:50–6:45 |
+| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA | 1:44–3:02 |
+| 5 | The prize | — | Summary | AF + AA | 3:02–6:03 |
+| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 6:03–6:36 |
+| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 6:36–7:31 |
 
 ---
 
@@ -88,7 +88,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 4 · Why a prize (1:44–2:48) · AA
+## 4 · Why a prize (1:44–3:02) · AA
 
 **Slide:** "What's your why?". Four short reasons, no more (XP16 rule):
 1. A device per child: costly
@@ -106,13 +106,15 @@ Hold the card for 4 seconds of silence.
 
 **AA:** And four: a learning tool should have to prove it works, against classrooms that didn't use it.
 
+**AA:** And the market won't fix this on its own. Companies build for families who can pay for a device. The schools with the biggest gap have the least to spend.
+
 **AA:** A prize pays only for results, and it can invite teams from anywhere in the world to work on the classroom as it really is.
 
 **AA:** XPRIZE's own learning prize already rewards measured gains in foundational learning. Ours asks for something narrower: the whole class at once, with no device for any child.
 
 ---
 
-## 5 · The prize (2:48–5:17) · AF + AA
+## 5 · The prize (3:02–6:03) · AF + AA
 
 **Slide:** "Summary", 1–3 slides (XP16 step 5): The problem · The winning team will · Testing & judging · Prize purse · Timeline.
 
@@ -124,16 +126,23 @@ Hold the card for 4 seconds of silence.
 - **Ties:** if two teams' results are not statistically distinguishable, the grand prize is split equally.
 - **No winner:** if no team clears every requirement, the grand prize is not awarded.
 - **Round-one awards:** $100,000 to each team chosen, up to ten teams. If fewer are chosen, the unused amount is not awarded.
+- **Cost:** the independent team adds up everything the district pays in the trial year (equipment, materials, training, support) and divides by the number of children taught. It must be under $10.
+- **Dials:** the 20-point bar and the $10 cap are the two parameters XPRIZE can tune. Both are fixed and published before round one opens, and never changed after.
+- **Finish:** results are announced publicly in the trial district, and the winner then teaches one live lesson in a trial classroom. No child is named or tested on camera.
 
 > **Prize values decided by the owners on 2 Dec 2026.** They are design choices for the prize, not facts. The purse adds up: up to $10 million = up to 10 × $100,000 + $9 million.
 
 **AF:** So here's our prize. **The problem:** by Standard Three, most children in rural government schools still can't read a Standard Two text or do a subtraction. Our prize targets the year where those foundations should start: first grade.
 
-**AA:** **The winning team will** build a way for one teacher to teach foundational reading and maths to a whole first-grade class at once, with no device for each child. It has to fit in no more than twenty minutes a day, work without internet, use the children's own language, and cost less than ten dollars per child per year, everything included. How teams do it is up to them.
+**AA:** **The winning team will** build a way for one teacher to teach foundational reading and maths to a whole first-grade class at once, with no device for each child. It has to fit in no more than twenty minutes a day, work without internet, use the children's own language, and cost less than ten dollars per child per year: everything the school pays, divided by every child taught. How teams do it is up to them.
 
 **AF:** And it has to work. Over one school year, two things are measured separately: the share of first-graders who meet the reading bar, like retelling a short story on their own, and the share who meet the maths bar, like counting and comparing numbers. Each must rise by at least twenty percentage points more than in classrooms that didn't use it.
 
+**AF:** In plain words: in every hundred first-graders, at least twenty more meet each bar than would have without it. That's hard on purpose, but it doesn't ask for every child.
+
 **AA:** **Testing and judging.** Round one: any team can enter with a written plan, and judges pick up to ten to test in a few classrooms. Round two: the strongest move on to a full district. There, an independent team runs a randomised trial, testing each child alone, away from any screen, on questions they've never practised. Teams never grade their own work. To win, a team must clear the bar in both reading and maths, and the largest average of the two gains wins. If no team clears it, there's no winner.
+
+**AA:** The finish happens in public. The results are announced in the district itself, and the winning team teaches one lesson live, in a real first-grade classroom, with the whole class answering at once.
 
 **AF:** **Prize purse:** up to $10 million. Each team chosen for round one gets $100,000, up to ten teams, and the $9 million grand prize goes to the winner, or is split equally in a tie.
 
@@ -141,7 +150,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 6 · Impact, if a team succeeds (5:17–5:50) · AA
+## 6 · Impact, if a team succeeds (6:03–6:36) · AA
 
 **Slide:** "Impact". Max three lines, each marked as what *would* happen.
 
@@ -153,7 +162,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 7 · Back to the classroom (5:50–6:45) · AF + AA
+## 7 · Back to the classroom (6:36–7:31) · AF + AA
 
 **Slide:** the cover image again. End on the prize title.
 
@@ -168,6 +177,21 @@ Hold the card for 4 seconds of silence.
 **AF:** We're students too, and we know how much depends on the basics. Every child in that room deserves the chance to get them right.
 
 **AF + AA:** This is a prize we think the world should run. Imagine it with us. Thank you.
+
+---
+
+## Rubric self-score (XPRIZE Connect Prize Concept Scorecard)
+
+| # | Criterion | Before | After | What changed |
+|---|---|---|---|---|
+| 1 | Is there a need? | 3 | 4 | Seg 4 names the market failure. |
+| 2 | Rules clear & measurable? | 4 | 5 | Plain-words line: twenty more children in every hundred meet each bar. |
+| 3 | Audacious & achievable? | 3 | 4 | "Hard on purpose"; two dials fixed before round one. |
+| 4 | Easy to judge? | 3 | 4 | Cost defined: everything the district pays, divided by children taught. |
+| 5 | Telegenic finish? | 2 | 3 | Public results plus one live whole-class lesson. |
+| | **Total** | **15** | **20 / 25** | |
+
+Not fixed: trend data (1) and evidence a +20-point gain was reached before (3) need sources; a classroom finish is limited on camera (5).
 
 ---
 
