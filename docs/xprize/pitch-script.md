@@ -82,7 +82,7 @@ Hold for 4 seconds of silence after the second number.
 
 ## 4 · Who we are, and what carries over (1:49–2:11) · AA · CAM
 
-**AA:** We're Affan and Aadyant. We built ADVIS, a learning app that puts one thing at the centre of the screen and explains it right there. It was made for older students, and none of it teaches a first-grade child. What carries over is that one idea.
+**AA:** We're Affan and Aadyant. We built ADVIS, a learning app that puts one thing at the centre of the screen and explains it right there. It was made for older students. We've since started early counting and story lessons for one shared screen, but none of it has been tested with children. What carries over is that one idea.
 
 ---
 
