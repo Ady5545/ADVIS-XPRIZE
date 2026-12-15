@@ -5,12 +5,12 @@ import type { Lesson, Progress } from './learning.mts';
 import { Art, Mascot, ActivityVisual } from './Art';
 import { CountWatch } from './CountWatch';
 import { ClassroomPrep, ClassroomProjection } from './ClassroomActivity';
+import { DiscoveryDeck, WorldPlate, worlds, type World } from './DiscoveryDeck';
 import './junior.css';
+import './discovery.css';
 import { entryHref } from '../entry/modes';
 
 type Mode='solo'|'classroom';
-type World='maths'|'story';
-const worlds=[{id:'maths' as const,title:'Maths World',subtitle:'Count, compare and spot patterns.',art:'star' as const},{id:'story' as const,title:'Story World',subtitle:'Listen, look and tell stories.',art:'book' as const}];
 function load():Progress {try{return readProgress(window.localStorage);}catch{return {};}}
 function persist(progress:Progress){try{return writeProgress(window.localStorage,progress);}catch{return false;}}
 function returnToAdvis(){
@@ -122,39 +122,37 @@ export default function JuniorApp(){
       <button type="button" className="jr-secondary jr-exit" onClick={returnToAdvis}>Exit to ADVIS <span aria-hidden="true">↗</span></button>
     </header>
     <main className="jr-main">
-      {!world&&!lesson?<><section className="jr-hero">
-        <div><span className="jr-eyebrow">ADVIS JUNIOR · GRADE 1</span>
-          <h1 tabIndex={-1} ref={heading}>Little discoveries,<br/><em>big ideas!</em></h1>
-          <p>{mode==='classroom'?'Choose a lesson to project. Open teacher preparation only when the screen is not being shared.':'Explore numbers and stories through short, hands-on activities.'}</p>
-          <span className="jr-chip">{mode==='classroom'?'Teacher-led · shared screen':completed+' of '+LESSONS.length+' activities practised'}</span>
-        </div><Mascot/>
-      </section>
-      <section className="jr-section"><h2>Choose a world</h2><div className="jr-worlds">{worlds.map(w=><button key={w.id} type="button" className={'jr-world jr-world-'+w.id} onClick={()=>{setWorld(w.id);setNotice('');}}>
-        <div className="jr-world-art"><Art token={w.art}/><span aria-hidden="true" className="jr-spark">✦</span></div><div><h3>{w.title}</h3><p>{w.subtitle}</p><span className="jr-world-cta">Explore activities <span aria-hidden="true">→</span></span></div>
-      </button>)}</div></section>
-      {mode==='solo' && <aside className="jr-resume">
-        {LESSONS.filter(l=>progress[l.id]?.next && !progress[l.id].complete).map(l=>
-          <button key={l.id} className="jr-secondary" onClick={()=>{setWorld(l.world);openLesson(l);}}>
-            Continue {l.title} · Step {progress[l.id].next+1}
-          </button>)}
-      </aside>}
-      <footer className="jr-footer"><span>English learning prototype · No account, camera or microphone needed.</span>{mode==='solo'&&<><span>Progress is shared on this browser.</span><button type="button" className="jr-secondary" onClick={clearProgress}>Clear local progress</button></>}</footer>
-      </>:world&&!lesson?<section className="jr-section jr-world-page">
-        <button type="button" className="jr-secondary" onClick={goHome}>← All worlds</button>
-        <span className="jr-eyebrow">GRADE 1 · {mode==='classroom'?'CLASSROOM':'MY LEARNING'}</span>
-        <h1 tabIndex={-1} ref={heading}>{worlds.find(w=>w.id===world)?.title}</h1>
-        <p>Choose an activity to get started.</p>
-        <div className="jr-lessons">{LESSONS.filter(l=>l.world===world).map(l=><button key={l.id} type="button" className="jr-lesson" onClick={()=>openLesson(l)}>
-          <div className="jr-lesson-art"><Art token={l.art}/></div><div><h2>{l.title}</h2><p>{l.description}</p><span className="jr-status">{mode==='classroom'?'3 teaching steps':progress[l.id]?.complete?'Practised · play again':progress[l.id]?.next?'Continue learning':'3 learning steps'}</span></div><span className="jr-arrow" aria-hidden="true">→</span>
-        </button>)}</div></section>
-      :mode==='classroom'&&lesson&&classroomScreen==='prep'?<ClassroomPrep lesson={lesson} heading={heading} onProject={showProjection} onChoose={goWorld} finished={finished}/>
+      {!world&&!lesson?<DiscoveryDeck
+        classroom={mode==='classroom'} heading={heading} progress={progress} completed={completed}
+        onWorld={value=>{setWorld(value);setNotice('');}}
+        onResume={value=>{setWorld(value.world);openLesson(value);}}
+        onClear={clearProgress}
+      />:world&&!lesson?<section className={'jr-world-page jr-library jr-library-'+world}>
+        <button type="button" className="jr-secondary jr-library-back" onClick={goHome}>← All worlds</button>
+        <div className="jr-library-header">
+          <div>
+            <span className="jr-eyebrow">Grade 1 · {mode==='classroom'?'Classroom':'My learning'}</span>
+            <h1 tabIndex={-1} ref={heading}>{worlds.find(w=>w.id===world)?.title}</h1>
+            <p>{mode==='classroom'?'Choose an activity to project.':'Choose an activity to get started.'}</p>
+          </div>
+          <WorldPlate world={world}/>
+        </div>
+        <ol className="jr-lesson-list" aria-label="Activities">
+          {LESSONS.filter(l=>l.world===world).map(l=><li key={l.id}><button type="button" className="jr-lesson" onClick={()=>openLesson(l)}>
+            <div className="jr-lesson-art" aria-hidden="true"><Art token={l.art}/></div>
+            <div><h2>{l.title}</h2><p>{l.description}</p></div>
+            <span className="jr-status">{mode==='classroom'?'3 teaching steps':progress[l.id]?.complete?'Practised · play again':progress[l.id]?.next?'Continue learning':'3 learning steps'}</span>
+            <span className="jr-arrow" aria-hidden="true">→</span>
+          </button></li>)}
+        </ol>
+      </section>:mode==='classroom'&&lesson&&classroomScreen==='prep'?<ClassroomPrep lesson={lesson} heading={heading} onProject={showProjection} onChoose={goWorld} finished={finished}/>
       :lesson&&finished?<section className="jr-finish">
         <Mascot mood="finish"/><span className="jr-eyebrow">{mode==='classroom'?'SESSION COMPLETE':'ACTIVITY COMPLETE'}</span><h1 tabIndex={-1} ref={heading}>Look what you learned!</h1>
         <p>{lesson.competency}</p>
-        {mode==='classroom'?<section className="jr-classroom-finish"><h2>Independent classroom check</h2><p>Try this skill again away from the screen.</p><button type="button" className="jr-secondary" onClick={showPrep}>Teacher preparation</button></section>:<p>{lesson.transfer}</p>}
+        {mode==='classroom'?<section className="jr-classroom-finish"><h2>Independent classroom check</h2><p>Try this skill again away from the screen.</p><button type="button" className="jr-secondary" onClick={showPrep}>Teacher preparation</button></section>:<section className="jr-transfer"><h2>Try it away from the screen</h2><p>{lesson.transfer}</p></section>}
         <div className="jr-actions"><button type="button" className="jr-primary" onClick={goWorld}>Choose another activity</button><button type="button" className="jr-secondary" onClick={()=>openLesson(lesson,true)}>Play again</button></div>
       </section>:lesson&&current?<section className="jr-activity">
-        <div className="jr-activity-top"><button type="button" className="jr-secondary" onClick={goWorld}>← {world==='maths'?'Maths World':'Story World'}</button><div className="jr-steps" aria-label={'Step '+(index+1)+' of '+lesson.steps.length}>{lesson.steps.map((s,i)=><span key={i} className={i<=index?'jr-dot-active':''} aria-hidden="true"/>)}</div><span className="jr-stage">{current.stage} · {index+1}/{lesson.steps.length}</span>{mode==='classroom'&&<button type="button" className="jr-secondary" onClick={showPrep}>Teacher preparation</button>}</div>
+        <div className="jr-activity-top"><button type="button" className="jr-secondary" onClick={goWorld}>← {world==='maths'?'Maths World':'Story World'}</button>{(countWatch||mode==='classroom')&&<><div className="jr-steps" aria-label={'Step '+(index+1)+' of '+lesson.steps.length}>{lesson.steps.map((s,i)=><span key={i} className={i<=index?'jr-dot-active':''} aria-hidden="true"/>)}</div><span className="jr-stage">{current.stage} · {index+1}/{lesson.steps.length}</span></>}{mode==='classroom'&&<button type="button" className="jr-secondary" onClick={showPrep}>Teacher preparation</button>}</div>
         {mode==='classroom'?<ClassroomProjection key={lesson.id+':'+index}
           lesson={lesson} step={current} heading={heading} revealed={revealed}
           onReveal={()=>setRevealed(true)} onNext={next} finalStep={index===lesson.steps.length-1}
@@ -169,19 +167,33 @@ export default function JuniorApp(){
           revealed={revealed}
           showTotal={()=>setRevealed(true)}
           next={next}
-        />:<article className="jr-activity-card">
-          <span className="jr-eyebrow">{lesson.title}</span>
-          <div className="jr-question">
-            <Mascot mood={revealed?'explain':selected!==null?'retry':hint?'hint':'ask'}/>
-            <h1 ref={heading} tabIndex={-1}>{current.prompt}</h1>
-          </div>
+        />:<article className="jr-activity-card jr-solo-bench">
+          <header className="jr-bench-head">
+            <div>
+              <span className="jr-eyebrow">{lesson.title}</span>
+              <h1 ref={heading} tabIndex={-1}>{current.prompt}</h1>
+            </div>
+            <ol className="jr-bench-steps" aria-label="Learning stages">
+              {lesson.steps.map((step,i)=><li key={step.stage} aria-current={i===index?'step':undefined}>
+                <span aria-hidden="true">{i+1}</span> {i===index ? step.stage+' · '+(i+1)+'/'+lesson.steps.length : step.stage}
+              </li>)}
+            </ol>
+          </header>
           {localVoiceAvailable&&<button type="button" className="jr-secondary" onClick={()=>speak(current.prompt+(current.visual.kind==='story'?' '+current.visual.frames.map(f=>f.caption).join(' '):''))}>Read aloud</button>}
           {voiceNotice&&<p role="status">{voiceNotice}</p>}
-          <ActivityVisual key={lesson.id+":"+index+":"+mode} visual={current.visual} paired={paired} revealed={revealed} interactive={lesson.world==="maths"}/>
-          <div className="jr-answers" aria-label="Answer choices">{current.choices.map((choice,i)=><button type="button" key={choice} className={'jr-answer'+(revealed&&i===current.correct?' jr-correct':selected===i&&!revealed?' jr-incorrect':'')} onClick={()=>choose(i)} disabled={revealed}>{choice}</button>)}</div>
+          <div className="jr-bench-body">
+            <div className="jr-object-tray">
+              <ActivityVisual key={lesson.id+":"+index+":"+mode} visual={current.visual} paired={paired} revealed={revealed} interactive={lesson.world==="maths"}/>
+            </div>
+            <div className="jr-bench-response">
+          <div className="jr-answers" role="group" aria-label="Answer choices">{current.choices.map((choice,i)=><button type="button" key={choice} className={'jr-answer'+(revealed&&i===current.correct?' jr-correct':selected===i&&!revealed?' jr-incorrect':'')} onClick={()=>choose(i)} disabled={revealed}>{choice}</button>)}</div>
           {!revealed&&current.stage==='Watch'?<div className="jr-actions"><button type="button" className="jr-primary" onClick={()=>setRevealed(true)}>Show me</button></div>:null}
-          <div className="jr-feedback" role="status" aria-live="polite">{revealed?<><strong>{selected===null?'Let’s look at why.':'Great work!'}</strong><p>{current.explanation}</p></>:selected!==null?<><strong>Try another answer.</strong><p>{retryHint(current,selected)}</p></>:hint?<p>{current.hint}</p>:null}</div>
+          <div className="jr-bench-guide"><Mascot mood={revealed?'explain':selected!==null?'retry':hint?'hint':'ask'}/>
+          <div><span className="jr-guide-label">Learning guide</span>
+          <div className="jr-feedback" role="status" aria-live="polite">{revealed?<><strong>{selected===null?'Let’s look at why.':'Great work!'}</strong><p>{current.explanation}</p></>:selected!==null?<><strong>Try another answer.</strong><p>{retryHint(current,selected)}</p></>:hint?<p>{current.hint}</p>:<p>Take a moment to look. Then choose an answer.</p>}</div></div></div>
           <div className="jr-actions">{revealed?<button type="button" className="jr-primary" onClick={next}>{index===lesson.steps.length-1?'Finish activity':'Next step →'}</button>:<button type="button" className="jr-secondary" onClick={()=>{setSelected(null);setHint(!hint || selected!==null);}}>{hint && selected===null ? "Hide hint" : "I need a hint"}</button>}</div>
+            </div>
+          </div>
         </article>}
       </section>:null}
       {notice&&<p className="jr-notice" role="status">{notice}</p>}

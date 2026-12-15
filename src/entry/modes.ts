@@ -16,9 +16,11 @@ export interface LearnEntryProps {
 export function resolveEntryMode(query: string): EntryMode {
   const params = new URLSearchParams(query);
   // Match the existing Junior behavior, including the precedence of the first value.
-  if (params.get('junior') === '1') return 'junior';
+  const junior = params.get('junior');
+  if (junior === '1') return 'junior';
   const mode = params.get('mode');
-  if (mode === null || mode === 'welcome') return 'welcome';
+  if (mode === null) return junior === '0' ? 'workstation' : 'welcome';
+  if (mode === 'welcome') return 'welcome';
   return mode === 'home' || mode === 'learn' ? mode : 'workstation';
 }
 

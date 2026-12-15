@@ -5,6 +5,7 @@ test('the desktop entry resolver preserves Junior, the welcome default and both 
   expect(resolveEntryMode('')).toBe('welcome')
   expect(resolveEntryMode('?mode=invalid')).toBe('workstation')
   expect(resolveEntryMode('?mode=workstation')).toBe('workstation')
+  expect(resolveEntryMode('?junior=0')).toBe('workstation')
   expect(resolveEntryMode('?mode=home')).toBe('home')
   expect(resolveEntryMode('?mode=learn')).toBe('learn')
   expect(resolveEntryMode('?mode=learn&junior=1')).toBe('junior')

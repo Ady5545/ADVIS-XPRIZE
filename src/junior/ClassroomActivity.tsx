@@ -68,7 +68,7 @@ export function ClassroomPrep({ lesson, heading, onProject, onChoose, finished }
   return <section className="jr-prep" aria-labelledby="jr-prep-title">
     <div className="jr-prep-header">
       <div>
-        <span className="jr-eyebrow">GRADE 1 · CLASSROOM</span>
+        <span className="jr-eyebrow">Grade 1 · Not for projection</span>
         <h1 id="jr-prep-title" ref={heading} tabIndex={-1}>Teacher preparation</h1>
         <p role="note"><strong>Keep screen sharing off.</strong> Return to the projection before sharing with the class.</p>
       </div>
@@ -90,6 +90,11 @@ export function ClassroomPrep({ lesson, heading, onProject, onChoose, finished }
         <ol>{lesson.steps.map(step => <li key={step.stage}><strong>{step.stage}</strong><span>{step.prompt}</span></li>)}</ol>
       </section>
     </div>
+    <section className="jr-transfer" aria-label={finished?'Session recap and transfer':'Off-screen practice'}>
+      <h2>{finished?'Session recap and transfer':'Off-screen practice'}</h2>
+      {finished && <p>Revisit this idea: {lesson.competency}</p>}
+      <p>{lesson.transfer}</p>
+    </section>
     <div className="jr-actions jr-prep-actions">
       <button type="button" className="jr-primary" onClick={onProject}>{finished?'Back to session summary':'Show projection'}</button>
       <button type="button" className="jr-secondary" onClick={onChoose}>Choose another activity</button>
