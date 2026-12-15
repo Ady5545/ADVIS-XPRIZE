@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-test('Quark offers two immediately usable entry paths without the intro', async ({ page }) => {
-  await page.goto('/?marker=keep#bookmark');
+test('First Light hands off to Quark with two usable entry paths', async ({ page }) => {
+  await page.goto('/?marker=keep#bookmark', { waitUntil: 'commit' });
+  await expect(page.locator('#advis-intro')).toBeVisible();
+  await expect(page.locator('#advis-intro')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'welcome');
   await expect(page.getByRole('heading', { name: /Welcome to ADVIS/ })).toBeVisible();
   await expect(page.getByText('Your science guide')).toBeVisible();
@@ -34,6 +36,7 @@ test('the welcome remains usable on a small touch layout with reduced motion', a
   try {
     const page = await context.newPage();
     await page.goto('http://127.0.0.1:3000/');
+    await expect(page.locator('#advis-intro')).toBeHidden();
     await expect(page.getByRole('heading', { name: /Welcome to ADVIS/ })).toBeVisible();
     const entry = page.getByRole('link', { name: /ADVIS Junior/ });
     await expect(entry).toBeVisible();
@@ -110,9 +113,11 @@ test('First Light plays on every Workstation entry and refresh and can be skippe
   await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
 });
 
-test('First Light respects reduced motion', async ({ page }) => {
+test('First Light shows a static, skippable brand reveal for reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/?mode=workstation');
+  await page.goto('/?mode=workstation', { waitUntil: 'commit' });
+  await expect(page.locator('#advis-intro')).toBeVisible();
+  expect(await page.locator('.ai-aperture').evaluate(node => getComputedStyle(node).animationName)).toBe('none');
   await expect(page.locator('#advis-intro')).toBeHidden();
   await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
 });
@@ -136,11 +141,40 @@ test('refresh replays First Light and restores the selected V12 catalog model', 
 });
 
 test('refreshing the welcome replays First Light without changing its entry', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.locator('#advis-intro')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'welcome');
   await expect(page.locator('#advis-intro')).toBeHidden();
   await page.reload({ waitUntil: 'commit' });
   await expect(page.locator('#advis-intro')).toBeVisible();
   await expect(page.locator('#advis-intro')).toBeHidden();
   await expect(page.getByRole('heading', { name: /Welcome to ADVIS/ })).toBeVisible();
+});
+
+
+test('First Light remains visible during a slow entry, then releases the root on readiness', async ({ page }) => {
+  const shell = readFileSync('index.html', 'utf8');
+  let releaseModule!: () => void;
+  const moduleGate = new Promise<void>(resolve => { releaseModule = resolve; });
+  await page.route('http://advis-entry.test/**', async route => {
+    if (route.request().url().endsWith('/src/main.tsx')) {
+      await moduleGate;
+      return route.fulfill({ contentType: 'text/javascript', body: "window.__ADVIS_BOOT_RENDER_STARTED__ = true; document.dispatchEvent(new Event('advis:ready'));" });
+    }
+    return route.fulfill({ contentType: 'text/html', body: shell });
+  });
+  try {
+    await page.goto('http://advis-entry.test/', { waitUntil: 'commit' });
+    await expect(page.locator('#advis-intro[data-play]')).toBeVisible();
+    await expect.poll(() => page.locator('.ai-title').evaluate(node => getComputedStyle(node).opacity)).toBe('1');
+    // Keep the final brand lockup until the real entry is ready.
+    await page.waitForTimeout(2100);
+    await expect(page.locator('#advis-intro')).toBeVisible();
+    await expect(page.locator('#root')).toHaveAttribute('inert', '');
+    releaseModule();
+    await expect(page.locator('#advis-intro')).toBeHidden();
+    await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
+  } finally {
+    releaseModule();
+  }
 });
