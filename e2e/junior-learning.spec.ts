@@ -86,8 +86,8 @@ test('adult navigation returns to a saved workstation lesson',async({page})=>{
     answersByQuestionId:{},updatedAt:'2026-12-01T00:00:00Z',
   }});
   await page.evaluate(([key,value])=>localStorage.setItem(key,value),[key,saved]);
-  page.once('dialog',dialog=>dialog.accept());
   await page.getByRole('navigation',{name:'Workspace navigation'}).getByRole('button',{name:'ADVIS Junior'}).click();
+  await page.getByRole('dialog',{name:'Enter ADVIS Junior?'}).getByRole('button',{name:'Open Junior'}).click();
   await expect(page.getByRole('heading',{name:/little discoveries/i})).toBeVisible();
   await page.getByRole('button',{name:/Exit to ADVIS/}).click();
   await expect(page.getByRole('textbox',{name:'Ask ADVIS'})).toBeVisible();
@@ -106,11 +106,15 @@ for (const width of [360, 390]) {
     const nav = page.getByRole('navigation',{name:'Mobile primary navigation'});
     await nav.getByRole('button',{name:'More destinations'}).click();
     const enter = nav.getByRole('button',{name:'ADVIS Junior'});
-    page.once('dialog',dialog=>dialog.dismiss());
+    const switchDialog = page.getByRole('dialog',{name:'Enter ADVIS Junior?'});
     await enter.click();
+    await expect(switchDialog.getByRole('button',{name:'Stay here'})).toBeFocused();
+    if (width === 360) await page.keyboard.press('Escape');
+    else await switchDialog.getByRole('button',{name:'Stay here'}).click();
+    await expect(switchDialog).toBeHidden();
     await expect(draft).toHaveValue('Unsent workstation question');
-    page.once('dialog',dialog=>dialog.accept());
     await enter.click();
+    await switchDialog.getByRole('button',{name:'Open Junior'}).click();
     await page.getByRole('button',{name:/Maths World/}).click();
     await expect(page.getByRole('heading',{name:'Maths World'})).toBeFocused();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
