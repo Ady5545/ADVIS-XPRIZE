@@ -170,7 +170,7 @@ export function LessonRunner({
   const downloadLearningPack = () => {
     const pack = {
       schemaVersion: 1,
-      product: 'ADVIS-NCSC',
+      product: 'ADVIS',
       packType: 'AUTHORED_LESSONS_ONLY',
       exportedAt: new Date().toISOString(),
       lessons: LEARNING_LESSONS,
@@ -180,7 +180,7 @@ export function LessonRunner({
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = 'advis-ncsc-learning-pack.json';
+    anchor.download = 'advis-learning-pack.json';
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };

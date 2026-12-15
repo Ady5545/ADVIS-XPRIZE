@@ -5,7 +5,7 @@ test('Quark offers two immediately usable entry paths without the old loader', a
   await page.goto('/?marker=keep#bookmark');
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'welcome');
   await expect(page.getByRole('heading', { name: /Welcome to ADVIS/ })).toBeVisible();
-  await expect(page.getByText('YOUR SCIENCE GUIDE')).toBeVisible();
+  await expect(page.getByText('Your science guide')).toBeVisible();
   const workstation = page.getByRole('link', { name: /Science Workstation/ });
   const junior = page.getByRole('link', { name: /ADVIS Junior/ });
   await expect(workstation).toHaveAttribute('href', /\?marker=keep&mode=workstation#bookmark$/);
@@ -59,4 +59,37 @@ test('a failed entry shows recovery instructions, not a spinner', async ({ page 
   await expect(page.getByRole('alert')).toContainText('asset failed to load');
   await expect(page.getByRole('link', { name: 'Reload ADVIS' })).toHaveAttribute('href', /\?mode=workstation$/);
   await expect(page.locator('#advis-startup-orb')).toHaveCount(0);
+});
+
+test('Quark idles without scroll bounce, and motion can be paused', async ({ page }) => {
+  await page.goto('/');
+  const shell = page.locator('.qw-shell');
+  const quark = page.locator('.qw-float');
+  await expect(page.getByRole('img', { name: 'ADVIS', exact: true })).toBeVisible();
+  await expect(page.locator('.qw-portal-art')).toHaveCount(2);
+  await expect(page.getByText('NCSC', { exact: true })).toHaveCount(0);
+  expect(await quark.evaluate(node => getComputedStyle(node).animationIterationCount)).toBe('infinite');
+  await page.getByRole('button', { name: 'Pause motion' }).click();
+  expect(await quark.evaluate(node => getComputedStyle(node).animationPlayState)).toBe('paused');
+  await page.getByRole('button', { name: 'Resume motion' }).click();
+  expect(await quark.evaluate(node => getComputedStyle(node).animationPlayState)).toBe('running');
+
+  for (const [width, height] of [[1440, 900], [1280, 720], [390, 844], [375, 667]]) {
+    await page.setViewportSize({ width, height });
+    await page.mouse.move(width / 2, height / 2);
+    await page.mouse.wheel(0, 600);
+    await expect.poll(() => shell.evaluate(node => ({
+      document: document.scrollingElement!.scrollTop,
+      welcome: node.scrollTop,
+      excess: node.scrollHeight - node.clientHeight,
+    }))).toEqual({ document: 0, welcome: 0, excess: 0 });
+  }
+
+  // Real overflow (short viewport or a highly zoomed layout) remains reachable.
+  await page.setViewportSize({ width: 320, height: 380 });
+  await page.mouse.move(160, 220);
+  await page.mouse.wheel(0, 900);
+  await expect.poll(() => shell.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
+  await expect(page.getByRole('link', { name: 'ADVIS Junior', exact: true })).toBeInViewport();
 });

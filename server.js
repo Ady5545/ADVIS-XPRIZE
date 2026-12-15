@@ -230,8 +230,8 @@ async function startServer() {
   };
 
   const localIntelKnowledge = {
-    "who created you": "I was developed as A.D.V.I.S. (Aadyant's Digital Virtual Intelligence System) for the NCSC / INSPIRE-MANAK scientific exploration and STEM learning platform.",
-    "who made you": "I was developed as A.D.V.I.S., an interactive AI-powered scientific visualization and STEM learning assistant for NCSC / INSPIRE-MANAK.",
+    "who created you": "I was developed as A.D.V.I.S. (Aadyant's Digital Virtual Intelligence System) for scientific exploration and STEM learning.",
+    "who made you": "I was developed as A.D.V.I.S., an interactive AI-powered scientific visualization and STEM learning assistant for classrooms and science demonstrations.",
     "what are you": "I am A.D.V.I.S. (Aadyant's Digital Virtual Intelligence System), an interactive educational scientific assistant designed for STEM learning, 3D molecular visualization, engineering assembly inspection, and laboratory demonstrations.",
     "hello": "Hello! How can I help you explore scientific or engineering concepts today?",
     "hi": "Greetings! I am online and ready to assist with scientific demonstrations and 3D visualizations.",

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
+import Wordmark from '../brand/Wordmark';
 import './welcome.css';
 
 type Direction = 'workstation' | 'junior';
 
 const paths = [
-  { direction: 'workstation', index: '01', name: 'Science Workstation', description: 'Investigate scientific questions, run simulations, and explore 3D models.' },
-  { direction: 'junior', index: '02', name: 'ADVIS Junior', description: 'Play, count, and discover through stories and small challenges.' },
+  { direction: 'workstation', label: 'The science lab', name: 'Science Workstation', description: 'Simulate and inspect 3D models.', action: 'Enter the lab' },
+  { direction: 'junior', label: 'The playground', name: 'ADVIS Junior', description: 'Explore maths and stories through play.', action: 'Start exploring' },
 ] as const;
 
 function Quark() {
@@ -28,10 +29,11 @@ function Quark() {
       <g className="qw-orbit" fill="none">
         <ellipse cx="200" cy="159" rx="161" ry="56" transform="rotate(-17 200 159)" stroke="#84e8ff" strokeOpacity=".48"/>
         <ellipse cx="200" cy="159" rx="150" ry="45" transform="rotate(24 200 159)" stroke="#78b5ef" strokeOpacity=".27" strokeDasharray="6 9"/>
-        <circle cx="344" cy="115" r="4" fill="#b6f6ff"/>
+        <path className="qw-spark" d="m344 105 2.6 7.4 7.4 2.6-7.4 2.6-2.6 7.4-2.6-7.4-7.4-2.6 7.4-2.6Z"/>
         <path d="M67 204h-9m4.5-4.5v9M302 64h-13m6.5-6.5v13" stroke="#8ed7f8" strokeWidth="1.5"/>
       </g>
-      <g className="qw-float">
+      <g className="qw-dock">
+        <g className="qw-float">
         <g className="qw-body">
           <path d="M124 129 105 139v43l22 10m147-63 20 10v43l-23 10" fill="#183e60" stroke="#76b9e2" strokeWidth="2"/>
           <path d="M137 100 161 86h78l26 14 17 38-2 48-20 28-25 12h-70l-24-12-22-28-2-48Z" fill="url(#qw-metal)" stroke="#97d8f1" strokeWidth="1.5"/>
@@ -46,6 +48,7 @@ function Quark() {
           </g>
           <path d="M193 234h14l-7 7Z" fill="#83e8f8" opacity=".72"/>
         </g>
+        </g>
       </g>
       <g stroke="#5796bf" fill="none" opacity=".75">
         <path d="M156 305h88m-71 7h54m-41 7h28"/><path d="m117 301 5 5-5 5m166-10-5 5 5 5"/>
@@ -54,40 +57,74 @@ function Quark() {
   );
 }
 
+function PortalArt({ direction }: { direction: Direction }) {
+  return (
+    <svg className="qw-portal-art" viewBox="0 0 210 146" fill="none" aria-hidden="true" focusable="false">
+      {direction === 'workstation' ? <>
+        <path d="M17 117h176M31 126h148M50 135h110M24 125l62-32m-41 37 58-35m-33 40 53-38m-29 42 47-40m-23 40 38-39m-14 35 29-31m-6 24 19-24" stroke="currentColor" opacity=".27"/>
+        <g stroke="currentColor" strokeLinejoin="round">
+          <path d="M58 60l43-25 43 25-43 26Z" fill="#123b55" strokeWidth="1.3"/>
+          <path d="M58 60v27l43 26 43-26V60m-43 26v27" fill="#15334a"/>
+          <path className="qw-art-piece" d="M66 34l35-20 35 20-35 21Z M66 34v7l35 21 35-21v-7m-35 21v7" fill="#2d6a87" strokeWidth="1.4"/>
+          <path d="M43 47V35h13m102 49v17h-15M43 87v14h13m102-54V35h-13" opacity=".66"/>
+          <path d="M169 35v64m-5-64h10m-10 64h10m-8-42h7m-7 20h7" opacity=".56"/>
+        </g>
+      </> : <>
+        <path d="M23 119c31 17 127 23 163-6M34 110c27 19 111 22 152 0" stroke="currentColor" opacity=".22"/>
+        <path d="M52 70q27-10 53 9 25-19 53-9v37q-28-4-53 11-27-14-53-11Z" fill="#593c35" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+        <path d="M105 80v38m-44-36q21-3 36 7m-36 3q21-2 36 6m16-9q14-10 35-7m-35 16q17-8 35-6" stroke="currentColor" opacity=".76" strokeLinecap="round"/>
+        <path className="qw-art-piece" d="m104 19 5 14 14 5-14 5-5 14-5-14-14-5 14-5Z" fill="currentColor"/>
+        <path d="m144 31 3 7 7 3-7 3-3 7-3-7-7-3 7-3Zm-76 4 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="currentColor" opacity=".66"/>
+        <circle cx="167" cy="60" r="2.5" fill="currentColor"/><circle cx="51" cy="56" r="2.5" fill="currentColor" opacity=".73"/>
+      </>}
+    </svg>
+  );
+}
+
 export default function Welcome({ workstationHref, juniorHref }: { workstationHref: string; juniorHref: string }) {
   const [hovered, setHovered] = useState<Direction | null>(null);
   const [focused, setFocused] = useState<Direction | null>(null);
-  const reactTo = focused ?? hovered;
+  const [paused, setPaused] = useState(false);
+
   return (
-    <main className="qw-shell" data-direction={reactTo ?? undefined}>
+    <main className="qw-shell" data-direction={focused ?? hovered ?? undefined} data-paused={paused || undefined}>
       <div className="qw-frame">
         <header className="qw-mast">
-          <span className="qw-brand"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><path d="M12 2.5 20.5 7.5v9L12 21.5l-8.5-5v-9Z" stroke="currentColor"/><path d="M4 8l8 4.5L20 8m-8 4.5v8.4" stroke="currentColor"/></svg> ADVIS <small>NCSC</small></span>
+          <Wordmark />
           <span className="qw-mast-caption">Explore · Experiment · Learn</span>
         </header>
         <div className="qw-main">
           <section className="qw-greeting" aria-labelledby="qw-title">
             <p className="qw-kicker">A welcome from Quark</p>
             <h1 id="qw-title">Welcome to ADVIS.<br/><span>What are we exploring today?</span></h1>
-            <p className="qw-intro">A science lab for big questions. A Junior world for curious beginners.</p>
+            <p className="qw-intro">Two worlds. Pick where you’d like to start.</p>
           </section>
           <figure className="qw-character">
             <Quark />
-            <figcaption><span/> QUARK <i/> <span className="qw-role">YOUR SCIENCE GUIDE</span></figcaption>
+            <figcaption><span/> Quark <i/> <span className="qw-role">Your science guide</span></figcaption>
           </figure>
           <nav className="qw-paths" aria-label="Choose an ADVIS workspace">
-            {paths.map(({ direction, index, name, description }) => (
+            {paths.map(({ direction, label, name, description, action }) => (
               <a key={direction} className={'qw-path qw-' + direction} href={direction === 'junior' ? juniorHref : workstationHref}
+                aria-labelledby={'qw-title-' + direction} aria-describedby={'qw-desc-' + direction}
                 onPointerEnter={event => { if (event.pointerType !== 'touch') setHovered(direction); }}
                 onPointerLeave={() => setHovered(null)} onFocus={() => setFocused(direction)} onBlur={() => setFocused(null)}>
-                <span className="qw-card-label">{index}<span>{direction === 'junior' ? 'PLAY & LEARN' : 'MODEL & SIMULATE'}</span></span>
-                <span className="qw-card-name">{name}</span>
-                <span className="qw-card-description">{description}</span>
-                <svg className="qw-arrow" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
+                <span className="qw-card-label">{label}</span>
+                <span className="qw-card-name" id={'qw-title-' + direction}>{name}</span>
+                <span className="qw-card-description" id={'qw-desc-' + direction}>{description}</span>
+                <span className="qw-action" aria-hidden="true">{action}
+                  <svg className="qw-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
+                </span>
+                <PortalArt direction={direction} />
               </a>
             ))}
           </nav>
         </div>
+        <footer className="qw-footer">
+          <button className="qw-pause" type="button" onClick={() => setPaused(value => !value)}>
+            {paused ? 'Resume motion' : 'Pause motion'}
+          </button>
+        </footer>
       </div>
     </main>
   );
