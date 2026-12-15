@@ -10,6 +10,20 @@
     <meta name="description" content="ADVIS (Aadyant's Visual Intelligence System) is a scientific visualization and engineering workstation created by Aadyant Bansal." />
     <meta property="og:title" content="ADVIS — Aadyant's Visual Intelligence System" />
     <meta property="og:description" content="An interactive scientific visualization and autonomous engineering construction workstation featuring real-time digital twins, non-contact diagnostics, procedural model synthesis, and spatial AI reasoning." />
+    <script>
+      // A reload always gets First Light, even when the previous referrer was internal.
+      // Same-entry links and history traversal use the lightweight route transition.
+      (function () {
+        var navigation = performance.getEntriesByType('navigation')[0];
+        var type = navigation ? navigation.type : performance.navigation && performance.navigation.type === 1 ? 'reload' : performance.navigation && performance.navigation.type === 2 ? 'back_forward' : 'navigate';
+        var internal = false;
+        try {
+          var from = new URL(document.referrer);
+          internal = from.origin === location.origin && from.pathname === location.pathname;
+        } catch {}
+        document.documentElement.dataset.advisIntroVariant = type !== 'reload' && (internal || type === 'back_forward') ? 'transition' : 'first-light';
+      })();
+    </script>
     <style>
       html, body, #root { margin: 0; width: 100%; height: 100%; min-height: 100%; background: #020617; color: #e2e8f0; }
       #advis-startup-fallback[hidden] { display: none; }
@@ -39,6 +53,12 @@
       #advis-intro-skip:hover { background:#1a304a; } #advis-intro-skip:focus-visible { outline:2px solid #8fe6ff; outline-offset:3px; }
       #advis-intro:not([data-play]) .ai-guide, #advis-intro:not([data-play]) .ai-aperture, #advis-intro:not([data-play]) .ai-lock, #advis-intro:not([data-play]) .ai-latch, #advis-intro:not([data-play]) .ai-title { animation-play-state:paused; }
       #advis-intro[data-exit] { pointer-events:none; animation:advis-intro-exit .21s ease-in both; }
+      #advis-intro .ai-compact { display:none; }
+      html[data-advis-intro-variant="transition"] #advis-intro { background:#020617; }
+      html[data-advis-intro-variant="transition"] #advis-intro .ai-plate { display:none; }
+      html[data-advis-intro-variant="transition"] #advis-intro .ai-compact { display:grid; place-items:center; gap:10px; color:#a9d7f1; font:600 11px/1.4 ui-monospace,monospace; letter-spacing:.18em; }
+      html[data-advis-intro-variant="transition"] #advis-intro[data-exit] { animation:advis-route-exit .16s cubic-bezier(.23,1,.32,1) both; }
+      @keyframes advis-route-exit { to{opacity:0} }
       @keyframes advis-intro-grid { from{opacity:0;transform:scale(1.18)} to{opacity:1;transform:none} }
       @keyframes advis-intro-lock { from{opacity:0;transform:rotate(-38deg) scale(1.27)} to{opacity:1;transform:none} }
       @keyframes advis-intro-ignite { from{opacity:0;transform:scale(.77)} to{opacity:1;transform:none} }
@@ -76,6 +96,10 @@
         </div>
         <div class="ai-meta ai-bottom"><span>ENGINEERING / SCIENCE / LEARNING</span><span>SPATIAL INTELLIGENCE</span></div>
       </div>
+      <div class="ai-compact" aria-hidden="true">
+        <svg width="38" height="38" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="24" cy="24" r="17" opacity=".35"/><ellipse cx="24" cy="24" rx="19" ry="8" transform="rotate(-32 24 24)"/><ellipse cx="24" cy="24" rx="19" ry="8" transform="rotate(32 24 24)" opacity=".65"/><circle cx="24" cy="24" r="4" fill="#9de9ff" stroke="none"/></svg>
+        <span>ADVIS</span>
+      </div>
       <button id="advis-intro-skip" type="button">Skip intro <span aria-hidden="true">· ESC</span></button>
     </div>
     <main id="advis-startup-fallback" role="alert" hidden>
@@ -92,13 +116,14 @@
         var intro = document.getElementById('advis-intro');
         var appRoot = document.getElementById('root');
         var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-        // Every document opening, including reloads of any entry mode, gets First Light.
-        // Start the clock after a paint opportunity instead of during HTML parsing.
+        var compact = document.documentElement.dataset.advisIntroVariant === 'transition';
+        // Route navigation has no minimum hold; First Light retains its painted sequence.
         var timer = 0;
         var exitTimer = 0;
         var active = true;
-        var sequenceFinished = false;
-        var frame = requestAnimationFrame(function () {
+        var sequenceFinished = compact;
+        var frame = 0;
+        if (!compact) frame = requestAnimationFrame(function () {
           frame = requestAnimationFrame(function () {
             if (!active) return;
             intro.setAttribute('data-play', '');
@@ -125,7 +150,7 @@
           if (!immediate && !motion.matches && !moveFocus) {
             intro.setAttribute('data-exit','');
             intro.inert = true;
-            exitTimer = window.setTimeout(function () { intro.hidden = true; }, 220);
+            exitTimer = window.setTimeout(function () { intro.hidden = true; }, compact ? 170 : 220);
           } else intro.hidden = true;
           if (moveFocus && window.__ADVIS_BOOT_RENDER_STARTED__) {
             appRoot.tabIndex = -1;

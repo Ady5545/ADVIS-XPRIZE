@@ -21,11 +21,13 @@ test('First Light hands off to Quark with two usable entry paths', async ({ page
   await page.keyboard.press('Tab');
   await expect(junior).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-advis-intro-variant', 'transition');
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'junior');
   await expect(page.getByTestId('junior-root')).toBeVisible();
   await page.goBack();
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'welcome');
   await workstation.click();
+  await expect(page.locator('html')).toHaveAttribute('data-advis-intro-variant', 'transition');
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'workstation');
 });
 
@@ -107,6 +109,7 @@ test('First Light plays on every Workstation entry and refresh and can be skippe
   await expect(intro).toBeHidden();
   await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
   await page.reload({ waitUntil: 'commit' });
+  await expect(page.locator('html')).toHaveAttribute('data-advis-intro-variant', 'first-light');
   await expect(intro).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(intro).toBeHidden();
@@ -133,6 +136,7 @@ test('refresh replays First Light and restores the selected V12 catalog model', 
   await expect.poll(() => page.evaluate(() => history.state?.advisWorkstationV1?.model)).toBe('v12_engine');
 
   await page.reload({ waitUntil: 'commit' });
+  await expect(page.locator('html')).toHaveAttribute('data-advis-intro-variant', 'first-light');
   await expect(page.locator('#advis-intro')).toBeVisible();
   await expect(page.locator('#advis-intro')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'workstation');
@@ -146,6 +150,7 @@ test('refreshing the welcome replays First Light without changing its entry', as
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'welcome');
   await expect(page.locator('#advis-intro')).toBeHidden();
   await page.reload({ waitUntil: 'commit' });
+  await expect(page.locator('html')).toHaveAttribute('data-advis-intro-variant', 'first-light');
   await expect(page.locator('#advis-intro')).toBeVisible();
   await expect(page.locator('#advis-intro')).toBeHidden();
   await expect(page.getByRole('heading', { name: /Welcome to ADVIS/ })).toBeVisible();
@@ -174,6 +179,34 @@ test('First Light remains visible during a slow entry, then releases the root on
     releaseModule();
     await expect(page.locator('#advis-intro')).toBeHidden();
     await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
+  } finally {
+    releaseModule();
+  }
+});
+
+test('internal navigation uses a compact handoff without a minimum intro hold', async ({ page }) => {
+  const shell = readFileSync('index.html', 'utf8');
+  let releaseModule!: () => void;
+  const gate = new Promise<void>(resolve => { releaseModule = resolve; });
+  await page.route('http://advis-entry.test/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/src/main.tsx') {
+      await gate;
+      return route.fulfill({ contentType: 'text/javascript', body: "window.__ADVIS_BOOT_RENDER_STARTED__ = true; document.dispatchEvent(new Event('advis:ready'));" });
+    }
+    if (!url.search) return route.fulfill({ contentType: 'text/html', body: '<a href="/?mode=workstation">Enter workspace</a>' });
+    return route.fulfill({ contentType: 'text/html', body: shell });
+  });
+  try {
+    await page.goto('http://advis-entry.test/');
+    await page.getByRole('link', { name: 'Enter workspace' }).click({ noWaitAfter: true });
+    await expect(page.locator('html')).toHaveAttribute('data-advis-intro-variant', 'transition');
+    await expect(page.locator('.ai-compact')).toBeVisible();
+    await expect(page.locator('.ai-plate')).toBeHidden();
+    await expect(page.locator('#advis-intro')).not.toHaveAttribute('data-play', '');
+    releaseModule();
+    await expect(page.locator('#root')).not.toHaveAttribute('inert', '', { timeout: 1000 });
+    await expect(page.locator('#advis-intro')).toBeHidden({ timeout: 1000 });
   } finally {
     releaseModule();
   }
