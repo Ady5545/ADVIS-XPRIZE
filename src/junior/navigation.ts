@@ -37,7 +37,7 @@ const SWITCH_DIALOG = `
       <div class="ajs-notice" id="advis-junior-switch-notice"><strong>Before you switch</strong><span>Save any unfinished models first.</span></div>
       <form method="dialog" class="ajs-actions">
         <button type="submit" value="stay" autofocus>Stay here</button>
-        <button type="submit" value="junior">Open Junior <span aria-hidden="true">↗</span></button>
+        <button type="submit" value="junior">Open Junior <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-2px;margin-left:3px" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 9.5 9 3M4 3h5v5"/></svg></button>
       </form>
     </div>
   </div>`;
