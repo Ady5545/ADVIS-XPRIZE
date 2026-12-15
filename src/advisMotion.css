@@ -19,7 +19,7 @@
 
   button:focus-visible,
   [role="button"]:focus-visible {
-    outline: 2px solid rgba(255, 49, 95, 0.9);
+    outline: 2px solid rgba(246, 194, 166, 0.9);
     outline-offset: 3px;
   }
 }
@@ -37,7 +37,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(90deg, rgba(226, 2, 70, 0.18), transparent 72%);
+  background: linear-gradient(90deg, rgba(205, 143, 117, 0.18), transparent 72%);
   opacity: 0;
   transform: translateX(-12px);
   transition: opacity var(--advis-motion-normal) var(--advis-ease-standard),
@@ -62,12 +62,12 @@
 
   .advis-nav-link:hover svg {
     transform: translateX(2px) scale(1.06);
-    filter: drop-shadow(0 0 6px rgba(255, 49, 95, 0.28));
+    filter: drop-shadow(0 0 6px rgba(246, 194, 166, 0.28));
   }
 }
 
 .advis-nav-link[aria-current="page"] svg {
-  filter: drop-shadow(0 0 7px rgba(255, 49, 95, 0.34));
+  filter: drop-shadow(0 0 7px rgba(246, 194, 166, 0.34));
 }
 
 /* A quiet entrance used by environment-level surfaces. */

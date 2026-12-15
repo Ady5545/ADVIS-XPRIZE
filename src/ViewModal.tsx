@@ -682,7 +682,7 @@ export function ViewModal({
       case 'about':
         return (
           <div className="flex max-h-[72vh] flex-col gap-6 overflow-y-auto pr-1 text-slate-200 custom-scrollbar">
-            <section className="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-[#533d49] via-[#444650] to-[#3d3e48] p-6 sm:p-8">
+            <section className="relative overflow-hidden rounded-2xl border border-rose-500/20 bg-gradient-to-br from-[#76534a] via-[#594641] to-[#51403b] p-6 sm:p-8">
               <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full border border-rose-500/10" />
               <div className="pointer-events-none absolute -right-2 -top-6 h-36 w-36 rounded-full border border-rose-500/10" />
               <div className="relative max-w-3xl">
@@ -720,7 +720,7 @@ export function ViewModal({
               <div className="mt-2 text-xl font-semibold text-white">Aadyant's Visual Intelligence System</div>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">ADVIS takes its name from its creator, Aadyant, and the idea at its centre: using visual intelligence to make complex subjects easier to understand and explore.</p>
             </section>
-            <section className="flex flex-col gap-3 rounded-2xl border border-rose-500/20 bg-[#4f3e49] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <section className="flex flex-col gap-3 rounded-2xl border border-rose-500/20 bg-[#6a4c44] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <div>
                 <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-rose-300">Created by</div>
                 <h4 className="mt-2 text-xl font-semibold text-white">Aadyant Bansal</h4>

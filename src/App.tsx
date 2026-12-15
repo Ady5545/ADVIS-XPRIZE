@@ -395,7 +395,7 @@ function AppContent() {
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [hologramIntensity, setHologramIntensity] = useState(1);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [themeColor, setThemeColor] = useState('#e20246');
+  const [themeColor, setThemeColor] = useState('#a05243');
   const [speechRate, setSpeechRate] = useState(1.05);
 
   const sessionMolecule = useSessionMolecule();
@@ -2211,8 +2211,8 @@ function AppContent() {
             transition={{ duration: 0.42, times: [0, 0.3, 1], ease: [0.16, 1, 0.3, 1] }}
             style={{
               background: environmentTransition === 'exit'
-                ? 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.08) 0%, rgba(53,54,63,0.48) 72%, rgba(53,54,63,0.1) 100%)'
-                : 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.12) 0%, rgba(53,54,63,0.40) 68%, rgba(53,54,63,0.08) 100%)',
+                ? 'radial-gradient(ellipse at 50% 50%, rgba(205,143,117,0.08) 0%, rgba(73,58,54,0.48) 72%, rgba(73,58,54,0.1) 100%)'
+                : 'radial-gradient(ellipse at 50% 50%, rgba(205,143,117,0.12) 0%, rgba(73,58,54,0.40) 68%, rgba(73,58,54,0.08) 100%)',
             }}
           >
             <motion.div
@@ -2221,7 +2221,7 @@ function AppContent() {
               animate={{ scale: [0.88, 1.04, 1.12], opacity: [0, 0.24, 0] }}
               transition={{ duration: 0.42, times: [0, 0.3, 1], ease: [0.16, 1, 0.3, 1] }}
               style={{
-                background: 'radial-gradient(circle at 50% 50%, transparent 20%, rgba(226,2,70,0.18) 48%, transparent 72%)',
+                background: 'radial-gradient(circle at 50% 50%, transparent 20%, rgba(205,143,117,0.18) 48%, transparent 72%)',
               }}
             />
           </motion.div>
@@ -2312,7 +2312,7 @@ function AppContent() {
             isSpatial={isSpatial}
             isHome={!currentSpatialObject && !activeLearningSession && !sessionMolecule.isSessionActive}
           />
-          {isEngineeringMode && <color attach="background" args={['#3d3e48']} />}
+          {isEngineeringMode && <color attach="background" args={['#51403b']} />}
           {!isEngineeringMode && (
             <HologramCore
               systemState={systemState}
