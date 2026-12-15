@@ -10,20 +10,84 @@
     <meta name="description" content="ADVIS (Aadyant's Visual Intelligence System) is a scientific visualization and engineering workstation created by Aadyant Bansal." />
     <meta property="og:title" content="ADVIS — Aadyant's Visual Intelligence System" />
     <meta property="og:description" content="An interactive scientific visualization and autonomous engineering construction workstation featuring real-time digital twins, non-contact diagnostics, procedural model synthesis, and spatial AI reasoning." />
+    <script>
+      window.addEventListener("error", function advisCatchEarlyAsset(event) {
+        var el = event.target;
+        if (document.getElementById("advis-startup-fallback") || !el) return;
+        if (el.tagName === "SCRIPT" || (el.tagName === "LINK" && el.rel === "stylesheet")) {
+          window.__ADVIS_EARLY_ASSET_FAILURE__ = el.src || el.href || "A startup asset";
+        }
+      }, true);
+    </script>
     <style>
       html, body, #root { width: 100%; height: 100%; min-height: 100%; margin: 0; background: #020617; color: #e2e8f0; }
       #advis-startup-fallback { position: fixed; inset: 0; z-index: 999999; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; background: radial-gradient(ellipse at center, #0c2236 0%, #020617 68%); color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-align: center; }
       #advis-startup-panel { width: min(100%, 620px); }
-      #advis-startup-orb { width: 58px; height: 58px; margin: 0 auto 24px; border-radius: 50%; border: 2px solid rgba(34,211,238,.35); border-top-color: #22d3ee; box-shadow: 0 0 28px rgba(34,211,238,.22); animation: advis-spin 1.5s linear infinite; }
+      #advis-startup-orb { width: 58px; height: 58px; margin: 0 auto 24px; border-radius: 50%; border: 2px solid rgba(34,211,238,.35); border-top-color: #22d3ee; box-shadow: 0 0 28px rgba(34,211,238,.22);  }
       #advis-startup-title { margin: 0 0 12px; font-size: clamp(22px, 4vw, 30px); letter-spacing: .18em; font-weight: 700; color: #67e8f9; }
       #advis-startup-detail { margin: 0 auto; max-width: 560px; color: #b6c7d9; font-family: ui-sans-serif, system-ui, sans-serif; line-height: 1.6; overflow-wrap: anywhere; }
       #advis-startup-subtitle { margin-top: 18px; color: #7895ac; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
-      @keyframes advis-spin { to { transform: rotate(360deg); } }
-      @media (prefers-reduced-motion: reduce) { #advis-startup-orb { animation: none; } }
+
+      #advis-intro[hidden], #advis-startup-fallback[hidden] { display:none; }
+      #advis-intro { position:fixed; inset:0; z-index:1000000; display:grid; place-items:center; isolation:isolate; overflow:hidden; background:radial-gradient(ellipse at 50% 46%,#142e4b 0%,#080f26 36%,#030612 73%); color:#eaf8ff; }
+      #advis-intro .ai-plate { position:relative; display:grid; place-items:center; width:calc(100% - clamp(28px,11vw,148px)); height:calc(100% - clamp(76px,13vh,124px)); margin-bottom:25px; }
+      #advis-intro .ai-plate::before { content:''; position:absolute; inset:0; pointer-events:none; background-image:linear-gradient(#719bc319 1px,transparent 1px),linear-gradient(90deg,#719bc319 1px,transparent 1px); background-size:42px 42px; mask-image:radial-gradient(ellipse at 50% 43%,#000 3%,transparent 77%); }
+      .ai-corner { position:absolute; width:23px; height:23px; border:0 solid #78badc88; }
+      .ai-tl { top:0; left:0; border-top-width:1px; border-left-width:1px; }.ai-tr { top:0; right:0; border-top-width:1px; border-right-width:1px; }.ai-bl { bottom:0; left:0; border-bottom-width:1px; border-left-width:1px; }.ai-br { bottom:0; right:0; border-bottom-width:1px; border-right-width:1px; }
+      .ai-meta { position:absolute; top:12px; inset-inline:16px; display:flex; justify-content:space-between; gap:12px; font:700 10px/1.4 ui-monospace,monospace; letter-spacing:.17em; color:#a9c9dd; }
+      .ai-bottom { top:auto; bottom:12px; color:#83a8c6; }
+      .ai-lockup { position:relative; display:grid; grid-template-rows:auto auto; place-items:center; text-align:center; gap:8px; }
+      .ai-core { display:block; width:min(64vw,38vh,355px); height:auto; overflow:visible; }
+      .ai-core g { transform-box:view-box; transform-origin:center; }
+      .ai-guide { animation:advis-intro-grid .52s ease-out both; }
+      .ai-aperture { animation:advis-intro-lock .76s cubic-bezier(.14,.74,.25,1) .08s both; }
+      .ai-lock,.ai-latch { animation:advis-intro-ignite .48s cubic-bezier(.16,.72,.28,1) .36s both; }
+      .ai-title { display:grid; justify-items:center; gap:13px; animation:advis-intro-title .52s cubic-bezier(.2,.74,.27,1) .68s both; }
+      .ai-title span { font:750 clamp(39px,9.5vw,104px)/.88 ui-sans-serif,system-ui,sans-serif; letter-spacing:.17em; padding-left:.17em; color:#eff8ff; text-shadow:0 0 28px #49b6ff5c; }
+      .ai-title small { color:#a9d7f1; font:650 clamp(8px,2.2vw,11px)/1.4 ui-monospace,monospace; letter-spacing:.22em; }
+      #advis-intro-skip { position:absolute; inset:auto clamp(13px,5vw,72px) 10px auto; border:1px solid #4b7697; padding:8px 13px; min-height:44px; border-radius:8px; background:#0c172a; color:#d5eaff; font:600 12px ui-monospace,monospace; cursor:pointer; }
+      #advis-intro-skip span { color:#8dacce; }
+      #advis-intro-skip:hover { background:#1a304a; } #advis-intro-skip:focus-visible { outline:2px solid #8fe6ff; outline-offset:3px; }
+      #advis-intro[data-exit] { pointer-events:none; animation:advis-intro-exit .21s ease-in both; }
+      @keyframes advis-intro-grid { from{opacity:0;transform:scale(1.18)} to{opacity:1;transform:none} }
+      @keyframes advis-intro-lock { from{opacity:0;transform:rotate(-38deg) scale(1.27)} to{opacity:1;transform:none} }
+      @keyframes advis-intro-ignite { from{opacity:0;transform:scale(.77)} to{opacity:1;transform:none} }
+      @keyframes advis-intro-title { from{opacity:0;transform:translateY(9px)} to{opacity:1;transform:none} }
+      @keyframes advis-intro-exit { to{opacity:0;transform:scale(1.025)} }
+      @media (max-width:570px) { .ai-meta span + span { display:none; } .ai-meta { font-size:9px; letter-spacing:.11em; } .ai-title { gap:9px; } }
+      @media (max-height:480px) { .ai-core { width:min(54vw,37vh); } .ai-title span { font-size:clamp(27px,10vh,46px); } }
+      @media (prefers-reduced-motion: reduce) { #advis-intro *,#advis-intro[data-exit] { animation:none!important; } }
     </style>
   </head>
   <body>
-    <div id="root">
+    <div id="root"></div>
+  <div id="advis-intro" hidden aria-label="ADVIS opening sequence">
+      <div class="ai-plate" aria-hidden="true">
+        <div class="ai-corner ai-tl"></div><div class="ai-corner ai-tr"></div><div class="ai-corner ai-bl"></div><div class="ai-corner ai-br"></div>
+        <div class="ai-meta"><span>ADVIS / WORKSTATION</span><span>01 / SPATIAL SYSTEM</span></div>
+        <div class="ai-lockup">
+          <svg class="ai-core" viewBox="0 0 360 360" fill="none">
+            <defs>
+              <radialGradient id="ai-core-glow"><stop offset="0%" stop-color="#c9f7ff"/><stop offset="27%" stop-color="#75c8ff"/><stop offset="63%" stop-color="#203d82"/><stop offset="100%" stop-color="#0b1228"/></radialGradient>
+              <radialGradient id="ai-halo"><stop stop-color="#55b8ff" stop-opacity=".36"/><stop offset="100%" stop-color="#55b8ff" stop-opacity="0"/></radialGradient>
+              <clipPath id="ai-core-clip"><circle cx="180" cy="180" r="48"/></clipPath>
+            </defs>
+            <g class="ai-guide" stroke="#78a8c4"><path d="M180 0v360M0 180h360" opacity=".35"/><circle cx="180" cy="180" r="140" opacity=".23"/><circle cx="180" cy="180" r="121" opacity=".28" stroke-dasharray="2 6"/><path d="M180 17v9" transform="rotate(0 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(10 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(20 180 180)" opacity="0.28"/><path d="M180 17v9" transform="rotate(30 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(40 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(50 180 180)" opacity="0.28"/><path d="M180 17v9" transform="rotate(60 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(70 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(80 180 180)" opacity="0.28"/><path d="M180 17v9" transform="rotate(90 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(100 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(110 180 180)" opacity="0.28"/><path d="M180 17v9" transform="rotate(120 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(130 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(140 180 180)" opacity="0.28"/><path d="M180 17v9" transform="rotate(150 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(160 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(170 180 180)" opacity="0.28"/><path d="M180 17v9" transform="rotate(180 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(190 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(200 180 180)" opacity="0.28"/><path d="M180 17v9" transform="rotate(210 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(220 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(230 180 180)" opacity="0.28"/><path d="M180 17v9" transform="rotate(240 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(250 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(260 180 180)" opacity="0.28"/><path d="M180 17v9" transform="rotate(270 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(280 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(290 180 180)" opacity="0.28"/><path d="M180 17v9" transform="rotate(300 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(310 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(320 180 180)" opacity="0.28"/><path d="M180 17v9" transform="rotate(330 180 180)" opacity="0.75"/><path d="M180 17v4" transform="rotate(340 180 180)" opacity="0.28"/><path d="M180 17v4" transform="rotate(350 180 180)" opacity="0.28"/></g>
+            <g class="ai-aperture" stroke="#94d8ff" stroke-width="1.7"><path d="M43 153a140 140 0 0 1 109-110m56 0a140 140 0 0 1 109 110m0 54a140 140 0 0 1-109 110m-56 0A140 140 0 0 1 43 207"/><path d="M74 129l-9-8m221 8 9-8m-9 110 9 8m-221-8-9 8" opacity=".55"/><circle cx="180" cy="180" r="102" opacity=".47" stroke-dasharray="77 18 12 53"/></g>
+            <g class="ai-lock"><path d="M180 81l85 49v100l-85 49-85-49V130l85-49Z" stroke="#80c6f6" opacity=".5"/><path d="M180 81v23m85 26-21 12m21 88-21-12m-64 61v-23m-85-26 21-12m-21-88 21 12" stroke="#b1edff" stroke-width="1.6"/>
+            <circle cx="180" cy="180" r="86" fill="url(#ai-halo)"/>
+            <g stroke="#78c4eb" opacity=".4"><ellipse cx="180" cy="180" rx="75" ry="26" transform="rotate(32 180 180)"/><ellipse cx="180" cy="180" rx="75" ry="30" transform="rotate(-27 180 180)"/></g>
+            <circle cx="180" cy="180" r="48" fill="url(#ai-core-glow)" stroke="#b6efff" stroke-width="1.4"/>
+            <g clip-path="url(#ai-core-clip)" stroke="#baf1ff" opacity=".55"><ellipse cx="180" cy="180" rx="48" ry="18" transform="rotate(-27 180 180)"/><ellipse cx="180" cy="180" rx="48" ry="34" transform="rotate(-27 180 180)"/><ellipse cx="180" cy="180" rx="18" ry="48" transform="rotate(-27 180 180)"/><path d="M135 201l90-42"/></g>
+            </g>
+            <g class="ai-latch" fill="#f1ad84"><circle cx="43" cy="180" r="2.7"/><circle cx="317" cy="180" r="2.7"/><path d="M176 28h8v2h-8zm0 302h8v2h-8z"/></g>
+          </svg>
+          <div class="ai-title"><span>A.D.V.I.S.</span><small>ONE CORE. EVERY SCIENTIFIC WORLD.</small></div>
+        </div>
+        <div class="ai-meta ai-bottom"><span>ENGINEERING / SCIENCE / LEARNING</span><span>SPATIAL INTELLIGENCE</span></div>
+      </div>
+      <button id="advis-intro-skip" type="button">Skip intro <span aria-hidden="true">· ESC</span></button>
+    </div>
       <main id="advis-startup-fallback" role="status" aria-live="polite">
         <div id="advis-startup-panel">
           <div id="advis-startup-orb" aria-hidden="true"></div>
@@ -32,14 +96,70 @@
           <p id="advis-startup-subtitle">Spatial systems · Engineering models · Scientific learning</p>
         </div>
       </main>
-    </div>
     <script>
       (function () {
+        var fallback = document.getElementById('advis-startup-fallback');
+        var intro = document.getElementById('advis-intro');
+        var appRoot = document.getElementById('root');
+        var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var query = new URLSearchParams(location.search);
+        var isWorkstation = query.get('junior') !== '1' && query.get('mode') !== 'home' && query.get('mode') !== 'learn';
+        var first = true;
+        try { first = sessionStorage.getItem('advis-intro-seen-v1') !== '1'; } catch {}
+        var timer = 0;
+        var exitTimer = 0;
+        var active = first && isWorkstation && !motion.matches;
+        if (active) {
+          try { sessionStorage.setItem('advis-intro-seen-v1', '1'); } catch {}
+          intro.hidden = false;
+          appRoot.inert = true;
+          timer = window.setTimeout(function () { dismissIntro(!window.__ADVIS_BOOT_RENDER_STARTED__); }, 1370);
+        }
+
+        function dismissIntro(immediate) {
+          if (!active) {
+            if (immediate && !intro.hidden) {
+              window.clearTimeout(exitTimer);
+              intro.hidden = true;
+            }
+            return;
+          }
+          active = false;
+          window.clearTimeout(timer);
+          var moveFocus = intro.contains(document.activeElement);
+          appRoot.inert = false;
+          if (!immediate && !motion.matches && !moveFocus) {
+            intro.setAttribute('data-exit','');
+            intro.inert = true;
+            exitTimer = window.setTimeout(function () { intro.hidden = true; }, 220);
+          } else intro.hidden = true;
+          if (moveFocus && window.__ADVIS_BOOT_RENDER_STARTED__) {
+            appRoot.tabIndex = -1;
+            appRoot.focus({preventScroll:true});
+          }
+        }
+
+        document.getElementById('advis-intro-skip').addEventListener('click', function () { dismissIntro(true); });
+        document.addEventListener('keydown', function (event) {
+          if (active && event.key === 'Escape') { event.preventDefault(); dismissIntro(true); }
+        });
+        motion.addEventListener('change', function (event) { if (event.matches) dismissIntro(true); });
+
+        // Ready sets this attribute after the selected React entry commits.
+        var readyObserver = new MutationObserver(function () {
+          if (!window.__ADVIS_BOOT_RENDER_STARTED__) return;
+          fallback.hidden = true;
+          readyObserver.disconnect();
+        });
+        readyObserver.observe(document.documentElement, {attributes:true, attributeFilter:['data-advis-entry']});
+
         function showStartupFailure(title, detail) {
           if (window.__ADVIS_BOOT_RENDER_STARTED__) return;
-          var root = document.getElementById('root');
-          if (!root) return;
-          root.replaceChildren();
+          dismissIntro(true);
+          readyObserver.disconnect();
+          fallback.remove();
+          var failure = document.getElementById('advis-startup-fallback');
+          if (failure) failure.remove();
           var screen = document.createElement('main');
           screen.id = 'advis-startup-fallback';
           screen.setAttribute('role', 'alert');
@@ -59,7 +179,7 @@
           hint.textContent = 'Reload the page after the deployment finishes';
           panel.append(orb, heading, message, hint);
           screen.appendChild(panel);
-          root.appendChild(screen);
+          document.body.appendChild(screen);
           orb.style.animation = 'none';
           orb.style.borderColor = '#fb7185';
         }
@@ -87,6 +207,10 @@
           var reason = event.reason && (event.reason.message || String(event.reason));
           showStartupFailure('A.D.V.I.S. could not start', reason || 'A startup module rejected before the workspace mounted.');
         });
+
+        if (window.__ADVIS_EARLY_ASSET_FAILURE__) {
+          showStartupFailure('A.D.V.I.S. asset failed to load', 'Could not load: ' + window.__ADVIS_EARLY_ASSET_FAILURE__);
+        }
 
         window.setTimeout(function () {
           if (!window.__ADVIS_BOOT_RENDER_STARTED__) {
