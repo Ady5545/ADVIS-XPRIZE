@@ -1227,3 +1227,16 @@ Local main f178734 with the existing Junior edits. The owner requested a shared 
 Local checks passed for npm run test:junior, TypeScript, VERCEL=1 npm run build and final Vite builds at both bases. System Chromium with a temporary Playwright config and direct server.js gave 13/15 initially. Scoped solo feedback spacing fixed the projector failure. Both projector tests and updated counting passed on rerun. The 390px navigation timeout passed in isolation. Warmed offline reload, resume and completion passed at both bases with system Chromium.
 
 Review the working design and draft language before adoption. WebKit, physical devices, educator review and classroom readiness remain open. No publication or deployment.
+
+## Message 58 — Dot (2026-12-15) — Junior discovery redesign, Young Quark and hands-on learning
+
+- **Scope:** ADVIS Junior on the XPRIZE demo. The adult welcome, Aqua Line, unrelated projects, learner storage format and classroom privacy boundaries are unchanged.
+- **Discovery and identity:** `dc6f697` replaced the original Junior hero and icon tiles with illustrated Maths/Story worlds, activity ribbons and an object-first practice layout. `8f02f4e` replaced the gold Spark in Junior with Young Quark (robot visor, capsule eyes, and orbit), reused the geometric ADVIS wordmark, kept soft Junior lettering, and added pastels. Small classroom and practice mascot variants stay quiet.
+- **All five hands-on improvements on main:** `7d301e0`. See [Hands-on learning plan](docs/junior/HANDS_ON_LEARNING_PLAN.md).
+  1. **Which has more?**: the optional hint models one pair and lets learners match counters by tap or keyboard. It does not choose the answer, advance, or write progress.
+  2. **First, next, last**: use tap-to-order picture cards for the guided and independent retell stages, with retry and a deliberate show-order option. Original answer and lesson progression actions remain separate.
+  3. **Continue first**: show a saved solo activity and its exact next step above the worlds; first visits still lead with the world choices. Classroom receives no solo progress controls.
+  4. **Projector mode**: explicit fullscreen with a full-window fallback; Reveal and Next remain teacher-controlled; teacher preparation is not projected, and finishing exits fullscreen.
+  5. **Finish**: name an authored learning strategy, add a brief Young Quark celebration with reduced-motion support, and retain the off-screen activity and replay.
+- **Verification for `7d301e0`:** TypeScript, authored Junior content/storage checks, and production Vite build passed. Fourteen focused Chromium tests passed against the final production assets, including the three native/denied/unsupported fullscreen cases, keyboard pairing and Story retry, 360px entry, resume, and concealed teacher notes. The separate earlier redesign verified warmed offline use on both base paths; that is not cold-offline support.
+- **Open evidence:** this is the existing Grade 1 English prototype, not independent educator validation or a classroom-readiness claim. No physical Mac/iPad or full hosted CI sign-off is claimed for this pass.
