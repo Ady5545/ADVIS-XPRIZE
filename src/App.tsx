@@ -2191,7 +2191,7 @@ function AppContent() {
 
   return (
     <GestureProvider handTracking={handTracking} isSpatial={isSpatial}>
-      <div ref={containerRef} className={`relative w-screen h-screen overflow-hidden font-sans transition-colors duration-500 ${isEngineeringMode ? 'bg-[#101013] text-slate-900 selection:bg-red-500/20' : 'bg-[#080809] text-slate-800 selection:bg-red-500/20'}`}>
+      <div ref={containerRef} className={`relative w-screen h-screen overflow-hidden font-sans transition-colors duration-500 ${isEngineeringMode ? 'bg-[var(--advis-canvas-raised)] text-slate-900 selection:bg-red-500/20' : 'bg-[var(--advis-canvas)] text-slate-800 selection:bg-red-500/20'}`}>
       {isSpatial && voiceError && (
         <div role="status" className="advis-dock-voice-error fixed right-4 top-4 z-[40] max-w-[min(22rem,calc(100vw-2rem))] pointer-events-none">
           {voiceError}
@@ -2211,8 +2211,8 @@ function AppContent() {
             transition={{ duration: 0.42, times: [0, 0.3, 1], ease: [0.16, 1, 0.3, 1] }}
             style={{
               background: environmentTransition === 'exit'
-                ? 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.08) 0%, rgba(7,7,9,0.68) 72%, rgba(7,7,9,0.1) 100%)'
-                : 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.12) 0%, rgba(7,7,9,0.58) 68%, rgba(7,7,9,0.08) 100%)',
+                ? 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.08) 0%, rgba(53,54,63,0.48) 72%, rgba(53,54,63,0.1) 100%)'
+                : 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.12) 0%, rgba(53,54,63,0.40) 68%, rgba(53,54,63,0.08) 100%)',
             }}
           >
             <motion.div
@@ -2312,7 +2312,7 @@ function AppContent() {
             isSpatial={isSpatial}
             isHome={!currentSpatialObject && !activeLearningSession && !sessionMolecule.isSessionActive}
           />
-          {isEngineeringMode && <color attach="background" args={['#101013']} />}
+          {isEngineeringMode && <color attach="background" args={['#3d3e48']} />}
           {!isEngineeringMode && (
             <HologramCore
               systemState={systemState}

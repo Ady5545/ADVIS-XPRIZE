@@ -26,8 +26,8 @@ export function Background({ active, systemState, themeColor = '#e20246' }: { ac
       const w = canvas.width;
       const h = canvas.height;
 
-      // 1. Deep industrial-black canvas with restrained Rittal-red atmosphere.
-      ctx.fillStyle = '#080809';
+      // 1. Lifted graphite canvas with restrained Rittal-red atmosphere.
+      ctx.fillStyle = '#35363f';
       ctx.fillRect(0, 0, w, h);
 
       // 2. Subtle Radial Gradient with Soft Lighting Center
@@ -36,14 +36,14 @@ export function Background({ active, systemState, themeColor = '#e20246' }: { ac
         w / 2, h * 0.5, Math.max(w, h) * 0.85
       );
       if (systemState === 'ERROR') {
-        bgGrad.addColorStop(0, 'rgba(110, 0, 35, 0.46)');
-        bgGrad.addColorStop(0.5, 'rgba(35, 8, 17, 0.92)');
-        bgGrad.addColorStop(1, '#080809');
+        bgGrad.addColorStop(0, 'rgba(150, 38, 73, 0.46)');
+        bgGrad.addColorStop(0.5, 'rgba(91, 45, 60, 0.86)');
+        bgGrad.addColorStop(1, '#35363f');
       } else {
-        bgGrad.addColorStop(0, 'rgba(226, 2, 70, 0.19)'); // Rittal red focal glow
-        bgGrad.addColorStop(0.34, 'rgba(74, 9, 26, 0.38)');
-        bgGrad.addColorStop(0.68, 'rgba(19, 13, 16, 0.92)');
-        bgGrad.addColorStop(1, '#080809');
+        bgGrad.addColorStop(0, 'rgba(226, 2, 70, 0.22)'); // Rittal red focal glow
+        bgGrad.addColorStop(0.34, 'rgba(112, 49, 71, 0.42)');
+        bgGrad.addColorStop(0.68, 'rgba(68, 51, 64, 0.75)');
+        bgGrad.addColorStop(1, '#35363f');
       }
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
@@ -53,7 +53,7 @@ export function Background({ active, systemState, themeColor = '#e20246' }: { ac
       ctx.lineWidth = 1;
       ctx.strokeStyle = systemState === 'ERROR' 
         ? 'rgba(239, 68, 68, 0.025)' 
-        : 'rgba(226, 2, 70, 0.12)'; // Very faint cyan-slate grid
+        : 'rgba(226, 2, 70, 0.12)'; // Faint signal-red grid
 
       ctx.beginPath();
       for (let x = 0; x < w; x += gridSize) {
@@ -101,13 +101,13 @@ export function Background({ active, systemState, themeColor = '#e20246' }: { ac
       }
       ctx.shadowBlur = 0;
 
-      // 5. Carbon-black vignette preserves contrast around the illuminated Core.
+      // 5. Soft graphite vignette preserves contrast around the illuminated Core.
       const vignette = ctx.createRadialGradient(
         w / 2, h / 2, h * 0.35,
         w / 2, h / 2, Math.max(w, h) * 0.75
       );
       vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      vignette.addColorStop(1, 'rgba(0, 4, 13, 0.46)');
+      vignette.addColorStop(1, 'rgba(24, 23, 35, 0.20)');
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, w, h);
 
