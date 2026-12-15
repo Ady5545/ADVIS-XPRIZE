@@ -284,3 +284,8 @@
 @media (max-width: 620px) {
   .pattern-inspection label { min-height: 44px; }
 }
+
+/* Shared material on the studio chrome, not on fabric samples or pattern drawings. */
+.pattern-topbar,.pattern-rail,.pattern-viewbar,.pattern-canvas-footer,.pattern-preview-controls { background-image:var(--advis-frost-grain),var(--advis-frost-light); }
+.pattern-topbar { box-shadow:var(--advis-depth-card); }
+.pattern-style-option:not([data-selected="true"]),.pattern-studio .advis-button:not(.pattern-primary):not([aria-pressed="true"]) { box-shadow:var(--advis-depth-control),var(--advis-glass-edge); }

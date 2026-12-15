@@ -175,7 +175,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
       <AudioSpectrumBar audioLevel={audioLevel} systemState={systemState} />
             <div className="flex justify-between items-center mt-2 px-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-[10px] font-mono tracking-widest">
-          <div className="flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
+          <div className="advis-dock-chip flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
              {systemState === 'ONLINE' && <><div className={`w-1.5 h-1.5 rounded-full ${micEnabled ? 'bg-cyan-400 animate-pulse' : 'bg-slate-500'}`}></div><span className="text-slate-300">{micEnabled ? 'WAKE WORD ARMED' : 'MIC OFF'}</span></>}
              {systemState === 'LISTENING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(0,125,166,0.45)] animate-pulse"></div><span className="text-blue-700 font-bold">SAY COMMAND...</span></>}
              {systemState === 'THINKING' && <><div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-bounce"></div><span className="text-amber-700">PROCESSING...</span></>}
@@ -187,7 +187,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
              {systemState === 'CONNECTING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-800"></div><span className="text-cyan-800">CONNECTING...</span></>}
           </div>
           {handTracking && handTracking.state !== 'OFF' && (
-            <div className="flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
+            <div className="advis-dock-chip flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
               {handTracking.state === 'SEARCHING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-600 animate-pulse"></div><span className="text-cyan-600">VISION: SEARCHING</span></>}
               {handTracking.state === 'TRACKING' && (
                 <>
@@ -204,7 +204,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
 
         <button type="button" aria-label="Open settings" title="Open settings"
           onClick={() => setView('settings')}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-700"
+          className="advis-dock-settings flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-700"
         >
           <Settings size={16} />
         </button>

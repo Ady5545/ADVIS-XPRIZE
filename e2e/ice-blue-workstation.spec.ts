@@ -47,3 +47,21 @@ test('rendered Core stays blue and has bright ice highlights', async ({ page }) 
   // Retain detail rather than letting the center become a clipped white disk.
   expect(pixels.white).toBeLessThan(0.70);
 });
+
+
+test('snow-white explorer and dock use textured material with directional depth', async ({ page }) => {
+  await page.goto('/?mode=workstation');
+  await expect(page.locator('#advis-intro')).toBeHidden();
+  for (const selector of ['.advis-launchpad', '.advis-launchpad-card', '.advis-command-shell']) {
+    const surface = page.locator(selector).first();
+    await expect(surface).toBeVisible();
+    const material = await surface.evaluate(node => {
+      const css = getComputedStyle(node);
+      return { background: css.backgroundImage, shadow: css.boxShadow, edge: css.borderTopColor };
+    });
+    expect(material.background).toContain('data:image/svg+xml');
+    expect(material.background).toContain('linear-gradient');
+    expect(material.shadow).not.toBe('none');
+    expect(material.edge).toBe('rgb(255, 255, 255)');
+  }
+});

@@ -16,3 +16,6 @@ Reference remains the full 1648×928 workstation, not the mountain concept. Reta
 
 ## White consistency and orb exposure
 Lower the main shader's linear exposure from 1.15 to 0.72, reduce atmospheric contribution and halo opacity independently. Preserve blue pigments, snow crests, motion and state response. Use #ffffff for glass edges, #f5fbff for ordinary panels, #edf7fc for quieter surfaces, and #13283a for ink. Extend the shared white treatment into CAD, Pattern Studio and lesson surfaces. Preserve scientific preview gradients, fabric swatches and semantic status colors. Public/Junior entry themes remain separate. Visual and runtime verification still required.
+
+## Frosted material polish
+Preserve the snow-white color tokens and the reduced Core exposure. Add static low-opacity frost grain, upper-left directional lighting, inset white bevels and three levels of offset blue-grey shadow for panels, cards and controls. Apply to explorer, dock, shared dialogs and specialist chrome; exclude scientific canvases, swatches and model materials. Consolidate the latest overlapping surface rules. No added dependencies, animated filters or overlays. Add a browser regression for computed texture, edge and shadow. Production remains untouched.

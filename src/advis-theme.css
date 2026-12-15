@@ -8,7 +8,14 @@
   --advis-canvas-raised: #edf7fc;
   --advis-white: #ffffff;
   --advis-glass: linear-gradient(135deg, #ffffffdf, #e2f3fcbb);
-  --advis-glass-edge: inset 0 1px 3px #ffffff, 0 0 12px #ffffff50;
+  --advis-glass-edge: inset 0 1px 1px #ffffff, inset 0 -1px 2px #86afc82b;
+  /* A static, tiny frosted-grain tile: no overlay elements, animation or network request. */
+  --advis-frost-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='112'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.74' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.065'/%3E%3C/svg%3E");
+  --advis-frost-light: linear-gradient(145deg, #ffffffed 0%, #f5fbff80 42%, #dceef84d 100%);
+  --advis-depth-panel: 0 16px 38px -12px #315f8040, 0 4px 12px -3px #315f8026;
+  --advis-depth-card: 0 5px 12px -5px #38698b3d, 0 1px 3px #38698b14;
+  --advis-depth-control: 0 2px 5px #38698b24;
+  --advis-depth-inset: inset 0 2px 5px #345f8015, inset 0 -1px 0 #ffffff;
   --advis-surface: #f5fbff;
   --advis-surface-soft: #edf7fc;
   --advis-surface-raised: #f9fdff;
@@ -23,7 +30,7 @@
   --advis-red-deep: #005674;
   --advis-red-soft: rgba(0, 125, 166, 0.14);
   --advis-red-softer: rgba(0, 125, 166, 0.075);
-  --advis-shadow: 0 18px 48px rgba(35, 91, 133, 0.16);
+  --advis-shadow: var(--advis-depth-panel);
   --advis-focus-ring: 0 0 0 3px rgba(0, 125, 166, 0.24);
   --advis-success-surface: rgba(16, 185, 129, 0.13);
   --advis-warning-surface: rgba(245, 158, 11, 0.13);
@@ -550,14 +557,48 @@ input.advis-command-input { background:transparent !important; border-color:tran
 .advis-command-send:hover:not(:disabled) { background:#b2edf8 !important; }
 .advis-brand-orb { border-radius:50% !important; border-color:#f1fdff !important; background:radial-gradient(circle,#f5ffff 0%,#58c7ec 27%,#bcf0ff 50%,#d9f6ff 72%); box-shadow:0 0 17px #e6fcff,inset 0 0 6px #fff; }
 
-/* Final reference color pass: brighter translucent edges, restrained shadows. */
-.advis-launchpad.advis-surface { background:var(--advis-glass); border-color:var(--advis-white); box-shadow:0 10px 30px #3b789824,var(--advis-glass-edge); }
-.advis-launchpad-card { border-color:var(--advis-white); background:linear-gradient(135deg,#ffffffd9,#e5f4fcaa); box-shadow:var(--advis-glass-edge); }
-.advis-command-shell { box-shadow:0 5px 24px #39b9eb40,inset 0 0 9px #fff9 !important; }
-
-/* Snow-white finish shared by the adult workstation's interactive surfaces. */
-.advis-panel,.advis-surface { border-color:var(--advis-white); box-shadow:var(--advis-shadow),var(--advis-glass-edge); }
-.advis-launchpad-quick,.advis-launchpad-card-icon.advis-icon-surface,.advis-icon-button,.advis-button-secondary { border-color:var(--advis-white); box-shadow:var(--advis-glass-edge); }
-.advis-command-shell { background:var(--advis-glass) !important; border-color:var(--advis-white) !important; }
-.advis-command-send { border-color:var(--advis-white); }
-.advis-nav-link[aria-current="page"] { border-color:var(--advis-white); }
+/* Snow-white material: directional light, fine frost and a three-tier depth system.
+   Background layers are painted on the surfaces themselves, never over text or canvases. */
+.advis-panel,.advis-surface {
+  background-image:var(--advis-frost-grain),var(--advis-frost-light);
+  border-color:var(--advis-white);
+  box-shadow:var(--advis-depth-panel),var(--advis-glass-edge);
+}
+.advis-launchpad.advis-surface {
+  background:var(--advis-frost-grain),var(--advis-glass);
+  border-color:var(--advis-white);
+  box-shadow:var(--advis-depth-panel),var(--advis-glass-edge);
+}
+.advis-panel-subtle,.advis-launchpad-card,.advis-launchpad-quick {
+  background-image:var(--advis-frost-grain),var(--advis-frost-light);
+  border-color:var(--advis-white);
+  box-shadow:var(--advis-depth-card),var(--advis-glass-edge);
+}
+.advis-launchpad-card { background-color:var(--advis-surface-soft); }
+.advis-launchpad-card:hover,.advis-launchpad-card:focus-visible {
+  background-color:var(--advis-surface-elevated);
+  background-image:var(--advis-frost-grain),var(--advis-frost-light);
+  border-color:#469bb7;
+  box-shadow:0 8px 18px -5px #38698b45,var(--advis-glass-edge);
+}
+.advis-launchpad-card:active { box-shadow:var(--advis-depth-inset); }
+.advis-launchpad-card-icon.advis-icon-surface,.advis-icon-button,.advis-button-secondary,.advis-dock-chip,.advis-dock-settings {
+  border-color:var(--advis-white);
+  box-shadow:var(--advis-depth-control),var(--advis-glass-edge);
+}
+.advis-icon-button,.advis-button-secondary,.advis-dock-chip,.advis-dock-settings {
+  background-image:var(--advis-frost-grain),var(--advis-frost-light);
+}
+.advis-dock-settings { background-color:var(--advis-surface) !important; border:1px solid var(--advis-white); }
+.advis-command-shell {
+  background:var(--advis-frost-grain),var(--advis-glass) !important;
+  border-color:var(--advis-white) !important;
+  box-shadow:var(--advis-depth-panel),var(--advis-glass-edge) !important;
+}
+.advis-command-send { border-color:var(--advis-white); box-shadow:var(--advis-depth-control),var(--advis-glass-edge); }
+.advis-nav-link[aria-current="page"] { border-color:var(--advis-white); box-shadow:var(--advis-depth-control),var(--advis-glass-edge); }
+.advis-field:not([type="range"]):not([type="color"]) { box-shadow:var(--advis-depth-inset); }
+.advis-field:focus-visible { box-shadow:var(--advis-focus-ring) !important; }
+@media (forced-colors: active) {
+  .advis-panel,.advis-surface,.advis-panel-subtle,.advis-launchpad-card,.advis-launchpad-quick,.advis-icon-button,.advis-button-secondary,.advis-dock-chip,.advis-dock-settings,.advis-command-shell { background-image:none !important; box-shadow:none !important; border-color:CanvasText !important; }
+}

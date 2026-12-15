@@ -35,3 +35,5 @@
 .lesson-library-empty { display: grid; justify-items: start; gap: 1rem; padding: 1rem; }
 .lesson-library :is(button, input, select, summary):focus-visible { outline: 2px solid var(--advis-red-bright); outline-offset: 3px; }
 @media (max-width: 640px) { .lesson-library-filters, .lesson-library-grid, .lesson-library-guide-grid { grid-template-columns: minmax(0, 1fr); } .lesson-library-card { padding: 1rem; } }
+
+.lesson-library-card,.lesson-library-guide-grid button { background-image:var(--advis-frost-grain),var(--advis-frost-light); box-shadow:var(--advis-depth-card),var(--advis-glass-edge); }

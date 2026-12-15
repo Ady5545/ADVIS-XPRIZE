@@ -177,7 +177,7 @@
   border: 1px solid #b9d6e7 !important;
   border-radius: 11px !important;
   background: #e2f1fa !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .24);
+  box-shadow: var(--advis-depth-panel);
 }
 
 .cad-reference-lab [data-cad-model-toolbar="primary"] {
@@ -315,7 +315,7 @@
 .cad-reference-lab [data-cad-model-viewer] aside {
   border-color: #7faec8 !important;
   background: rgba(249, 253, 255, .98) !important;
-  box-shadow: 0 16px 42px rgba(0, 0, 0, .42);
+  box-shadow: var(--advis-depth-panel);
   backdrop-filter: blur(8px);
 }
 
@@ -479,3 +479,7 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+/* Frosted chrome only; leave CAD geometry, drawing and viewport materials untouched. */
+.cad-reference-lab [data-cad-lab-inspector], .cad-reference-lab [data-cad-lab-status], .cad-reference-lab [data-cad-model-toolbar] { background-image:var(--advis-frost-grain),var(--advis-frost-light) !important; box-shadow:var(--advis-glass-edge); }
+.cad-reference-lab [data-cad-lab-inspector] { box-shadow:var(--advis-depth-card),var(--advis-glass-edge); }
