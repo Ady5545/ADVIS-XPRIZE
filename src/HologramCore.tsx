@@ -625,9 +625,9 @@ export function HologramCore({
         "  float planetLighting = 0.58 + 0.42 * smoothstep(-0.30, 0.50, lightFacing);",
         "  float rim = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.35);",
         "  col *= planetLighting;",
-        "  col += vec3(0.52, 0.83, 0.96) * rim * (0.55 + uActivity * 0.10);",
+        "  col += vec3(0.52, 0.83, 0.96) * rim * (0.36 + uActivity * 0.08);",
         "  col += vec3(0.08, 0.20, 0.28) * uVoice;",
-        "  col = clamp(col * 1.15, 0.0, 1.0);",
+        "  col = clamp(col * 0.72, 0.0, 1.0);",
         "  // The displayed ice palette must never acquire a green-dominant channel.",
         "  col.b = max(col.b, max(col.g, col.r));",
         "  gl_FragColor = vec4(col, uOpacity);",
@@ -706,7 +706,7 @@ export function HologramCore({
         "  float softPulse = 0.96 + 0.04 * (0.5 + 0.5 * sin(uTime * (1.05 + uActivity * 0.18) + cloud * 5.0 + uVoice * 1.8));",
         "  density *= softPulse;",
         "  float iceRim = pow(1.0 - max(dot(normalize(vNormalView), normalize(vViewPosition)), 0.0), 7.0);",
-        "  density = clamp(density * 1.20 + iceRim * 0.30, 0.0, 0.42);",
+        "  density = clamp(density * 0.90 + iceRim * 0.19, 0.0, 0.28);",
         "  if (density < 0.012) discard;",
         "  vec3 rose = vec3(0.12, 0.78, 1.0);",
         "  vec3 cyan = vec3(0.28, 0.76, 1.0);",
@@ -715,7 +715,7 @@ export function HologramCore({
         "  vec3 color = mix(cyan, rose, hue);",
         "  color = mix(color, whitePink, pow(smoothstep(0.60, 0.79, detail), 2.0) * 0.48);",
         "  color += vec3(0.24, 0.36, 1.0) * threads * 0.20;",
-        "  float voiceGlow = 0.88 + uVoice * 0.18 + uActivity * 0.10;",
+        "  float voiceGlow = 0.68 + uVoice * 0.14 + uActivity * 0.08;",
         "  color = mix(color, vec3(0.88, 0.98, 1.0), iceRim * 0.85);",
         "  gl_FragColor = vec4(color * voiceGlow, density);",
         "#include <colorspace_fragment>",
@@ -824,7 +824,7 @@ export function HologramCore({
         "  gasColor = mix(gasColor, pearl, hotMist * 0.30);",
         "  gasColor *= 0.92 + cloudBody * 0.12 + filamentPattern * 0.08;",
         "  gasColor.b = max(gasColor.b, max(gasColor.g, gasColor.r));",
-        "  gl_FragColor = vec4(gasColor * (0.98 + uActivity * 0.09 + uVoice * 0.06), min(density * 1.18, 0.16));",
+        "  gl_FragColor = vec4(gasColor * (0.78 + uActivity * 0.07 + uVoice * 0.05), min(density * 0.88, 0.12));",
         "#include <colorspace_fragment>",
         "}",
       ].join("\n"),
@@ -1096,7 +1096,7 @@ export function HologramCore({
 
     if (nucleusGlowRef.current) {
       nucleusGlowRef.current.scale.setScalar((1.015 + curBass * 0.035 + voice * 0.025) * collapse);
-      materials.coreGlow.uniforms.uOpacity.value = Math.min(0.9, (0.72 + activity * 0.035 + voice * 0.055 + theatre.halo * 0.025) * hologramIntensity) * opacityFactor;
+      materials.coreGlow.uniforms.uOpacity.value = Math.min(0.62, (0.46 + activity * 0.035 + voice * 0.045 + theatre.halo * 0.025) * hologramIntensity) * opacityFactor;
     }
 
     if (innerShellRef.current) {

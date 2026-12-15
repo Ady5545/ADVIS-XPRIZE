@@ -1,18 +1,24 @@
 /* ADVIS CAD Reference Lab — precision workstation system */
 .cad-reference-lab {
-  --cad-ground: #07111e;
-  --cad-surface: #0c1a2a;
-  --cad-raised: #102238;
-  --cad-raised-2: #142b43;
-  --cad-rule: #24415f;
-  --cad-rule-strong: #315779;
-  --cad-ink: #e8f3ff;
-  --cad-muted: #9ab0c7;
-  --cad-subtle: #718ba6;
-  --cad-accent: #53b8ff;
+  --cad-ground: #e2f1fa;
+  --advis-text: #13283a;
+  --advis-text-secondary: #28485c;
+  --advis-text-muted: #36576a;
+  --advis-surface: #f5fbff;
+  --advis-surface-raised: #ffffff;
+  --advis-canvas-raised: #edf7fc;
+  --cad-surface: #f5fbff;
+  --cad-raised: #edf7fc;
+  --cad-raised-2: #ffffff;
+  --cad-rule: #b9d6e7;
+  --cad-rule-strong: #7faec8;
+  --cad-ink: #13283a;
+  --cad-muted: #28485c;
+  --cad-subtle: #36576a;
+  --cad-accent: #006e92;
   --cad-accent-soft: rgba(83, 184, 255, .13);
-  --cad-success: #59d6b0;
-  --cad-danger: #ff7f91;
+  --cad-success: #09654c;
+  --cad-danger: #a7203b;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -22,10 +28,10 @@
   padding: 18px;
   color: var(--cad-ink);
   background: var(--cad-ground);
-  border: 1px solid #1c3550;
+  border: 1px solid #ffffff;
   border-radius: 16px;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 .cad-reference-lab *,
@@ -44,7 +50,7 @@
   gap: 10px;
   border: 0;
   border-radius: 0;
-  background: #050c16;
+  background: #e2f1fa;
 }
 
 .cad-reference-lab [data-cad-lab-header] {
@@ -59,7 +65,7 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  color: #f2f8ff !important;
+  color: #13283a !important;
   font-size: 15px;
   font-weight: 750;
   letter-spacing: .09em;
@@ -83,8 +89,8 @@
   padding: 0 14px;
   border: 1px solid #347db4 !important;
   border-radius: 8px !important;
-  background: #123552 !important;
-  color: #e6f5ff !important;
+  background: #d9edf8 !important;
+  color: #13283a !important;
   font-size: 11px !important;
   font-weight: 700;
   letter-spacing: .045em;
@@ -92,7 +98,7 @@
 
 .cad-reference-lab [data-cad-lab-header] label:hover {
   border-color: #67c5ff !important;
-  background: #174568 !important;
+  background: #c7e9f6 !important;
 }
 
 .cad-reference-lab [data-cad-lab-status] {
@@ -100,10 +106,10 @@
   align-items: center;
   min-height: 38px;
   padding: 8px 12px !important;
-  border: 1px solid #203d59 !important;
+  border: 1px solid #b9d6e7 !important;
   border-radius: 8px !important;
-  background: #0b1928 !important;
-  color: #a9c3dc !important;
+  background: #f5fbff !important;
+  color: #36576a !important;
   font: 11px/1.45 Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -129,7 +135,7 @@
   padding: 16px !important;
   border: 1px solid var(--cad-rule) !important;
   border-radius: 11px !important;
-  background: #0b1928 !important;
+  background: #f5fbff !important;
   color: var(--cad-ink) !important;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
 }
@@ -152,7 +158,7 @@
 }
 
 .cad-reference-lab [data-cad-lab-inspector] .text-xs {
-  color: #dcecff !important;
+  color: #13283a !important;
   font-size: 12px !important;
   line-height: 1.5;
 }
@@ -168,9 +174,9 @@
   min-width: 0;
   min-height: 0;
   flex: 1 1 auto;
-  border: 1px solid #294865 !important;
+  border: 1px solid #b9d6e7 !important;
   border-radius: 11px !important;
-  background: #050d18 !important;
+  background: #e2f1fa !important;
   box-shadow: 0 12px 32px rgba(0, 0, 0, .24);
 }
 
@@ -178,13 +184,13 @@
   min-height: 48px;
   padding: 8px 10px;
   gap: 8px;
-  border-bottom: 1px solid #24415f !important;
-  background: #0d1c2d !important;
+  border-bottom: 1px solid #b9d6e7 !important;
+  background: #ffffff !important;
 }
 
 .cad-reference-lab [data-cad-model-toolbar="primary"] > div:first-child {
   min-height: 30px;
-  color: #cfeaff !important;
+  color: #13283a !important;
   font: 11px/1.4 Inter, ui-sans-serif, system-ui, sans-serif;
   font-weight: 650;
 }
@@ -206,10 +212,10 @@
 
 .cad-reference-lab button {
   min-height: 32px;
-  border: 1px solid #2c4a67 !important;
+  border: 1px solid #b9d6e7 !important;
   border-radius: 6px !important;
-  background: #12263b;
-  color: #d7eaff;
+  background: #edf7fc;
+  color: #28485c;
   font-size: 10px !important;
   font-weight: 650;
   letter-spacing: .015em;
@@ -218,8 +224,8 @@
 
 .cad-reference-lab button:hover:not(:disabled) {
   border-color: #5aa9df !important;
-  background: #173650;
-  color: #fff;
+  background: #d9edf8;
+  color: var(--cad-ink);
 }
 
 .cad-reference-lab button:focus-visible,
@@ -237,20 +243,20 @@
 .cad-reference-lab button[aria-pressed="true"],
 .cad-reference-lab button[aria-expanded="true"] {
   border-color: #4aaeff !important;
-  background: #16456a !important;
-  color: #f0f9ff !important;
+  background: #bceaf7 !important;
+  color: #13283a !important;
 }
 
 .cad-reference-lab [data-cad-model-toolbar="assembly"] {
   min-height: 52px;
   padding: 8px 12px;
   gap: 12px;
-  border-bottom: 1px solid #1e3b57 !important;
-  background: #0a1726 !important;
+  border-bottom: 1px solid #b9d6e7 !important;
+  background: #f5fbff !important;
 }
 
 .cad-reference-lab [data-cad-model-toolbar="assembly"] span:first-child {
-  color: #bfe6ff !important;
+  color: #00607f !important;
   font-size: 10px;
   font-weight: 750;
   letter-spacing: .08em;
@@ -266,10 +272,10 @@
 .cad-reference-lab select {
   min-height: 32px;
   padding: 5px 8px;
-  border: 1px solid #34536f !important;
+  border: 1px solid #b9d6e7 !important;
   border-radius: 6px !important;
-  background: #10243a !important;
-  color: #e2f2ff !important;
+  background: #edf7fc !important;
+  color: #13283a !important;
   font-size: 11px !important;
 }
 
@@ -277,44 +283,44 @@
 .cad-reference-lab input[type="text"],
 .cad-reference-lab input:not([type]) {
   min-height: 30px;
-  border: 1px solid #2b4966 !important;
+  border: 1px solid #b9d6e7 !important;
   border-radius: 5px !important;
-  background: #071523 !important;
-  color: #e8f4ff !important;
+  background: #ffffff !important;
+  color: #13283a !important;
 }
 
-.cad-reference-lab input::placeholder { color: #7791aa !important; opacity: 1; }
+.cad-reference-lab input::placeholder { color: #36576a !important; opacity: 1; }
 
-.cad-reference-lab [class*="border-rose-"] { border-color: #315779 !important; }
+.cad-reference-lab [class*="border-rose-"] { border-color: #7faec8 !important; }
 .cad-reference-lab [class*="text-rose-100"],
-.cad-reference-lab [class*="text-rose-50"] { color: #d9efff !important; }
+.cad-reference-lab [class*="text-rose-50"] { color: #28485c !important; }
 .cad-reference-lab [class*="bg-rose-"] { background-color: rgba(50, 145, 210, .17) !important; }
 .cad-reference-lab [class*="border-cyan-"] { border-color: #2d658d !important; }
 .cad-reference-lab [class*="text-cyan-100"],
-.cad-reference-lab [class*="text-cyan-200"] { color: #a9ddff !important; }
+.cad-reference-lab [class*="text-cyan-200"] { color: #00607f !important; }
 .cad-reference-lab [class*="bg-cyan-"] { background-color: rgba(48, 143, 205, .13) !important; }
 .cad-reference-lab [class*="border-emerald-"] { border-color: #286b68 !important; }
 .cad-reference-lab [class*="text-emerald-100"],
 .cad-reference-lab [class*="text-emerald-200"],
-.cad-reference-lab [class*="text-emerald-300"] { color: #8de8d0 !important; }
+.cad-reference-lab [class*="text-emerald-300"] { color: #09654c !important; }
 .cad-reference-lab [class*="bg-emerald-"] { background-color: rgba(43, 161, 139, .12) !important; }
 .cad-reference-lab [class*="text-amber-100"],
-.cad-reference-lab [class*="text-amber-200"] { color: #b9dfff !important; }
-.cad-reference-lab [class*="border-amber-"] { border-color: #315779 !important; }
+.cad-reference-lab [class*="text-amber-200"] { color: #82500a !important; }
+.cad-reference-lab [class*="border-amber-"] { border-color: #7faec8 !important; }
 .cad-reference-lab [class*="bg-amber-"] { background-color: rgba(48, 143, 205, .1) !important; }
 .cad-reference-lab [class*="text-[9px]"],
 .cad-reference-lab [class*="text-[10px]"] { font-size: 10px !important; }
 .cad-reference-lab .font-mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace !important; }
 
 .cad-reference-lab [data-cad-model-viewer] aside {
-  border-color: #315779 !important;
-  background: rgba(7, 19, 32, .98) !important;
+  border-color: #7faec8 !important;
+  background: rgba(249, 253, 255, .98) !important;
   box-shadow: 0 16px 42px rgba(0, 0, 0, .42);
   backdrop-filter: blur(8px);
 }
 
 .cad-reference-lab [data-cad-model-viewer] aside > div:first-child {
-  border-color: #24415f !important;
+  border-color: #b9d6e7 !important;
 }
 
 .cad-reference-lab [data-cad-model-viewer] aside input[type="color"] {
@@ -323,20 +329,20 @@
   height: 30px;
   border: 1px solid #355b7b !important;
   border-radius: 5px;
-  background: #0b1b2b !important;
+  background: #f5fbff !important;
   cursor: pointer;
 }
 
 .cad-reference-lab [data-cad-model-viewer] aside [data-cad-component-id] {
   min-height: 42px;
-  border-color: #203d58 !important;
+  border-color: #b9d6e7 !important;
   border-radius: 6px !important;
-  background: #0c1d2d !important;
+  background: #ffffff !important;
 }
 
 .cad-reference-lab [data-cad-model-viewer] aside [data-cad-component-id]:hover {
   border-color: #3b83b7 !important;
-  background: #102b42 !important;
+  background: #d9edf8 !important;
 }
 
 .cad-reference-lab [data-cad-model-viewer] aside [data-cad-component-id]:has(button:focus-visible),
@@ -365,7 +371,7 @@
   border: 1px solid rgba(255, 127, 145, .35);
   border-radius: 8px;
   background: rgba(126, 31, 52, .16);
-  color: #ffdce3;
+  color: #a7203b;
   font: 11px/1.5 Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -378,28 +384,28 @@
 
 .cad-reference-lab [data-cad-model-viewer] .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #345b7d #0a1725;
+  scrollbar-color: #7faec8 #e2f1fa;
 }
 
 .cad-reference-lab [data-cad-model-viewer] .custom-scrollbar::-webkit-scrollbar { width: 8px; }
-.cad-reference-lab [data-cad-model-viewer] .custom-scrollbar::-webkit-scrollbar-track { background: #0a1725; }
+.cad-reference-lab [data-cad-model-viewer] .custom-scrollbar::-webkit-scrollbar-track { background: #e2f1fa; }
 .cad-reference-lab [data-cad-model-viewer] .custom-scrollbar::-webkit-scrollbar-thumb {
-  border: 2px solid #0a1725;
+  border: 2px solid #e2f1fa;
   border-radius: 8px;
-  background: #345b7d;
+  background: #7faec8;
 }
 
 .cad-reference-lab [data-cad-lab-empty] {
   min-height: 360px;
   border: 1px dashed #345c7d !important;
   border-radius: 12px !important;
-  background: radial-gradient(ellipse at 50% 42%, rgba(38, 117, 173, .13), transparent 55%), #091725 !important;
-  color: #e6f4ff !important;
+  background: radial-gradient(ellipse at 50% 42%, rgba(38, 117, 173, .13), transparent 55%), #edf7fc !important;
+  color: #13283a !important;
 }
 
 .cad-reference-lab [data-cad-lab-empty] svg { color: var(--cad-accent) !important; }
 .cad-reference-lab [data-cad-lab-empty] > div:first-of-type { font-size: 15px; letter-spacing: .015em; }
-.cad-reference-lab [data-cad-lab-empty] > div:last-of-type { color: #9ab4cc !important; line-height: 1.65; }
+.cad-reference-lab [data-cad-lab-empty] > div:last-of-type { color: #36576a !important; line-height: 1.65; }
 
 @media (min-width: 1200px) {
   .cad-reference-lab[data-fullscreen="true"] [data-cad-lab-model-grid] {

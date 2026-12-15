@@ -22,7 +22,7 @@
 .lesson-library-card details p { margin-top: .6rem; }
 .lesson-library-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; margin-top: auto; padding-top: .7rem; }
 .lesson-library-card-footer > span { font-size: .72rem; color: var(--advis-text-muted); }
-.lesson-library-card-footer button, .lesson-library-empty button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .6rem .85rem; border: 1px solid var(--advis-border-strong); border-radius: .6rem; background: var(--advis-red-deep); color: var(--advis-text); font-size: .8rem; }
+.lesson-library-card-footer button, .lesson-library-empty button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .6rem .85rem; border: 1px solid var(--advis-border-strong); border-radius: .6rem; background: var(--advis-red-deep); color: #ffffff; font-size: .8rem; }
 .lesson-library-card-footer button:hover, .lesson-library-empty button:hover { background: var(--advis-red); }
 .lesson-library-guides { margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--advis-border); }
 .lesson-library-guides > summary { font-weight: 600; font-size: .9rem; }

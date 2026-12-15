@@ -240,7 +240,7 @@ export function createNebulaVolumeMaterial(): THREE.ShaderMaterial {
         if (alpha < 0.004) discard;
 
         // Normal alpha blending expects un-premultiplied output colour.
-        gl_FragColor = vec4(accumulatedColor / max(alpha, 0.0001), alpha);
+        gl_FragColor = vec4((accumulatedColor / max(alpha, 0.0001)) * 0.82, alpha);
         #include <colorspace_fragment>
       }
     `,

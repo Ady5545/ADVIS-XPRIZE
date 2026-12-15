@@ -8,7 +8,7 @@ test('ice-blue adult workstation retains explorer navigation and readable palett
     const css = getComputedStyle(document.documentElement);
     return ['canvas','surface','text','red'].map(key => css.getPropertyValue('--advis-' + key).trim());
   });
-  expect(palette).toEqual(['#a9cce5','#d9edf8','#13283a','#006e92']);
+  expect(palette).toEqual(['#a9cce5','#f5fbff','#13283a','#006e92']);
   await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
   await page.getByRole('button', { name: /Quick starts/i }).click();
   await expect(page.getByRole('button', { name: 'V12 Engine', exact: true })).toBeVisible();
@@ -44,4 +44,6 @@ test('rendered Core stays blue and has bright ice highlights', async ({ page }) 
   expect(pixels.green).toBeLessThan(0.03);
   expect(pixels.blue).toBeGreaterThan(0.35);
   expect(pixels.white).toBeGreaterThan(0.005);
+  // Retain detail rather than letting the center become a clipped white disk.
+  expect(pixels.white).toBeLessThan(0.70);
 });

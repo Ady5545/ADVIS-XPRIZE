@@ -13,3 +13,6 @@ Reference file is 1672 x 941; normalized to 1648 x 928 for measurements. Sampled
 
 ## Try 2
 Reference remains the full 1648×928 workstation, not the mountain concept. Retain existing layout and typography, match pale-blue glass and white edges, with a luminous procedural ice storm. Explicit output color-space conversion in all custom Core shaders; use linear pigment values with broader snow crests. Replace uniform additive glow sphere with a Fresnel rim rather than adding a static image. No changes to scientific materials or main. Full rendered comparison pending.
+
+## White consistency and orb exposure
+Lower the main shader's linear exposure from 1.15 to 0.72, reduce atmospheric contribution and halo opacity independently. Preserve blue pigments, snow crests, motion and state response. Use #ffffff for glass edges, #f5fbff for ordinary panels, #edf7fc for quieter surfaces, and #13283a for ink. Extend the shared white treatment into CAD, Pattern Studio and lesson surfaces. Preserve scientific preview gradients, fabric swatches and semantic status colors. Public/Junior entry themes remain separate. Visual and runtime verification still required.

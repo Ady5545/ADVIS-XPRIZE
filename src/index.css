@@ -21,9 +21,9 @@
     /* ADVIS: Ice-blue glass, dark navy ink, cyan signals. */
     --advis-canvas: #a9cce5;
     --advis-canvas-raised: #c3e0f2;
-    --advis-surface: rgba(217, 237, 248, 0.74);
-    --advis-surface-raised: rgba(227, 243, 252, 0.94);
-    --advis-border: rgba(255, 255, 255, 0.86);
+    --advis-surface: rgba(245, 251, 255, 0.90);
+    --advis-surface-raised: rgba(249, 253, 255, 0.96);
+    --advis-border: #ffffff;
     --advis-border-strong: rgba(0, 125, 166, 0.72);
     --advis-text: #13283a;
     --advis-text-secondary: #28485c;
@@ -174,16 +174,16 @@
   .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
   /* Legacy light surfaces resolve to the ice-glass palette. */
-  [class~="bg-white"] { background-color: #c3e0f2 !important; }
+  [class~="bg-white"] { background-color: var(--advis-surface) !important; }
   [class~="bg-white/88"],
   [class~="bg-white/85"],
   [class~="bg-white/92"],
   [class~="bg-white/96"],
   [class~="bg-white/98"],
-  [class~="bg-white/90"] { background-color: rgba(217, 237, 248, 0.95) !important; }
-  [class~="bg-white/95"] { background-color: rgba(227, 243, 252, 0.97) !important; }
-  [class~="bg-white/65"] { background-color: rgba(195, 224, 242, 0.86) !important; }
-  [class~="bg-white/40"] { background-color: rgba(217, 237, 248, 0.54) !important; }
+  [class~="bg-white/90"] { background-color: rgba(245, 251, 255, 0.95) !important; }
+  [class~="bg-white/95"] { background-color: rgba(249, 253, 255, 0.97) !important; }
+  [class~="bg-white/65"] { background-color: rgba(237, 247, 252, 0.86) !important; }
+  [class~="bg-white/40"] { background-color: rgba(245, 251, 255, 0.54) !important; }
   [class~="bg-white/20"] { background-color: rgba(255, 255, 255, 0.6) !important; }
 
   [class~="bg-blue-50"],
@@ -208,7 +208,7 @@
   }
   [class~="bg-slate-50"],
   [class~="bg-slate-100"],
-  [class~="bg-gray-50"] { background-color: rgba(208, 232, 245, 0.72) !important; }
+  [class~="bg-gray-50"] { background-color: rgba(237, 247, 252, 0.72) !important; }
 
   /* Legacy gradients resolve to pale blue glass. */
   [class~="from-white"] { --tw-gradient-from: #e9f8ff !important; --tw-gradient-to: rgb(233 248 255 / 0) !important; }
@@ -216,7 +216,7 @@
   [class~="to-blue-50"] { --tw-gradient-to: #b9e1f5 !important; }
   [class~="from-blue-50"] { --tw-gradient-from: #b9e1f5 !important; --tw-gradient-to: rgb(185 225 245 / 0) !important; }
   [class~="via-white/20"] { --tw-gradient-via: rgba(255, 255, 255, 0.025) !important; }
-  [class~="to-indigo-50"] { --tw-gradient-to: #d9edf8 !important; }
+  [class~="to-indigo-50"] { --tw-gradient-to: #f5fbff !important; }
 
   [class~="text-[#172b4d]"] { color: #13283a !important; }
   [class~="text-slate-950"], [class~="text-slate-900"], [class~="text-slate-800"] { color: #13283a !important; }
