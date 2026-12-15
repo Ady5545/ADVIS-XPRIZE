@@ -16,7 +16,7 @@
   --advis-text-secondary: #e3e4eb;
   --advis-text-muted: #c9cbd5;
   --advis-red: #e20246;
-  --advis-red-bright: #ffb3c6;
+  --advis-red-bright: #ffbbcc;
   --advis-red-deep: #a90035;
   --advis-red-soft: rgba(226, 2, 70, 0.14);
   --advis-red-softer: rgba(226, 2, 70, 0.075);
@@ -120,7 +120,7 @@
 
 .advis-status-success { color: #7ee7bd; background: var(--advis-success-surface); border-color: rgba(16, 185, 129, 0.3); }
 .advis-status-warning { color: #f6d28a; background: var(--advis-warning-surface); border-color: rgba(245, 158, 11, 0.3); }
-.advis-status-danger { color: #ff9aa8; background: var(--advis-danger-surface); border-color: rgba(239, 68, 68, 0.32); }
+.advis-status-danger { color: #ffb6c1; background: var(--advis-danger-surface); border-color: rgba(239, 68, 68, 0.32); }
 
 /* Legacy light surfaces: all opacity variants resolve to the same dark tiers. */
 :where(
@@ -341,7 +341,7 @@ input::placeholder, textarea::placeholder {
   color: #7ee7bd !important;
 }
 :where([class~="text-red-900"], [class~="text-red-500"], [class~="text-red-400"]) {
-  color: #ff9aa8 !important;
+  color: #ffb6c1 !important;
 }
 :where([class~="text-orange-400"]) {
   color: #f6bd70 !important;
