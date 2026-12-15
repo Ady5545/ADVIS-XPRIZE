@@ -116,7 +116,7 @@ export function ScientificLaunchpad({
           onClick={() => setIsExpanded(true)}
           aria-label="Open ADVIS explorer"
           aria-expanded={false}
-          className="flex items-center gap-2.5 rounded-full border border-white/12 bg-[var(--advis-surface)] px-4 py-3 text-left text-sm font-semibold text-[#fff5ef] shadow-[0_10px_30px_rgba(12,12,18,0.24)] backdrop-blur-2xl transition hover:border-[#a05243]/60 hover:bg-[var(--advis-surface-raised)] focus-visible:outline-offset-4"
+          className="flex items-center gap-2.5 rounded-full border border-white/12 bg-[#101014]/92 px-4 py-3 text-left text-sm font-semibold text-[#f3f3f5] shadow-[0_10px_30px_rgba(0,0,0,0.58)] backdrop-blur-2xl transition hover:border-[#e20246]/60 hover:bg-[#171116] focus-visible:outline-offset-4"
         >
           <span className="advis-icon-surface h-8 w-8 shrink-0"><Sparkles size={15} aria-hidden="true" /></span>
           <span>Explore ADVIS</span>
@@ -138,7 +138,7 @@ export function ScientificLaunchpad({
             <Sparkles size={12} aria-hidden="true" />
             <span>ADVIS · Spatial intelligence</span>
           </div>
-          <h1 className="text-balance text-lg font-semibold tracking-tight text-[#fff5ef] sm:text-xl">
+          <h1 className="text-balance text-lg font-semibold tracking-tight text-[#f3f3f5] sm:text-xl">
             One Core. Every scientific world.
           </h1>
           <p className="mt-1 text-xs leading-5 text-slate-300">

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { SystemState } from './App';
 
-export function Background({ active, systemState, themeColor = '#a05243' }: { active: boolean; systemState: SystemState; themeColor?: string }) {
+export function Background({ active, systemState, themeColor = '#e20246' }: { active: boolean; systemState: SystemState; themeColor?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const phase = useRef(0);
@@ -26,8 +26,8 @@ export function Background({ active, systemState, themeColor = '#a05243' }: { ac
       const w = canvas.width;
       const h = canvas.height;
 
-      // 1. Warm metallic canvas with a restrained rose-gold atmosphere.
-      ctx.fillStyle = '#493a36';
+      // 1. Deep industrial-black canvas with restrained Rittal-red atmosphere.
+      ctx.fillStyle = '#080809';
       ctx.fillRect(0, 0, w, h);
 
       // 2. Subtle Radial Gradient with Soft Lighting Center
@@ -36,14 +36,14 @@ export function Background({ active, systemState, themeColor = '#a05243' }: { ac
         w / 2, h * 0.5, Math.max(w, h) * 0.85
       );
       if (systemState === 'ERROR') {
-        bgGrad.addColorStop(0, 'rgba(150, 38, 73, 0.46)');
-        bgGrad.addColorStop(0.5, 'rgba(91, 45, 60, 0.86)');
-        bgGrad.addColorStop(1, '#493a36');
+        bgGrad.addColorStop(0, 'rgba(110, 0, 35, 0.46)');
+        bgGrad.addColorStop(0.5, 'rgba(35, 8, 17, 0.92)');
+        bgGrad.addColorStop(1, '#080809');
       } else {
-        bgGrad.addColorStop(0, 'rgba(239, 181, 148, 0.32)'); // Champagne-copper focal glow
-        bgGrad.addColorStop(0.34, 'rgba(181, 116, 93, 0.42)');
-        bgGrad.addColorStop(0.68, 'rgba(108, 75, 64, 0.62)');
-        bgGrad.addColorStop(1, '#493a36');
+        bgGrad.addColorStop(0, 'rgba(226, 2, 70, 0.19)'); // Rittal red focal glow
+        bgGrad.addColorStop(0.34, 'rgba(74, 9, 26, 0.38)');
+        bgGrad.addColorStop(0.68, 'rgba(19, 13, 16, 0.92)');
+        bgGrad.addColorStop(1, '#080809');
       }
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
@@ -53,7 +53,7 @@ export function Background({ active, systemState, themeColor = '#a05243' }: { ac
       ctx.lineWidth = 1;
       ctx.strokeStyle = systemState === 'ERROR' 
         ? 'rgba(239, 68, 68, 0.025)' 
-        : 'rgba(205, 143, 117, 0.12)'; // Faint rose-gold grid
+        : 'rgba(226, 2, 70, 0.12)'; // Very faint cyan-slate grid
 
       ctx.beginPath();
       for (let x = 0; x < w; x += gridSize) {
@@ -70,7 +70,7 @@ export function Background({ active, systemState, themeColor = '#a05243' }: { ac
       const majorGrid = gridSize * 4;
       ctx.strokeStyle = systemState === 'ERROR' 
         ? 'rgba(239, 68, 68, 0.06)' 
-        : 'rgba(246, 194, 166, 0.22)';
+        : 'rgba(255, 49, 95, 0.22)';
       ctx.lineWidth = 1;
 
       for (let x = majorGrid; x < w; x += majorGrid) {
@@ -85,12 +85,12 @@ export function Background({ active, systemState, themeColor = '#a05243' }: { ac
         }
       }
 
-      // 4. Sparse rose-gold energy points — luminous, not noisy.
+      // 4. Sparse signal-red energy points — luminous, not noisy.
       ctx.fillStyle = systemState === 'ERROR' 
         ? 'rgba(255, 91, 117, 0.3)' 
-        : 'rgba(246, 194, 166, 0.72)';
+        : 'rgba(255, 49, 95, 0.72)';
       ctx.shadowBlur = systemState === 'ERROR' ? 0 : 10;
-      ctx.shadowColor = 'rgba(205, 143, 117, 0.65)';
+      ctx.shadowColor = 'rgba(226, 2, 70, 0.65)';
       for (let i = 0; i < 8; i++) {
         const px = (Math.sin(time * 0.4 + i * 1.5) * 0.45 + 0.5) * w;
         const py = (Math.cos(time * 0.3 + i * 2.1) * 0.45 + 0.5) * h;
@@ -101,13 +101,13 @@ export function Background({ active, systemState, themeColor = '#a05243' }: { ac
       }
       ctx.shadowBlur = 0;
 
-      // 5. Soft warm vignette preserves contrast around the illuminated Core.
+      // 5. Carbon-black vignette preserves contrast around the illuminated Core.
       const vignette = ctx.createRadialGradient(
         w / 2, h / 2, h * 0.35,
         w / 2, h / 2, Math.max(w, h) * 0.75
       );
       vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      vignette.addColorStop(1, 'rgba(50, 29, 24, 0.12)');
+      vignette.addColorStop(1, 'rgba(0, 4, 13, 0.46)');
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, w, h);
 

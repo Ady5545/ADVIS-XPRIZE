@@ -1,12 +1,12 @@
 .pattern-studio {
-  --pattern-ground: #303d4c;
-  --pattern-surface: #374759;
-  --pattern-raised: #3c5065;
+  --pattern-ground: #07111e;
+  --pattern-surface: #0c1a2a;
+  --pattern-raised: #102238;
   --pattern-rule: #253e57;
   --pattern-ink: #e8f3ff;
-  --pattern-muted: #d5e0ed;
-  --pattern-accent: #a2dbff;
-  --pattern-accent-soft: #405b73;
+  --pattern-muted: #a7bed4;
+  --pattern-accent: #62c4ff;
+  --pattern-accent-soft: #16344c;
   --pattern-danger: #ffa0ac;
   --advis-text: var(--pattern-ink);
   --advis-text-muted: var(--pattern-muted);
@@ -133,7 +133,7 @@
   background: var(--pattern-accent-soft);
   border-color: #396688;
 }
-.pattern-canvas { display: grid; flex: 1; min-height: 0; min-width: 0; overflow: hidden; background: #354557; }
+.pattern-canvas { display: grid; flex: 1; min-height: 0; min-width: 0; overflow: hidden; background: #0a192b; }
 .pattern-canvas[data-view="split"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pattern-view { display: flex; min-width: 0; min-height: 0; flex-direction: column; }
 .pattern-canvas[data-view="split"] .pattern-drawing-view { border-left: 1px solid var(--pattern-rule); }
@@ -161,8 +161,8 @@
 .pattern-preview-controls { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: var(--pattern-ground); border-top: 1px solid var(--pattern-rule); }
 .pattern-preview-controls label { display: flex; align-items: center; gap: 6px; padding-inline: 4px; }
 .pattern-preview-status { background: var(--pattern-ground); padding: 0 12px 7px; }
-.pattern-drawing-view { background: #3c5065; }
-.pattern-paper { min-height: 0; flex: 1; overflow: auto; padding: 12px; scrollbar-color: #576e82 #3c5065; }
+.pattern-drawing-view { background: #112238; }
+.pattern-paper { min-height: 0; flex: 1; overflow: auto; padding: 12px; scrollbar-color: #576e82 #112238; }
 .pattern-sheet { display: grid; place-items: center; margin: 0 auto; width: 100%; height: 100%; }
 .pattern-draft-svg { width: 100%; height: 100%; }
 .pattern-paper[data-zoomed="true"] .pattern-sheet { width: 200%; height: auto; }

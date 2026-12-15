@@ -1,15 +1,15 @@
 /* ADVIS CAD Reference Lab — precision workstation system */
 .cad-reference-lab {
-  --cad-ground: #303d4c;
-  --cad-surface: #374759;
-  --cad-raised: #3c5065;
-  --cad-raised-2: #43596f;
+  --cad-ground: #07111e;
+  --cad-surface: #0c1a2a;
+  --cad-raised: #102238;
+  --cad-raised-2: #142b43;
   --cad-rule: #24415f;
   --cad-rule-strong: #315779;
   --cad-ink: #e8f3ff;
-  --cad-muted: #d5e0ed;
-  --cad-subtle: #bdcddd;
-  --cad-accent: #a2dbff;
+  --cad-muted: #9ab0c7;
+  --cad-subtle: #718ba6;
+  --cad-accent: #53b8ff;
   --cad-accent-soft: rgba(83, 184, 255, .13);
   --cad-success: #59d6b0;
   --cad-danger: #ff7f91;
@@ -44,7 +44,7 @@
   gap: 10px;
   border: 0;
   border-radius: 0;
-  background: #303d4c;
+  background: #050c16;
 }
 
 .cad-reference-lab [data-cad-lab-header] {
@@ -102,7 +102,7 @@
   padding: 8px 12px !important;
   border: 1px solid #203d59 !important;
   border-radius: 8px !important;
-  background: #374759 !important;
+  background: #0b1928 !important;
   color: #a9c3dc !important;
   font: 11px/1.45 Inter, ui-sans-serif, system-ui, sans-serif;
 }
@@ -129,7 +129,7 @@
   padding: 16px !important;
   border: 1px solid var(--cad-rule) !important;
   border-radius: 11px !important;
-  background: #374759 !important;
+  background: #0b1928 !important;
   color: var(--cad-ink) !important;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
 }
@@ -170,7 +170,7 @@
   flex: 1 1 auto;
   border: 1px solid #294865 !important;
   border-radius: 11px !important;
-  background: #303d4c !important;
+  background: #050d18 !important;
   box-shadow: 0 12px 32px rgba(0, 0, 0, .24);
 }
 
@@ -179,7 +179,7 @@
   padding: 8px 10px;
   gap: 8px;
   border-bottom: 1px solid #24415f !important;
-  background: #374759 !important;
+  background: #0d1c2d !important;
 }
 
 .cad-reference-lab [data-cad-model-toolbar="primary"] > div:first-child {
@@ -208,7 +208,7 @@
   min-height: 32px;
   border: 1px solid #2c4a67 !important;
   border-radius: 6px !important;
-  background: #3c5065;
+  background: #12263b;
   color: #d7eaff;
   font-size: 10px !important;
   font-weight: 650;
@@ -246,7 +246,7 @@
   padding: 8px 12px;
   gap: 12px;
   border-bottom: 1px solid #1e3b57 !important;
-  background: #354557 !important;
+  background: #0a1726 !important;
 }
 
 .cad-reference-lab [data-cad-model-toolbar="assembly"] span:first-child {
@@ -268,7 +268,7 @@
   padding: 5px 8px;
   border: 1px solid #34536f !important;
   border-radius: 6px !important;
-  background: #3c5065 !important;
+  background: #10243a !important;
   color: #e2f2ff !important;
   font-size: 11px !important;
 }
@@ -279,11 +279,11 @@
   min-height: 30px;
   border: 1px solid #2b4966 !important;
   border-radius: 5px !important;
-  background: #303d4c !important;
+  background: #071523 !important;
   color: #e8f4ff !important;
 }
 
-.cad-reference-lab input::placeholder { color: #bdcddd !important; opacity: 1; }
+.cad-reference-lab input::placeholder { color: #7791aa !important; opacity: 1; }
 
 .cad-reference-lab [class*="border-rose-"] { border-color: #315779 !important; }
 .cad-reference-lab [class*="text-rose-100"],
@@ -308,7 +308,7 @@
 
 .cad-reference-lab [data-cad-model-viewer] aside {
   border-color: #315779 !important;
-  background: rgba(48, 61, 76, .98) !important;
+  background: rgba(7, 19, 32, .98) !important;
   box-shadow: 0 16px 42px rgba(0, 0, 0, .42);
   backdrop-filter: blur(8px);
 }
@@ -323,7 +323,7 @@
   height: 30px;
   border: 1px solid #355b7b !important;
   border-radius: 5px;
-  background: #374759 !important;
+  background: #0b1b2b !important;
   cursor: pointer;
 }
 
@@ -331,12 +331,12 @@
   min-height: 42px;
   border-color: #203d58 !important;
   border-radius: 6px !important;
-  background: #374759 !important;
+  background: #0c1d2d !important;
 }
 
 .cad-reference-lab [data-cad-model-viewer] aside [data-cad-component-id]:hover {
   border-color: #3b83b7 !important;
-  background: #3d566c !important;
+  background: #102b42 !important;
 }
 
 .cad-reference-lab [data-cad-model-viewer] aside [data-cad-component-id]:has(button:focus-visible),
@@ -378,13 +378,13 @@
 
 .cad-reference-lab [data-cad-model-viewer] .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #345b7d #354557;
+  scrollbar-color: #345b7d #0a1725;
 }
 
 .cad-reference-lab [data-cad-model-viewer] .custom-scrollbar::-webkit-scrollbar { width: 8px; }
-.cad-reference-lab [data-cad-model-viewer] .custom-scrollbar::-webkit-scrollbar-track { background: #354557; }
+.cad-reference-lab [data-cad-model-viewer] .custom-scrollbar::-webkit-scrollbar-track { background: #0a1725; }
 .cad-reference-lab [data-cad-model-viewer] .custom-scrollbar::-webkit-scrollbar-thumb {
-  border: 2px solid #354557;
+  border: 2px solid #0a1725;
   border-radius: 8px;
   background: #345b7d;
 }
@@ -393,7 +393,7 @@
   min-height: 360px;
   border: 1px dashed #345c7d !important;
   border-radius: 12px !important;
-  background: radial-gradient(ellipse at 50% 42%, rgba(38, 117, 173, .13), transparent 55%), #303d4c !important;
+  background: radial-gradient(ellipse at 50% 42%, rgba(38, 117, 173, .13), transparent 55%), #091725 !important;
   color: #e6f4ff !important;
 }
 
