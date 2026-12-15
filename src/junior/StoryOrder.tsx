@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ActivityVisual, Art } from './Art';
 import type { Visual } from './learning.mts';
 
@@ -16,6 +16,13 @@ export function StoryOrder({ frames, revealed }: { frames: StoryFrames; revealed
 function StoryPractice({ frames }: { frames: StoryFrames }) {
   const [picks, setPicks] = useState<number[]>([]);
   const [shown, setShown] = useState(false);
+  const firstCard = useRef<HTMLButtonElement>(null);
+  const focusAfterReset = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusAfterReset.current || shown) return;
+    focusAfterReset.current = false;
+    firstCard.current?.focus();
+  }, [picks, shown]);
   // A non-zero rotation puts every picture out of place. Keep it stable while the child retries.
   const [shift] = useState(() => Math.random() < .5 ? 1 : 2);
   const cards = frames.map((frame, id) => ({ frame, id }));
@@ -65,9 +72,9 @@ function StoryPractice({ frames }: { frames: StoryFrames }) {
       })}
     </ol>
     {shown ? cards.map(({frame, id}) => <p key={id}><strong>{places[id]}:</strong> {frame.caption}</p>)
-      : mixed.map(({ frame, id }) => {
+      : mixed.map(({ frame, id }, cardIndex) => {
         const position = picks.indexOf(id);
-        return <button className="jr-picture-pick" type="button" key={id} aria-pressed={position >= 0}
+        return <button className="jr-picture-pick" type="button" key={id} ref={cardIndex===0 ? firstCard : undefined} aria-pressed={position >= 0}
           aria-label={position < 0 ? frame.caption : frame.caption + ' ' + places[position] + '. Tap to remove.'}
           onClick={() => toggle(id)}>
           <Art token={frame.token}/><span>{frame.caption}</span>
@@ -75,8 +82,8 @@ function StoryPractice({ frames }: { frames: StoryFrames }) {
         </button>;
       })}
     <div className="jr-order-actions">
-      {!shown && <button type="button" className="jr-secondary" aria-disabled={!picks.length} onClick={() => { if (picks.length) setPicks([]); }}>Try again</button>}
-      <button type="button" className="jr-secondary" onClick={() => { setPicks([]); setShown(!shown); }}>
+      {!shown && <button type="button" className="jr-secondary" aria-disabled={!picks.length} onClick={() => { if (picks.length) { focusAfterReset.current = true; setPicks([]); } }}>Try again</button>}
+      <button type="button" className="jr-secondary" onClick={() => { focusAfterReset.current = shown; setPicks([]); setShown(!shown); }}>
         {shown ? 'Try it myself' : 'Show order'}
       </button>
     </div>

@@ -38,8 +38,14 @@ test('Story retell lets learners fix an incorrect tap order without losing their
   await board.getByRole('button', { name: 'Mina plants a seed.', exact: true }).click();
   await board.getByRole('button', { name: 'A little sprout grows.', exact: true }).click();
   await expect(board.getByRole('status')).toContainText('Not quite');
-  await board.getByRole('button', { name: 'Try again' }).click();
+  const firstCard = board.locator('.jr-picture-pick').first();
+  await board.getByRole('button', { name: 'Try again' }).press('Enter');
   await expect(board.locator('.jr-picture-pick[aria-pressed=true]')).toHaveCount(0);
+  await expect(firstCard).toBeFocused();
+  await board.getByRole('button', { name: 'Show order' }).press('Enter');
+  await expect(board.getByRole('list', { name: 'Story order' })).toBeVisible();
+  await board.getByRole('button', { name: 'Try it myself' }).press('Enter');
+  await expect(firstCard).toBeFocused();
   for (const caption of ['Mina plants a seed.', 'She waters it.', 'A little sprout grows.']) {
     const card = board.getByRole('button', { name: caption, exact: true });
     await card.focus();
