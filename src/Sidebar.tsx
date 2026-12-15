@@ -84,7 +84,7 @@ export function Sidebar({
       >
         <motion.span
           aria-hidden="true"
-          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white to-blue-50 shadow-[0_8px_24px_rgba(56,105,189,0.12)]"
+          className="advis-brand-orb relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white to-blue-50 shadow-[0_8px_24px_rgba(56,105,189,0.12)]"
           whileHover={{ rotate: 4, scale: 1.04 }}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         >

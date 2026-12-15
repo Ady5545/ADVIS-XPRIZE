@@ -537,3 +537,12 @@ button:not([class*="bg-"]):not([style*="background"]):not(.advis-button):not(.ad
 :where([class~="hover:bg-rose-950/30"]:hover) { background-color:var(--advis-red-soft) !important; }
 
 input.advis-command-input { background:transparent !important; border-color:transparent !important; box-shadow:none !important; }
+
+/* Reference-matched frost finish: keep the layout and accessible control sizes. */
+.advis-launchpad.advis-surface { background:linear-gradient(145deg,rgba(222,243,255,.78),rgba(187,218,239,.70)); border:1px solid #f4fcff; box-shadow:0 12px 34px #30658e24,inset 0 0 9px #f4fdffbd; }
+.advis-launchpad-card { background:linear-gradient(135deg,#e9f8ff9c,#bedfee70); border-color:#edfaff; box-shadow:inset 0 1px 3px #ffffff9c; }
+.advis-launchpad-card-icon.advis-icon-surface { background:linear-gradient(135deg,#effcff,#a7dded); color:#00607f; border-color:#f2fcff; box-shadow:inset 0 1px 3px #fff9,0 3px 10px #499fc329; }
+.advis-command-shell { background:linear-gradient(100deg,#eaf9ffcf,#bddfeecc) !important; border:1px solid #f5fdff !important; box-shadow:0 6px 24px #31b7eb35,inset 0 0 8px #ffffffa0 !important; }
+.advis-command-send { background:linear-gradient(135deg,#e6fcff,#91dff1) !important; color:#00607f !important; border:1px solid #eaffff; box-shadow:0 0 12px #a7f3ff8c; }
+.advis-command-send:hover:not(:disabled) { background:#b2edf8 !important; }
+.advis-brand-orb { border-radius:50% !important; border-color:#f1fdff !important; background:radial-gradient(circle,#f5ffff 0%,#58c7ec 27%,#bcf0ff 50%,#d9f6ff 72%); box-shadow:0 0 17px #e6fcff,inset 0 0 6px #fff; }

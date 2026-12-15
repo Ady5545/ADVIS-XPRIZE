@@ -50,15 +50,15 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
 
       if (systemState !== 'ERROR') {
         const aperture = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.min(w, h) * 0.38);
-        aperture.addColorStop(0, 'rgba(30, 122, 190, 0.36)');
-        aperture.addColorStop(0.60, 'rgba(57, 170, 224, 0.14)');
+        aperture.addColorStop(0, 'rgba(55, 157, 216, 0.20)');
+        aperture.addColorStop(0.60, 'rgba(85, 183, 232, 0.10)');
         aperture.addColorStop(1, 'rgba(57, 170, 224, 0)');
         ctx.fillStyle = aperture;
         ctx.fillRect(0, 0, w, h);
       }
 
       // 3. Faint Scientific Precision Coordinate Grid
-      const gridSize = 48;
+      const gridSize = 46;
       ctx.lineWidth = 1;
       ctx.strokeStyle = systemState === 'ERROR' 
         ? 'rgba(239, 68, 68, 0.025)' 
@@ -116,9 +116,19 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
         w / 2, h / 2, Math.max(w, h) * 0.75
       );
       vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      vignette.addColorStop(1, 'rgba(223, 243, 255, 0.30)');
+      vignette.addColorStop(1, 'rgba(223, 243, 255, 0.44)');
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, w, h);
+
+      // A soft icy aperture behind the existing sidebar mirrors the reference,
+      // retaining readable dark text without adding a separate opaque panel.
+      if (w >= 1024 && systemState !== 'ERROR') {
+        const sideLight = ctx.createLinearGradient(0, 0, Math.min(w * 0.24, 320), 0);
+        sideLight.addColorStop(0, 'rgba(238, 249, 255, 0.66)');
+        sideLight.addColorStop(1, 'rgba(238, 249, 255, 0)');
+        ctx.fillStyle = sideLight;
+        ctx.fillRect(0, 0, Math.min(w * 0.24, 320), h);
+      }
 
       if (active) animationId = requestAnimationFrame(draw);
     };
