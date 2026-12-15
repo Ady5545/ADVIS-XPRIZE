@@ -1,0 +1,40 @@
+/* The full-window fallback uses the same quiet teaching surface as native fullscreen. */
+.jr-classroom-lesson:has([data-jr-projector]) > .jr-header,
+.jr-activity:has([data-jr-projector]) > .jr-activity-top > button:not(.jr-projector-switch) {
+  display: none;
+}
+
+.jr-activity:has([data-jr-projector]) {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #f3f6fc;
+  padding: 14px max(14px, calc((100% - 1100px) / 2));
+}
+
+.jr-activity:has([data-jr-projector]) > .jr-activity-top {
+  justify-content: start;
+}
+
+.jr-activity:has([data-jr-projector]) .jr-projector-switch {
+  margin-inline-start: auto;
+}
+
+.jr-activity:has([data-jr-projector]) .jr-stage {
+  width: auto;
+}
+
+@media (min-width: 900px) {
+  .jr-activity:has([data-jr-projector]) .jr-projection {
+    min-height: calc(100% - 80px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .jr-activity:has([data-jr-projector]) .jr-projection > :is(.jr-groups, .jr-pairs, .jr-story, .jr-answers) {
+    width: 100%;
+  }
+}

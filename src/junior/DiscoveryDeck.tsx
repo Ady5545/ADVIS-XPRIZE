@@ -1,5 +1,6 @@
 import React, { type RefObject } from 'react';
-import { Mascot } from './Art';
+import { Art, Mascot } from './Art';
+import './returnFinish.css';
 import { LESSONS, type Lesson, type Progress } from './learning.mts';
 import type { Token } from './learning.mts';
 
@@ -53,16 +54,31 @@ type Props = {
 };
 
 export function DiscoveryDeck({ classroom, heading, progress, completed, onWorld, onResume, onClear }: Props) {
-  const resume = classroom ? [] : LESSONS.filter(lesson => progress[lesson.id]?.next && !progress[lesson.id].complete);
+  const [first, ...others] = classroom ? [] : LESSONS.filter(lesson => progress[lesson.id]?.next && !progress[lesson.id].complete);
+  const practiceCount = <p>{completed} of {LESSONS.length} activities practised</p>;
+  const resume = (lesson: Lesson) => (
+    <button key={lesson.id} type="button" className={lesson === first ? 'jr-primary' : 'jr-secondary'} onClick={() => onResume(lesson)}>
+      <span aria-hidden="true"><Art token={lesson.art}/></span>
+      <span>Continue {lesson.title} · Step {progress[lesson.id].next + 1}</span>
+    </button>
+  );
   return <div className="jr-deck">
     <div className="jr-deck-heading">
       <div>
         <span className="jr-eyebrow">{classroom ? 'Classroom · Teacher-led' : 'My learning · Grade 1'}</span>
         <h1 tabIndex={-1} ref={heading}>Little discoveries, <em>big ideas!</em></h1>
-        <p>{classroom ? 'Choose an activity to teach on a shared screen.' : 'Choose a world and try one small thing today.'}</p>
+        <p>{classroom ? 'Choose an activity to teach on a shared screen.' : first ? 'Carry on or choose a new world.' : 'Choose a world and try one small thing today.'}</p>
       </div>
       <figure className="jr-deck-guide"><Mascot /><figcaption>Quark</figcaption></figure>
     </div>
+    {first && <section className="jr-practice-note jr-continue" aria-label="Local practice">
+      <div><h2>Pick up where you left off</h2>{practiceCount}</div>
+      {resume(first)}
+      {others.length > 0 && <details>
+        <summary>More activities to continue ({others.length})</summary>
+        <div className="jr-resume-list">{others.map(resume)}</div>
+      </details>}
+    </section>}
     <section aria-labelledby="jr-choose-world">
       <h2 id="jr-choose-world" className="jr-deck-label">Choose a world</h2>
       <div className="jr-destinations">
@@ -77,15 +93,8 @@ export function DiscoveryDeck({ classroom, heading, progress, completed, onWorld
         </button>)}
       </div>
     </section>
-    {!classroom && <section className="jr-practice-note" aria-label="Local practice">
-      <div><h2>{resume.length ? 'Pick up where you left off' : 'Your practice'}</h2>
-        <p>{completed} of {LESSONS.length} activities practised</p>
-      </div>
-      {resume.length > 0 && <div className="jr-resume-list">
-        {resume.map(lesson => <button key={lesson.id} type="button" className="jr-secondary" onClick={() => onResume(lesson)}>
-          Continue {lesson.title} · Step {progress[lesson.id].next + 1}
-        </button>)}
-      </div>}
+    {!classroom && !first && <section className="jr-practice-note" aria-label="Local practice">
+      <div><h2>Your practice</h2>{practiceCount}</div>
     </section>}
     <footer className="jr-footer jr-deck-footer">
       <span>Grade 1 English prototype · No account, camera or microphone needed.</span>

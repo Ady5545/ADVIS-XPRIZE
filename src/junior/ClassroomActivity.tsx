@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import './projector.css';
 import type { RefObject } from 'react';
 import { ActivityVisual, Art, Mascot } from './Art';
 import './classroomGuide.css';
@@ -18,10 +19,76 @@ type ProjectionProps = {
   voiceNotice: string;
 };
 
+// The activity stays mounted between questions. Neither the Junior header nor
+// the separate teacher-preparation screen belongs to this fullscreen target.
+export function ProjectorControl() {
+  const button = useRef<HTMLButtonElement>(null);
+  const [mode, setMode] = useState<'screen' | 'window' | null>(null);
+
+  useLayoutEffect(() => {
+    // React can reuse this section for the summary. Exit before it changes roles.
+    const activity = button.current?.closest('.jr-activity');
+    return () => {
+      if (activity && document.fullscreenElement === activity) void document.exitFullscreen().catch(() => {});
+    };
+  }, []);
+
+  useEffect(() => {
+    const activity = button.current?.closest<HTMLElement>('.jr-activity');
+    if (!activity) return;
+    const change = () => {
+      if (document.fullscreenElement === activity) setMode('screen');
+      else if (mode === 'screen') {
+        setMode(null);
+        button.current?.focus();
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && mode && !event.repeat) button.current?.click();
+    };
+    document.addEventListener('fullscreenchange', change);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('fullscreenchange', change);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [mode]);
+
+  async function toggle() {
+    const activity = button.current?.closest<HTMLElement>('.jr-activity');
+    if (!activity) return;
+    if (document.fullscreenElement === activity) {
+      await document.exitFullscreen().catch(() => {}); // Browser Escape can win this race.
+      return;
+    }
+    if (mode) {
+      setMode(null);
+      button.current?.focus();
+      return;
+    }
+    try {
+      if (!document.fullscreenElement && document.fullscreenEnabled && activity.requestFullscreen) {
+        await activity.requestFullscreen();
+        return;
+      }
+    } catch { /* Embedded browsers can disallow fullscreen. Keep the lesson in this window. */ }
+    setMode('window');
+  }
+
+  return <button type="button" className="jr-secondary jr-projector-switch" ref={button}
+    data-jr-projector={mode ?? undefined} onClick={toggle}>
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={mode ? 'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6' : 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6'}/>
+    </svg>
+    {mode === 'screen' ? 'Exit full screen' : mode === 'window' ? 'Exit full window' : 'Full screen'}
+  </button>;
+}
+
 export function ClassroomProjection({
   lesson, step, revealed, heading, onReveal, onNext, finalStep, readAloud, voiceNotice,
 }: ProjectionProps) {
   const feedback = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => { heading.current?.closest('.jr-activity')?.scrollTo(0, 0); }, [heading, step]);
   useEffect(() => { if (revealed) feedback.current?.focus({preventScroll:true}); }, [revealed]);
 
   return <article className="jr-activity-card jr-projection" aria-label="Classroom projection">

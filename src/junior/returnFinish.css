@@ -1,0 +1,50 @@
+.jr-deck .jr-continue {
+  gap: 8px 18px;
+  padding: 14px 18px;
+  border-radius: var(--atlas-radius);
+}
+.jr-continue h2 { color: #22543f; font-size: 1.2rem; }
+.jr-continue .jr-art { width: 30px; }
+.jr-continue details { width: 100%; }
+.jr-continue summary, .jr-recap summary {
+  cursor: pointer;
+  color: var(--atlas-plum);
+  font-size: .96rem;
+  font-weight: 730;
+  padding-block: 12px;
+}
+.jr-continue summary:focus-visible, .jr-recap summary:focus-visible {
+  outline: 4px solid var(--jr-purple);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.jr-recap .jr-strategy {
+  color: var(--atlas-plum);
+  font-weight: 700;
+  max-width: 36ch;
+  text-wrap: balance;
+}
+.jr-recap details { color: var(--atlas-muted); }
+.jr-recap .jr-actions { margin-top: 4px; }
+.jr-recap .jr-transfer h2 { font-size: 1.125rem; }
+
+@media (max-width: 720px) {
+  .jr-deck .jr-continue { padding: 12px; }
+  .jr-continue button { width: 100%; padding: 9px; line-height: 1.3; }
+  .jr-continue .jr-art { width: 25px; }
+  .jr-recap .jr-actions { flex-direction: column; }
+  .jr-recap .jr-transfer { padding: 12px; }
+  .jr-finish.jr-recap { gap: 8px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .junior-root:not(.jr-classroom) .jr-recap [data-mood="finish"] {
+    animation: jr-quark-hop 460ms ease-in-out;
+    transform-origin: 50% 87%;
+  }
+}
+@keyframes jr-quark-hop {
+  20% { transform: scale(1.04, .94); }
+  55% { transform: translateY(-10px) rotate(5deg); }
+  82% { transform: scale(1.02, .98); }
+}

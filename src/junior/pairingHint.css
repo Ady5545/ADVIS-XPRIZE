@@ -1,0 +1,22 @@
+.jr-pair-hint { text-align: start; }
+.jr-pair-hint h2 { font-size: clamp(1.14rem, 2.2vw, 1.45rem); }
+.jr-pair-hint .jr-pair-hint-prompt { font-size: .875rem; color: #47596c; min-height: 2.65em; margin: 3px 0 8px; }
+.jr-pair-hint-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 1vw, 12px); }
+.jr-pair-hint-group { padding: clamp(5px, 1.1vw, 12px); background: #fff6df; border: 1px solid #d2b880; border-radius: 11px; }
+.jr-pair-hint-group:nth-child(2) { background: #e9f6ff; border-color: #a7c8de; }
+.jr-pair-counter-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 5px; }
+.junior-root .jr-pair-counter {
+  position: relative; display: grid; place-items: center; min-height: 46px; min-width: 0;
+  border: 2px solid transparent; border-radius: 8px; padding: 1px; text-align: center;
+}
+.jr-pair-counter .jr-art { width: clamp(27px, 4.4vw, 44px); max-width: 100%; }
+.junior-root .jr-pair-counter[data-pair] { background: #e8f0e4; border-color: #8aa88c; }
+.junior-root .jr-pair-counter[aria-pressed="true"] { border-color: #5d3d95; background: #f2eaff; }
+.junior-root .jr-pair-counter[aria-disabled="true"] { cursor: default; }
+.jr-pair-counter-badge {
+  position: absolute; inset: 0 0 auto auto; background: #345d49; color: white;
+  font-size: .6875rem; font-weight: 850; line-height: 1; padding: 3px; border-radius: 0 5px 0 5px;
+}
+@media (max-width: 600px) {
+  .jr-pair-counter-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
