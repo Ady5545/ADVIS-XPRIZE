@@ -10,6 +10,6 @@
 | XP17 | Urban Green Space | https://www.youtube.com/watch?v=h4tqPmea7DM | [XP17-h4tqPmea7DM.md](XP17-h4tqPmea7DM.md) |
 | XP17 | Hydrogen Fuel Storage | https://www.youtube.com/watch?v=u1uIKPSeDK8 | [XP17-u1uIKPSeDK8.md](XP17-u1uIKPSeDK8.md) |
 | XP17 | Regenerative Gardens | https://www.youtube.com/watch?v=TyXoUQ5Mbso | [XP17-TyXoUQ5Mbso.md](XP17-TyXoUQ5Mbso.md) |
-| XP17 | Bold Ideas with XPRIZE Connect – Visioneering 2024 | https://www.youtube.com/watch?v=vtmNUaOUK-Y | none (TranscriptsDisabled) |
+| XP17 | Bold Ideas with XPRIZE Connect – Visioneering 2024 | https://www.youtube.com/watch?v=vtmNUaOUK-Y | [XP17-vtmNUaOUK-Y.md](XP17-vtmNUaOUK-Y.md) |
 | XP18 | Beyoncé - I Was Here (United Nations World Humanitarian Day Performance Video) | https://www.youtube.com/watch?v=i41qWJ6QjPI | none (VideoUnplayable) |
 | XP18 | Ben Harper - With My Own Two Hands (Official Music Video) | https://www.youtube.com/watch?v=aEnfy9qfdaU | none (TranscriptsDisabled) |
