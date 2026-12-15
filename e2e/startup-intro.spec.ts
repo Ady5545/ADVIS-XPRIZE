@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-test('Quark offers two immediately usable entry paths without the old loader', async ({ page }) => {
+test('Quark offers two immediately usable entry paths without the intro', async ({ page }) => {
   await page.goto('/?marker=keep#bookmark');
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'welcome');
   await expect(page.getByRole('heading', { name: /Welcome to ADVIS/ })).toBeVisible();
@@ -10,7 +10,7 @@ test('Quark offers two immediately usable entry paths without the old loader', a
   const junior = page.getByRole('link', { name: /ADVIS Junior/ });
   await expect(workstation).toHaveAttribute('href', /\?marker=keep&mode=workstation#bookmark$/);
   await expect(junior).toHaveAttribute('href', /\?marker=keep&junior=1#bookmark$/);
-  await expect(page.locator('#advis-startup-orb, #advis-intro, #root[inert]')).toHaveCount(0);
+  await expect(page.locator('#advis-startup-orb, #advis-intro:not([hidden]), #root[inert]')).toHaveCount(0);
   await expect(page.locator('#advis-startup-fallback')).toBeHidden();
 
   await page.keyboard.press('Tab');
@@ -92,4 +92,24 @@ test('Quark idles without scroll bounce, and motion can be paused', async ({ pag
   await expect.poll(() => shell.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
   expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
   await expect(page.getByRole('link', { name: 'ADVIS Junior', exact: true })).toBeInViewport();
+});
+
+
+test('First Light plays on first Workstation entry and can be skipped', async ({ page }) => {
+  await page.goto('/?mode=workstation', { waitUntil: 'commit' });
+  const intro = page.locator('#advis-intro');
+  await expect(intro).toBeVisible();
+  await expect(page.locator('#root')).toHaveAttribute('inert', '');
+  await page.keyboard.press('Escape');
+  await expect(intro).toBeHidden();
+  await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
+  await page.reload();
+  await expect(intro).toBeHidden();
+});
+
+test('First Light respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?mode=workstation');
+  await expect(page.locator('#advis-intro')).toBeHidden();
+  await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
 });
