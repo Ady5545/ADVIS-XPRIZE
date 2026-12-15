@@ -131,7 +131,7 @@ export function Sidebar({
                       <motion.span
                         layoutId="advis-active-nav-rail"
                         aria-hidden="true"
-                        className="pointer-events-none absolute bottom-2 left-0.5 top-2 w-[3px] rounded-full bg-[#e20246] shadow-[0_0_12px_rgba(226,2,70,0.55)]"
+                        className="pointer-events-none absolute bottom-2 left-0.5 top-2 w-[3px] rounded-full bg-[#006e92] shadow-[0_0_12px_rgba(0,125,166,0.55)]"
                         transition={{ type: 'spring', stiffness: 520, damping: 38 }}
                       />
                     )}

@@ -205,7 +205,7 @@ export function createNebulaVolumeMaterial(): THREE.ShaderMaterial {
           float roseMix = smoothstep(0.37, 0.70, broad * 0.54 + detail * 0.46 + p.y * 0.09);
           float cyanMask = smoothstep(0.62, 0.82, detail + broad * 0.18)
             * (1.0 - roseMix) * 0.70;
-          vec3 gasColor = mix(vec3(0.10, 0.16, 0.58), vec3(0.98, 0.055, 0.34), roseMix);
+          vec3 gasColor = mix(vec3(0.10, 0.16, 0.58), vec3(0.08, 0.61, 0.95), roseMix);
           gasColor = mix(gasColor, vec3(0.10, 0.58, 1.0), cyanMask);
           float listeningRim = pow(max(0.0, 1.0 - abs(dot(normalize(p), -rayDirection))), 2.0) * uListening;
           gasColor = mix(gasColor, vec3(0.16, 0.76, 1.0), listeningRim * 0.24);
@@ -223,7 +223,7 @@ export function createNebulaVolumeMaterial(): THREE.ShaderMaterial {
           // Keep the outer limb crisp: electric-blue on cooler clouds, rose on warm banks.
           float viewFacing = max(dot(normalize(p), -rayDirection), 0.0);
           float silhouette = pow(1.0 - viewFacing, 3.4);
-          vec3 rimColor = mix(vec3(0.13, 0.28, 0.95), vec3(1.0, 0.08, 0.32), roseMix);
+          vec3 rimColor = mix(vec3(0.13, 0.28, 0.95), vec3(0.22, 0.90, 1.0), roseMix);
           gasColor += rimColor * silhouette * (0.10 + uActivity * 0.09 + uVoice * 0.06);
 
           float filamentLight = 1.0 + filament * 0.58 + uVoice * 0.08

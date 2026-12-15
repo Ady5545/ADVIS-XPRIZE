@@ -395,7 +395,7 @@ function AppContent() {
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [hologramIntensity, setHologramIntensity] = useState(1);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [themeColor, setThemeColor] = useState('#e20246');
+  const [themeColor, setThemeColor] = useState('#006e92');
   const [speechRate, setSpeechRate] = useState(1.05);
 
   const sessionMolecule = useSessionMolecule();
@@ -2191,7 +2191,7 @@ function AppContent() {
 
   return (
     <GestureProvider handTracking={handTracking} isSpatial={isSpatial}>
-      <div ref={containerRef} className={`relative w-screen h-screen overflow-hidden font-sans transition-colors duration-500 ${isEngineeringMode ? 'bg-[#101013] text-slate-900 selection:bg-red-500/20' : 'bg-[#080809] text-slate-800 selection:bg-red-500/20'}`}>
+      <div ref={containerRef} className={`relative w-screen h-screen overflow-hidden font-sans transition-colors duration-500 ${isEngineeringMode ? 'bg-[var(--advis-canvas-raised)] text-slate-900 selection:bg-cyan-500/20' : 'bg-[var(--advis-canvas)] text-slate-800 selection:bg-cyan-500/20'}`}>
       {isSpatial && voiceError && (
         <div role="status" className="advis-dock-voice-error fixed right-4 top-4 z-[40] max-w-[min(22rem,calc(100vw-2rem))] pointer-events-none">
           {voiceError}
@@ -2211,8 +2211,8 @@ function AppContent() {
             transition={{ duration: 0.42, times: [0, 0.3, 1], ease: [0.16, 1, 0.3, 1] }}
             style={{
               background: environmentTransition === 'exit'
-                ? 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.08) 0%, rgba(7,7,9,0.68) 72%, rgba(7,7,9,0.1) 100%)'
-                : 'radial-gradient(ellipse at 50% 50%, rgba(226,2,70,0.12) 0%, rgba(7,7,9,0.58) 68%, rgba(7,7,9,0.08) 100%)',
+                ? 'radial-gradient(ellipse at 50% 50%, rgba(0,125,166,0.08) 0%, rgba(169,204,229,0.48) 72%, rgba(169,204,229,0.1) 100%)'
+                : 'radial-gradient(ellipse at 50% 50%, rgba(0,125,166,0.12) 0%, rgba(169,204,229,0.4) 68%, rgba(169,204,229,0.08) 100%)',
             }}
           >
             <motion.div
@@ -2221,7 +2221,7 @@ function AppContent() {
               animate={{ scale: [0.88, 1.04, 1.12], opacity: [0, 0.24, 0] }}
               transition={{ duration: 0.42, times: [0, 0.3, 1], ease: [0.16, 1, 0.3, 1] }}
               style={{
-                background: 'radial-gradient(circle at 50% 50%, transparent 20%, rgba(226,2,70,0.18) 48%, transparent 72%)',
+                background: 'radial-gradient(circle at 50% 50%, transparent 20%, rgba(0,125,166,0.18) 48%, transparent 72%)',
               }}
             />
           </motion.div>
@@ -2312,7 +2312,7 @@ function AppContent() {
             isSpatial={isSpatial}
             isHome={!currentSpatialObject && !activeLearningSession && !sessionMolecule.isSessionActive}
           />
-          {isEngineeringMode && <color attach="background" args={['#101013']} />}
+          {isEngineeringMode && <color attach="background" args={['#c3e0f2']} />}
           {!isEngineeringMode && (
             <HologramCore
               systemState={systemState}
@@ -2445,12 +2445,12 @@ function AppContent() {
 
     {/* Camera Permission State Notification */}
     {cameraPermissionError && (
-      <div className="fixed top-24 left-1/2 transform -translate-x-1/2 z-[46] font-mono text-xs text-rose-600 bg-white/95 border border-rose-200 px-5 py-3 rounded-xl flex items-center gap-3 backdrop-blur-md shadow-[0_0_25px_rgba(244,63,94,0.2)]">
-        <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+      <div className="fixed top-24 left-1/2 transform -translate-x-1/2 z-[46] font-mono text-xs text-red-700 bg-white/95 border border-red-300 px-5 py-3 rounded-xl flex items-center gap-3 backdrop-blur-md shadow-[0_0_25px_rgba(244,63,94,0.2)]">
+        <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
         <span className="font-bold tracking-widest uppercase">{cameraPermissionError}</span>
         <button
           onClick={() => setCameraPermissionError(null)}
-          className="ml-3 text-[10px] text-rose-500 hover:text-rose-800 underline cursor-pointer"
+          className="ml-3 text-[10px] text-red-700 hover:text-red-900 underline cursor-pointer"
         >
           DISMISS
         </button>
