@@ -27,7 +27,7 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
       const h = canvas.height;
 
       // 1. Pale ice-blue canvas with cyan illumination.
-      ctx.fillStyle = '#a9cce5';
+      ctx.fillStyle = '#b0d0e6';
       ctx.fillRect(0, 0, w, h);
 
       // 2. Subtle Radial Gradient with Soft Lighting Center
@@ -40,7 +40,7 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
         bgGrad.addColorStop(0.5, 'rgba(35, 8, 17, 0.92)');
         bgGrad.addColorStop(1, '#a9cce5');
       } else {
-        bgGrad.addColorStop(0, 'rgba(37, 158, 228, 0.30)'); // Cyan focal glow
+        bgGrad.addColorStop(0, 'rgba(47, 160, 225, 0.22)'); // Cyan focal glow
         bgGrad.addColorStop(0.34, 'rgba(91, 186, 233, 0.34)');
         bgGrad.addColorStop(0.68, 'rgba(172, 207, 231, 0.70)');
         bgGrad.addColorStop(1, '#a9cce5');

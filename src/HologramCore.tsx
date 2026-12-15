@@ -57,7 +57,7 @@ function createParticleCloud(
 // Keep the planetary outline perfectly spherical; let the shader carry the organic nebula detail.
 const PLANET_RADIUS = 1.645;
 const ATMOSPHERE_RADIUS = 1.848;
-const CORONA_RADIUS = 1.736;
+const CORONA_RADIUS = 1.94;
 
 interface EjectionCloud {
   geometry: THREE.BufferGeometry;
@@ -606,17 +606,17 @@ export function HologramCore({
         "  float clouds = smoothstep(0.32, 0.66, cloudField);",
         "  float filaments = pow(1.0 - abs(sin((cloud * 1.05 + detail * 0.28 + vapor * 0.17 + warp.y * 0.22) * 5.8 + p.y * 1.1)), 5.0);",
         "  filaments *= smoothstep(0.40, 0.64, cloud);",
-        "  float storm = smoothstep(0.29, 0.65, cloudField);",
+        "  float storm = smoothstep(0.30, 0.63, cloudField);",
         "  float ice = smoothstep(0.39, 0.71, warp.z * 0.55 + detail * 0.45);",
-        "  vec3 navy = vec3(0.035, 0.20, 0.44);",
-        "  vec3 cobalt = vec3(0.10, 0.47, 0.83);",
-        "  vec3 glacier = vec3(0.14, 0.78, 0.96);",
+        "  vec3 navy = vec3(0.012, 0.055, 0.20);",
+        "  vec3 cobalt = vec3(0.035, 0.24, 0.68);",
+        "  vec3 glacier = vec3(0.045, 0.62, 0.88);",
         "  vec3 snow = vec3(0.95, 0.99, 1.0);",
         "  vec3 col = mix(navy, cobalt, storm);",
         "  col = mix(col, glacier, ice * storm * 0.78);",
-        "  float crest = smoothstep(0.48, 0.68, cloudField + 0.12 * (vapor - 0.40));",
+        "  float crest = smoothstep(0.44, 0.62, cloudField + 0.20 * (vapor - 0.40));",
         "  float frost = pow(crest, 1.25) * (0.56 + 0.44 * ice);",
-        "  col = mix(col, snow, frost * 0.88);",
+        "  col = mix(col, snow, frost * 0.96);",
         "  float crystal = filaments * smoothstep(0.38, 0.65, detail);",
         "  col += vec3(0.22, 0.44, 0.53) * crystal * (0.65 + uActivity * 0.10 + uVoice * 0.08);",
         "  vec3 normal = normalize(vNormalView);",
@@ -631,6 +631,7 @@ export function HologramCore({
         "  // The displayed ice palette must never acquire a green-dominant channel.",
         "  col.b = max(col.b, max(col.g, col.r));",
         "  gl_FragColor = vec4(col, uOpacity);",
+        "#include <colorspace_fragment>",
         "}",
       ].join("\n"),
       transparent: true,
@@ -717,6 +718,7 @@ export function HologramCore({
         "  float voiceGlow = 0.88 + uVoice * 0.18 + uActivity * 0.10;",
         "  color = mix(color, vec3(0.88, 0.98, 1.0), iceRim * 0.85);",
         "  gl_FragColor = vec4(color * voiceGlow, density);",
+        "#include <colorspace_fragment>",
         "}",
       ].join("\n"),
       transparent: true,
@@ -823,6 +825,7 @@ export function HologramCore({
         "  gasColor *= 0.92 + cloudBody * 0.12 + filamentPattern * 0.08;",
         "  gasColor.b = max(gasColor.b, max(gasColor.g, gasColor.r));",
         "  gl_FragColor = vec4(gasColor * (0.98 + uActivity * 0.09 + uVoice * 0.06), min(density * 1.18, 0.16));",
+        "#include <colorspace_fragment>",
         "}",
       ].join("\n"),
       transparent: true,
@@ -831,7 +834,24 @@ export function HologramCore({
       blending: THREE.AdditiveBlending,
       toneMapped: false,
     }),
-    coreGlow: new THREE.MeshBasicMaterial({ color: '#248dff', transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false }),
+    coreGlow: new THREE.ShaderMaterial({
+      uniforms: { uTint: { value: new THREE.Color('#c7f7ff') }, uOpacity: { value: 0.15 } },
+      vertexShader: [
+        'varying vec3 vNormalView;',
+        'varying vec3 vView;',
+        'void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vNormalView = normalize(normalMatrix * normal); vView = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uTint;',
+        'uniform float uOpacity;',
+        'varying vec3 vNormalView;',
+        'varying vec3 vView;',
+        'void main(){ float facing = max(dot(normalize(vNormalView),normalize(vView)),0.0); float rim = pow(1.0-facing,4.0); gl_FragColor=vec4(uTint,uOpacity*(0.12*rim+0.88*pow(rim,2.0)));',
+        '#include <colorspace_fragment>',
+        '}',
+      ].join('\n'),
+      transparent:true, depthWrite:false, side:THREE.FrontSide, blending:THREE.NormalBlending, toneMapped:false,
+    }),
     shellInner: new THREE.MeshBasicMaterial({ color: '#a7ddff', transparent: true, opacity: 0.025, wireframe: true, blending: THREE.NormalBlending, depthWrite: false }),
     shellOuter: new THREE.MeshBasicMaterial({ color: '#406ea4', transparent: true, opacity: 0.025, wireframe: true, blending: THREE.AdditiveBlending, depthWrite: false }),
     halo: new THREE.MeshBasicMaterial({ color: '#2869e8', transparent: true, opacity: 0.038, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide }),
@@ -884,6 +904,7 @@ export function HologramCore({
         "  float alpha = (hotCenter * 0.38 + softHalo * 0.20) * vFade;",
         "  if (alpha < 0.012) discard;",
         "  gl_FragColor = vec4(vColor * (0.64 + hotCenter * 1.20), alpha);",
+        "#include <colorspace_fragment>",
         "}",
       ].join("\n"),
       transparent: true,
@@ -896,7 +917,7 @@ export function HologramCore({
   useEffect(() => {
     // Maintain the ice-blue gas, white-cyan edges and distant frost particles.
     const base = colors.technical.clone();
-    materials.coreGlow.color.copy(colors.technical.clone().lerp(colors.plasma, 0.14));
+    materials.coreGlow.uniforms.uTint.value.copy(colors.hot);
     materials.halo.color.copy(base.clone().lerp(colors.plasma, 0.10));
     materials.grid.color.copy(base.clone().lerp(colors.hot, 0.12));
     materials.radial.color.copy(new THREE.Color('#49bdff'));
@@ -1075,7 +1096,7 @@ export function HologramCore({
 
     if (nucleusGlowRef.current) {
       nucleusGlowRef.current.scale.setScalar((1.015 + curBass * 0.035 + voice * 0.025) * collapse);
-      materials.coreGlow.opacity = Math.min(0.24, (0.095 + activity * 0.035 + voice * 0.055 + theatre.halo * 0.025) * hologramIntensity) * opacityFactor;
+      materials.coreGlow.uniforms.uOpacity.value = Math.min(0.9, (0.72 + activity * 0.035 + voice * 0.055 + theatre.halo * 0.025) * hologramIntensity) * opacityFactor;
     }
 
     if (innerShellRef.current) {
@@ -1226,7 +1247,7 @@ export function HologramCore({
   return (
     <group ref={groupRef}>
       {/* A shaded nebula planet anchors the Core; its outer atmospheric sheet stays soft and broken. */}
-      <mesh ref={nucleusGlowRef} geometry={glowGeometry} material={materials.coreGlow} frustumCulled={false} renderOrder={0} />
+      <mesh ref={nucleusGlowRef} geometry={glowGeometry} material={materials.coreGlow} frustumCulled={false} renderOrder={5} />
       <mesh ref={nebulaVolumeRef} geometry={nebulaVolumeGeometry} material={materials.nebulaVolume} frustumCulled={false} renderOrder={1} />
       <mesh ref={nucleusRef} geometry={planetGeometry} material={materials.core} frustumCulled={false} renderOrder={2} />
       <mesh ref={gasWispsRef} geometry={atmosphereGeometry} material={materials.gasWisps} frustumCulled={false} renderOrder={3} />

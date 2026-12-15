@@ -546,3 +546,8 @@ input.advis-command-input { background:transparent !important; border-color:tran
 .advis-command-send { background:linear-gradient(135deg,#e6fcff,#91dff1) !important; color:#00607f !important; border:1px solid #eaffff; box-shadow:0 0 12px #a7f3ff8c; }
 .advis-command-send:hover:not(:disabled) { background:#b2edf8 !important; }
 .advis-brand-orb { border-radius:50% !important; border-color:#f1fdff !important; background:radial-gradient(circle,#f5ffff 0%,#58c7ec 27%,#bcf0ff 50%,#d9f6ff 72%); box-shadow:0 0 17px #e6fcff,inset 0 0 6px #fff; }
+
+/* Final reference color pass: brighter translucent edges, restrained shadows. */
+.advis-launchpad.advis-surface { background:linear-gradient(135deg,#dceef8bd,#aed1e7a8); box-shadow:0 10px 30px #3b789824,inset 0 0 12px #f5feffd9; }
+.advis-launchpad-card { border-color:#f4fcffd9; background:linear-gradient(135deg,#e3f5ff91,#b8daeb70); }
+.advis-command-shell { box-shadow:0 5px 24px #39b9eb40,inset 0 0 9px #fff9 !important; }
