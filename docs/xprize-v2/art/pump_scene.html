@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ADVIS Bicycle Pump 3D Studio Renderer</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #05101D;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from '/three/three.module.min.js';
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Neutral Studio Environment Map (PMREM) — crisp white/neutral highlights
+// so gunmetal stays true graphite-steel (not blue) while glass/air glow cyan
+// ---------------------------------------------------------------------------
+function createStudioEnvTexture(renderer) {
+  const w = 1024, h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  // Neutral dark charcoal-navy studio ambient base
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0.0, '#1B222C');
+  bg.addColorStop(0.45, '#10161F');
+  bg.addColorStop(0.55, '#090E16');
+  bg.addColorStop(1.0, '#04080E');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  function softbox(xCenter, width, yTop, yBot, color, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const g = ctx.createLinearGradient(xCenter - width / 2, 0, xCenter + width / 2, 0);
+    g.addColorStop(0.0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.18, color);
+    g.addColorStop(0.5, '#FFFFFF');
+    g.addColorStop(0.82, color);
+    g.addColorStop(1.0, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(xCenter - width / 2, yTop, width, yBot - yTop);
+    ctx.restore();
+  }
+
+  // Primary left softbox (crisp neutral-cool white)
+  softbox(w * 0.35, 64, h * 0.08, h * 0.90, '#EEF4FA', 0.98);
+  // Secondary narrow bright specular strip for sharp chrome edge contrast
+  softbox(w * 0.43, 20, h * 0.12, h * 0.86, '#FFFFFF', 0.95);
+  // Right edge kicker softbox (neutral silver-white)
+  softbox(w * 0.67, 46, h * 0.12, h * 0.88, '#DCE8F5', 0.85);
+  // Back-right subtle rim kicker
+  softbox(w * 0.79, 26, h * 0.15, h * 0.85, '#C8DCF0', 0.65);
+
+  // Overhead warm-white dome bounce for honey wood & brass richness
+  const dome = ctx.createRadialGradient(w * 0.44, h * 0.09, 10, w * 0.44, h * 0.09, w * 0.24);
+  dome.addColorStop(0, 'rgba(255, 246, 232, 0.82)');
+  dome.addColorStop(0.5, 'rgba(210, 224, 240, 0.25)');
+  dome.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = dome;
+  ctx.fillRect(0, 0, w, h * 0.45);
+
+  const equirect = new THREE.CanvasTexture(canvas);
+  equirect.mapping = THREE.EquirectangularReflectionMapping;
+  equirect.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  const envRT = pmrem.fromEquirectangular(equirect);
+  equirect.dispose();
+  pmrem.dispose();
+  return envRT.texture;
+}
+
+// ---------------------------------------------------------------------------
+// Procedural Material Textures
+// ---------------------------------------------------------------------------
+function createWoodTextures() {
+  const w = 1024, h = 512;
+  const cCol = document.createElement('canvas');
+  cCol.width = w; cCol.height = h;
+  const ctx = cCol.getContext('2d');
+
+  const cBump = document.createElement('canvas');
+  cBump.width = w; cBump.height = h;
+  const bctx = cBump.getContext('2d');
+
+  // Rich warm honey-teak wood base
+  const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
+  baseGrad.addColorStop(0.0, '#A85410');
+  baseGrad.addColorStop(0.5, '#BE671A');
+  baseGrad.addColorStop(1.0, '#9E4D0D');
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, w, h);
+
+  const rand = mulberry32(4211);
+  for (let i = 0; i < 290; i++) {
+    const xBase = rand() * w;
+    const width = 1.2 + rand() * 3.8;
+    const freq = 0.005 + rand() * 0.011;
+    const amp = 4 + rand() * 11;
+    const phase = rand() * Math.PI * 2;
+    const dark = rand() > 0.36;
+
+    ctx.strokeStyle = dark
+      ? `rgba(${68 + Math.floor(rand() * 26)}, ${26 + Math.floor(rand() * 16)}, 4, ${0.20 + rand() * 0.28})`
+      : `rgba(${225 + Math.floor(rand() * 24)}, ${138 + Math.floor(rand() * 30)}, ${42 + Math.floor(rand() * 20)}, ${0.14 + rand() * 0.20})`;
+    ctx.lineWidth = width;
+
+    bctx.strokeStyle = dark ? 'rgba(42,42,42,0.32)' : 'rgba(200,200,200,0.24)';
+    bctx.lineWidth = width * 0.8;
+
+    ctx.beginPath();
+    bctx.beginPath();
+    for (let y = 0; y <= h; y += 8) {
+      const dx = Math.sin(y * freq + phase) * amp + Math.sin(y * freq * 2.1 + phase * 1.3) * (amp * 0.30);
+      if (y === 0) {
+        ctx.moveTo(xBase + dx, y);
+        bctx.moveTo(xBase + dx, y);
+      } else {
+        ctx.lineTo(xBase + dx, y);
+        bctx.lineTo(xBase + dx, y);
+      }
+    }
+    ctx.stroke();
+    bctx.stroke();
+  }
+
+  for (let i = 0; i < 2400; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const len = 8 + rand() * 22;
+    ctx.fillStyle = 'rgba(58, 22, 4, 0.14)';
+    ctx.fillRect(x, y, 1.0, len);
+    bctx.fillStyle = 'rgba(35, 35, 35, 0.18)';
+    bctx.fillRect(x, y, 1.0, len);
+  }
+
+  const map = new THREE.CanvasTexture(cCol);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.ClampToEdgeWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(cBump);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.ClampToEdgeWrapping;
+  return { map, bumpMap };
+}
+
+function createCastMetalTextures() {
+  const s = 512;
+  const cCol = document.createElement('canvas');
+  cCol.width = s; cCol.height = s;
+  const ctx = cCol.getContext('2d');
+
+  const cBump = document.createElement('canvas');
+  cBump.width = s; cBump.height = s;
+  const bctx = cBump.getContext('2d');
+
+  // Neutral gunmetal grey (NO blue tint!)
+  ctx.fillStyle = '#686F78';
+  ctx.fillRect(0, 0, s, s);
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, s, s);
+
+  const rand = mulberry32(9001);
+  for (let i = 0; i < 32000; i++) {
+    const x = rand() * s;
+    const y = rand() * s;
+    const r = 0.5 + rand() * 1.4;
+    const v = Math.floor(62 + rand() * 128);
+    const a = 0.14 + rand() * 0.22;
+    ctx.fillStyle = `rgba(${v}, ${v + 2}, ${v + 5}, ${a})`;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+
+    const bv = rand() > 0.5 ? 215 : 42;
+    bctx.fillStyle = `rgba(${bv}, ${bv}, ${bv}, 0.25)`;
+    bctx.beginPath(); bctx.arc(x, y, r, 0, Math.PI * 2); bctx.fill();
+  }
+
+  const map = new THREE.CanvasTexture(cCol);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(3, 2);
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(cBump);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(3, 2);
+  return { map, bumpMap };
+}
+
+function createKnurlBump(repeatX = 12, repeatY = 4) {
+  const s = 256;
+  const c = document.createElement('canvas');
+  c.width = s; c.height = s;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, s, s);
+
+  ctx.strokeStyle = '#181818';
+  ctx.lineWidth = 5;
+  const step = 28;
+  for (let i = -s; i < s * 2; i += step) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + s, s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(i + s, 0); ctx.lineTo(i, s); ctx.stroke();
+  }
+  ctx.strokeStyle = '#EAEAEA';
+  ctx.lineWidth = 2.5;
+  for (let i = -s + 14; i < s * 2; i += step) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + s, s); ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  return tex;
+}
+
+function createHoseTextures() {
+  const s = 512;
+  const cCol = document.createElement('canvas');
+  cCol.width = s; cCol.height = s;
+  const ctx = cCol.getContext('2d');
+
+  const cBump = document.createElement('canvas');
+  cBump.width = s; cBump.height = s;
+  const bctx = cBump.getContext('2d');
+
+  ctx.fillStyle = '#1E242B';
+  ctx.fillRect(0, 0, s, s);
+  bctx.fillStyle = '#707070';
+  bctx.fillRect(0, 0, s, s);
+
+  const step = 32;
+  for (let i = -s; i < s * 2; i += step) {
+    ctx.strokeStyle = 'rgba(46, 54, 64, 0.55)';
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + s, s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(i + s, 0); ctx.lineTo(i, s); ctx.stroke();
+
+    bctx.strokeStyle = 'rgba(220, 220, 220, 0.65)';
+    bctx.lineWidth = 6;
+    bctx.beginPath(); bctx.moveTo(i, 0); bctx.lineTo(i + s, s); bctx.stroke();
+    bctx.beginPath(); bctx.moveTo(i + s, 0); bctx.lineTo(i, s); bctx.stroke();
+  }
+
+  const map = new THREE.CanvasTexture(cCol);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(16, 3);
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(cBump);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(16, 3);
+  return { map, bumpMap };
+}
+
+function createGlowSpriteTexture() {
+  const s = 256;
+  const c = document.createElement('canvas');
+  c.width = s; c.height = s;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  g.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+  g.addColorStop(0.16, 'rgba(200, 245, 255, 0.90)');
+  g.addColorStop(0.38, 'rgba(56, 189, 248, 0.38)');
+  g.addColorStop(0.70, 'rgba(14, 165, 233, 0.08)');
+  g.addColorStop(1.0, 'rgba(14, 165, 233, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// ---------------------------------------------------------------------------
+// Custom Shaders for Glass Chamber Wall & Luminous Air Column
+// ---------------------------------------------------------------------------
+function createGlassWallMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uColorEdge: { value: new THREE.Color('#D4EEFF') },
+      uColorMid: { value: new THREE.Color('#4A8EC2') },
+    },
+    vertexShader: `
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormalView = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColorEdge;
+      uniform vec3 uColorMid;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      varying vec2 vUv;
+      void main() {
+        vec3 N = normalize(vNormalView);
+        if (!gl_FrontFacing) N = -N;
+        vec3 V = normalize(vViewPos);
+        float ndotv = clamp(abs(dot(N, V)), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndotv, 3.0);
+        float specStrip = exp(-pow((vNormalView.x + 0.56) * 5.2, 2.0)) * 0.44;
+        float specStripR = exp(-pow((vNormalView.x - 0.72) * 6.5, 2.0)) * 0.28;
+        vec3 col = mix(uColorMid, uColorEdge, clamp(fresnel * 1.2 + specStrip, 0.0, 1.0));
+        col += vec3(0.88, 0.96, 1.0) * (specStrip + specStripR + pow(1.0 - ndotv, 9.0) * 0.85);
+        float alpha = clamp(0.025 + fresnel * 0.70 + specStrip * 0.40 + specStripR * 0.26, 0.0, 0.92);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+}
+
+function createAirVolumeMaterial(intensity = 1.0) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    uniforms: {
+      uIntensity: { value: intensity },
+      uColorDeep: { value: new THREE.Color('#0C5690') },
+      uColorBright: { value: new THREE.Color('#38BDF8') },
+    },
+    vertexShader: `
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormalView = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uIntensity;
+      uniform vec3 uColorDeep;
+      uniform vec3 uColorBright;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      varying vec2 vUv;
+      void main() {
+        vec3 N = normalize(vNormalView);
+        vec3 V = normalize(vViewPos);
+        float centerFactor = clamp(abs(dot(N, V)), 0.0, 1.0);
+        float vGrad = mix(1.12, 0.84, vUv.y);
+        float edgeGlow = pow(1.0 - centerFactor, 2.2) * 0.38;
+        vec3 col = mix(uColorDeep, uColorBright, 0.38 + 0.36 * centerFactor + edgeGlow * 0.32) * vGrad * uIntensity;
+        float alpha = clamp((0.26 + 0.22 * centerFactor + edgeGlow * 0.22) * uIntensity, 0.0, 0.72);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Main Scene Builder
+// ---------------------------------------------------------------------------
+window.renderPumpState = function(stateName, width = 2560, height = 1440) {
+  const isClosed = (stateName === 'closed');
+
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: true,
+    preserveDrawingBuffer: true,
+  });
+  renderer.setSize(width, height, false);
+  renderer.setPixelRatio(1);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.innerHTML = '';
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.environment = createStudioEnvTexture(renderer);
+
+  // Orthographic camera with subtle 8.2 deg pitch:
+  // Preserves EXACT identical pixel displacement for all rigid Y translations!
+  const aspect = width / height;
+  const halfH = 0.5;
+  const halfW = halfH * aspect;
+  const camera = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 20);
+  const pitchRad = THREE.MathUtils.degToRad(8.2);
+  const camDist = 6.0;
+  camera.position.set(0, camDist * Math.sin(pitchRad), camDist * Math.cos(pitchRad));
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld(true);
+
+  // Neutral studio lighting
+  const ambient = new THREE.AmbientLight('#D6DFE8', 0.38);
+  scene.add(ambient);
+
+  const keyLight = new THREE.DirectionalLight('#FFFDF9', 2.35);
+  keyLight.position.set(-2.6, 3.2, 3.5);
+  scene.add(keyLight);
+
+  const fillLight = new THREE.DirectionalLight('#B8CFE5', 0.95);
+  fillLight.position.set(2.8, 0.8, 2.4);
+  scene.add(fillLight);
+
+  const rimLight = new THREE.DirectionalLight('#EEF6FF', 1.75);
+  rimLight.position.set(1.5, 2.2, -3.0);
+  scene.add(rimLight);
+
+  // Internal cyan bounce light inside chamber (constant intensity so fixed base/hose/collar stay pixel-identical)
+  const airLight = new THREE.PointLight('#38BDF8', 0.35, 0.60);
+  scene.add(airLight);
+
+  // Materials
+  const woodTex = createWoodTextures();
+  const woodMat = new THREE.MeshPhysicalMaterial({
+    map: woodTex.map,
+    bumpMap: woodTex.bumpMap,
+    bumpScale: 0.0020,
+    roughness: 0.30,
+    metalness: 0.02,
+    clearcoat: 0.72,
+    clearcoatRoughness: 0.18,
+  });
+
+  const castTex = createCastMetalTextures();
+  const castMetalMat = new THREE.MeshStandardMaterial({
+    map: castTex.map,
+    bumpMap: castTex.bumpMap,
+    bumpScale: 0.0026,
+    color: '#B6BDC6',
+    metalness: 0.82,
+    roughness: 0.38,
+    envMapIntensity: 1.18,
+  });
+
+  const chromeMat = new THREE.MeshStandardMaterial({
+    color: '#DFE6EE',
+    metalness: 0.96,
+    roughness: 0.11,
+    envMapIntensity: 1.45,
+  });
+
+  const pistonCrownMat = new THREE.MeshStandardMaterial({
+    color: '#CFD8E2',
+    metalness: 0.90,
+    roughness: 0.24,
+    envMapIntensity: 1.25,
+  });
+
+  const rubberSealMat = new THREE.MeshStandardMaterial({
+    color: '#171B20',
+    metalness: 0.06,
+    roughness: 0.66,
+  });
+
+  const knurlBump = createKnurlBump(16, 5);
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: '#E0AA3E',
+    metalness: 0.92,
+    roughness: 0.24,
+    bumpMap: knurlBump,
+    bumpScale: 0.0026,
+    envMapIntensity: 1.35,
+  });
+
+  const brassSmoothMat = new THREE.MeshStandardMaterial({
+    color: '#E5B246',
+    metalness: 0.92,
+    roughness: 0.19,
+    envMapIntensity: 1.35,
+  });
+
+  const hoseTex = createHoseTextures();
+  const hoseMat = new THREE.MeshStandardMaterial({
+    map: hoseTex.map,
+    bumpMap: hoseTex.bumpMap,
+    bumpScale: 0.0024,
+    color: '#2B323C',
+    metalness: 0.14,
+    roughness: 0.50,
+    envMapIntensity: 0.85,
+  });
+
+  const redCapMat = new THREE.MeshPhysicalMaterial({
+    color: '#EA192B',
+    metalness: 0.06,
+    roughness: 0.26,
+    clearcoat: 0.58,
+    clearcoatRoughness: 0.18,
+    bumpMap: createKnurlBump(10, 4),
+    bumpScale: 0.0022,
+  });
+
+  // -------------------------------------------------------------------------
+  // Pump Master Group centered at x_norm = 0.785
+  // -------------------------------------------------------------------------
+  const pumpX = (0.785 - 0.5) * aspect; // +0.50667
+  const pumpRoot = new THREE.Group();
+  pumpRoot.position.set(pumpX, 0, 0);
+  scene.add(pumpRoot);
+
+  airLight.position.set(pumpX, -0.22, 0.08);
+
+  // Key vertical landmarks (world Y)
+  const Y_BASE_BOT = -0.455;
+  const Y_CHAM_BOT = -0.365;
+  const Y_CHAM_TOP = +0.105;
+  const Y_COLLAR_TOP = +0.146;
+
+  // Translating rigid assembly landmarks (Open state)
+  const Y_HANDLE_OPEN = +0.432;
+  const Y_PISTON_TOP_OPEN = +0.055;
+  const Y_PISTON_BOT_OPEN = 0.000;
+  const STROKE_DY = 0.232;
+
+  const R_GLASS_OUT = 0.082;
+  const R_GLASS_IN = 0.072;
+
+  // -------------------------------------------------------------------------
+  // 1. FIXED BASE + SCULPTED FLARED FOOT WINGS
+  // -------------------------------------------------------------------------
+  const baseGroup = new THREE.Group();
+  pumpRoot.add(baseGroup);
+
+  const baseCupPts = [
+    new THREE.Vector2(0.000, Y_BASE_BOT + 0.006),
+    new THREE.Vector2(0.095, Y_BASE_BOT + 0.006),
+    new THREE.Vector2(0.102, Y_BASE_BOT + 0.015),
+    new THREE.Vector2(0.098, Y_CHAM_BOT - 0.004),
+    new THREE.Vector2(0.094, Y_CHAM_BOT + 0.012),
+    new THREE.Vector2(0.088, Y_CHAM_BOT + 0.018),
+    new THREE.Vector2(0.082, Y_CHAM_BOT + 0.018),
+    new THREE.Vector2(0.082, Y_CHAM_BOT),
+    new THREE.Vector2(0.000, Y_CHAM_BOT),
+  ];
+  const baseCup = new THREE.Mesh(new THREE.LatheGeometry(baseCupPts, 80), castMetalMat);
+  baseGroup.add(baseCup);
+
+  const floorDisc = new THREE.Mesh(
+    new THREE.CylinderGeometry(R_GLASS_IN, R_GLASS_IN, 0.006, 64),
+    pistonCrownMat
+  );
+  floorDisc.position.y = Y_CHAM_BOT + 0.002;
+  baseGroup.add(floorDisc);
+
+  // Flared swept wing foot profile matching cover.png's sturdy stance
+  function createWingShape() {
+    const s = new THREE.Shape();
+    s.moveTo(-0.208, -0.052);
+    s.quadraticCurveTo(-0.220, -0.012, -0.204, 0.036);
+    s.quadraticCurveTo(-0.190, 0.054, -0.145, 0.048);
+    s.quadraticCurveTo(-0.092, 0.042, -0.058, 0.072);
+    s.lineTo(0.058, 0.072);
+    s.quadraticCurveTo(0.092, 0.042, 0.145, 0.048);
+    s.quadraticCurveTo(0.190, 0.054, 0.204, 0.036);
+    s.quadraticCurveTo(0.220, -0.012, 0.208, -0.052);
+    s.quadraticCurveTo(0.188, -0.068, 0.140, -0.058);
+    s.quadraticCurveTo(0.078, -0.046, 0.048, -0.068);
+    s.lineTo(-0.048, -0.068);
+    s.quadraticCurveTo(-0.078, -0.046, -0.140, -0.058);
+    s.quadraticCurveTo(-0.188, -0.068, -0.208, -0.052);
+    return s;
+  }
+  const wingGeo = new THREE.ExtrudeGeometry(createWingShape(), {
+    depth: 0.020,
+    bevelEnabled: true,
+    bevelThickness: 0.009,
+    bevelSize: 0.007,
+    bevelSegments: 6,
+    curveSegments: 28,
+  });
+  wingGeo.rotateX(-Math.PI / 2);
+  const wingMesh = new THREE.Mesh(wingGeo, castMetalMat);
+  wingMesh.position.y = Y_BASE_BOT + 0.009;
+  baseGroup.add(wingMesh);
+
+  // -------------------------------------------------------------------------
+  // 2. FIXED TOP COLLAR / GUIDE BUSHING
+  // -------------------------------------------------------------------------
+  const collarPts = [
+    new THREE.Vector2(0.022, Y_CHAM_TOP - 0.006),
+    new THREE.Vector2(0.083, Y_CHAM_TOP - 0.006),
+    new THREE.Vector2(0.091, Y_CHAM_TOP + 0.002),
+    new THREE.Vector2(0.091, Y_CHAM_TOP + 0.024),
+    new THREE.Vector2(0.082, Y_CHAM_TOP + 0.032),
+    new THREE.Vector2(0.034, Y_CHAM_TOP + 0.034),
+    new THREE.Vector2(0.030, Y_COLLAR_TOP),
+    new THREE.Vector2(0.021, Y_COLLAR_TOP),
+    new THREE.Vector2(0.021, Y_CHAM_TOP - 0.006),
+  ];
+  const collarMesh = new THREE.Mesh(new THREE.LatheGeometry(collarPts, 80), castMetalMat);
+  pumpRoot.add(collarMesh);
+
+  const bushingMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.024, 0.024, 0.005, 48),
+    chromeMat
+  );
+  bushingMesh.position.y = Y_COLLAR_TOP + 0.002;
+  pumpRoot.add(bushingMesh);
+
+  // -------------------------------------------------------------------------
+  // 3. FIXED CUTAWAY TRANSPARENT CHAMBER
+  // -------------------------------------------------------------------------
+  const glassMat = createGlassWallMaterial();
+  const chamH = Y_CHAM_TOP - Y_CHAM_BOT;
+  const chamCenterY = (Y_CHAM_TOP + Y_CHAM_BOT) / 2;
+
+  const glassOuter = new THREE.Mesh(
+    new THREE.CylinderGeometry(R_GLASS_OUT, R_GLASS_OUT, chamH, 80, 1, true),
+    glassMat
+  );
+  glassOuter.position.y = chamCenterY;
+  glassOuter.renderOrder = 10;
+  pumpRoot.add(glassOuter);
+
+  const glassInner = new THREE.Mesh(
+    new THREE.CylinderGeometry(R_GLASS_IN, R_GLASS_IN, chamH, 80, 1, true),
+    glassMat
+  );
+  glassInner.position.y = chamCenterY;
+  glassInner.renderOrder = 9;
+  pumpRoot.add(glassInner);
+
+  const rimMat = new THREE.MeshBasicMaterial({
+    color: '#CBEBFF',
+    transparent: true,
+    opacity: 0.48,
+  });
+  for (const ry of [Y_CHAM_TOP - 0.001, Y_CHAM_BOT + 0.001]) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry((R_GLASS_OUT + R_GLASS_IN) / 2, 0.0036, 12, 80),
+      rimMat
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = ry;
+    ring.renderOrder = 11;
+    pumpRoot.add(ring);
+  }
+
+  // -------------------------------------------------------------------------
+  // 4. TRANSLATING RIGID ASSEMBLY (Wooden T-Handle + T-Hub + Rod + Piston)
+  // -------------------------------------------------------------------------
+  const movingGroup = new THREE.Group();
+  movingGroup.position.y = isClosed ? -STROKE_DY : 0.0;
+  pumpRoot.add(movingGroup);
+
+  // 4a. Rigid Chrome Shaft
+  const shaftLen = (Y_HANDLE_OPEN - Y_PISTON_TOP_OPEN) + 0.012;
+  const shaftMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0185, 0.0185, shaftLen, 56),
+    chromeMat
+  );
+  shaftMesh.position.y = Y_PISTON_TOP_OPEN + shaftLen / 2 - 0.005;
+  movingGroup.add(shaftMesh);
+
+  // 4b. Clean Cast-Metal T-Hub (zero Z-fighting: stepped diameters + lathe sleeves)
+  const tHubGroup = new THREE.Group();
+  tHubGroup.position.y = Y_HANDLE_OPEN;
+  movingGroup.add(tHubGroup);
+
+  // Horizontal sleeve with beveled outer collars (Lathe along X)
+  const hubHorizPts = [
+    new THREE.Vector2(0.020, -0.032),
+    new THREE.Vector2(0.0255, -0.032),
+    new THREE.Vector2(0.0265, -0.026),
+    new THREE.Vector2(0.0245, -0.022),
+    new THREE.Vector2(0.0245, +0.022),
+    new THREE.Vector2(0.0265, +0.026),
+    new THREE.Vector2(0.0255, +0.032),
+    new THREE.Vector2(0.020, +0.032),
+  ];
+  const hubHoriz = new THREE.Mesh(new THREE.LatheGeometry(hubHorizPts, 64), castMetalMat);
+  hubHoriz.rotation.z = Math.PI / 2;
+  tHubGroup.add(hubHoriz);
+
+  // Vertical boss (radius slightly wider 0.0268 at top dome, tapering down so no coplanar faces!)
+  const hubVertPts = [
+    new THREE.Vector2(0.019, -0.036),
+    new THREE.Vector2(0.023, -0.036),
+    new THREE.Vector2(0.024, -0.031),
+    new THREE.Vector2(0.027, -0.018),
+    new THREE.Vector2(0.027, +0.018),
+    new THREE.Vector2(0.023, +0.026),
+    new THREE.Vector2(0.012, +0.029),
+    new THREE.Vector2(0.000, +0.0295),
+  ];
+  const hubVert = new THREE.Mesh(new THREE.LatheGeometry(hubVertPts, 64), castMetalMat);
+  tHubGroup.add(hubVert);
+
+  // 4c. Turned Wooden T-Handle Grips (Symmetric left & right LatheGeometry)
+  const woodHalfPts = [];
+  const steps = 48;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const xPos = 0.028 + t * 0.172;
+    let r;
+    if (t < 0.14) {
+      r = 0.0225 - 0.0042 * Math.sin((t / 0.14) * Math.PI * 0.5);
+    } else if (t < 0.78) {
+      const u = (t - 0.14) / 0.64;
+      r = 0.0183 + 0.0110 * (0.5 - 0.5 * Math.cos(u * Math.PI));
+    } else {
+      const u = (t - 0.78) / 0.22;
+      r = 0.0293 * Math.sqrt(Math.max(0, 1 - u * u * 0.985));
+    }
+    woodHalfPts.push(new THREE.Vector2(Math.max(0.0001, r), xPos));
+  }
+  const woodHalfGeo = new THREE.LatheGeometry(woodHalfPts, 64);
+
+  const woodRight = new THREE.Mesh(woodHalfGeo, woodMat);
+  woodRight.rotation.z = -Math.PI / 2;
+  tHubGroup.add(woodRight);
+
+  const woodLeft = new THREE.Mesh(woodHalfGeo, woodMat);
+  woodLeft.rotation.z = Math.PI / 2;
+  tHubGroup.add(woodLeft);
+
+  // 4d. Smooth CNC-Machined Piston Assembly (Crown + Rubber Seal)
+  const pistonPts = [
+    new THREE.Vector2(0.000, Y_PISTON_TOP_OPEN - 0.032),
+    new THREE.Vector2(0.0705, Y_PISTON_TOP_OPEN - 0.032),
+    new THREE.Vector2(0.0705, Y_PISTON_TOP_OPEN - 0.006),
+    new THREE.Vector2(0.0685, Y_PISTON_TOP_OPEN - 0.002),
+    new THREE.Vector2(0.0650, Y_PISTON_TOP_OPEN),
+    new THREE.Vector2(0.0195, Y_PISTON_TOP_OPEN),
+    new THREE.Vector2(0.0195, Y_PISTON_TOP_OPEN - 0.008),
+    new THREE.Vector2(0.000, Y_PISTON_TOP_OPEN - 0.008),
+  ];
+  const pistonCrown = new THREE.Mesh(new THREE.LatheGeometry(pistonPts, 80), pistonCrownMat);
+  movingGroup.add(pistonCrown);
+
+  const sealPts = [
+    new THREE.Vector2(0.000, Y_PISTON_BOT_OPEN),
+    new THREE.Vector2(0.0692, Y_PISTON_BOT_OPEN),
+    new THREE.Vector2(0.0716, Y_PISTON_BOT_OPEN + 0.004),
+    new THREE.Vector2(0.0716, Y_PISTON_BOT_OPEN + 0.019),
+    new THREE.Vector2(0.0695, Y_PISTON_BOT_OPEN + 0.023),
+    new THREE.Vector2(0.000, Y_PISTON_BOT_OPEN + 0.023),
+  ];
+  const pistonSeal = new THREE.Mesh(new THREE.LatheGeometry(sealPts, 80), rubberSealMat);
+  movingGroup.add(pistonSeal);
+
+  // -------------------------------------------------------------------------
+  // 5. VOLUMETRIC AIR CHAMBER & 14 CRISP LUMINOUS AIR DOTS
+  // -------------------------------------------------------------------------
+  const yAirTop = isClosed ? (Y_PISTON_BOT_OPEN - STROKE_DY) : Y_PISTON_BOT_OPEN;
+  const yAirBot = Y_CHAM_BOT + 0.004;
+  const airH = yAirTop - yAirBot;
+
+  const airCyl = new THREE.Mesh(
+    new THREE.CylinderGeometry(R_GLASS_IN - 0.0015, R_GLASS_IN - 0.0015, airH, 72, 1, false),
+    createAirVolumeMaterial(isClosed ? 1.32 : 0.90)
+  );
+  airCyl.position.y = (yAirTop + yAirBot) / 2;
+  airCyl.renderOrder = 4;
+  pumpRoot.add(airCyl);
+
+  // 14 Well-separated deterministic Air Dots so every single dot stays distinct when compressed!
+  const DOT_COORDS = [
+    [-0.64, 0.90,  0.18],
+    [ 0.08, 0.87, -0.15],
+    [ 0.66, 0.82,  0.12],
+    [-0.32, 0.72,  0.34],
+    [ 0.38, 0.66, -0.26],
+    [-0.68, 0.54, -0.12],
+    [-0.04, 0.51,  0.30],
+    [ 0.64, 0.44,  0.08],
+    [-0.38, 0.36, -0.28],
+    [ 0.28, 0.30,  0.34],
+    [-0.66, 0.18,  0.14],
+    [-0.12, 0.14, -0.32],
+    [ 0.62, 0.12, -0.10],
+    [ 0.22, 0.08,  0.14],
+  ];
+
+  const glowTex = createGlowSpriteTexture();
+  const dotSphereGeo = new THREE.SphereGeometry(0.0056, 24, 18);
+  const dotSphereMat = new THREE.MeshStandardMaterial({
+    color: '#ECFBFF',
+    emissive: '#38BDF8',
+    emissiveIntensity: isClosed ? 1.35 : 1.05,
+    roughness: 0.10,
+    metalness: 0.05,
+  });
+
+  const dotWorldPositions = [];
+  for (const [u, v, w] of DOT_COORDS) {
+    const dx = u * (R_GLASS_IN * 0.74);
+    const dz = w * (R_GLASS_IN * 0.45);
+    const dy = yAirBot + 0.010 + v * (airH - 0.020);
+
+    const sphere = new THREE.Mesh(dotSphereGeo, dotSphereMat);
+    sphere.position.set(dx, dy, dz);
+    sphere.renderOrder = 6;
+    pumpRoot.add(sphere);
+
+    const spriteMat = new THREE.SpriteMaterial({
+      map: glowTex,
+      color: isClosed ? '#7CE2FF' : '#4CC9F8',
+      transparent: true,
+      opacity: isClosed ? 0.72 : 0.64,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const sprite = new THREE.Sprite(spriteMat);
+    const sScale = isClosed ? 0.023 : 0.025;
+    sprite.scale.set(sScale, sScale, 1);
+    sprite.position.set(dx, dy, dz);
+    sprite.renderOrder = 7;
+    pumpRoot.add(sprite);
+
+    dotWorldPositions.push(new THREE.Vector3(pumpX + dx, dy, dz));
+  }
+
+  // -------------------------------------------------------------------------
+  // 6. FIXED BRASS SIDE FITTING, CURVED HOSE & NOZZLE (OPEN OR RED CAP)
+  // -------------------------------------------------------------------------
+  const portY = Y_CHAM_BOT - 0.034;
+
+  // Hexagonal brass boss + knurled collar exiting base
+  const brassHex = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.024, 0.024, 0.018, 6),
+    brassSmoothMat
+  );
+  brassHex.rotation.z = Math.PI / 2;
+  brassHex.position.set(0.095, portY, 0);
+  pumpRoot.add(brassHex);
+
+  const brassPort = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0195, 0.0205, 0.022, 40),
+    brassMat
+  );
+  brassPort.rotation.z = Math.PI / 2;
+  brassPort.position.set(0.111, portY, 0);
+  pumpRoot.add(brassPort);
+
+  // Smooth S-curved hose; tip curls slightly forward (+Z) so open circular bore is clearly visible!
+  const hoseCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.116, portY, 0.000),
+    new THREE.Vector3(0.166, portY - 0.006, 0.004),
+    new THREE.Vector3(0.228, portY + 0.030, 0.010),
+    new THREE.Vector3(0.264, portY + 0.125, 0.012),
+    new THREE.Vector3(0.236, portY + 0.250, 0.008),
+    new THREE.Vector3(0.252, portY + 0.345, 0.016),
+    new THREE.Vector3(0.278, portY + 0.402, 0.044),
+  ]);
+  const hoseGeo = new THREE.TubeGeometry(hoseCurve, 96, 0.0135, 32, false);
+  const hoseMesh = new THREE.Mesh(hoseGeo, hoseMat);
+  pumpRoot.add(hoseMesh);
+
+  const tipPos = hoseCurve.getPoint(1.0);
+  const tipTangent = hoseCurve.getTangent(1.0).normalize();
+  const nozzleGroup = new THREE.Group();
+  nozzleGroup.position.copy(tipPos);
+  nozzleGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tipTangent);
+  pumpRoot.add(nozzleGroup);
+
+  const lowerFerrule = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0175, 0.0155, 0.022, 40),
+    brassSmoothMat
+  );
+  lowerFerrule.position.y = 0.006;
+  nozzleGroup.add(lowerFerrule);
+
+  if (!isClosed) {
+    // OPEN STATE: Stepped knurled brass chuck with crisp open hollow bore
+    const chuckPts = [
+      new THREE.Vector2(0.0095, 0.016),
+      new THREE.Vector2(0.0195, 0.016),
+      new THREE.Vector2(0.0218, 0.022),
+      new THREE.Vector2(0.0218, 0.050),
+      new THREE.Vector2(0.0190, 0.055),
+      new THREE.Vector2(0.0190, 0.064),
+      new THREE.Vector2(0.0120, 0.064),
+      new THREE.Vector2(0.0110, 0.042),
+      new THREE.Vector2(0.0085, 0.042),
+    ];
+    const chuck = new THREE.Mesh(new THREE.LatheGeometry(chuckPts, 56), brassMat);
+    nozzleGroup.add(chuck);
+
+    // Bright polished chamfered brass lip ring so open hole reads unmistakably
+    const lipRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.0155, 0.0032, 16, 48),
+      brassSmoothMat
+    );
+    lipRing.rotation.x = Math.PI / 2;
+    lipRing.position.y = 0.0635;
+    nozzleGroup.add(lipRing);
+
+    const boreMat = new THREE.MeshBasicMaterial({ color: '#030810' });
+    const bore = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0122, 0.0110, 0.020, 32),
+      boreMat
+    );
+    bore.position.y = 0.056;
+    nozzleGroup.add(bore);
+  } else {
+    // CLOSED STATE: Bright red knurled safety cap sealing the outlet
+    const capPts = [
+      new THREE.Vector2(0.000, 0.016),
+      new THREE.Vector2(0.0208, 0.016),
+      new THREE.Vector2(0.0232, 0.022),
+      new THREE.Vector2(0.0232, 0.058),
+      new THREE.Vector2(0.0204, 0.068),
+      new THREE.Vector2(0.0115, 0.073),
+      new THREE.Vector2(0.000, 0.074),
+    ];
+    const redCap = new THREE.Mesh(new THREE.LatheGeometry(capPts, 56), redCapMat);
+    nozzleGroup.add(redCap);
+  }
+
+  renderer.render(scene, camera);
+
+  // -------------------------------------------------------------------------
+  // Composite onto 2D Canvas with IDENTICAL #05101D navy background
+  // -------------------------------------------------------------------------
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = width;
+  outCanvas.height = height;
+  const octx = outCanvas.getContext('2d', { alpha: false });
+
+  octx.fillStyle = '#05101D';
+  octx.fillRect(0, 0, width, height);
+
+  // Subtle identical ambient radial backdrop behind the pump ONLY (0 before x = 0.625)
+  const cx = width * 0.805;
+  const cy = height * 0.56;
+  const rad = height * 0.43;
+  const bgGlow = octx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+  bgGlow.addColorStop(0.0, 'rgba(14, 44, 74, 0.30)');
+  bgGlow.addColorStop(0.5, 'rgba(8, 26, 46, 0.14)');
+  bgGlow.addColorStop(1.0, 'rgba(5, 16, 29, 0.0)');
+  octx.fillStyle = bgGlow;
+  octx.fillRect(Math.floor(width * 0.625), 0, width - Math.floor(width * 0.625), height);
+
+  // Soft contact shadow under pump base
+  const shY = height * 0.946;
+  const shX = width * 0.785;
+  octx.save();
+  octx.translate(shX, shY);
+  octx.scale(1.0, 0.18);
+  const shGrad = octx.createRadialGradient(0, 0, 0, 0, 0, width * 0.14);
+  shGrad.addColorStop(0.0, 'rgba(1, 5, 11, 0.85)');
+  shGrad.addColorStop(0.6, 'rgba(2, 8, 16, 0.40)');
+  shGrad.addColorStop(1.0, 'rgba(5, 16, 29, 0.0)');
+  octx.fillStyle = shGrad;
+  octx.beginPath();
+  octx.arc(0, 0, width * 0.14, 0, Math.PI * 2);
+  octx.fill();
+  octx.restore();
+
+  octx.drawImage(renderer.domElement, 0, 0);
+
+  outCanvas.id = 'final-output';
+  document.body.innerHTML = '';
+  document.body.appendChild(outCanvas);
+
+  function projectNorm(wx, wy, wz = 0) {
+    const v = new THREE.Vector3(wx, wy, wz);
+    v.project(camera);
+    return {
+      x: +(0.5 + v.x * 0.5).toFixed(5),
+      y: +(0.5 - v.y * 0.5).toFixed(5),
+    };
+  }
+
+  const dyShift = isClosed ? -STROKE_DY : 0;
+  const nozzleTipWorld = tipPos.clone().add(tipTangent.clone().multiplyScalar(0.062));
+
+  const coords = {
+    state: stateName,
+    dimensions: { width, height },
+    handle_center: projectNorm(pumpX, Y_HANDLE_OPEN + dyShift, 0),
+    handle_top: projectNorm(pumpX, Y_HANDLE_OPEN + dyShift + 0.029, 0),
+    handle_bottom: projectNorm(pumpX, Y_HANDLE_OPEN + dyShift - 0.029, 0),
+    handle_left_tip: projectNorm(pumpX - 0.200, Y_HANDLE_OPEN + dyShift, 0),
+    handle_right_tip: projectNorm(pumpX + 0.200, Y_HANDLE_OPEN + dyShift, 0),
+    collar_top: projectNorm(pumpX, Y_COLLAR_TOP, 0),
+    chamber_top: projectNorm(pumpX, Y_CHAM_TOP, 0),
+    chamber_bottom: projectNorm(pumpX, Y_CHAM_BOT, 0),
+    piston_top: projectNorm(pumpX, Y_PISTON_TOP_OPEN + dyShift, 0),
+    piston_center: projectNorm(pumpX, (Y_PISTON_TOP_OPEN + Y_PISTON_BOT_OPEN) / 2 + dyShift, 0),
+    piston_bottom: projectNorm(pumpX, Y_PISTON_BOT_OPEN + dyShift, 0),
+    air_chamber_center: projectNorm(pumpX, (yAirTop + yAirBot) / 2, 0),
+    air_chamber_top: projectNorm(pumpX, yAirTop, 0),
+    air_chamber_bottom: projectNorm(pumpX, yAirBot, 0),
+    base_outlet_fitting: projectNorm(pumpX + 0.105, portY, 0),
+    hose_outlet_tip: projectNorm(pumpX + nozzleTipWorld.x, nozzleTipWorld.y, nozzleTipWorld.z),
+    base_left_foot: projectNorm(pumpX - 0.212, Y_BASE_BOT, 0),
+    base_right_foot: projectNorm(pumpX + 0.212, Y_BASE_BOT, 0),
+    air_dot_count: DOT_COORDS.length,
+    air_dots: dotWorldPositions.map(p => projectNorm(p.x, p.y, p.z)),
+  };
+
+  window.__RENDER_COORDS__ = coords;
+  return outCanvas.toDataURL('image/png');
+};
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 **Audience:** XPRIZE-style judges
 **Format:** recorded video. You two on camera (**CAM**) and as voice-over (**VO**) over motion graphics (**MG**) in the style of `video-style.md`: XPRIZE Connect template, ADVIS red accent. **No ADVIS screen footage.**
 **Use:** pitch / presentation video. Guidelines v1.0, as read in `pitch-strategy.md` §1b, do not list a video as a required qualifying-submission component (the submission is the PDF application plus the Deployment Package). Verify whether XPRIZE requests a video separately.
-**Runtime:** 1,175 spoken words (per segment: 45, 87, 89, 46, 138, 192, 94, 76, 114, 79, 126, 89). About **9:21 at 130 wpm**, including about 19 s of pauses and cuts, which leaves about 39 s of headroom under 10:00. v3 was 1,209 words (about 9:43).
+**Runtime:** 1,177 spoken words (per segment: 45, 89, 89, 46, 138, 192, 94, 76, 114, 79, 126, 89). About **9:22 at 130 wpm**, including about 19 s of pauses and cuts, which leaves about 38 s of headroom under 10:00. v3 was 1,209 words (about 9:43).
 **Source of facts:** `docs/xprize/pitch-strategy.md`. Rules: `pitch-guidelines.md` (§0.2, §0b, §6).
 **What changed from v3 (audited and approved at `941dd04`):**
 - the pitch now opens and closes on the same illustrative classroom as the course video;
@@ -25,17 +25,17 @@ Ranges are estimates at 130 wpm from the current word counts, plus planned pause
 | # | Segment | Speaker | Mode | Range |
 |---|---|---|---|---|
 | 1 | A classroom moment | AF | CAM → MG | 0:00–0:22 |
-| 2 | The problem | AA | MG → CAM | 0:22–1:07 |
-| 3 | Why it matters, and what XPRIZE asks | AF | CAM | 1:07–1:49 |
-| 4 | Who we are, and what carries over | AA | CAM | 1:49–2:11 |
-| 5 | Our proposal: one shared screen | AA | CAM | 2:11–3:16 |
-| 6 | Lesson 1: "Which group has more?" | AF | VO over MG | 3:16–4:48 |
-| 7 | Lesson 2: "Story in pictures" | AA | VO over MG | 4:48–5:32 |
-| 8 | Teachers and families | AA | CAM | 5:32–6:08 |
-| 9 | From practice to mastery | AF | CAM → MG → CAM | 6:08–7:02 |
-| 10 | Safeguards | AF | VO over MG | 7:02–7:39 |
-| 11 | Cost, scale and where we stand | AA | CAM → MG | 7:39–8:38 |
-| 12 | Back to the classroom | AF + AA | MG → CAM | 8:38–9:21 |
+| 2 | The problem | AA | MG → CAM | 0:22–1:08 |
+| 3 | Why it matters, and what XPRIZE asks | AF | CAM | 1:08–1:50 |
+| 4 | Who we are, and what carries over | AA | CAM | 1:50–2:12 |
+| 5 | Our proposal: one shared screen | AA | CAM | 2:12–3:17 |
+| 6 | Lesson 1: "Which group has more?" | AF | VO over MG | 3:17–4:49 |
+| 7 | Lesson 2: "Story in pictures" | AA | VO over MG | 4:49–5:33 |
+| 8 | Teachers and families | AA | CAM | 5:33–6:09 |
+| 9 | From practice to mastery | AF | CAM → MG → CAM | 6:09–7:03 |
+| 10 | Safeguards | AF | VO over MG | 7:03–7:40 |
+| 11 | Cost, scale and where we stand | AA | CAM → MG | 7:40–8:39 |
+| 12 | Back to the classroom | AF + AA | MG → CAM | 8:39–9:22 |
 
 ---
 
@@ -51,7 +51,7 @@ Ranges are estimates at 130 wpm from the current word counts, plus planned pause
 
 ---
 
-## 2 · The problem (0:22–1:07) · AA · MG → CAM
+## 2 · The problem (0:22–1:08) · AA · MG → CAM
 
 **MG:** big-number slide (`video-style.md`, two-column exception), numbers counting up in `#FF426F`:
 - **23.4%**: "could read a Std II text"
@@ -66,11 +66,11 @@ Hold for 4 seconds of silence after the second number.
 
 **AA (CAM):** Many children progress through grades without mastering these foundations. By Standard Three, this is what the gap looks like. So the place to start is earlier, in first grade.
 
-**AA (CAM):** **What if every child in the room could see the idea the teacher is explaining, at the same time, together?**
+**AA (CAM):** **What if one teacher could help every child in the room understand an idea, even when they all learn at different speeds?**
 
 ---
 
-## 3 · Why it matters, and what XPRIZE asks (1:07–1:49) · AF · CAM
+## 3 · Why it matters, and what XPRIZE asks (1:08–1:50) · AF · CAM
 
 **AF:** Reading and counting help children access every other subject. When a child struggles to read the textbook, that becomes one more barrier to learning the science in it.
 
@@ -80,13 +80,13 @@ Hold for 4 seconds of silence after the second number.
 
 ---
 
-## 4 · Who we are, and what carries over (1:49–2:11) · AA · CAM
+## 4 · Who we are, and what carries over (1:50–2:12) · AA · CAM
 
 **AA:** We're Affan and Aadyant. We built ADVIS, a learning app that puts one thing at the centre of the screen and explains it right there. It was made for older students. We've since started early counting and story lessons for one shared screen, but none of it has been tested with children. What carries over is that one idea.
 
 ---
 
-## 5 · Our proposal: one shared screen (2:11–3:16) · AA · CAM
+## 5 · Our proposal: one shared screen (2:12–3:17) · AA · CAM
 
 **MG (optional):** simple diagram labelled *"Proposed model"*: one screen at the front of a classroom, with lines to the teacher, a group of children and a home picture card.
 
@@ -104,7 +104,7 @@ Hold for 4 seconds of silence after the second number.
 
 ---
 
-## 6 · Lesson 1: "Which group has more?" (3:16–4:48) · AF · VO over MG
+## 6 · Lesson 1: "Which group has more?" (3:17–4:49) · AF · VO over MG
 
 **MG:** flat shapes on black in the accent colours (`video-style.md`), labelled on screen *"Design mock-up — in development"*. Beats:
 1. mangoes appear one at a time;
@@ -136,7 +136,7 @@ Hold the "two left over" frame for 2 seconds of silence.
 
 ---
 
-## 7 · Lesson 2: "Story in pictures" (4:48–5:32) · AA · VO over MG
+## 7 · Lesson 2: "Story in pictures" (4:49–5:33) · AA · VO over MG
 
 **MG:** four story cards, one highlighted; cards shuffled; cards back in order. Labelled *"Concept — not built"*.
 
@@ -148,7 +148,7 @@ Hold the "two left over" frame for 2 seconds of silence.
 
 ---
 
-## 8 · Teachers and families (5:32–6:08) · AA · CAM
+## 8 · Teachers and families (5:33–6:09) · AA · CAM
 
 **MG (optional cutaway):** a printed home card, labelled *"Proposed"*.
 
@@ -158,7 +158,7 @@ Hold the "two left over" frame for 2 seconds of silence.
 
 ---
 
-## 9 · From practice to mastery (6:08–7:02) · AF · CAM → MG → CAM
+## 9 · From practice to mastery (6:09–7:03) · AF · CAM → MG → CAM
 
 **MG:** a four-step diagram building left to right: **Exposure → Practice → Correct with help → Mastery**, with "Mastery" captioned *"independent · consistent · over time"*.
 
@@ -172,7 +172,7 @@ Hold the "two left over" frame for 2 seconds of silence.
 
 ---
 
-## 10 · Safeguards (7:02–7:39) · AF · VO over MG
+## 10 · Safeguards (7:03–7:40) · AF · VO over MG
 
 **MG:** text card titled *"Planned safeguards"*, each line appearing as it's spoken:
 - offline lessons: **not yet tested**, in a muted colour;
@@ -192,7 +192,7 @@ Hold the "two left over" frame for 2 seconds of silence.
 
 ---
 
-## 11 · Cost, scale and where we stand (7:39–8:38) · AA · CAM → MG
+## 11 · Cost, scale and where we stand (7:40–8:39) · AA · CAM → MG
 
 **MG (last line):** two-column card. **Built:** our learning app · its lesson system. **Next to prove:** first-grade lessons · classroom use · local language · low-cost device · cost under $10 · district partner.
 
@@ -206,7 +206,7 @@ Hold the "two left over" frame for 2 seconds of silence.
 
 ---
 
-## 12 · Back to the classroom (8:38–9:21) · AF + AA · MG → CAM
+## 12 · Back to the classroom (8:39–9:22) · AF + AA · MG → CAM
 
 **MG:** the classroom photo from Seg 1, then the mango pairing in the accent colour. End on you both on camera.
 

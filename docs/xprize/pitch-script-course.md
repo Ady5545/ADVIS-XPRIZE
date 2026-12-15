@@ -4,7 +4,7 @@
 **Audience:** XPRIZE Connect course: teacher, classmates, the XP18 gallery
 **Format:** recorded video over a Prize Sketch Deck (XP16 template)
 **Limit:** 8:00 maximum (XP17, slide 16).
-**Runtime:** 955 spoken words, including the two personal lines: **about 7:34** at 130 wpm including planned pauses and about 1 s per cut. About 0:26 of headroom under 8:00. Recount with a stopwatch before recording; a full read-through must come in under 7:45.
+**Runtime:** 960 spoken words, including the two personal lines: **about 7:37** at 130 wpm including planned pauses and about 1 s per cut. About 0:23 of headroom under 8:00. Recount with a stopwatch before recording; a full read-through must come in under 7:45.
 **Rules:** `pitch-guidelines.md`, §0 (course-video rules) and §6. This pitch proposes a **prize**, not ADVIS, and is mostly about the problem.
 **Shared with the entry script (v4, approved 2 Dec 2026):** the opening classroom story makes the same claims in both scripts. The ASER problem section, the closing mango moment and AF's personal line are reused in `pitch-script.md` v4 Seg 1, 2 and 12, with entry-specific wording around them. The course AA line differs.
 
@@ -21,17 +21,17 @@
 
 ## Running order
 
-Ranges are estimates at 130 wpm from the current word counts (54, 94, 69, 152, 369, 63, 154), plus planned pauses and about 1 s per cut.
+Ranges are estimates at 130 wpm from the current word counts (53, 94, 69, 159, 368, 63, 154), plus planned pauses and about 1 s per cut.
 
 | # | Segment | Course part (XP17) | Deck slide (XP16) | Speaker | Range |
 |---|---|---|---|---|---|
 | 1 | A classroom moment | 1. Start with a story | Cover | AF | 0:00–0:27 |
 | 2 | The problem in numbers | 1. Start with a story | Map your mission (step 3), then What if? (step 2) | AA | 0:27–1:15 |
 | 3 | What it costs if we wait | 3. Raise the risks of inaction | Supporting card (not an XP16 step) | AF | 1:15–1:48 |
-| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA + AF | 1:48–2:59 |
-| 5 | The prize | — | Summary | AF + AA | 2:59–5:50 |
-| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 5:50–6:20 |
-| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 6:20–7:34 |
+| 4 | Why a prize | 2. Make the impact undeniable | What's your "why"? | AA + AF | 1:48–3:02 |
+| 5 | The prize | — | Summary | AF + AA | 3:02–5:53 |
+| 6 | Impact, if a team succeeds | 2. Make the impact undeniable | Impact | AA | 5:53–6:23 |
+| 7 | Back to the classroom | 4. Invite imagination | Closing | AF + AA | 6:23–7:37 |
 
 ---
 
@@ -43,7 +43,7 @@ Ranges are estimates at 130 wpm from the current word counts (54, 94, 69, 152, 3
 - **DELHI WORLD PUBLIC SCHOOL** (institution name) and the **LEARNING** (XPRIZE domain; decided 2 Dec 2026) on the cover. XP16 slide 20 requires both.
 - Keep the template's fonts, colours and structure unedited.
 
-**AF:** Picture a Standard Three classroom in a village school. One teacher, one blackboard, a room full of children. The teacher writes a simple subtraction and asks who can solve it.
+**AF:** Picture a third-grade classroom in a village school. One teacher, one blackboard, a room full of children. The teacher writes a simple subtraction and asks who can solve it.
 
 *[1 s pause]*
 
@@ -60,19 +60,19 @@ Ranges are estimates at 130 wpm from the current word counts (54, 94, 69, 152, 3
 > **Deliberate order change (documented course-format decision):** XP16 lists "What if?" (step 2) before "Map your mission" (step 3). This script shows the statistics first, because Seg 1 ends on "The numbers behind it are not": the made-up classroom has to be grounded in real data before the vision is offered. Both XP16 elements are still present, each on its own slide.
 
 **Slide 1, "Map your mission" (XP16 step 3):** the statistics that show the scale. Plain text on a dark background; less is more:
-- "23.4% could read a Std II text"
+- "23.4% could read a 2nd-grade text"
 - "27.6% could do a subtraction problem"
-- *Std III, government schools, rural India, ASER 2024*
+- *3rd grade, government schools, rural India, ASER 2024*
 
 Hold the card for 4 seconds of silence.
 
-**Slide 2, "What if?" (XP16 step 2):** one statement only, shown as AA asks it: *"What if every child in the room could see the idea, at the same time, together?"* with one image (free or your own, no faces).
+**Slide 2, "What if?" (XP16 step 2):** one statement only, shown as AA asks it: *"What if one teacher could help every child in the room understand an idea, even when they all learn at different speeds?"* with one image (free or your own, no faces).
 
-**AA:** In 2024, the ASER survey looked at children in rural government schools. In Standard Three, only about one in four could read a text written for Standard Two. And only a little over one in four could do a subtraction problem.
+**AA:** In 2024, the ASER survey looked at children in rural government schools. In third grade, only about one in four could read a text written for second grade. And only a little over one in four could do a subtraction problem.
 
-**AA:** Those children had already spent years in school. By Standard Three, this is what the gap looks like. So our prize starts earlier, in Standard One: first grade.
+**AA:** Those children had already spent years in school. By third grade, this is what the gap looks like. So our prize starts earlier, in first grade.
 
-**AA:** And we asked one question: **what if every child in the room could see the idea the teacher is explaining, at the same time, together?**
+**AA:** And we asked one question: **What if one teacher could help every child in the room understand an idea, even when they all learn at different speeds?**
 
 ---
 
@@ -80,9 +80,9 @@ Hold the card for 4 seconds of silence.
 
 **Slide:** supporting card (not an XP16 step). Two short lines, appearing one at a time:
 - reading → access to other subjects
-- Standard Three → still missing Standard Two skills
+- Third grade → still missing second-grade skills
 
-**AF:** Have you considered what those numbers mean for everything else a child learns? Reading and counting help children access other subjects. When a child struggles to read the textbook, that becomes one more barrier to learning the science in it. And in those rural government schools, by Standard Three, that's about three in four children.
+**AF:** Have you considered what those numbers mean for everything else a child learns? Reading and counting help children access other subjects. When a child struggles to read the textbook, that becomes one more barrier to learning the science in it. And in those rural government schools, by third grade, that's about three in four children.
 
 **AF:** Moving up a grade doesn't build the foundation. Someone has to check it's there.
 
@@ -90,7 +90,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 4 · Why a prize (1:48–2:59) · AA + AF
+## 4 · Why a prize (1:48–3:02) · AA + AF
 
 **Slide:** "What's your why?". Four short reasons, no more (XP16 rule):
 1. A device per child: costly
@@ -98,15 +98,15 @@ Hold the card for 4 seconds of silence.
 3. Engagement ≠ learning
 4. Proof: independent
 
-**AA:** Why does this need a prize? Four reasons.
+**AA:** So why do we need a prize?
 
-**AA:** One: a device in every child's hands costs a lot, but XPRIZE's own learning prize asks for under ten dollars per child per year.
+**AA:** The first reason is cost. A device for every child is expensive. XPRIZE's learning prize asks teams to spend under ten dollars per child per year.
 
-**AA:** Two: a teacher's day is already full. A tool that needs hours of preparation is hard to fit in.
+**AA:** The second is time. Where would a busy teacher find hours to prepare a single lesson?
 
-**AA:** Three: it's easy to measure how long children use something. Engagement isn't learning.
+**AA:** The third is what we measure. An app can tell us how long a child used it. Engagement isn't learning.
 
-**AA:** And four: a learning tool should have to prove it works, against classrooms that didn't use it.
+**AA:** And finally, we need proof. Did children using the tool learn more than those in similar classrooms without it?
 
 **AF:** The market won't fix this on its own. Companies mostly build for families who can pay for a device. The schools with the biggest gap have the least to spend.
 
@@ -116,7 +116,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 5 · The prize (2:59–5:50) · AF + AA
+## 5 · The prize (3:02–5:53) · AF + AA
 
 **Slide:** "Summary", 1–3 slides (XP16 step 5): The problem · The winning team will · Testing & judging · Prize purse · Timeline.
 
@@ -134,7 +134,7 @@ Hold the card for 4 seconds of silence.
 
 > **Prize values decided by the owners on 2 Dec 2026.** They are design choices for the prize, not facts. The purse adds up: up to $10 million = up to 10 × $100,000 + $9 million.
 
-**AF:** So here's our prize. **The problem:** by Standard Three, most children in rural government schools still can't read a Standard Two text, and most can't do a subtraction. Our prize targets the year where those foundations should start: first grade.
+**AF:** So here's our prize. **The problem:** by third grade, most children in rural government schools still can't read a second-grade text, and most can't do a subtraction. Our prize targets the year where those foundations should start: first grade.
 
 **AA:** **The winning team will** help one teacher teach first-grade reading and maths to a whole class at once, with no device per child. It must take twenty minutes a day or less, work offline, and use the children's own language. And it must cost under ten dollars per child a year: everything the district pays, including teacher equipment, divided by the children taught.
 
@@ -150,7 +150,7 @@ Hold the card for 4 seconds of silence.
 
 ---
 
-## 6 · Impact, if a team succeeds (5:50–6:20) · AA
+## 6 · Impact, if a team succeeds (5:53–6:23) · AA
 
 **Slide:** "Impact". Max three lines, each marked as what *would* happen.
 
@@ -158,11 +158,11 @@ Hold the card for 4 seconds of silence.
 
 **AA:** It would also fit schools as they are today, with the teacher still in charge.
 
-**AA:** And more children would start Standard Two with the foundation the next grade expects.
+**AA:** And more children would start second grade with the foundation the next grade expects.
 
 ---
 
-## 7 · Back to the classroom (6:20–7:34) · AF + AA
+## 7 · Back to the classroom (6:23–7:37) · AF + AA
 
 **Slide:** the cover image again. End on the prize title.
 
