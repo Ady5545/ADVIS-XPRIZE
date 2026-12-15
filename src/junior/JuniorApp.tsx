@@ -3,6 +3,8 @@ import { flushSync } from 'react-dom';
 import { LESSONS, retryHint, STORAGE_KEY, advanceProgress, readProgress, writeProgress } from './learning.mts';
 import type { Lesson, Progress } from './learning.mts';
 import { Art, Mascot, ActivityVisual } from './Art';
+import Wordmark from '../brand/Wordmark';
+import { QuarkBadge } from './YoungQuark';
 import { CountWatch } from './CountWatch';
 import { ClassroomPrep, ClassroomProjection } from './ClassroomActivity';
 import { DiscoveryDeck, WorldPlate, worlds, type World } from './DiscoveryDeck';
@@ -114,7 +116,7 @@ export default function JuniorApp(){
   const paired=Boolean(revealed&&lesson?.id==='compare');
   return <div className={'junior-root'+(mode==='classroom'?' jr-classroom':'')+ (mode==='classroom'&&lesson&&!finished&&classroomScreen==='project'?' jr-classroom-lesson':'')+(countWatch&&!finished?' jr-count-screen':'')} data-testid="junior-root" ref={root}>
     <header className="jr-header">
-      <button type="button" className="jr-brand" onClick={goHome} aria-label="Junior home"><span className="jr-brand-mark" aria-hidden="true">✦</span><span>ADVIS <b>junior</b></span></button>
+      <button type="button" className="jr-brand" onClick={goHome} aria-label="Junior home"><span className="jr-brand-mark" aria-hidden="true"><QuarkBadge/></span><span className="jr-lockup"><Wordmark/><b>junior</b></span></button>
       <nav className="jr-mode" aria-label="Learning mode">
         <button type="button" aria-pressed={mode==='solo'} onClick={()=>changeMode('solo')}>My learning</button>
         <button type="button" aria-pressed={mode==='classroom'} onClick={()=>changeMode('classroom')}>Classroom</button>
@@ -188,7 +190,7 @@ export default function JuniorApp(){
             <div className="jr-bench-response">
           <div className="jr-answers" role="group" aria-label="Answer choices">{current.choices.map((choice,i)=><button type="button" key={choice} className={'jr-answer'+(revealed&&i===current.correct?' jr-correct':selected===i&&!revealed?' jr-incorrect':'')} onClick={()=>choose(i)} disabled={revealed}>{choice}</button>)}</div>
           {!revealed&&current.stage==='Watch'?<div className="jr-actions"><button type="button" className="jr-primary" onClick={()=>setRevealed(true)}>Show me</button></div>:null}
-          <div className="jr-bench-guide"><Mascot mood={revealed?'explain':selected!==null?'retry':hint?'hint':'ask'}/>
+          <div className="jr-bench-guide"><Mascot compact mood={revealed?'explain':selected!==null?'retry':hint?'hint':'ask'}/>
           <div><span className="jr-guide-label">Learning guide</span>
           <div className="jr-feedback" role="status" aria-live="polite">{revealed?<><strong>{selected===null?'Let’s look at why.':'Great work!'}</strong><p>{current.explanation}</p></>:selected!==null?<><strong>Try another answer.</strong><p>{retryHint(current,selected)}</p></>:hint?<p>{current.hint}</p>:<p>Take a moment to look. Then choose an answer.</p>}</div></div></div>
           <div className="jr-actions">{revealed?<button type="button" className="jr-primary" onClick={next}>{index===lesson.steps.length-1?'Finish activity':'Next step →'}</button>:<button type="button" className="jr-secondary" onClick={()=>{setSelected(null);setHint(!hint || selected!==null);}}>{hint && selected===null ? "Hide hint" : "I need a hint"}</button>}</div>

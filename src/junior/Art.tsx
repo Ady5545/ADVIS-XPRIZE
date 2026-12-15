@@ -1,4 +1,5 @@
-import { Guide, type GuideMood } from '../brand/Guide';
+import type { GuideMood } from '../brand/Guide';
+import { YoungQuark } from './YoungQuark';
 import React, { useState } from 'react';
 import type { Token, Visual } from './learning.mts';
 
@@ -22,8 +23,8 @@ export function Art({token}: {token:Token}) {
   }
   return <svg className="jr-art" viewBox="0 0 96 96" role="img" aria-label={names[token]}>{shape}</svg>;
 }
-export function Mascot({ mood = 'welcome' }: { mood?: GuideMood }) {
-  return <Guide variant="junior" mood={mood} className="jr-mascot"/>;
+export function Mascot({ mood = 'welcome', compact = false }: { mood?: GuideMood; compact?: boolean }) {
+  return <YoungQuark mood={mood} compact={compact}/>;
 }
 export function ActivityVisual({visual,paired,revealed,interactive}: {visual:Visual;paired:boolean;revealed:boolean;interactive:boolean}) {
   const [marked,setMarked]=useState<string[]>([]);

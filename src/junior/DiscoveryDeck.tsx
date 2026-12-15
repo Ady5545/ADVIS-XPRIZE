@@ -61,7 +61,7 @@ export function DiscoveryDeck({ classroom, heading, progress, completed, onWorld
         <h1 tabIndex={-1} ref={heading}>Little discoveries, <em>big ideas!</em></h1>
         <p>{classroom ? 'Choose an activity to teach on a shared screen.' : 'Choose a world and try one small thing today.'}</p>
       </div>
-      <div className="jr-deck-guide" aria-hidden="true"><Mascot /></div>
+      <figure className="jr-deck-guide"><Mascot /><figcaption>Quark</figcaption></figure>
     </div>
     <section aria-labelledby="jr-choose-world">
       <h2 id="jr-choose-world" className="jr-deck-label">Choose a world</h2>

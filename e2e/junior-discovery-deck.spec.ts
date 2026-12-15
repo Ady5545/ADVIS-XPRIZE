@@ -39,3 +39,27 @@ test('practice stage and classroom preparation have separate learning surfaces',
   await expect(page.getByRole('button', { name: 'Reveal answer' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Off-screen practice' })).toHaveCount(0);
 });
+
+test('Junior uses Quark and the original ADVIS mark through a completed activity', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?junior=1');
+  await expect(page.getByRole('button', { name: 'Junior home' }).locator('svg[aria-label="ADVIS"]')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Exit to ADVIS/ })).toBeInViewport();
+  const brand = await page.getByRole('button', { name: 'Junior home' }).boundingBox();
+  const exit = await page.getByRole('button', { name: /Exit to ADVIS/ }).boundingBox();
+  expect(Math.abs(brand!.y - exit!.y)).toBeLessThan(6);
+  await expect(page.locator('.jr-deck-guide [data-mascot=quark][data-mood=welcome]')).toBeVisible();
+  expect(await page.getByTestId('junior-root').evaluate(el => el.scrollWidth === el.clientWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Maths World', exact: true }).click();
+  await page.getByRole('button', { name: /Count with me/ }).click();
+  await page.getByRole('button', { name: 'Show total' }).click();
+  await page.getByRole('button', { name: /Next step/ }).click();
+  await page.getByRole('button', { name: '5', exact: true }).click();
+  await page.getByRole('button', { name: /Next step/ }).click();
+  await page.getByRole('button', { name: '7', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish activity' }).click();
+  await expect(page.getByRole('heading', { name: 'Look what you learned!' })).toBeVisible();
+  await expect(page.locator('.jr-finish [data-mascot=quark][data-mood=finish]')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Try it away from the screen' })).toBeVisible();
+});

@@ -29,7 +29,7 @@ export function CountWatch({heading,prompt,voiceNotice,readAloud,explanation,rev
 
   return <article className="jr-count-card">
     <div className="jr-count-head">
-      <span className="jr-count-kicker"><Mascot mood={revealed?"explain":"ask"}/>Count with me</span>
+      <span className="jr-count-kicker"><Mascot compact mood={revealed?"explain":"ask"}/>Count with me</span>
       <h1 ref={heading} tabIndex={-1}>{prompt}</h1>
       <p>Count one star at a time.</p>
       {readAloud&&<button type="button" className="jr-secondary jr-count-voice" onClick={readAloud}>

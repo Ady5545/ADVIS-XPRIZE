@@ -199,3 +199,54 @@
   .jr-deck,.jr-library { animation:none; }
   .jr-destination:hover .jr-plate,.junior-root button.jr-destination:hover,.junior-root button.jr-destination:active { transform:none; }
 }
+
+/* The geometric ADVIS lettering is shared; only the Junior suffix is soft. */
+.jr-brand .jr-brand-mark {
+  background: #ffdb9b;
+  border: 1px solid #e7bd7b;
+  border-radius: 12px;
+  flex: none;
+}
+.jr-lockup { display: inline-flex; align-items: center; gap: 6px; }
+.jr-lockup .qw-wordmark { width: 74px; height: auto; display: block; color: #233653; --ice: #4f7296; }
+.jr-lockup b { font-family: ui-rounded, "Arial Rounded MT Bold", var(--advis-font-sans); letter-spacing: -.055em; }
+.jr-deck-heading {
+  position: relative;
+  isolation: isolate;
+}
+.jr-deck-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -18px -6px 2px;
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side at 84% 50%, #dbecfd 0%, #eee2f5 51%, transparent 100%);
+}
+.jr-deck-guide { max-width: 155px; margin: 0; text-align: center; }
+.jr-deck-guide figcaption { color: #51446f; font-size: .75rem; font-weight: 780; letter-spacing: .09em; text-transform: uppercase; line-height: 1.2; }
+.jr-deck-guide .jr-young-quark { animation: jr-quark-arrive .45s var(--atlas-ease) both; }
+.junior-root button.jr-destination-maths { --scene: #cdeaf3; }
+.junior-root button.jr-destination-story { --scene: #f4dce8; --scene-paper: #fff8fc; }
+.jr-practice-note { background: #e9f6ec; border-color: #b3cdba; }
+.jr-bench-guide { background: #eee8f7; }
+.jr-finish:not(:has(.jr-classroom-finish)) {
+  max-width: 760px;
+  margin-inline: auto;
+  border: 1px solid #d6c6df;
+  border-radius: 24px;
+  padding: clamp(20px, 4vw, 42px) 14px;
+  background: radial-gradient(ellipse at 50% 3%, #e7ddfa, transparent 56%), #fffcf7;
+}
+.jr-finish .jr-young-quark { max-width: clamp(124px, 15vw, 192px); }
+.jr-finish .jr-transfer { border-color: #b3cdba; background: #e9f6ec; }
+@keyframes jr-quark-arrive { from { opacity: .35; transform: translateY(7px) rotate(4deg); } to { opacity: 1; transform: none; } }
+@media (max-width: 720px) {
+  .jr-lockup .qw-wordmark { width: 60px; }
+  .jr-lockup b { font-size: 1.02em; }
+  .jr-deck-heading::after { inset: -7px 0 1px; }
+}
+@media (max-width: 370px) {
+  .jr-header .jr-brand { padding-inline: 0; gap: 6px; }
+  .jr-lockup { gap: 4px; }
+  .jr-lockup .qw-wordmark { width: 54px; }
+}

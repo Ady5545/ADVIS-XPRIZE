@@ -27,7 +27,7 @@ export function ClassroomProjection({
   return <article className="jr-activity-card jr-projection" aria-label="Classroom projection">
     <span className="jr-eyebrow jr-projection-title">
       <span className="jr-projection-guide" aria-hidden="true">
-        <Mascot mood={revealed ? 'explain' : 'ask'}/>
+        <Mascot compact mood={revealed ? 'explain' : 'ask'}/>
       </span>
       {lesson.title}
     </span>
