@@ -184,7 +184,7 @@ test('First Light remains visible during a slow entry, then releases the root on
   }
 });
 
-test('internal navigation uses a compact handoff without a minimum intro hold', async ({ page }) => {
+test('internal navigation uses a nonblocking content reveal without a branded overlay', async ({ page }) => {
   const shell = readFileSync('index.html', 'utf8');
   let releaseModule!: () => void;
   const gate = new Promise<void>(resolve => { releaseModule = resolve; });
@@ -201,12 +201,16 @@ test('internal navigation uses a compact handoff without a minimum intro hold', 
     await page.goto('http://advis-entry.test/');
     await page.getByRole('link', { name: 'Enter workspace' }).click({ noWaitAfter: true });
     await expect(page.locator('html')).toHaveAttribute('data-advis-intro-variant', 'transition');
-    await expect(page.locator('.ai-compact')).toBeVisible();
+    await expect(page.locator('#advis-intro')).toBeHidden();
+    await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
+    await expect(page.locator('html')).toHaveAttribute('data-advis-route-pending', '');
     await expect(page.locator('.ai-plate')).toBeHidden();
     await expect(page.locator('#advis-intro')).not.toHaveAttribute('data-play', '');
     releaseModule();
+    await expect(page.locator('html')).not.toHaveAttribute('data-advis-route-pending', '', { timeout: 1000 });
     await expect(page.locator('#root')).not.toHaveAttribute('inert', '', { timeout: 1000 });
     await expect(page.locator('#advis-intro')).toBeHidden({ timeout: 1000 });
+    await expect(page.locator('html')).not.toHaveAttribute('data-advis-route-ready', '', { timeout: 1000 });
   } finally {
     releaseModule();
   }
