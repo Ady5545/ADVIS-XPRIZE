@@ -95,7 +95,7 @@ test('Quark idles without scroll bounce, and motion can be paused', async ({ pag
 });
 
 
-test('First Light plays on first Workstation entry and can be skipped', async ({ page }) => {
+test('First Light plays on every Workstation entry and refresh and can be skipped', async ({ page }) => {
   await page.goto('/?mode=workstation', { waitUntil: 'commit' });
   const intro = page.locator('#advis-intro');
   await expect(intro).toBeVisible();
@@ -103,8 +103,11 @@ test('First Light plays on first Workstation entry and can be skipped', async ({
   await page.keyboard.press('Escape');
   await expect(intro).toBeHidden();
   await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
-  await page.reload();
+  await page.reload({ waitUntil: 'commit' });
+  await expect(intro).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(intro).toBeHidden();
+  await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
 });
 
 test('First Light respects reduced motion', async ({ page }) => {
@@ -112,4 +115,32 @@ test('First Light respects reduced motion', async ({ page }) => {
   await page.goto('/?mode=workstation');
   await expect(page.locator('#advis-intro')).toBeHidden();
   await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
+});
+
+
+test('refresh replays First Light and restores the selected V12 catalog model', async ({ page }) => {
+  await page.goto('/?mode=workstation');
+  await expect(page.locator('#advis-intro')).toBeHidden();
+  await page.getByRole('button', { name: /Quick starts/i }).click();
+  await page.getByRole('button', { name: 'V12 Engine', exact: true }).click();
+  const v12Control = page.getByTitle('Cruising speed (3,000 RPM)', { exact: true });
+  await expect(v12Control).toBeVisible();
+  await expect.poll(() => page.evaluate(() => history.state?.advisWorkstationV1?.model)).toBe('v12_engine');
+
+  await page.reload({ waitUntil: 'commit' });
+  await expect(page.locator('#advis-intro')).toBeVisible();
+  await expect(page.locator('#advis-intro')).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'workstation');
+  await expect(v12Control).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Welcome to ADVIS/ })).toHaveCount(0);
+});
+
+test('refreshing the welcome replays First Light without changing its entry', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'welcome');
+  await expect(page.locator('#advis-intro')).toBeHidden();
+  await page.reload({ waitUntil: 'commit' });
+  await expect(page.locator('#advis-intro')).toBeVisible();
+  await expect(page.locator('#advis-intro')).toBeHidden();
+  await expect(page.getByRole('heading', { name: /Welcome to ADVIS/ })).toBeVisible();
 });

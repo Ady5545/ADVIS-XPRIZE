@@ -94,13 +94,12 @@
         var query = new URLSearchParams(location.search);
         var mode = query.get('mode');
         var isWorkstation = query.get('junior') !== '1' && (mode === null ? query.get('junior') === '0' : mode !== 'welcome' && mode !== 'home' && mode !== 'learn');
-        var first = true;
-        try { first = sessionStorage.getItem('advis-intro-seen-v1') !== '1'; } catch {}
+        var navigation = performance.getEntriesByType('navigation')[0];
+        var isReload = navigation ? navigation.type === 'reload' : performance.navigation && performance.navigation.type === 1;
         var timer = 0;
         var exitTimer = 0;
-        var active = first && isWorkstation && !motion.matches;
+        var active = (isWorkstation || isReload) && !motion.matches;
         if (active) {
-          try { sessionStorage.setItem('advis-intro-seen-v1', '1'); } catch {}
           intro.hidden = false;
           appRoot.inert = true;
           timer = window.setTimeout(function () { dismissIntro(!window.__ADVIS_BOOT_RENDER_STARTED__); }, 1370);

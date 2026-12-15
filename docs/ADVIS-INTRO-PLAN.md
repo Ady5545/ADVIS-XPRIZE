@@ -13,6 +13,6 @@ Replace the first adult Workstation spinner with a short brand reveal. Loading, 
 ## Implementation and guardrails
 - Keep first-paint styles, SVG and controller inline in the existing HTML entry. No new assets, network requests, dependencies or WebGL context.
 - Mount the overlay outside the React root. Use the existing committed-entry marker, not a mock progress counter. App imports and rendering proceed in parallel.
-- Play on the first Workstation entry per tab; direct Home, Learn and Junior skip it. Support Escape, the visible Skip button and live reduced-motion changes. The Workstation remains inert only while the intro covers it.
+- Play on every Workstation document entry and every browser refresh, regardless of entry mode; ordinary navigation to Welcome, Home, Learn and Junior still skips it. Preserve the current entry URL. Restore the active adult catalog model(s) and recognized workspace view from the current browser history entry; do not restore generated session-only models or replay actions. Support Escape, the visible Skip button and live reduced-motion changes. The Workstation remains inert only while the intro covers it.
 - Preserve the startup watchdog, early resource and module errors. Error status immediately supersedes the intro.
 - Verify desktop, 390 px mobile and 740 × 380 landscape, first/repeat visits, fast/slow and failed module loads, focus, skip, reduced motion and route isolation. Verify the XPRIZE alias points to the exact ready commit; do not change branch, alias or Aqua Line settings.

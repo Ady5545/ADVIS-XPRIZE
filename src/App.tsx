@@ -10,7 +10,7 @@ import { getCanonicalMoleculeName } from './scientific/ScientificCatalog';
 import * as THREE from 'three';
 import { HologramCore } from './HologramCore';
 import { InputArea } from './InputArea';
-import { Sidebar } from './Sidebar';
+import { Sidebar, menuItems } from './Sidebar';
 import { Background } from './Background';
 import { useSpeechRecognition } from './useSpeechRecognition';
 import { playStateTransitionSound } from './audioEffects';
@@ -350,7 +350,31 @@ const readStoredChatHistory = (): ChatMessage[] => {
   }
 };
 
+// History-entry state survives refresh without leaking another tab's or a new
+// navigation's workspace. Only durable catalog IDs and recognized views are restored.
+const WORKSPACE_HISTORY_KEY = 'advisWorkstationV1';
+
+function readWorkspaceNavigation(): { view: string; model: string | string[] | null } {
+  const fallback = { view: 'home', model: null };
+  try {
+    const saved = window.history.state?.[WORKSPACE_HISTORY_KEY];
+    if (!saved || typeof saved !== 'object') return fallback;
+    const validModel = (id: unknown): id is string =>
+      typeof id === 'string' && Object.prototype.hasOwnProperty.call(SPATIAL_LIBRARY, id);
+    const model = validModel(saved.model)
+      ? saved.model
+      : Array.isArray(saved.model) && saved.model.length > 0 && saved.model.length <= 16 && saved.model.every(validModel)
+        ? saved.model as string[]
+        : null;
+    const view = menuItems.some(item => item.id !== 'junior' && item.id === saved.view) ? saved.view as string : 'home';
+    return { view, model };
+  } catch {
+    return fallback;
+  }
+}
+
 function AppContent() {
+  const [initialNavigation] = useState(readWorkspaceNavigation);
   const [systemState, setSystemState] = useState<SystemState>('ONLINE');
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredChatHistory());
   const [speechCaption, setSpeechCaption] = useState('');
@@ -411,7 +435,7 @@ function AppContent() {
       return () => clearTimeout(t);
     }
   }, [wakeWordEnergy]);
-  const [currentView, setCurrentView] = useState<string>('home');
+  const [currentView, setCurrentView] = useState<string>(initialNavigation.view);
   const containerRef = useRef<HTMLDivElement>(null);
   
   const [strictSecurity, setStrictSecurity] = useState<boolean>(false);
@@ -439,7 +463,22 @@ function AppContent() {
   const handTracking = useHandTracking(cvEnabled);
   
   // Spatial Object Engine State Management
-  const [currentSpatialObject, setCurrentSpatialObject] = useState<string | string[] | null>(null);
+  const [currentSpatialObject, setCurrentSpatialObject] = useState<string | string[] | null>(initialNavigation.model);
+  React.useLayoutEffect(() => {
+    try {
+      const ids = typeof currentSpatialObject === 'string' ? [currentSpatialObject] : currentSpatialObject;
+      // Generated/session-only models cannot be reconstructed from an ID alone.
+      const durable = ids && ids.length > 0 && ids.length <= 16 &&
+        ids.every(id => Object.prototype.hasOwnProperty.call(SPATIAL_LIBRARY, id));
+      const existing = window.history.state;
+      window.history.replaceState({
+        ...(existing && typeof existing === 'object' ? existing : {}),
+        [WORKSPACE_HISTORY_KEY]: { view: currentView, model: durable ? currentSpatialObject : null },
+      }, '');
+    } catch {
+      // Navigation must keep working if history state is unavailable.
+    }
+  }, [currentView, currentSpatialObject]);
   const [importedCadContext, setImportedCadContext] = useState<CadAIModelEvidenceContext | null>(null);
   useEffect(() => {
     const handleCadContext = (event: Event) => {
