@@ -3,8 +3,8 @@
   --pattern-surface: #f5fbff;
   --pattern-raised: #edf7fc;
   --pattern-rule: #b9d6e7;
-  --pattern-ink: #13283a;
-  --pattern-muted: #36576a;
+  --pattern-ink: #102436;
+  --pattern-muted: #2e4a5d;
   --pattern-accent: #006e92;
   --pattern-accent-soft: #d9edf8;
   --pattern-danger: #a7203b;
@@ -103,7 +103,7 @@
   border: 1px solid var(--pattern-rule);
   border-radius: 6px;
   background: var(--pattern-raised);
-  color: #28485c;
+  color: #223e50;
   text-align: center;
   font-size: 11px;
   line-height: 1.2;

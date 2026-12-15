@@ -19,3 +19,6 @@ Lower the main shader's linear exposure from 1.15 to 0.72, reduce atmospheric co
 
 ## Frosted material polish
 Preserve the snow-white color tokens and the reduced Core exposure. Add static low-opacity frost grain, upper-left directional lighting, inset white bevels and three levels of offset blue-grey shadow for panels, cards and controls. Apply to explorer, dock, shared dialogs and specialist chrome; exclude scientific canvases, swatches and model materials. Consolidate the latest overlapping surface rules. No added dependencies, animated filters or overlays. Add a browser regression for computed texture, edge and shadow. Production remains untouched.
+
+## Texture and typography refinement
+Increase fine frost grain from 6.5% to 15%, adding a 9% coarse frost layer in the same static SVG tile. Deepen directional bevels and card shadows. Keep the existing fonts and sizing; darken ink, strengthen card titles and navigation labels, and replace faint explorer supporting text with the shared navy secondary color. Keep orb shaders, surface colors, layouts, routes and production unchanged. Full real-app visual QA remains required.

@@ -140,7 +140,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             aria-label="Ask ADVIS" placeholder="Ask ADVIS to explore, explain, or investigate…"
-            className="min-w-0 flex-1 bg-transparent border-none outline-none advis-command-input text-slate-800 placeholder-slate-400 tracking-wider text-sm font-mono"
+            className="min-w-0 flex-1 bg-transparent border-none outline-none advis-command-input text-slate-800 placeholder-slate-400 text-sm font-mono font-medium"
             disabled={systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING'}
           />
           

@@ -138,10 +138,10 @@ export function ScientificLaunchpad({
             <Sparkles size={12} aria-hidden="true" />
             <span>ADVIS · Spatial intelligence</span>
           </div>
-          <h1 className="text-balance text-lg font-semibold tracking-tight text-[#13283a] sm:text-xl">
+          <h1 className="text-balance text-lg font-bold tracking-tight text-[var(--advis-text)] sm:text-xl">
             One Core. Every scientific world.
           </h1>
-          <p className="mt-1 text-xs leading-5 text-slate-300">
+          <p className="mt-1 text-xs leading-5 text-[var(--advis-text-secondary)]">
             Pick a destination; the Core stays in view.
           </p>
         </div>

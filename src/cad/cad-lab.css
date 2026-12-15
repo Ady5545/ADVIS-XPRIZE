@@ -1,9 +1,9 @@
 /* ADVIS CAD Reference Lab — precision workstation system */
 .cad-reference-lab {
   --cad-ground: #e2f1fa;
-  --advis-text: #13283a;
-  --advis-text-secondary: #28485c;
-  --advis-text-muted: #36576a;
+  --advis-text: #102436;
+  --advis-text-secondary: #223e50;
+  --advis-text-muted: #2e4a5d;
   --advis-surface: #f5fbff;
   --advis-surface-raised: #ffffff;
   --advis-canvas-raised: #edf7fc;
@@ -12,9 +12,9 @@
   --cad-raised-2: #ffffff;
   --cad-rule: #b9d6e7;
   --cad-rule-strong: #7faec8;
-  --cad-ink: #13283a;
-  --cad-muted: #28485c;
-  --cad-subtle: #36576a;
+  --cad-ink: #102436;
+  --cad-muted: #223e50;
+  --cad-subtle: #2e4a5d;
   --cad-accent: #006e92;
   --cad-accent-soft: rgba(83, 184, 255, .13);
   --cad-success: #09654c;
@@ -65,7 +65,7 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  color: #13283a !important;
+  color: #102436 !important;
   font-size: 15px;
   font-weight: 750;
   letter-spacing: .09em;
@@ -90,7 +90,7 @@
   border: 1px solid #347db4 !important;
   border-radius: 8px !important;
   background: #d9edf8 !important;
-  color: #13283a !important;
+  color: #102436 !important;
   font-size: 11px !important;
   font-weight: 700;
   letter-spacing: .045em;
@@ -109,7 +109,7 @@
   border: 1px solid #b9d6e7 !important;
   border-radius: 8px !important;
   background: #f5fbff !important;
-  color: #36576a !important;
+  color: #2e4a5d !important;
   font: 11px/1.45 Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -158,7 +158,7 @@
 }
 
 .cad-reference-lab [data-cad-lab-inspector] .text-xs {
-  color: #13283a !important;
+  color: #102436 !important;
   font-size: 12px !important;
   line-height: 1.5;
 }
@@ -190,7 +190,7 @@
 
 .cad-reference-lab [data-cad-model-toolbar="primary"] > div:first-child {
   min-height: 30px;
-  color: #13283a !important;
+  color: #102436 !important;
   font: 11px/1.4 Inter, ui-sans-serif, system-ui, sans-serif;
   font-weight: 650;
 }
@@ -215,7 +215,7 @@
   border: 1px solid #b9d6e7 !important;
   border-radius: 6px !important;
   background: #edf7fc;
-  color: #28485c;
+  color: #223e50;
   font-size: 10px !important;
   font-weight: 650;
   letter-spacing: .015em;
@@ -244,7 +244,7 @@
 .cad-reference-lab button[aria-expanded="true"] {
   border-color: #4aaeff !important;
   background: #bceaf7 !important;
-  color: #13283a !important;
+  color: #102436 !important;
 }
 
 .cad-reference-lab [data-cad-model-toolbar="assembly"] {
@@ -275,7 +275,7 @@
   border: 1px solid #b9d6e7 !important;
   border-radius: 6px !important;
   background: #edf7fc !important;
-  color: #13283a !important;
+  color: #102436 !important;
   font-size: 11px !important;
 }
 
@@ -286,14 +286,14 @@
   border: 1px solid #b9d6e7 !important;
   border-radius: 5px !important;
   background: #ffffff !important;
-  color: #13283a !important;
+  color: #102436 !important;
 }
 
-.cad-reference-lab input::placeholder { color: #36576a !important; opacity: 1; }
+.cad-reference-lab input::placeholder { color: #2e4a5d !important; opacity: 1; }
 
 .cad-reference-lab [class*="border-rose-"] { border-color: #7faec8 !important; }
 .cad-reference-lab [class*="text-rose-100"],
-.cad-reference-lab [class*="text-rose-50"] { color: #28485c !important; }
+.cad-reference-lab [class*="text-rose-50"] { color: #223e50 !important; }
 .cad-reference-lab [class*="bg-rose-"] { background-color: rgba(50, 145, 210, .17) !important; }
 .cad-reference-lab [class*="border-cyan-"] { border-color: #2d658d !important; }
 .cad-reference-lab [class*="text-cyan-100"],
@@ -400,12 +400,12 @@
   border: 1px dashed #345c7d !important;
   border-radius: 12px !important;
   background: radial-gradient(ellipse at 50% 42%, rgba(38, 117, 173, .13), transparent 55%), #edf7fc !important;
-  color: #13283a !important;
+  color: #102436 !important;
 }
 
 .cad-reference-lab [data-cad-lab-empty] svg { color: var(--cad-accent) !important; }
 .cad-reference-lab [data-cad-lab-empty] > div:first-of-type { font-size: 15px; letter-spacing: .015em; }
-.cad-reference-lab [data-cad-lab-empty] > div:last-of-type { color: #36576a !important; line-height: 1.65; }
+.cad-reference-lab [data-cad-lab-empty] > div:last-of-type { color: #2e4a5d !important; line-height: 1.65; }
 
 @media (min-width: 1200px) {
   .cad-reference-lab[data-fullscreen="true"] [data-cad-lab-model-grid] {

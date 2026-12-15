@@ -8,7 +8,7 @@ test('ice-blue adult workstation retains explorer navigation and readable palett
     const css = getComputedStyle(document.documentElement);
     return ['canvas','surface','text','red'].map(key => css.getPropertyValue('--advis-' + key).trim());
   });
-  expect(palette).toEqual(['#a9cce5','#f5fbff','#13283a','#006e92']);
+  expect(palette).toEqual(['#a9cce5','#f5fbff','#102436','#006e92']);
   await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
   await page.getByRole('button', { name: /Quick starts/i }).click();
   await expect(page.getByRole('button', { name: 'V12 Engine', exact: true })).toBeVisible();
@@ -64,4 +64,19 @@ test('snow-white explorer and dock use textured material with directional depth'
     expect(material.shadow).not.toBe('none');
     expect(material.edge).toBe('rgb(255, 255, 255)');
   }
+});
+
+
+test('frosted explorer keeps stronger texture and crisp readable labels', async ({ page }) => {
+  await page.goto('/?mode=workstation');
+  await expect(page.locator('#advis-intro')).toBeHidden();
+  const title = page.locator('.advis-launchpad-card-title').first();
+  await expect(title).toBeVisible();
+  await expect(title).toHaveCSS('font-weight', '700');
+  const card = page.locator('.advis-launchpad-card').first();
+  const material = await card.evaluate(node => getComputedStyle(node).backgroundImage);
+  const decoded = decodeURIComponent(material);
+  expect(decoded).toContain('feTurbulence');
+  expect(decoded).toContain('baseFrequency=".065"');
+  expect(decoded).toContain('opacity=".15"');
 });

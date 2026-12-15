@@ -8,12 +8,12 @@
   --advis-canvas-raised: #edf7fc;
   --advis-white: #ffffff;
   --advis-glass: linear-gradient(135deg, #ffffffdf, #e2f3fcbb);
-  --advis-glass-edge: inset 0 1px 1px #ffffff, inset 0 -1px 2px #86afc82b;
+  --advis-glass-edge: inset 0 1px 1px #ffffff, inset 0 -1px 3px #769cb83b;
   /* A static, tiny frosted-grain tile: no overlay elements, animation or network request. */
-  --advis-frost-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='112'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.74' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.065'/%3E%3C/svg%3E");
-  --advis-frost-light: linear-gradient(145deg, #ffffffed 0%, #f5fbff80 42%, #dceef84d 100%);
+  --advis-frost-grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22160%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cfilter%20id%3D%22fine%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.8%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D%22frost%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.065%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url(%23frost)%22%20opacity%3D%22.09%22%2F%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url(%23fine)%22%20opacity%3D%22.15%22%2F%3E%3C%2Fsvg%3E");
+  --advis-frost-light: linear-gradient(145deg, #ffffffed 0%, #f5fbff90 44%, #dceef870 100%);
   --advis-depth-panel: 0 16px 38px -12px #315f8040, 0 4px 12px -3px #315f8026;
-  --advis-depth-card: 0 5px 12px -5px #38698b3d, 0 1px 3px #38698b14;
+  --advis-depth-card: 0 6px 14px -5px #38698b42, 0 1px 3px #38698b1c;
   --advis-depth-control: 0 2px 5px #38698b24;
   --advis-depth-inset: inset 0 2px 5px #345f8015, inset 0 -1px 0 #ffffff;
   --advis-surface: #f5fbff;
@@ -22,9 +22,9 @@
   --advis-surface-elevated: #ffffff;
   --advis-border: #ffffff;
   --advis-border-strong: rgba(0, 125, 166, 0.52);
-  --advis-text: #13283a;
-  --advis-text-secondary: #28485c;
-  --advis-text-muted: #36576a;
+  --advis-text: #102436;
+  --advis-text-secondary: #223e50;
+  --advis-text-muted: #2e4a5d;
   --advis-red: #006e92;
   --advis-red-bright: #00607f;
   --advis-red-deep: #005674;
@@ -481,9 +481,9 @@ button:not([class*="bg-"]):not([style*="background"]):not(.advis-button):not(.ad
   height: var(--explorer-icon-size);
 }
 .advis-launchpad-card-copy { display: grid; min-width: 0; gap: 0.125rem; overflow-wrap: anywhere; }
-.advis-launchpad-card-title { font-size: 0.8125rem; font-weight: 650; line-height: 1.25; }
-.advis-launchpad-card-description { color: var(--advis-text-secondary); font-size: 0.6875rem; line-height: 1.4; }
-.advis-launchpad-card-category { color: var(--advis-text-muted); font-size: 0.625rem; font-weight: 600; letter-spacing: 0.06em; line-height: 1.3; }
+.advis-launchpad-card-title { font-size: 0.8125rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.012em; }
+.advis-launchpad-card-description { color: var(--advis-text-secondary); font-size: 0.6875rem; line-height: 1.45; font-weight: 500; }
+.advis-launchpad-card-category { color: var(--advis-text-muted); font-size: 0.625rem; font-weight: 700; letter-spacing: 0.075em; line-height: 1.3; }
 .advis-launchpad-card-arrow { justify-self: end; color: var(--advis-red-bright); }
 .advis-launchpad-quick {
   border: 1px solid var(--advis-border);
@@ -506,7 +506,7 @@ button:not([class*="bg-"]):not([style*="background"]):not(.advis-button):not(.ad
   transition: color var(--advis-motion-fast) var(--advis-ease-standard), background-color var(--advis-motion-fast) var(--advis-ease-standard);
 }
 .advis-launchpad-quick-toggle:hover { color: var(--advis-red-bright); background: var(--advis-surface-soft); }
-.advis-launchpad-quick-label { color: var(--advis-text-secondary); font-size: 0.6875rem; font-weight: 400; text-align: right; }
+.advis-launchpad-quick-label { color: var(--advis-text-secondary); font-size: 0.6875rem; font-weight: 500; text-align: right; }
 .advis-launchpad-quick-items { display: flex; flex-wrap: wrap; gap: var(--explorer-gap); padding: 0 0.75rem 0.75rem; }
 .advis-launchpad-quick-item { min-height: 2.25rem; font-size: 0.6875rem; text-align: left; }
 .advis-launchpad-quick-icon { flex: none; color: var(--advis-red-bright); }
@@ -586,7 +586,7 @@ input.advis-command-input { background:transparent !important; border-color:tran
   border-color:var(--advis-white);
   box-shadow:var(--advis-depth-control),var(--advis-glass-edge);
 }
-.advis-icon-button,.advis-button-secondary,.advis-dock-chip,.advis-dock-settings {
+.advis-launchpad-card-icon.advis-icon-surface,.advis-icon-button,.advis-button-secondary,.advis-dock-chip,.advis-dock-settings {
   background-image:var(--advis-frost-grain),var(--advis-frost-light);
 }
 .advis-dock-settings { background-color:var(--advis-surface) !important; border:1px solid var(--advis-white); }
@@ -599,6 +599,16 @@ input.advis-command-input { background:transparent !important; border-color:tran
 .advis-nav-link[aria-current="page"] { border-color:var(--advis-white); box-shadow:var(--advis-depth-control),var(--advis-glass-edge); }
 .advis-field:not([type="range"]):not([type="color"]) { box-shadow:var(--advis-depth-inset); }
 .advis-field:focus-visible { box-shadow:var(--advis-focus-ring) !important; }
+/* Precision typography: keep the current font families and component sizing. */
+.advis-launchpad-header h1 { color:var(--advis-text); font-weight:700; letter-spacing:-.025em; }
+.advis-launchpad-header p { color:var(--advis-text-secondary); font-weight:500; }
+.advis-launchpad-footer { font-weight:500; }
+.advis-nav-section-label { color:var(--advis-text-secondary); }
+.advis-command-input { font-weight:500; letter-spacing:.025em; }
+.advis-dock-chip { font-weight:600; font-variant-numeric:tabular-nums; }
+.advis-mobile-more-menu { background-image:var(--advis-frost-grain),var(--advis-frost-light); box-shadow:var(--advis-depth-panel),var(--advis-glass-edge); }
+.advis-panel,.advis-surface,.advis-launchpad,.advis-command-shell,.cad-reference-lab,.pattern-studio,.lesson-library { text-shadow:none; }
+
 @media (forced-colors: active) {
   .advis-panel,.advis-surface,.advis-panel-subtle,.advis-launchpad-card,.advis-launchpad-quick,.advis-icon-button,.advis-button-secondary,.advis-dock-chip,.advis-dock-settings,.advis-command-shell { background-image:none !important; box-shadow:none !important; border-color:CanvasText !important; }
 }

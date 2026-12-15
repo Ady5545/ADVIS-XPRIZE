@@ -93,7 +93,7 @@ export function Sidebar({
           <span className="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-white via-blue-400 to-blue-700 shadow-[0_0_12px_rgba(40,100,232,0.35)]" />
         </motion.span>
         <span className="min-w-0">
-          <span className="block text-lg font-semibold tracking-[0.16em] text-slate-800">ADVIS</span>
+          <span className="block text-lg font-bold tracking-[0.16em] text-slate-800">ADVIS</span>
           <span className="mt-0.5 block text-[10px] tracking-wide text-slate-500">Visual intelligence system</span>
         </span>
       </motion.button>
@@ -146,7 +146,7 @@ export function Sidebar({
                     >
                       <Icon size={17} strokeWidth={1.8} />
                     </motion.span>
-                    <span className="truncate text-[13px] font-medium tracking-normal">{item.label}</span>
+                    <span className="truncate text-[13px] font-semibold tracking-normal">{item.label}</span>
                     {isActive && (
                       <motion.span
                         layoutId="advis-active-nav-dot"
