@@ -1,3 +1,4 @@
+import { Guide, type GuideMood } from '../brand/Guide';
 import React, { useState } from 'react';
 import type { Token, Visual } from './learning.mts';
 
@@ -21,22 +22,8 @@ export function Art({token}: {token:Token}) {
   }
   return <svg className="jr-art" viewBox="0 0 96 96" role="img" aria-label={names[token]}>{shape}</svg>;
 }
-export function Mascot() {
-  return <svg className="jr-mascot" viewBox="0 0 260 230" aria-hidden="true">
-    <ellipse cx="131" cy="211" rx="80" ry="12" fill="#d4e5c5"/>
-    <path d="M90 183 78 207H110L119 186M144 184 153 207H184L171 182" fill="#795ac5" stroke="#514287" strokeWidth="4" strokeLinejoin="round"/>
-    <path d="M60 107Q20 105 30 143Q40 163 68 151M196 107Q237 105 227 142Q218 162 189 151" fill="#f9c85b" stroke="#c88933" strokeWidth="4"/>
-    <path d="M130 32Q120 11 145 4Q165 4 160 20Q155 32 130 32" fill="#5ab889" stroke="#348360" strokeWidth="3"/>
-    <rect x="56" y="36" width="148" height="155" rx="66" fill="#ffdf80" stroke="#b97f32" strokeWidth="4"/>
-    <rect x="69" y="65" width="122" height="84" rx="33" fill="#fff9e8" stroke="#e6b755" strokeWidth="3"/>
-    <ellipse cx="101" cy="104" rx="8" ry="12" fill="#37466d"/><ellipse cx="159" cy="104" rx="8" ry="12" fill="#37466d"/>
-    <circle cx="98" cy="100" r="2.5" fill="white"/><circle cx="156" cy="100" r="2.5" fill="white"/>
-    <path d="M121 122Q130 132 139 122" stroke="#37466d" strokeWidth="4" strokeLinecap="round" fill="none"/>
-    <ellipse cx="84" cy="122" rx="9" ry="5" fill="#f9a0a0"/><ellipse cx="176" cy="122" rx="9" ry="5" fill="#f9a0a0"/>
-    <path d="M120 165 130 153 140 165 130 177Z" fill="#795ac5"/>
-    <path d="M26 39 35 24 44 39 35 54Z" fill="#ffcf58"/><path d="M220 31 226 20 232 31 226 42Z" fill="#9a82d8"/>
-    <circle cx="19" cy="79" r="5" fill="#89cbb0"/><circle cx="240" cy="75" r="5" fill="#e99eb1"/>
-  </svg>;
+export function Mascot({ mood = 'welcome' }: { mood?: GuideMood }) {
+  return <Guide variant="junior" mood={mood} className="jr-mascot"/>;
 }
 export function ActivityVisual({visual,paired,revealed,interactive}: {visual:Visual;paired:boolean;revealed:boolean;interactive:boolean}) {
   const [marked,setMarked]=useState<string[]>([]);

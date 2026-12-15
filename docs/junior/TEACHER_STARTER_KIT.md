@@ -10,6 +10,13 @@
 
 **Classroom vs My learning.** Classroom starts at the first step, does not save child records, and keeps answer buttons disabled: learners predict or show an answer off-screen, then the teacher chooses **Reveal answer**. Discuss why, choose **Next step**, then **Finish activity** for a short session summary. The activity-specific teaching notes stay in **Teacher preparation**. Moving between projection and prep clears any revealed answer; a reload starts Junior afresh. Even the displayed “Try on your own” stage is still teacher-controlled in Classroom. **My learning** is solo clicking with hints and local browser progress; it is not a named roster, dashboard, or suitable way to track individuals on a shared device. Switching modes or reloading can restart the classroom flow.
 
+## Rehearse the reveal
+
+1. With sharing off, read the lesson note and the three prompts. Choose **Show projection** and check that the notes have disappeared before sharing.
+2. Read the question and give everyone quiet thinking time. Invite a learner to point or use counters, then ask “How do you know?” The small guide beside the title is decorative. Its expression gives no clue about which choice to pick.
+3. Choose **Reveal answer**. Read the **Answer** label and explanation together. Ask “What did you notice that helped you decide?” The lesson works the same with sound off or the guide out of view.
+4. Choose **Next step** and check that the answer label and explanation are gone. Stop sharing before reopening preparation.
+
 ## Suggested sequence and pacing
 
 Teach one activity per short session. For a **10–15 minute** slot: 2 minutes for the Watch model, 3 minutes guided, 2–3 minutes for individual thinking before the last reveal, 3–5 minutes off-screen. For an **8–12 minute** slot: 1, 2, 2, and 3–5 minutes respectively. Use the last check on a *new* example, not the visible answer.

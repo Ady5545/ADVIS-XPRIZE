@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
-import { LESSONS, STORAGE_KEY, sanitizeProgress, advanceProgress, readProgress, writeProgress } from '../src/junior/learning.mts';
+import { LESSONS, retryHint, STORAGE_KEY, sanitizeProgress, advanceProgress, readProgress, writeProgress } from '../src/junior/learning.mts';
 const ids=new Set();
 for (const lesson of LESSONS) {
   assert.ok(!ids.has(lesson.id));ids.add(lesson.id);
   assert.equal(lesson.grade,1);assert.equal(lesson.steps.length,3);
   assert.deepEqual(lesson.steps.map(s=>s.stage),['Watch','Try together','Try on your own']);
+  assert.ok(lesson.transfer.trim());
   assert.ok(lesson.competency && lesson.teacher);
   for(const s of lesson.steps){
     assert.ok(Number.isInteger(s.correct)&&s.correct>=0&&s.correct<s.choices.length);
     assert.equal(new Set(s.choices).size,s.choices.length);
     assert.ok(s.explanation&&s.hint);
+    for(const choice of [s.correct,-1,s.choices.length,0.5,NaN]) assert.equal(retryHint(s,choice),s.hint);
     if(lesson.id==='compare'){
       const [a,b]=s.visual.groups;
       assert.equal(s.correct,a.length>b.length?0:b.length>a.length?1:2);
@@ -19,6 +21,15 @@ for (const lesson of LESSONS) {
   }
 }
 assert.equal(ids.size,10);
+assert.equal(new Set(LESSONS.map(l=>l.transfer)).size,10);
+for(const id of ['count','compare','patterns','retell']){
+  const step=LESSONS.find(l=>l.id===id).steps[2];
+  const hints=step.choices.flatMap((_,i)=>i===step.correct?[]:[retryHint(step,i)]);
+  assert.equal(new Set([...hints,step.hint]).size,3);
+  for(const hint of hints) assert.ok(hint.trim() && !hint.includes(step.choices[step.correct]));
+}
+const plain=LESSONS.find(l=>l.id==='words').steps[0];
+assert.equal(retryHint(plain,0),plain.hint);
 const lesson=LESSONS[0];
 let progress=advanceProgress({},lesson,0);
 assert.deepEqual(progress[lesson.id],{version:1,next:1,complete:false});

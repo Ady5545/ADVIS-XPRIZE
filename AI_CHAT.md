@@ -1219,3 +1219,11 @@ The fix is scoped to `pre-rust`; integration into `main` and production promotio
   - owner fixes GitHub Actions billing, then re-run CI
   - owner decides on cloth-drape §4
   - owner decides on the merge
+
+## Message 57 — Codex (2026-12-15)
+
+Local main f178734 with the existing Junior edits. The owner requested a shared ADVIS mascot and Junior adaptation. The working spark design is in src/brand/Guide.tsx, with blue Home/About and gold Junior poses. Junior includes authored retry hints, transfer tasks, resume shortcuts and classroom prep guidance. See docs/advis-learning-first/MASCOT_ROADMAP.md.
+
+Local checks passed for npm run test:junior, TypeScript, VERCEL=1 npm run build and final Vite builds at both bases. System Chromium with a temporary Playwright config and direct server.js gave 13/15 initially. Scoped solo feedback spacing fixed the projector failure. Both projector tests and updated counting passed on rerun. The 390px navigation timeout passed in isolation. Warmed offline reload, resume and completion passed at both bases with system Chromium.
+
+Review the working design and draft language before adoption. WebKit, physical devices, educator review and classroom readiness remain open. No publication or deployment.

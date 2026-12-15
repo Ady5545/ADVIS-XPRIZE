@@ -1,0 +1,51 @@
+/* Anchor the guide to the title without changing the projector's line height. */
+.jr-projection-title {
+  position: relative;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.jr-projection-guide {
+  position: absolute;
+  inset-inline-end: calc(100% + 9px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  pointer-events: none;
+}
+
+.jr-projection-guide .jr-mascot {
+  filter: none;
+}
+
+@media (max-width: 480px), (forced-colors: active) {
+  .jr-projection-guide { display: none; }
+}
+
+.jr-prep .jr-prep-header [role="note"] {
+  border-inline-start: 4px solid #956020;
+  padding: 10px 14px;
+  background: #fff7df;
+  color: #583b14;
+  border-radius: 4px 12px 12px 4px;
+}
+
+.jr-prep-discussion {
+  border-top: 1px solid #b5d2e4;
+  padding-top: 12px;
+}
+
+.jr-prep-discussion strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.jr-prep-body li::marker {
+  font-weight: 800;
+  color: #305a77;
+}
+
+.jr-prep-body li + li {
+  border-top: 1px solid #b5d2e4;
+  padding-top: 8px;
+}

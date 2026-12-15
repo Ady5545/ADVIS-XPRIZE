@@ -186,3 +186,35 @@
 
 /* Avoid browser anchoring to the former reveal control after the visual swaps. */
 .junior-root.jr-classroom-lesson{overflow-anchor:none}
+
+/* Home and world selection: a calm, readable Grade 1 learning space. */
+.junior-root{--jr-home-paper:#fffcf5;--jr-home-line:#e6dfd1;--jr-home-shadow:0 12px 32px #35465b0b}
+.jr-hero{background:#edf4e6;border:1px solid #d9e6d1;box-shadow:none}
+.jr-hero em{color:#397251}
+.jr-chip{background:#fffdf8;border:1px solid #dbe7d4}
+.jr-world{background:#fffdf8!important;border:1px solid var(--jr-home-line)!important;box-shadow:var(--jr-home-shadow)}
+.jr-world-maths .jr-world-art{background:#f9e9bd}
+.jr-world-story .jr-world-art{background:#e9e1f7}
+.jr-world-cta{color:#513c91}
+.jr-future{border-top:1px solid var(--jr-home-line)}
+.jr-lesson{border:1px solid var(--jr-home-line)!important;box-shadow:var(--jr-home-shadow)}
+.jr-world-page .jr-eyebrow{color:#625278}
+@media(min-width:721px){
+  .jr-hero{min-height:300px;padding:48px 56px}
+  .jr-hero>div{max-width:680px}
+  .jr-section{margin-top:42px}
+  .jr-world-page{margin-top:0}
+  .jr-world{grid-template-columns:145px minmax(0,1fr);min-height:210px!important;padding:25px;gap:26px}
+  .jr-world-art{height:145px;border-radius:18px}
+  .jr-world-art .jr-art{width:100px;height:100px}
+  .jr-lessons{gap:16px}
+  .jr-lesson{min-height:130px;padding:20px}
+}
+.jr-resume,.jr-question,.jr-count-kicker{display:flex;align-items:center;gap:14px}
+.jr-resume{flex-wrap:wrap;margin:32px 0 16px}
+.jr-question{justify-content:center;margin:0 auto 18px}
+.jr-question .jr-mascot{width:clamp(58px,8vw,100px);flex:none}
+.jr-activity-card .jr-question h1{margin:0;text-align:left;overflow-wrap:anywhere}
+.jr-count-kicker .jr-mascot{width:54px}
+.jr-activity-card:not(.jr-projection) .jr-feedback:not(:empty){background:#edf6f2;border-radius:18px;padding:14px;margin:14px auto;max-width:54ch}
+@media(max-width:600px){.jr-question{flex-direction:column;gap:4px}.jr-activity-card .jr-question h1{text-align:center}}

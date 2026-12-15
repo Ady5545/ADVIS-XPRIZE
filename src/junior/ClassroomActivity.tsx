@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
-import { ActivityVisual, Art } from './Art';
+import { ActivityVisual, Art, Mascot } from './Art';
+import './classroomGuide.css';
 import type { Lesson, Step } from './learning.mts';
 
 type Heading = RefObject<HTMLHeadingElement | null>;
@@ -24,7 +25,12 @@ export function ClassroomProjection({
   useEffect(() => { if (revealed) feedback.current?.focus({preventScroll:true}); }, [revealed]);
 
   return <article className="jr-activity-card jr-projection" aria-label="Classroom projection">
-    <span className="jr-eyebrow">{lesson.title}</span>
+    <span className="jr-eyebrow jr-projection-title">
+      <span className="jr-projection-guide" aria-hidden="true">
+        <Mascot mood={revealed ? 'explain' : 'ask'}/>
+      </span>
+      {lesson.title}
+    </span>
     <h1 ref={heading} tabIndex={-1}>{step.prompt}</h1>
     {readAloud && <button type="button" className="jr-secondary" onClick={readAloud}>Read aloud</button>}
     {voiceNotice && <p role="status">{voiceNotice}</p>}
@@ -64,7 +70,7 @@ export function ClassroomPrep({ lesson, heading, onProject, onChoose, finished }
       <div>
         <span className="jr-eyebrow">GRADE 1 · CLASSROOM</span>
         <h1 id="jr-prep-title" ref={heading} tabIndex={-1}>Teacher preparation</h1>
-        <p role="note">This screen shows teaching notes. Stop sharing it before you prepare.</p>
+        <p role="note"><strong>Keep screen sharing off.</strong> Return to the projection before sharing with the class.</p>
       </div>
       <div className="jr-prep-lesson">
         <Art token={lesson.art}/>
@@ -74,8 +80,10 @@ export function ClassroomPrep({ lesson, heading, onProject, onChoose, finished }
     <div className="jr-prep-body">
       <section className="jr-teacher" aria-labelledby="jr-prep-notes">
         <h2 id="jr-prep-notes">Teacher notes</h2>
-        <p>Invite predictions before revealing an answer. Ask learners to explain how they know.</p>
         <p>{lesson.teacher}</p>
+        <p className="jr-prep-discussion"><strong>Before you reveal</strong>
+          Give everyone time to think. Invite a learner to point or show their idea, then ask “How do you know?”
+        </p>
       </section>
       <section className="jr-teacher" aria-labelledby="jr-prep-plan">
         <h2 id="jr-prep-plan">Three teaching steps</h2>

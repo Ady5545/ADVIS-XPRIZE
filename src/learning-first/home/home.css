@@ -18,7 +18,7 @@
 .advis-home__bar nav a:hover { text-decoration-color: currentColor; }
 .advis-home__hero { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.95fr); align-items: center; gap: clamp(36px,6vw,92px); padding-block: 68px 62px; }
 .advis-home__eyebrow { display: flex; align-items: center; gap: 12px; color: var(--accent); font: 700 12px/1.4 ui-monospace, monospace; letter-spacing: .11em; }
-.advis-home__eyebrow span { width: 22px; height: 2px; background: currentColor; }
+.advis-home__eyebrow .desk-guide { width: 76px; flex: none; }
 .advis-home h1, .advis-home h2 { font-family: Georgia, "Times New Roman", serif; }
 .advis-home h1 { margin: 20px 0; font-size: clamp(48px,5.45vw,79px); letter-spacing: -.054em; font-weight: 400; line-height: 1; }
 .advis-home h1 em { color: var(--accent); font-weight: 400; }
