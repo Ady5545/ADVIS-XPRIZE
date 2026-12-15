@@ -1,4 +1,4 @@
-export type EntryMode = 'home' | 'learn' | 'workstation' | 'junior';
+export type EntryMode = 'welcome' | 'home' | 'learn' | 'workstation' | 'junior';
 
 export interface HomeEntryProps {
   learnHref: string;
@@ -12,12 +12,13 @@ export interface LearnEntryProps {
   juniorHref?: string;
 }
 
-/** Keep the deployed workstation as default; only exact mode links open the opt-in slice. */
+/** Explicit mode links bypass the front door. Unknown legacy modes still use Workstation. */
 export function resolveEntryMode(query: string): EntryMode {
   const params = new URLSearchParams(query);
   // Match the existing Junior behavior, including the precedence of the first value.
   if (params.get('junior') === '1') return 'junior';
   const mode = params.get('mode');
+  if (mode === null || mode === 'welcome') return 'welcome';
   return mode === 'home' || mode === 'learn' ? mode : 'workstation';
 }
 
@@ -27,6 +28,6 @@ export function entryHref(current: URL, mode: EntryMode): string {
   next.searchParams.delete('mode');
   next.searchParams.delete('junior');
   if (mode === 'junior') next.searchParams.set('junior', '1');
-  else if (mode !== 'workstation') next.searchParams.set('mode', mode);
+  else if (mode !== 'welcome') next.searchParams.set('mode', mode);
   return next.href;
 }

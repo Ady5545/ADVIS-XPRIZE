@@ -11,7 +11,7 @@ test('Innovation Lab retains a deliberately chosen baseline when saving and reop
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 900 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await openWorkspace(page, 'Innovation Lab');
   const lab = page.locator('[data-advis-module-surface="innovation-lab"]');
   const preview = lab.locator('canvas');
@@ -50,7 +50,7 @@ test('Innovation Lab retains a deliberately chosen baseline when saving and reop
 test('Demonstrations scrub and replay without projecting until the explicit action', async ({ page }, info) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1366, height: 900 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await openWorkspace(page, 'Demonstrations');
   const demo = page.locator('[data-advis-module-surface="demonstration"]');
   await expect(demo).toBeVisible();
@@ -77,7 +77,7 @@ test('Demonstrations scrub and replay without projecting until the explicit acti
 
 test('Physics readings can be pinned without changing when the current state advances', async ({ page }, info) => {
   test.setTimeout(90_000);
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await openWorkspace(page, 'Physics Explainers');
   const dialog = page.getByRole('dialog', { name: 'Physics explainers', exact: true });
   await dialog.getByRole('button', { name: 'Pin current reading', exact: true }).click();
@@ -97,7 +97,7 @@ test('Physics readings can be pinned without changing when the current state adv
 
 test('Flow component tracing follows the scenario and exposes its active paths', async ({ page }, info) => {
   test.setTimeout(90_000);
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await openWorkspace(page, 'Flow Explainer');
   const dialog = page.getByRole('dialog', { name: 'Flow explainer', exact: true });
   await dialog.getByRole('combobox', { name: 'Trace a component', exact: true }).selectOption('sub-a');
@@ -115,7 +115,7 @@ test('Flow component tracing follows the scenario and exposes its active paths',
 test('Pattern selection links its drawing and mannequin and clears an unavailable sleeve', async ({ page }, info) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await openWorkspace(page, 'Pattern Studio');
   const dialog = page.getByRole('dialog', { name: 'Pattern Studio', exact: true });
   await dialog.getByRole('button', { name: 'Split view', exact: true }).click();
@@ -164,7 +164,7 @@ test('fashion project preserves measurements, ease, colour and cut copies',async
   // This flow also captures both WebGL and cutting views at five viewport sizes.
   test.setTimeout(360_000);
   await page.setViewportSize({width:1440,height:900});
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await openWorkspace(page,'Pattern Studio');
   const dialog=page.getByRole('dialog',{name:'Pattern Studio',exact:true});
   await dialog.getByText('Basic top',{exact:true}).click();

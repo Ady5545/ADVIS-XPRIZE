@@ -34,7 +34,7 @@ const assemblyObj = [
 test('CAD Lab native fullscreen fits the viewport and restores the imported workspace', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize(viewport);
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
 
   const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
   await navigation.getByRole('button', { name: /CAD Reference Lab/i }).click();
@@ -152,7 +152,7 @@ test('CAD Lab native fullscreen fits the viewport and restores the imported work
 test('CAD fullscreen fallback fills the viewport and Escape restores the imported workspace', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize(viewport);
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: /CAD Reference Lab/i }).click();
   const workspace = page.locator('[data-cad-workspace="true"]');
   await expect(workspace).toBeVisible();
@@ -175,7 +175,7 @@ test('CAD fullscreen fallback fills the viewport and Escape restores the importe
 
 test('CAD rejects an invalid replacement without discarding the active model', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: /CAD Reference Lab/i }).click();
   const workspace = page.locator('[data-cad-workspace="true"]');
   const sourceInput = workspace.locator('[data-cad-lab-header] input[type="file"]').first();

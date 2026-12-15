@@ -12,7 +12,7 @@ test('guided selection requires a learner action and the inspection coach preser
   await page.setViewportSize({ width: 1440, height: 900 });
   await trackCanvasDraws(page);
   const scene = page.locator('canvas[data-engine^="three.js"]');
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await openWorkspace(page, 'Practice Index');
   await page.getByRole('dialog', { name: 'Practice index', exact: true }).getByRole('button', { name: /^Inside a Cross-Plane V8/ }).click();
   const lesson = page.getByRole('dialog', { name: 'Guided learning lesson', exact: true });
@@ -43,7 +43,7 @@ test('guided selection requires a learner action and the inspection coach preser
 
 test('filtered recall scores once, retries only missed questions and leaves lesson completion unchanged', async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await openWorkspace(page, 'Practice Index');
   const dialog = page.getByRole('dialog', { name: 'Practice index', exact: true });
   await dialog.getByRole('searchbox', { name: 'Search topics', exact: true }).fill('A Load Crossing a Beam');
@@ -73,7 +73,7 @@ test('study values can be reviewed and invalid values cannot open a visual', asy
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await openWorkspace(page, 'Study to Visual');
   const study = page.getByRole('dialog', { name: 'Study material to visual', exact: true });
   await study.getByRole('textbox', { name: 'Or paste your text', exact: true }).fill('Simply supported beam. Beam 1 has a span of 6 m. Beam 2 has a span of 9 m. Point load 500 N.');
@@ -100,7 +100,7 @@ test('study values can be reviewed and invalid values cannot open a visual', asy
 
 test('study sequences use explicit arrows, preserve source and clear when the source changes', async ({ page }, info) => {
   test.setTimeout(90_000);
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await openWorkspace(page, 'Study to Visual');
   const study = page.getByRole('dialog', { name: 'Study material to visual', exact: true });
   const text = study.getByRole('textbox', { name: 'Or paste your text', exact: true });

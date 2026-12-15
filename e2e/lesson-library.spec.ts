@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('sidebar Lessons opens the authored catalog and launches its selected lesson', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Lessons', exact: true }).click();
   const library = page.getByRole('region', { name: 'Lesson library' });
   await expect(library.getByRole('status')).toHaveText('10 of 10 guided lessons');
@@ -14,7 +14,7 @@ test('sidebar Lessons opens the authored catalog and launches its selected lesso
 });
 
 test('the preserved V12 guide opens Demonstrations instead of returning home', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Lessons', exact: true }).click();
   const library = page.getByRole('region', { name: 'Lesson library' });
   await library.locator('summary').filter({ hasText: 'More guided visualizations' }).click();
@@ -27,7 +27,7 @@ test('lesson catalog remains usable when persistent storage is unavailable', asy
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Unavailable', 'SecurityError'); } });
   });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Lessons', exact: true }).click();
   const library = page.getByRole('region', { name: 'Lesson library' });
   await expect(library.getByRole('status')).toHaveText('10 of 10 guided lessons');

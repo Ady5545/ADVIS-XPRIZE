@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { entryHref, resolveEntryMode } from '../src/entry/modes'
 
-test('the desktop entry resolver preserves Junior, old default and both production base paths', () => {
-  expect(resolveEntryMode('')).toBe('workstation')
+test('the desktop entry resolver preserves Junior, the welcome default and both production base paths', () => {
+  expect(resolveEntryMode('')).toBe('welcome')
   expect(resolveEntryMode('?mode=invalid')).toBe('workstation')
   expect(resolveEntryMode('?mode=workstation')).toBe('workstation')
   expect(resolveEntryMode('?mode=home')).toBe('home')
@@ -12,7 +12,7 @@ test('the desktop entry resolver preserves Junior, old default and both producti
   for (const base of ['/', '/ADVIS-NCSC/']) {
     const from = new URL(`https://example.test${base}?marker=keep&mode=home#bookmark`)
     expect(entryHref(from, 'learn')).toBe(`https://example.test${base}?marker=keep&mode=learn#bookmark`)
-    expect(entryHref(from, 'workstation')).toBe(`https://example.test${base}?marker=keep#bookmark`)
+    expect(entryHref(from, 'workstation')).toBe(`https://example.test${base}?marker=keep&mode=workstation#bookmark`)
     const junior = new URL(entryHref(from, 'junior'))
     expect(junior.searchParams.get('mode')).toBeNull()
     expect(junior.searchParams.get('junior')).toBe('1')
@@ -37,8 +37,8 @@ test('desktop Home goes to curated Learn without loading legacy surfaces', async
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'home')
 })
 
-test('desktop legacy root and explicit Junior mode still mount', async ({ page }) => {
-  await page.goto('/')
+test('desktop explicit Workstation and Junior modes still mount', async ({ page }) => {
+  await page.goto('/?mode=workstation')
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'workstation')
   await page.goto('/?mode=learn&junior=1')
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'junior')

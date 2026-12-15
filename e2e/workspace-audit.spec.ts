@@ -24,7 +24,7 @@ for (const [destination, title, close] of destinations) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto('/');
+    await page.goto('/?mode=workstation');
     const dialog = await launch(page, destination, title);
     if (destination === 'Physics Explainers') {
       const step = dialog.getByRole('button', { name: 'Step forward', exact: true });
@@ -87,7 +87,7 @@ for (const [width, height] of viewports) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width, height });
-    await page.goto('/');
+    await page.goto('/?mode=workstation');
     const navigation = page.getByRole('navigation', { name: width < 1024 ? 'Mobile primary navigation' : 'Workspace navigation' });
     await expect(navigation).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();

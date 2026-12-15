@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('PDF.js extracts selectable text and identifies pages that need OCR in a mixed PDF', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   const result = await page.evaluate(async () => {
     const moduleUrl = new URL('src/study/pdfDocument.ts', window.location.href).href;
     const { readPdfText } = await import(moduleUrl);
@@ -48,7 +48,7 @@ test('PDF.js extracts selectable text and identifies pages that need OCR in a mi
 test('local OCR reads an image-only scanned PDF with the bundled English model', async ({ page }) => {
   test.slow();
   test.setTimeout(150_000);
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   const result = await page.evaluate(async () => {
     const { recognisePdf } = await import(new URL('src/study/ocr.ts', window.location.href).href);
     const canvas = document.createElement('canvas');
@@ -109,7 +109,7 @@ test('local OCR reads an image-only scanned PDF with the bundled English model',
 
 test('Study to Visual never mixes a previous document with a new scanned PDF', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: /Study to Visual/i }).click();
   const dialog = page.getByRole('dialog', { name: 'Study material to visual' });
   const fileInput = dialog.locator('#study-file');

@@ -4,7 +4,7 @@ test('workspace boots and provides a usable canvas or a clear WebGL fallback', a
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
-  const response = await page.goto('/');
+  const response = await page.goto('/?mode=workstation');
   expect(response, 'The application route should respond').not.toBeNull();
   expect(response!.ok(), 'The application route should return an OK status').toBeTruthy();
   await expect(page).toHaveTitle(/ADVIS/i);
@@ -23,7 +23,7 @@ test('narrow viewport retains the application shell without a startup error', as
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await expect(page).toHaveTitle(/ADVIS/i);
   await expect(page.locator('#root')).not.toBeEmpty();
   await expect(page.getByRole('navigation', { name: 'Mobile primary navigation' })).toBeVisible();

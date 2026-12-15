@@ -20,11 +20,16 @@ function Ready({ children }: { children: React.ReactNode }) {
   React.useLayoutEffect(() => {
     document.documentElement.dataset.advisEntry = mode
     ;(window as Window & { __ADVIS_BOOT_RENDER_STARTED__?: boolean }).__ADVIS_BOOT_RENDER_STARTED__ = true
+    document.dispatchEvent(new Event('advis:ready'))
   }, [])
   return <>{children}</>
 }
 
 const entry = async () => {
+  if (mode === 'welcome') {
+    const { default: Welcome } = await import('./entry/Welcome')
+    return <Welcome workstationHref={entryHref(currentUrl, 'workstation')} juniorHref={entryHref(currentUrl, 'junior')} />
+  }
   if (mode === 'home') {
     const { default: Home } = await import('./learning-first/home/Home')
     return <Home

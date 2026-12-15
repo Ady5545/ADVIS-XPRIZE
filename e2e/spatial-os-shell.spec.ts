@@ -3,7 +3,7 @@ import { drawsAcrossFrames, trackCanvasDraws } from './rendering';
 
 test('home presents the ADVIS shell without stale catalog-count claims', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
 
   await expect(page).toHaveTitle(/ADVIS/i);
   await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible();
@@ -14,7 +14,7 @@ test('home presents the ADVIS shell without stale catalog-count claims', async (
 
 test('mobile navigation keeps Home visible and secondary destinations discoverable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
 
   const navigation = page.getByRole('navigation', { name: 'Mobile primary navigation' });
   await expect(navigation).toBeVisible();
@@ -32,7 +32,7 @@ test('mobile navigation keeps Home visible and secondary destinations discoverab
 
 test('all current destinations remain available to desktop navigation', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
 
   const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
   for (const label of [
@@ -54,7 +54,7 @@ test('all current destinations remain available to desktop navigation', async ({
 
 
 test('command dock exposes meaningful names for its primary controls', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
 
   await expect(page.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Attach a file' })).toBeVisible();
@@ -65,14 +65,14 @@ test('command dock exposes meaningful names for its primary controls', async ({ 
 
 
 test('Learning Studio opens the existing interactive lessons module', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('button', { name: 'Learning Studio' }).click();
   await expect(page.getByRole('heading', { name: 'INTERACTIVE LESSONS', exact: true })).toBeVisible();
 });
 
 
 test('module views use an accessible dialog shell and return home on close', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('button', { name: 'Molecular library' }).click();
 
   const dialog = page.getByRole('dialog', { name: /molecular library/i });
@@ -86,7 +86,7 @@ test('module views use an accessible dialog shell and return home on close', asy
 
 test('ADVIS shell uses the Rittal-inspired industrial black and red theme', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
 
   const launchpad = page.getByRole('region', { name: 'ADVIS home workspace' });
   await expect(launchpad).toBeVisible();
@@ -134,7 +134,7 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
 
 test('the home methane quick start resolves through its canonical compound name and closes cleanly', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
 
   await page.getByRole('button', { name: /quick starts/i }).click();
   await page.getByRole('button', { name: 'Methane · CH₄', exact: true }).click();
@@ -151,7 +151,7 @@ test('Molecular Library includes methane and routes its 3D action through the sh
   // Opening the builder renders a 3D scene, which can exceed the default limit on headless CI.
   test.slow();
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('button', { name: 'Molecular library' }).click();
 
   const dialog = page.getByRole('dialog', { name: /molecular library/i });
@@ -175,7 +175,7 @@ test('Molecular Library includes methane and routes its 3D action through the sh
 test('molecular comparison reports full angles and names both controls', async ({ page }) => {
   await trackCanvasDraws(page);
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('button', { name: 'Compare systems', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: /scientific comparator/i });
   const a = dialog.getByRole('combobox', { name: /select specimen a/i });
@@ -219,7 +219,7 @@ test('closing an in-flight chemistry lookup suppresses late resolver errors', as
     });
   });
 
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('show me the molecular structure of caffeine');
   await page.getByRole('button', { name: 'Send command' }).click();
 
@@ -241,7 +241,7 @@ test('closing an in-flight chemistry lookup suppresses late resolver errors', as
 
 test('Engineering catalog displays every spatial model and its derived disciplines', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
 
   const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
   await navigation.getByRole('button', { name: 'Engineering', exact: true }).click();
@@ -258,7 +258,7 @@ test('headphone model requests construct a local assembly without hosted reasoni
     remoteRequests += 1;
     return route.abort();
   });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   const command = page.getByRole('textbox', { name: 'Ask ADVIS' });
   await command.fill('show me JBL 500 Pro headphones');
   await page.getByRole('button', { name: 'Send command' }).click();
@@ -275,7 +275,7 @@ test('show me Thar Roxx opens the dedicated model without hosted reasoning', asy
     remoteRequests += 1;
     return route.abort();
   });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('SHOW ME THAR ROXX');
   await page.getByRole('button', { name: 'Send command' }).click();
   await expect(page.getByText('Mahindra Thar ROXX', { exact: true }).first()).toBeVisible();
@@ -297,7 +297,7 @@ test('arbitrary model requests are handled locally and accept explicit assembly 
     serviceRequests += 1;
     return route.abort();
   });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   const command = page.getByRole('textbox', { name: 'Ask ADVIS' });
   const send = page.getByRole('button', { name: 'Send command' });
   await command.fill('show me the Zytheron Pro Mk 7');
@@ -316,7 +316,7 @@ test('natural language local design generates shaped geometry and retains inspec
   let remote = 0;
   await page.route(/\/api\/(?:advis|chemistry|generate-structure)(?:\?|$)/,route=>{remote++;return route.abort();});
   await page.setViewportSize({width:1440,height:900});
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   const command=page.getByRole('textbox',{name:'Ask ADVIS'});
   const send=page.getByRole('button',{name:'Send command',exact:true});
   await command.fill('build a blue ceramic mug');await send.click();
@@ -337,7 +337,7 @@ test('generated model editor supports reversible dimensions and part appearance'
   test.setTimeout(120000);
   await page.setViewportSize({width:1440,height:900});
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   await page.getByRole('textbox',{name:'Ask ADVIS'}).fill('build a blue ceramic mug');
   await page.getByRole('button',{name:'Send command'}).click();
   await expect(page.getByText('Ceramic Mug',{exact:true}).first()).toBeVisible();
@@ -376,7 +376,7 @@ test('generated model editor supports reversible dimensions and part appearance'
 test('dimension-aware local model generation remains editable', async ({page},info) => {
   test.setTimeout(120000);
   await page.setViewportSize({width:1440,height:900});
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   const command=page.getByRole('textbox',{name:'Ask ADVIS'});
   await command.fill('build a blue ceramic mug 12 cm tall');
   await page.getByRole('button',{name:'Send command'}).click();
@@ -396,7 +396,7 @@ test('explicit pipe constraints and surface presets work in the model editor',as
   let remote=0;
   await page.route(/\/api\/(?:advis|chemistry|generate-structure)(?:\?|$)/,route=>{remote++;return route.abort();});
   await page.setViewportSize({width:1440,height:900});
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   const command=page.getByRole('textbox',{name:'Ask ADVIS'});
   const send=page.getByRole('button',{name:'Send command',exact:true});
   await command.fill('build a copper pipe with outer diameter 40 mm, length 200 mm, wall thickness 3 mm');

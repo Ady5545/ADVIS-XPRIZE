@@ -4,7 +4,7 @@ for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720], [390, 844]
   test(`explorer alignment and command dock at ${width}x${height}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await page.goto('/?mode=workstation');
     const panel = page.getByRole('region', { name: 'ADVIS home workspace' });
     if (width < 1024) await page.getByRole('button', { name: 'Open ADVIS explorer' }).click();
     await expect(panel).toBeVisible();

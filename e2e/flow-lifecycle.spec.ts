@@ -37,7 +37,7 @@ test('Flow labels survive scenario changes and resize, then close cleanly with E
     }
   });
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
 
   let dialog = await openFlow(page);
   await expectLabelsInsideScene(dialog, ['Publisher', 'Topic', 'Subscriber A', 'Subscriber B']);

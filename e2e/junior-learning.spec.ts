@@ -78,7 +78,7 @@ test('teacher-led comparison reveals pairs and does not save child records',asyn
 test('adult navigation returns to a saved workstation lesson',async({page})=>{
   test.setTimeout(120_000);
   await page.setViewportSize({width:1366,height:768});
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
   const key = 'advis-ncsc.lesson-progress.v1';
   const id = 'hydrogen-atom-probability-cloud';
   const saved = JSON.stringify({[id+'@1']:{
@@ -100,7 +100,7 @@ test('adult navigation returns to a saved workstation lesson',async({page})=>{
 for (const width of [360, 390]) {
   test(`mobile Junior navigation preserves a cancelled draft at ${width}px`, async ({page}) => {
     await page.setViewportSize({width, height:844});
-    await page.goto('/');
+    await page.goto('/?mode=workstation');
     const draft = page.getByRole('textbox',{name:'Ask ADVIS'});
     await draft.fill('Unsent workstation question');
     const nav = page.getByRole('navigation',{name:'Mobile primary navigation'});

@@ -14,7 +14,7 @@ async function openWorkspace(page: Page, name: 'Electronics Bench' | 'Robot Temp
 test.beforeEach(async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1366, height: 900 });
-  await page.goto('/');
+  await page.goto('/?mode=workstation');
 });
 
 test('bench traces copper connectivity through wiring and undo', async ({ page }, info) => {

@@ -6,6 +6,7 @@ import { Art, Mascot, ActivityVisual } from './Art';
 import { CountWatch } from './CountWatch';
 import { ClassroomPrep, ClassroomProjection } from './ClassroomActivity';
 import './junior.css';
+import { entryHref } from '../entry/modes';
 
 type Mode='solo'|'classroom';
 type World='maths'|'story';
@@ -16,7 +17,7 @@ function returnToAdvis(){
   // Never resume a previously enabled wake word on exit.
   try{localStorage.setItem('advis_wake_word_enabled','false');}catch{}
   window.speechSynthesis?.cancel();
-  const url=new URL(window.location.href);url.searchParams.delete('junior');window.location.replace(url.href);
+  window.location.replace(entryHref(new URL(window.location.href), 'workstation'));
 }
 export default function JuniorApp(){
   const [mode,setMode]=useState<Mode>('solo');
