@@ -495,7 +495,7 @@ test('round-trip: malformed inputs never throw', () => {
 });
 
 test('decode never throws on malformed input', () => {
-  for (const bad of ['v1.', 'v1', '~~~', 'v1. ', 'v1.💥', 'v1.p\nv1.p']) {
+  for (const bad of ['v1.', 'v1', '~~~', 'v1.\x00', 'v1.💥', 'v1.p\nv1.p']) {
     assert.doesNotThrow(() => decode(bad, SINGLE_ENUM_SCHEMA));
   }
 });

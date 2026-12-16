@@ -293,7 +293,7 @@ export const EngineeringInspector: React.FC<EngineeringInspectorProps> = ({
             {/* Measurement & Telemetry Foundation */}
             <div className="md:col-span-2 bg-slate-900/60 border border-cyan-500/20 p-4 rounded-xl space-y-3">
               <div className="text-xs font-bold text-cyan-400 uppercase tracking-widest flex items-center gap-2">
-                <Compass className="w-4 h-4 text-cyan-400" /> CAD Precision & Measurement Foundation
+                <Compass className="w-4 h-4 text-cyan-400" /> CAD Precision &amp; Measurement Foundation
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div className="bg-slate-950/60 p-3 rounded-lg border border-cyan-500/20 flex flex-col gap-1">
@@ -341,7 +341,7 @@ export const EngineeringInspector: React.FC<EngineeringInspectorProps> = ({
 
             <div className="bg-slate-900/60 border border-cyan-500/20 p-4 rounded-xl space-y-3">
               <div className="text-xs font-bold text-cyan-400 uppercase tracking-widest flex items-center gap-2">
-                <Shield className="w-4 h-4 text-cyan-400" /> Design Purpose & Intent
+                <Shield className="w-4 h-4 text-cyan-400" /> Design Purpose &amp; Intent
               </div>
               <p className="text-xs text-cyan-300/80 leading-relaxed">
                 {engMeta?.designPurpose || objectMeta.educationalInformation?.overview || 'No additional engineering design statement provided.'}
@@ -377,7 +377,7 @@ export const EngineeringInspector: React.FC<EngineeringInspectorProps> = ({
               />
               <div className="space-y-3 overflow-y-auto max-h-64 pr-1">
                 <div className="space-y-1">
-                  <div className="text-[9px] text-cyan-400/70 uppercase tracking-wider font-semibold px-1">▼ Mechanical & Subsystem Tree</div>
+                  <div className="text-[9px] text-cyan-400/70 uppercase tracking-wider font-semibold px-1">▼ Mechanical &amp; Subsystem Tree</div>
                   {filteredComponents.map((comp) => {
                     const isSelected = selectedComp?.id === comp.id;
                     return (
@@ -601,7 +601,7 @@ export const EngineeringInspector: React.FC<EngineeringInspectorProps> = ({
           <div className="space-y-4">
             <div className="bg-slate-900/60 border border-cyan-500/20 p-4 rounded-xl space-y-3">
               <div className="text-xs font-bold text-cyan-400 uppercase tracking-widest flex items-center gap-2">
-                <Zap className="w-4 h-4 text-cyan-400" /> Operational Limits & Thresholds
+                <Zap className="w-4 h-4 text-cyan-400" /> Operational Limits &amp; Thresholds
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                 {engMeta?.operationalLimits ? (
@@ -622,7 +622,7 @@ export const EngineeringInspector: React.FC<EngineeringInspectorProps> = ({
         {activeTab === 'maintenance' && (
           <div className="bg-slate-900/60 border border-cyan-500/20 p-4 rounded-xl space-y-3">
             <div className="text-xs font-bold text-cyan-400 uppercase tracking-widest flex items-center gap-2">
-              <Wrench className="w-4 h-4 text-cyan-400" /> Maintenance & Inspection Protocols
+              <Wrench className="w-4 h-4 text-cyan-400" /> Maintenance &amp; Inspection Protocols
             </div>
             <div className="space-y-2">
               {engMeta?.maintenanceNotes && engMeta.maintenanceNotes.length > 0 ? (

@@ -1,5 +1,14 @@
 # ADVIS (Ady's Virtual Intelligence System) - Spatial AI Operating System
 
+## Start here
+
+Open [the task index](docs/agents/README.md) first. Pick one row, read the linked section,
+then inspect the named source and its nearest test. Skip repository-wide scans and bulk
+loading of plans, historical notes, generated output and unrelated guides.
+Use the installed `codebase-memory` skill for structural exploration. Confirm the indexed
+root matches this checkout and verify uncertain results in source. Update the affected
+guide when changing a route, contract, feature or verification command.
+
 ## PRIMARY PHILOSOPHY
 ADVIS is NOT a chatbot, a Three.js demo, a hologram viewer, or a collection of widgets.
 ADVIS IS a Spatial AI Operating System.

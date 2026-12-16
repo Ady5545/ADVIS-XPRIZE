@@ -190,7 +190,7 @@ export function ScientificLaunchpad({
             className="advis-launchpad-quick-toggle"
           >
             <span>Quick starts</span>
-            <span className="advis-launchpad-quick-label">Models & molecules</span>
+            <span className="advis-launchpad-quick-label">Models &amp; molecules</span>
             {showQuickStarts ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
           </button>
 

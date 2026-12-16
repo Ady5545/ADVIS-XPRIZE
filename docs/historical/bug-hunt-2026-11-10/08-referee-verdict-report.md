@@ -720,7 +720,7 @@ Prioritized by execution tier for Phase 4 (Fix & Verify):
 | **CAND-09** | `server.js` | `1-30` | Missing CORS in server.js | Add CORS origin restriction middleware matching `api/advis.js` | `node -c server.js` |
 | **CAND-10** | `server.js` | `855` | Prompt injection via context | Sanitize incoming context using `cleanContext` | `node -c server.js` |
 | **CAND-11** | `server.js` | `849` | Image-only request 400 | Synthesize observation prompt if image is present and message is empty | `node -c server.js` |
-| **CAND-13** | `server.js` | `12` | Hardcoded PORT=3000 | `const PORT = parseInt(process.env.PORT, 10) || 3000;` | `node -c server.js` |
+| **CAND-13** | `server.js` | `12` | Hardcoded PORT=3000 | `const PORT = parseInt(process.env.PORT, 10) \|\| 3000;` | `node -c server.js` |
 | **CAND-20** | `server.js` | `136, 180` | Overwriting immutable fields | Preserve immutable `id: existing.id` and `createdAt: existing.createdAt` | `node -c server.js` |
 | **CAND-21** | `server.js` | `116, 163` | Weak random ID collision | Use `crypto.randomUUID()` | `node -c server.js` |
 | **CAND-25** | `src/cad/CadModelCanvas.tsx` | `16-31` | CadMesh geometry leak | Add cleanup disposal effect for `geometry` | `npm run build` |

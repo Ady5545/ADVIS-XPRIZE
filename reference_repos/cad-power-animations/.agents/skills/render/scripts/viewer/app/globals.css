@@ -1,13 +1,4 @@
-@import "tailwindcss" source(none);
-@import "tw-animate-css";
-@source "../app";
-@source "../components";
-@source "../hooks";
-@source "../lib";
-@source "../main.jsx";
-@source "../index.html";
-
-@custom-variant dark (&:is(.dark *));
+@import "./tailwind.pcss";
 
 @theme inline {
   --font-sans: "IBM Plex Sans", "Aptos", "Segoe UI", sans-serif;

@@ -1,0 +1,35 @@
+# Spatial workspace
+
+## Interaction
+
+Follow the live input path in `src/` in this order.
+
+1. `AdultAppEntry.tsx` supplies `TrackingProvider`. `MediaPipeAdapter.tsx` takes the camera enable flag and publishes normalized hands. `useHandTracking.ts` consumes hand state and `gestureUtils.ts` to interpret movement. Check permissions, local MediaPipe assets and tracking state before tuning thresholds.
+2. `App.tsx` supplies hand data and `isSpatial` to `GestureProvider`. The Canvas mounts `GestureFrameUpdater`. The live `useGestureEngine` import comes from `GestureContext.tsx`. Start with `DEFAULT_GESTURE_TUNING` and `applyNonLinearCurve` there. Check App separately for discrete open-palm, clap and swipe handling.
+3. Follow `CameraRig`, `HologramCore`, `HolographicCursor` and `SpatialObjectEngine` for visible effects. Camera presets and world-space focus also arrive through `advis-camera-preset` and `advis-focus-world-point`. Check coordinate space before changing sensitivity. Keep frame updates in refs and retain damping.
+4. For scripted motion start at `src/theatre/TheatrePresentationController.ts` and the molecule, V12 and orb bridges. Check cancellation on context change. For unexpected pauses inspect `animateWorkspace` and `WorkspaceAnimation` in App before changing frame timing.
+
+Manual regression sequence: open a model, select a part, move and release, briefly obscure the hand, then return. Expect a stable view, preserved selection and no jump or unintended command. Repeat with camera disabled and pointer controls. Test reduced motion and leaving a presentation. These checks need real input beyond shell tests.
+
+## Models
+
+For anatomy, `src/AdultAppEntry.tsx` imports `src/AutonomousModelEngine/precision/bootstrap.ts` for its registration side effect. Heart, brain, lungs, eye and skeleton geometry builders run lazily. Keep registration intact when splitting bundles. Check the same ID from chat, catalog and comparison.
+
+| Change | Trace under `src/` |
+|---|---|
+| Catalog or search | `SpatialLibrary.ts` (`SPATIAL_LIBRARY`) → `scientific/ScientificCatalog.ts` → `ViewModal.tsx`. Check availability, aliases and the server resolver for spoken names. |
+| Geometry | Find the object ID in `SpatialObjectEngine.tsx`. Follow the actual branch into `generators/`, `cad/CadAssetRenderer.tsx`, generated `ModelRegistry` or `scientific/ScientificModelRegistry.ts` → `ScientificSystemScene.tsx` → `HierarchicalComponentRenderer.tsx`. |
+| Selection, visibility, transforms, cutaway or explosion | `EngineeringReferenceCockpit.tsx`, App handlers and `models/assemblies/ComponentHierarchy.ts` plus `ExplosionMath.ts`. Preserve component IDs across meshes, hierarchy, lesson targets and saved edits. Check framing in `autoFitViewport.ts`. |
+| Simulation and audio | `scientific/ScientificStore.ts`, `SimulationEngine.ts`, `EngineKinematicsBus.ts`, `components/v8/V8EngineController.tsx` and `components/v12/V12EngineController.tsx`. Trace RPM and crank angle through the relevant kinematics, diagrams and audio. Test pause, scrub and resume. |
+| Compare or present | `ScientificComparator.tsx` and `DemonstrationMode.tsx` via ViewModal. Imported CAD comparison has its own path below. |
+| Generated assemblies | `AutonomousModelEngine/ModelBuilder.ts` → canonical resolution, planning, geometry, validators, fidelity/provenance and registry. Check `LocalAssemblySpec.ts`, `LocalDesignRecipes.ts`, `GeneratedModelEdits.ts` and `GeneratedModelEditor.tsx` for edits. Preserve the distinction between inferred geometry and measured assets. |
+
+For a new model, verify catalog visibility, renderer dispatch, part selection, fitting, hidden parents, explosion and reset. Check capability declarations in `src/models/ModelCapabilityMatrix.ts` against actual controls. Run `npm run validate:catalog`, `npm run validate:science`, `npm run validate:capabilities` and relevant `npm run test:explosion`, `npm run test:simulation` or `npm run test:kinematics`.
+
+## CAD
+
+Under `src/cad/`, `CADLab.tsx` owns import and comparison. Trace `createCadImportGate` in `CadImportLifecycle.ts` and `importCadFile` in `CadKernelService.ts`. STEP/STP/BREP use kernel tessellation. Check `General3DImportService.ts` for other formats. Preserve units, provenance and fidelity in `CadTypes.ts`, `GeometryFidelity.ts` and `CadCertification.ts`. Discard stale completions after closing or replacing a file.
+
+- Inspect `CadModelCanvas.tsx`, `CadMeasurement.ts` and `CadExplosionMath.ts` for picking and spatial tools. Check comparison in `CadModelComparison.ts` and virtual experiments in `CadVirtualExperimentPanel.tsx`. For assistant context follow [command flow](assistant.md#command-flow).
+- Innovation Lab launches `ParametricInnovationLab.tsx`. The engineering cockpit also mounts `src/workshop/InnovationWorkshop.tsx` for workshop projects. `WorkshopStore.ts` uses `advis-ncsc.workshop-projects.v1`. Keep project serialization separate from catalog transform saves.
+- Run `npm run test:study-project`, `npm run test:workshop`, `npm run test:explosion` as applicable and `npx playwright test e2e/cad-spatial-workspace.spec.ts`.

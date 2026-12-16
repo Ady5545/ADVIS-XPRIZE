@@ -509,7 +509,7 @@ export function ViewModal({
             <div className="border-b border-slate-200 pb-3">
               <h3 className="text-blue-700 font-bold tracking-wider text-base flex items-center gap-2">
                 <Hand size={20} className="text-blue-700" />
-                GESTURE CONTROL & CALIBRATION
+                GESTURE CONTROL &amp; CALIBRATION
               </h3>
               <p className="text-xs text-blue-700 font-mono">
                 Real-time optical computer vision tracking for spatial 3D model rotation, zooming, component isolation, and workspace reset.
@@ -599,7 +599,7 @@ export function ViewModal({
             <div className="border-b border-slate-200 pb-3">
               <h3 className="text-blue-700 font-bold tracking-wider text-base flex items-center gap-2">
                 <Activity size={20} className="text-blue-700" />
-                SCIENTIFIC TELEMETRY & SYSTEM DIAGNOSTICS
+                SCIENTIFIC TELEMETRY &amp; SYSTEM DIAGNOSTICS
               </h3>
               <p className="text-xs text-blue-700 font-mono">
                 Real-time execution status of 3D spatial rendering, chemistry engines, and computer vision pipelines.
@@ -687,7 +687,7 @@ export function ViewModal({
               <div className="pointer-events-none absolute -right-2 -top-6 h-36 w-36 rounded-full border border-rose-500/10" />
               <div className="relative max-w-3xl">
                 <QuarkArtwork className="float-right w-20 sm:w-32 ml-4" />
-                <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-rose-300">The platform & its purpose</div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-rose-300">The platform &amp; its purpose</div>
                 <h3 className="mt-3 text-3xl font-semibold tracking-tight text-slate-800 sm:text-4xl">ADVIS</h3>
                 <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">Aadyant's Visual Intelligence System</p>
                 <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300">ADVIS is an interactive scientific and engineering exploration platform. It brings ideas, structures and mechanisms into a visual workspace where they can be explored, inspected and understood — not just read about.</p>
@@ -706,7 +706,7 @@ export function ViewModal({
               </div>
               <div className="rounded-xl border border-white/10 bg-[var(--advis-surface)] p-5">
                 <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-rose-300">03 · What it brings together</div>
-                <h4 className="mt-2 text-base font-semibold text-slate-800">Science, engineering & interaction</h4>
+                <h4 className="mt-2 text-base font-semibold text-slate-800">Science, engineering &amp; interaction</h4>
                 <p className="mt-2 text-sm leading-6 text-slate-400">From molecular structures to mechanical assemblies, ADVIS is designed around visualisation, inspection, comparison, simulation-led demonstrations and learning workflows.</p>
               </div>
               <div className="rounded-xl border border-white/10 bg-[var(--advis-surface)] p-5">
@@ -736,7 +736,7 @@ export function ViewModal({
           <div className="flex flex-col gap-4">
             <h3 className="text-blue-700 font-bold mb-2 flex items-center gap-2">
               <Settings2 size={20} className="text-blue-700" />
-              SYSTEM & DISPLAY PREFERENCES
+              SYSTEM &amp; DISPLAY PREFERENCES
             </h3>
             <div className="space-y-4">
               <div className="flex justify-between items-center border-b border-slate-200 pb-4 hover:bg-blue-50/80 p-2 rounded transition-colors">
@@ -752,7 +752,7 @@ export function ViewModal({
               </div>
               <div className="flex justify-between items-center border-b border-slate-200 pb-4 hover:bg-blue-50/80 p-2 rounded transition-colors">
                 <div>
-                  <div className="text-slate-800 text-sm">Hologram Bloom & Emission Intensity</div>
+                  <div className="text-slate-800 text-sm">Hologram Bloom &amp; Emission Intensity</div>
                   <div className="text-slate-500 text-xs">Scales the bloom effect and emission brightness.</div>
                 </div>
                 <input 
@@ -766,7 +766,7 @@ export function ViewModal({
               </div>
               <div className="flex justify-between items-center border-b border-slate-200 pb-4 hover:bg-blue-50/80 p-2 rounded transition-colors">
                 <div>
-                  <div className="text-slate-800 text-sm">Voice & Auditory Feedback</div>
+                  <div className="text-slate-800 text-sm">Voice &amp; Auditory Feedback</div>
                   <div className="text-slate-500 text-xs">Toggle verbal scientific explanations and auditory feedback.</div>
                 </div>
                 <div 

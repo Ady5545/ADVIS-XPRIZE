@@ -282,7 +282,7 @@ export function ScientificExplorationHUD({
                 selectedComponent && rels ? (
                   <div className="space-y-3">
                     <div className="text-[11px] font-mono text-slate-400">
-                      Kinematic & Functional Links for <span className="text-cyan-400 font-bold">{selectedComponent.name}</span>
+                      Kinematic &amp; Functional Links for <span className="text-cyan-400 font-bold">{selectedComponent.name}</span>
                     </div>
 
                     {/* Drivers (Upstream) */}
