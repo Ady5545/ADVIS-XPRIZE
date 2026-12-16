@@ -56,7 +56,7 @@ const entry = async () => {
 }
 
 const mount = await entry()
-ReactDOM.createRoot(rootElement).render(<Ready>{mount}{mode !== 'junior' && <QuarkCompanion mode={mode} />}</Ready>)
+ReactDOM.createRoot(rootElement).render(<Ready>{mount}{mode !== 'junior' && mode !== 'workstation' && <QuarkCompanion mode={mode} />}</Ready>)
 
 // Keep the old warm-offline contract for the pre-existing modes. Do not install its
 // heavyweight worker from Home/Learn. Already-controlled clients can share its scope.

@@ -1,0 +1,124 @@
+.workstation-quark {
+  --wq-motion: 340ms cubic-bezier(.22,.8,.24,1);
+  position: fixed;
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  z-index: 28;
+  color: var(--advis-text, #102436);
+  font: .875rem/1.35 var(--advis-font-sans, system-ui);
+  pointer-events: none;
+}
+
+.workstation-quark .wq-launcher {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  display: grid;
+  justify-items: center;
+  width: 8rem;
+  height: 8rem;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform var(--wq-motion), inset-block-end var(--wq-motion);
+}
+
+.wq-robot { display: block; position: relative; width: 7rem; height: 7rem; transition: transform var(--wq-motion); }
+.wq-robot svg { position: absolute; inset-inline-start: 0; width: 100%; overflow: visible; }
+.wq-body { inset-block-start: 0; }
+.wq-helmet { inset-block-start: 5%; }
+.wq-arm, .wq-boot, .wq-body { transform-box: fill-box; transform-origin: center; transition: transform var(--wq-motion); }
+.workstation-quark[data-open="false"] .wq-robot { animation: wq-hover 3.8s ease-in-out infinite alternate; }
+@keyframes wq-hover { to { translate: 0 -.24rem; } }
+.workstation-quark[data-open="true"] .wq-launcher { inset-block-end: calc(100% - 5.5rem); transform: translateX(1.5rem); }
+.workstation-quark[data-open="true"] .wq-status { visibility: hidden; }
+.workstation-quark[data-open="true"] .wq-launcher { clip-path: inset(1.5rem 2rem 2.5rem 2rem round 1rem); }
+.workstation-quark[data-open="true"] .wq-robot { transform: scale(.54); }
+.workstation-quark[data-open="true"] .wq-arm-left { transform: translate(12px,-4px) rotate(-20deg); }
+.workstation-quark[data-open="true"] .wq-arm-right { transform: translate(-12px,-4px) rotate(20deg); }
+.workstation-quark[data-open="true"] .wq-boot { transform: translateY(-13px); }
+
+.wq-status {
+  position: absolute;
+  inset-block-end: .18rem;
+  width: max-content;
+  max-width: 100%;
+  border: 1px solid #84b4cf;
+  border-radius: 1rem;
+  padding: .19rem .46rem;
+  background: #eefaff;
+  color: #15364a;
+  font-size: .68rem;
+}
+
+.wq-panel {
+  width: min(33rem, calc(100vw - 2rem));
+  max-height: min(32rem, calc(100dvh - 5rem));
+  box-sizing: border-box;
+  overflow: auto;
+  padding: .7rem;
+  border: 1px solid #a8cee3;
+  border-radius: 1rem;
+  background: var(--advis-surface-raised, #edf8ff);
+  box-shadow: 0 16px 45px #1d527b44;
+  transform-origin: right bottom;
+  transition: clip-path var(--wq-motion), visibility 0s;
+  clip-path: inset(0 0 0 0 round 1rem);
+}
+
+.workstation-quark[data-open="false"] .wq-panel {
+  visibility: hidden;
+  clip-path: inset(calc(100% - 2.5rem) 0 0 calc(100% - 3rem) round 1rem);
+  transition: clip-path var(--wq-motion), visibility 0s 340ms;
+}
+.workstation-quark[data-open="true"] .wq-panel { pointer-events: auto; }
+.wq-header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: 0 3.1rem .45rem .25rem; min-height: 2.5rem; }
+.wq-header strong, .wq-header [role="status"] { display: block; }
+.wq-header [role="status"] { font-size: .72rem; }
+.wq-shortcuts { display: flex; gap: .3rem; flex-wrap: wrap; margin-block-end: .45rem; }
+.workstation-quark :is(.wq-collapse, .wq-shortcuts button) {
+  border: 1px solid #8db6cd;
+  border-radius: .55rem;
+  padding: .32rem .55rem;
+  background: #f3faff;
+  color: #15364a;
+  font: inherit;
+  font-size: .75rem;
+  cursor: pointer;
+}
+.workstation-quark button:focus-visible { outline: 2px solid #006e92; outline-offset: 2px; }
+.wq-content { min-width: 0; }
+
+@media (max-width: 640px) {
+  .workstation-quark { inset-block-end: max(4.5rem, calc(3.5rem + env(safe-area-inset-bottom))); }
+  .wq-panel { max-height: calc(100dvh - 5.5rem); }
+  .workstation-quark .wq-launcher { width: 6.2rem; height: 6.5rem; }
+  .wq-robot { width: 6rem; height: 6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workstation-quark { --wq-motion: 0s; }
+  .workstation-quark[data-open="false"] .wq-robot { animation: none; }
+  .workstation-quark[data-open="false"] .wq-panel { transition: none; }
+}
+
+.workstation-quark-transcript {
+  max-block-size: min(9rem, 24dvh);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding-inline: .5rem;
+}
+
+.workstation-quark-transcript p { margin-block: .35rem; }
+
+@media (max-width: 550px) {
+  .workstation-quark .advis-command-shell { flex-wrap: wrap; }
+  .workstation-quark .advis-command-input {
+    order: -1;
+    flex-basis: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
