@@ -1,10 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { EntryMode } from '../entry/modes';
 import { entryHref } from '../entry/modes';
 import { QuarkArtwork } from '../brand/QuarkArtwork';
 import './companion.css';
-
-const preferenceKey = 'advis_quark_enabled_v1';
 
 type CompanionAction = {
   label: string;
@@ -27,14 +25,6 @@ const juniorIntroductions = {
   activity: 'Try an answer first. If you get stuck, tap “I need a hint” and I’ll show the activity’s own clue.',
   complete: 'Nice work finishing that activity. You can pick another or play it again.',
 };
-
-function enabledInBrowser() {
-  try {
-    return localStorage.getItem(preferenceKey) === 'true';
-  } catch {
-    return false;
-  }
-}
 
 function route(mode: Exclude<EntryMode, 'junior'>) {
   return entryHref(new URL(window.location.href), mode);
@@ -92,39 +82,15 @@ export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
   mode: EntryMode;
   juniorStage?: keyof typeof juniorIntroductions;
 }) {
-  const [enabled, setEnabled] = useState(enabledInBrowser);
   const [open, setOpen] = useState(false);
-  const [sessionOnly, setSessionOnly] = useState(false);
   const [actionMessage, setActionMessage] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const actions = actionsFor(mode, juniorStage);
 
-  useEffect(() => {
-    function syncPreference(event: StorageEvent) {
-      if (event.key !== preferenceKey && event.key !== null) return;
-      setEnabled(enabledInBrowser());
-      setSessionOnly(false);
-    }
-    window.addEventListener('storage', syncPreference);
-    return () => window.removeEventListener('storage', syncPreference);
-  }, []);
-
   function close() {
     setOpen(false);
     trigger.current?.focus();
-  }
-
-  function toggleRemember() {
-    const next = !enabled;
-    setEnabled(next);
-    try {
-      if (next) localStorage.setItem(preferenceKey, 'true');
-      else localStorage.removeItem(preferenceKey);
-      setSessionOnly(false);
-    } catch {
-      setSessionOnly(next);
-    }
   }
 
   async function runAction(action: CompanionAction) {
@@ -178,7 +144,7 @@ export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
       <button ref={trigger} type="button" className="quark-launcher" aria-expanded={open}
         aria-controls={panelId} onClick={() => { setActionMessage(''); setOpen(!open); }}>
         <QuarkArtwork junior={mode === 'junior'} />
-        <span>{enabled ? 'Quark' : 'Meet Quark'}</span>
+        <span>Quark</span>
       </button>
       <section id={panelId} hidden={!open} className="quark-panel" aria-label="Quark help">
         <div className="quark-panel-heading">
@@ -199,15 +165,6 @@ export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
           ))}
         </div>
         {actionMessage && <p className="quark-feedback" role="status" aria-live="polite">{actionMessage}</p>}
-        <div className="quark-preference">
-          <button className="quark-remember" type="button" aria-pressed={enabled} onClick={toggleRemember}>
-            <span className="quark-check" aria-hidden="true">{enabled ? '✓' : ''}</span>
-            {enabled ? 'Keep Quark enabled on this browser' : 'Remember Quark on this browser'}
-          </button>
-          <p className="quark-storage" role="status">
-            {sessionOnly ? 'Browser storage is unavailable; Quark will stay enabled for this page.' : enabled ? 'Your preference is saved on this browser.' : 'Your preference is not saved.'}
-          </p>
-        </div>
       </section>
     </aside>
   );
