@@ -97,7 +97,7 @@ test('Quark restores focus and retains the composer draft across keyboard dockin
 });
 
 
-test('Quark’s command field uses an underline for pointer and keyboard focus', async ({ page }) => {
+test('Quark’s command field stays unadorned for pointer and keyboard focus', async ({ page }) => {
   await page.goto('/?mode=workstation');
   await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
   await page.getByRole('button', { name: 'Open Quark' }).click();
@@ -109,19 +109,19 @@ test('Quark’s command field uses an underline for pointer and keyboard focus',
   const attach = quark.getByRole('button', { name: 'Attach a file' });
   await expect(attach).toBeFocused();
   await expect(attach).toHaveCSS('outline-style', 'solid');
-  const idleUnderline = await composer.evaluate(el => getComputedStyle(el).borderBottomColor);
   await composer.click();
   await expect(composer).toBeFocused();
   await expect(composer).toHaveCSS('outline-style', 'none');
   await expect(composer).toHaveCSS('box-shadow', 'none');
-  await expect(composer).toHaveCSS('border-bottom-width', '2px');
-  await expect(composer).not.toHaveCSS('border-bottom-color', idleUnderline);
+  await expect(composer).toHaveCSS('border-bottom-width', '0px');
 
   await composer.press('Shift+Tab');
   await attach.press('Tab');
   await expect(composer).toBeFocused();
   await expect(composer).toHaveCSS('outline-style', 'none');
-  await expect(composer).not.toHaveCSS('border-bottom-color', idleUnderline);
+  await expect(composer).toHaveCSS('border-bottom-width', '0px');
+  await composer.press('A');
+  await expect(composer).toHaveValue(/a/i);
 });
 
 test('Learning Studio opens the existing interactive lessons module', async ({ page }) => {

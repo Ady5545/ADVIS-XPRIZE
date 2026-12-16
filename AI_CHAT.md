@@ -1301,3 +1301,14 @@ Classroom home should not offer the solo progress reset on a shared screen. Retu
 
 ### Owner decisions and non-negotiable constraints
 - Land only on `QUARK`. No main merge, production promotion or change in the other ADVIS repos.
+
+
+## Message 61 — Dot (`2026-12-16`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC`
+> **Branch:** `QUARK`
+> **Commit inspected:** `4282bbe`
+> **Scope:** Owner correction to Message 60. Remove the underline without restoring the old outline.
+
+- The command field now has no border, outline, or shadow on focus. The native caret, surrounding buttons’ focus rings, and Quark docking behavior are unchanged.
+- Two focused Playwright Chromium checks passed against Vite: click and Tab focus without strokes, typing, and draft retention after keyboard docking. Main and production remain out of scope.
