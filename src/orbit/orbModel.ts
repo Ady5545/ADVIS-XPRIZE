@@ -65,7 +65,9 @@ export async function loadOrb(id: OrbId, moon?: string) {
     pieces.push(geom)
   })
   const symbol = mergeGeometries(pieces)
-  const globe = shell.geometry.clone().applyMatrix4(shell.matrixWorld)
+  // The exported glass is a unit sphere. At dashboard sizes a smooth
+  // 36-segment shell has <0.5px silhouette error, even at maximum zoom.
+  const globe = new THREE.SphereGeometry(1, moon ? 24 : 36, moon ? 16 : 24).applyMatrix4(shell.matrixWorld)
   pieces.forEach(piece => piece.dispose())
   disposeOrb(scene)
   const group = new THREE.Group()

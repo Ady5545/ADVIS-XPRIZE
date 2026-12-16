@@ -48,7 +48,7 @@ const RobotTemplates = React.lazy(() => import('./electronics/RobotTemplates').t
 // These views are full-screen workspaces of their own, so ViewModal must not open for them.
 // Keep the scene mounted while a dialog covers it. Demand mode still redraws
 // when scene data changes, and the active workspace schedules its next frame.
-function WorkspaceAnimation({ active }: { active: boolean }) {
+function WorkspaceAnimation({ active, focusMotion }: { active: boolean; focusMotion: { zoom: number } | null }) {
   const clock = useThree((state) => state.clock);
   const invalidate = useThree((state) => state.invalidate);
   React.useLayoutEffect(() => {
@@ -61,7 +61,12 @@ function WorkspaceAnimation({ active }: { active: boolean }) {
       clock.stop();
     }
   }, [active, clock, invalidate]);
-  useFrame(() => { if (active) invalidate(); });
+  // Once the Core has collapsed, the moon menu is still. Model loads and
+  // interaction invalidate on demand. Wake the loop when focus clears.
+  React.useLayoutEffect(() => { invalidate(); }, [focusMotion, invalidate]);
+  useFrame(() => {
+    if (active && (!focusMotion || focusMotion.zoom < 1)) invalidate();
+  });
   return null;
 }
 
@@ -2218,6 +2223,7 @@ function AppContent() {
 
   useSpeechRecognition(systemState, setSystemState, handleSendMessage, sessionActiveRef, setWakeWordEnergy, micEnabled, setMicEnabled, setVoiceError);
 
+  const focusMotion = dashboardVisible && focusedOrb && !cvEnabled ? dashboard.motion : null;
   const stillDashboard = dashboardVisible && !!shouldReduceMotion && !cvEnabled && systemState === 'ONLINE';
   const animateWorkspace = !stillDashboard && (currentView === 'home' || currentView === 'compare')
     && !showInnovationLab && (!showLessonRunner || inspectingLessonModel);
@@ -2302,7 +2308,7 @@ function AppContent() {
         }}
       />
       
-      {!isEngineeringMode && <Background active={animateWorkspace} systemState={systemState} themeColor={themeColor} />}
+      {!isEngineeringMode && <Background active={animateWorkspace && !focusMotion} systemState={systemState} />}
       
       
       {/* Learn Engine Layer */}
@@ -2328,13 +2334,13 @@ function AppContent() {
           eventSource={containerRef as any}
           eventPrefix="client"
         >
-          <WorkspaceAnimation active={animateWorkspace} />
+          <WorkspaceAnimation active={animateWorkspace} focusMotion={focusMotion} />
           {/* Neutral Studio HDR Environment: Realistic PBR reflections, metal/roughness responses & ambient IBL */}
-          <EnvironmentErrorBoundary>
+          {(isSpatial || currentView === 'compare' || isEngineeringMode) && <EnvironmentErrorBoundary>
             <React.Suspense fallback={null}>
               <OfflineStudioEnvironment intensity={0.48} />
             </React.Suspense>
-          </EnvironmentErrorBoundary>
+          </EnvironmentErrorBoundary>}
 
           {/* Calibrated Studio 3-Point Engineering Lighting Rig */}
           {/* 1. Low neutral ambient light: Establishes depth and prevents washed-out cavities */}

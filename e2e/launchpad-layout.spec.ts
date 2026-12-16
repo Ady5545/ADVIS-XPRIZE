@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { homeGroups, homeWorkspace, revealAllTools, workspaceNav } from './navigation';
 import { orbitLayout, orbitPoint } from '../src/orbit/layout';
+import { drawsAcrossFrames, trackCanvasDraws } from './rendering';
 
 test('orbit depth changes apparent size and keeps the full path clear of the header and dock', () => {
   const orb = { id: 'learn', parent: 'learn', index: 0, moon: false, count: 4 } as const;
@@ -140,6 +141,29 @@ test('System shows only the four utilities and All tools shows the tools', async
   await navigation.getByRole('button', { name: 'All tools', exact: true }).click();
   for (const name of allTools) await expect(navigation.getByRole('button', { name, exact: true })).toBeVisible();
   for (const name of quickStarts) await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+});
+
+test('settled moons stop drawing and reuse models when reopened', async ({ page }) => {
+  await trackCanvasDraws(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  let requests = 0;
+  page.on('request', request => {
+    if (request.url().endsWith('/moons/lessons.glb')) requests++;
+  });
+  await page.goto('/?mode=workstation');
+  const home = homeWorkspace(page);
+  const canvas = page.locator('canvas[data-engine^="three.js"]').first();
+  await home.getByRole('button', { name: 'Pause orbits' }).click();
+  await expect.poll(() => drawsAcrossFrames(canvas)).toBeGreaterThan(0);
+  for (let visit = 0; visit < 2; visit++) {
+    await home.getByRole('button', { name: 'Learn', exact: true }).click();
+    await expect(home.locator('.orb-moon[data-loaded]:not([data-entering])')).toHaveCount(5);
+    await expect.poll(() => drawsAcrossFrames(canvas, 6)).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(home.locator('.orb-target[data-loaded]:not([data-entering])')).toHaveCount(4);
+    await expect.poll(() => drawsAcrossFrames(canvas)).toBeGreaterThan(0);
+  }
+  expect(requests).toBe(1);
 });
 
 test('desktop orbit motion can be paused and resumed without moving the controls', async ({ page }) => {
