@@ -44,9 +44,7 @@ export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
       setOpen(false);
     }
     window.addEventListener('storage', syncPreference);
-    const message = mode === 'junior' ? juniorGuidance[juniorStage] : guidance[mode];
-
-  return () => window.removeEventListener('storage', syncPreference);
+    return () => window.removeEventListener('storage', syncPreference);
   }, []);
 
   function close() {
@@ -66,6 +64,8 @@ export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
     }
     if (!next) close();
   }
+
+  const message = mode === 'junior' ? juniorGuidance[juniorStage] : guidance[mode];
 
   return (
     <aside className="quark-companion" data-junior={mode === 'junior'} aria-label="Quark"

@@ -1,4 +1,4 @@
-import { Guide } from './brand/Guide';
+import { QuarkArtwork } from './brand/QuarkArtwork';
 import React, { useState, useEffect } from 'react';
 import { 
   X, 
@@ -686,7 +686,7 @@ export function ViewModal({
               <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full border border-rose-500/10" />
               <div className="pointer-events-none absolute -right-2 -top-6 h-36 w-36 rounded-full border border-rose-500/10" />
               <div className="relative max-w-3xl">
-                <Guide variant="advis" mood="welcome" className="float-right w-20 sm:w-32 ml-4" />
+                <QuarkArtwork className="float-right w-20 sm:w-32 ml-4" />
                 <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-rose-300">The platform & its purpose</div>
                 <h3 className="mt-3 text-3xl font-semibold tracking-tight text-slate-800 sm:text-4xl">ADVIS</h3>
                 <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">Aadyant's Visual Intelligence System</p>

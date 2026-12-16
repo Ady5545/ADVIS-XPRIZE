@@ -1,4 +1,4 @@
-import { Guide } from '../../brand/Guide';
+import { QuarkArtwork } from '../../brand/QuarkArtwork';
 import React from 'react';
 import './home.css';
 
@@ -63,7 +63,7 @@ export default function Home({ learnHref, workstationHref, juniorHref }: HomePro
       <main id="advis-home-main" tabIndex={-1}>
         <section className="advis-home__hero advis-home__wrap" aria-labelledby="advis-home-title">
           <div className="advis-home__copy">
-            <p className="advis-home__eyebrow"><Guide variant="advis" mood="welcome" className="desk-guide" /> THE ADVIS LEARNING DESK</p>
+            <p className="advis-home__eyebrow"><QuarkArtwork className="desk-guide" /> THE ADVIS LEARNING DESK</p>
             <h1 id="advis-home-title">From a question<br />to <em>understanding.</em></h1>
             <p>Start with a guided lesson. Change one thing, see what happens, and check what you learned. Open the Spatial Workstation when you need a specialist tool.</p>
             <a className="advis-home__cta" href={learnHref}>Start learning <ForwardArrow /></a>

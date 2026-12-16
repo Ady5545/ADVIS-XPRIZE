@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-export function QuarkArtwork({ junior = false }: { junior?: boolean }) {
+export function QuarkArtwork({ junior = false, className }: { junior?: boolean; className?: string }) {
   const id = useId();
   const shell = `${id}-shell`;
   const visor = `${id}-visor`;
@@ -8,7 +8,7 @@ export function QuarkArtwork({ junior = false }: { junior?: boolean }) {
   const light = junior ? '#acfbff' : '#9af6ff';
 
   return (
-    <svg viewBox="38 67 324 180" fill="none" aria-hidden="true" focusable="false">
+    <svg className={className} viewBox="38 67 324 180" fill="none" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={shell} x2=".8" y2="1">
           <stop stopColor={junior ? '#f8fdff' : '#d7faff'} />
