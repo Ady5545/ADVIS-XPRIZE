@@ -19,12 +19,18 @@ for (const width of [1440, 320]) {
     const high = study.getByRole('button', { name: 'High sun' });
     const low = study.getByRole('button', { name: 'Low sun' });
     const shadow = page.getByTestId('home-shadow-span');
+    const readings = page.getByRole('status').filter({ hasText: 'Shadow length' });
+    await expect(readings).toHaveCount(1);
+    await expect(readings.getByText('25°', { exact: true })).toBeVisible();
+    await expect(readings).toContainText('2.14× rod height');
     const long = Number(await shadow.getAttribute('width'));
     await expect(low).toHaveAttribute('aria-pressed', 'true');
     await high.focus();
     await page.keyboard.press('Enter');
     await expect(high).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('A higher sun casts a shorter shadow.')).toBeVisible();
+    await expect(readings.getByText('55°', { exact: true })).toBeVisible();
+    await expect(readings).toContainText('0.70× rod height');
     expect(Number(await shadow.getAttribute('width'))).toBeLessThan(long);
     await low.click();
     await expect(page.getByText('A lower sun casts a longer shadow.')).toBeVisible();

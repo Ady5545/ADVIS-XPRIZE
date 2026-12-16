@@ -21,7 +21,8 @@ function LightPlate() {
   const rodX = 251;
   const rodHeight = 66;
   const slope = Math.tan(angle * Math.PI / 180);
-  const shadowTip = rodX + rodHeight / slope;
+  const shadowToRod = 1 / slope;
+  const shadowTip = rodX + rodHeight * shadowToRod;
   const sunX = 188;
   const sunY = ground - (shadowTip - sunX) * slope;
 
@@ -53,7 +54,6 @@ function LightPlate() {
         <rect x={rodX} y={ground + 1} width={shadowTip - rodX} height="9" fill="url(#advis-home-shadow)" data-testid="home-shadow-span" />
         <path d={`M${rodX} 224v7m0-3H${shadowTip}m0-4v7`} stroke="#842445" fill="none" />
         <g fill="#57424b" fontSize="12" fontFamily="ui-monospace, monospace">
-          <text x="26" y="29">SUN ANGLE / {angle}°</text>
           <text x="261" y="153">ROD</text>
           <text x="36" y="195">GROUND</text>
         </g>
@@ -64,7 +64,13 @@ function LightPlate() {
             <button type="button" key={label} aria-pressed={index === position} onClick={() => setPosition(index === 0 ? 0 : 1)}>{label}</button>
           ))}
         </div>
-        <p className="advis-home__light-result" role="status">{explanation}</p>
+        <div className="advis-home__light-result" role="status" aria-atomic="true">
+          <div className="advis-home__readings">
+            <div><span>Sun angle</span><strong>{angle}°</strong></div>
+            <div><span>Shadow length</span><strong>{shadowToRod.toFixed(2)}× <small>rod height</small></strong></div>
+          </div>
+          <p>{explanation}</p>
+        </div>
       </figcaption>
     </figure>
   );

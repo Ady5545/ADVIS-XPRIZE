@@ -7,7 +7,7 @@
 | URL query | Loaded code under `src/` | Responsibility |
 |---|---|---|
 | absent or `?mode=welcome` | `entry/Welcome.tsx` | Public entrance to Home, Workstation and Junior |
-| `?mode=home` | `learning-first/home/Home.tsx` | Separate learning landing page |
+| `?mode=home` | `learning-first/home/Home.tsx` | Separate learning landing page; Field Note 01 reports the selected sun angle and shadow length relative to the rod (`e2e/home-light-study.spec.ts`) |
 | `?mode=learn` | `learning-first/learn/Learn.tsx`, `BudgetPractice.tsx` | Light angle and shadow length with an optional 45° reference, answer check and budgeting practice |
 | `?mode=workstation` | `AdultAppEntry.tsx` → `App.tsx` | Spatial workspace and tools |
 | `?junior=1` | `junior/JuniorApp.tsx` | Grade 1 solo and classroom activities |
