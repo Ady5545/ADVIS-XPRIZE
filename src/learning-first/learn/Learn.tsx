@@ -11,6 +11,14 @@ type LearnProps = {
 const lightAngles = [30, 45, 60] as const;
 type LightAngle = (typeof lightAngles)[number];
 
+const referenceAngle = 45;
+function shadowLength(angle: LightAngle) {
+  return 1 / Math.tan(angle * Math.PI / 180);
+}
+
+const referenceLength = shadowLength(referenceAngle);
+const comparisonScale = 2; // Metres, shared by both bars.
+
 const choices = [
   { id: 'lower', label: 'The post under the lower Sun has a longer shadow.', explanation: 'Exactly. A shallower ray reaches the ground farther from the post, so the shadow is longer.' },
   { id: 'higher', label: 'The post under the higher Sun has a longer shadow.', explanation: 'Try once more. Compare 30° and 60° with the same pole. Which ray meets the ground farther from the pole?' },
@@ -24,7 +32,7 @@ function ShadowDiagram({ angle }: { angle: LightAngle }) {
   const floorY = 180;
   const topY = floorY - scale;
   const slope = Math.tan(angle * Math.PI / 180);
-  const length = 1 / slope;
+  const length = shadowLength(angle);
   const endX = poleX + scale * length;
   const lightX = poleX - 45;
   const lightY = topY - (poleX - lightX) * slope;
@@ -53,7 +61,13 @@ function ShadowDiagram({ angle }: { angle: LightAngle }) {
 }
 
 export default function Learn({ homeHref, workstationHref, juniorHref }: LearnProps) {
-  const [angle, setAngle] = useState<LightAngle>(45);
+  const [angle, setAngle] = useState<LightAngle>(referenceAngle);
+  const [comparing, setComparing] = useState(false);
+  const length = shadowLength(angle);
+  const difference = length - referenceLength;
+  const comparison = angle === referenceAngle
+    ? 'The shadows are the same length.'
+    : `The ${angle}° shadow is ${Math.abs(difference).toFixed(2)} m ${difference > 0 ? 'longer' : 'shorter'} than at 45°.`;
   const [choice, setChoice] = useState<ChoiceId | null>(null);
   const [checked, setChecked] = useState<ChoiceId | null>(null);
   const result = choices.find(item => item.id === checked);
@@ -85,7 +99,7 @@ export default function Learn({ homeHref, workstationHref, juniorHref }: LearnPr
               <ShadowDiagram angle={angle} />
               <figcaption aria-live="polite" aria-atomic="true">
                 <span>Light angle <strong>{angle}°</strong></span>
-                <span>Shadow length <strong>{(1 / Math.tan(angle * Math.PI / 180)).toFixed(2)} m</strong></span>
+                <span>Shadow length <strong>{length.toFixed(2)} m</strong></span>
               </figcaption>
             </figure>
             <fieldset className="advis-learn__angles">
@@ -99,6 +113,24 @@ export default function Learn({ homeHref, workstationHref, juniorHref }: LearnPr
                 ))}
               </div>
             </fieldset>
+            <button type="button" className="advis-learn__compare-toggle"
+              aria-expanded={comparing} aria-controls="advis-shadow-comparison" onClick={() => setComparing(value => !value)}>
+              Compare with 45° <span aria-hidden="true">{comparing ? '−' : '+'}</span>
+            </button>
+            <div id="advis-shadow-comparison" className="advis-learn__comparison" hidden={!comparing}>
+              <div className="advis-learn__comparison-bars">
+                {[{ label: `Your setting · ${angle}°`, metres: length, kind: 'current' },
+                  { label: 'Reference · 45°', metres: referenceLength, kind: 'reference' }].map(row => (
+                  <div className="advis-learn__comparison-row" key={row.kind}>
+                    <span>{row.label}</span><strong>{row.metres.toFixed(2)} m</strong>
+                    <div className="advis-learn__comparison-track" aria-hidden="true">
+                      <span data-shadow-bar={row.kind} style={{ width: `${row.metres / comparisonScale * 100}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p>{comparison}</p>
+            </div>
           </section>
           <section className="advis-learn__card" aria-labelledby="advis-learn-check">
             <div className="advis-learn__card-heading">
