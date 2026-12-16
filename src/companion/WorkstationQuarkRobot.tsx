@@ -35,6 +35,7 @@ function QuarkModel({ docked, status, palette, reduced }: RobotProps & { palette
   const eyes = useRef<Group>(null);
   const projecting = status === 'Thinking' || status === 'Searching' || status === 'Analyzing';
   const invalidate = useThree(state => state.invalidate);
+  const canvasHeight = useThree(state => state.size.height);
   useEffect(() => { invalidate(); }, [docked, invalidate, reduced, status]);
   useFrame(({ clock, invalidate }, delta) => {
     const target = Number(docked);
@@ -57,7 +58,7 @@ function QuarkModel({ docked, status, palette, reduced }: RobotProps & { palette
     if (!reduced && (!settled || projecting || status === 'Speaking')) invalidate();
   });
 
-  return <group rotation={[0, -.20, 0]} position={[0, -.08, 0]}>
+  return <group rotation={[0, -.20, 0]} position={[0, -.08, 0]} scale={Math.min(1, canvasHeight / 100)}>
     {/* Two offset gimbal arms attach to the backpack, behind the head. */}
     <Plate at={[-.22, .34, -.50]} size={[.68, .75, .28]} color={ink}/>
     {([-.54, .80]).map(angle => (
