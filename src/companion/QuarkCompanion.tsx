@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { EntryMode } from '../entry/modes';
 import { entryHref } from '../entry/modes';
 import { QuarkArtwork } from '../brand/QuarkArtwork';
@@ -85,8 +85,19 @@ export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
   const [open, setOpen] = useState(false);
   const [actionMessage, setActionMessage] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);
+  const companion = useRef<HTMLElement>(null);
+  const dismissible = mode === 'home';
   const panelId = useId();
   const actions = actionsFor(mode, juniorStage);
+
+  useEffect(() => {
+    if (!dismissible || !open) return;
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !companion.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', dismissOutside, true);
+    return () => document.removeEventListener('pointerdown', dismissOutside, true);
+  }, [dismissible, open]);
 
   function close() {
     setOpen(false);
@@ -135,7 +146,10 @@ export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
   const message = mode === 'junior' ? juniorIntroductions[juniorStage] : introductions[mode];
 
   return (
-    <aside className="quark-companion" data-junior={mode === 'junior'} aria-label="Quark"
+    <aside ref={companion} className="quark-companion" data-junior={mode === 'junior'} data-mode={mode} aria-label="Quark"
+      onBlur={event => {
+        if (dismissible && open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
       onKeyDown={event => {
         if (event.key !== 'Escape' || !open) return;
         event.stopPropagation();

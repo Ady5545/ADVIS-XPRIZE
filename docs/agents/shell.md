@@ -16,7 +16,7 @@ The first junior value wins. A value of 1 overrides mode. With no mode, junior=0
 
 ### Quark
 
-`src/main.tsx` mounts `src/companion/QuarkCompanion.tsx` alongside the selected root in every mode except Junior. Check `src/companion/companion.css` and `e2e/advis-entry-navigation.spec.ts` for overlap with navigation. The Welcome illustration lives separately in `src/entry/Welcome.tsx`.
+`src/main.tsx` mounts `src/companion/QuarkCompanion.tsx` alongside the selected root in every mode except Junior. Check `src/companion/companion.css` and `e2e/advis-entry-navigation.spec.ts` for overlap with navigation. On Home, the nonmodal guide dismisses when focus leaves or a pointer lands outside; Escape and Close return focus to the launcher. Check `e2e/home-quark-disclosure.spec.ts` for keyboard and compact touch behavior. The Welcome illustration lives separately in `src/entry/Welcome.tsx`.
 
 ### Junior
 
