@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import './learn.css';
 import BudgetPractice from './BudgetPractice';
+import Wordmark from '../../brand/Wordmark';
 
 type LearnProps = {
   homeHref: string;
@@ -75,7 +76,10 @@ export default function Learn({ homeHref, workstationHref, juniorHref }: LearnPr
     <div className="advis-learn">
       <a className="advis-learn__skip" href="#advis-learn-main">Skip to lesson</a>
       <header className="advis-learn__header advis-learn__wrap">
-        <a className="advis-learn__brand" href={homeHref}><span aria-hidden="true">A</span> ADVIS <small>LEARN</small></a>
+        <a className="advis-learn__brand" href={homeHref} aria-label="ADVIS Home">
+          <Wordmark className="advis-learn__wordmark" />
+          <small aria-hidden="true">LEARN</small>
+        </a>
         <nav aria-label="ADVIS destinations">
           <a href={homeHref}>Home</a>
           <a href={workstationHref}>Spatial Workstation</a>
