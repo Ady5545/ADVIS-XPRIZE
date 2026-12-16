@@ -37,6 +37,9 @@ export default function BudgetPractice() {
           {checked !== null && <p>{options.find(option => option.amount === checked)?.feedback}</p>}
         </div>
       </form>
+      <a className="advis-learn__return" href="#advis-learn-observe">
+        <span aria-hidden="true">↑</span> Back to the shadow model
+      </a>
     </section>
   );
 }
