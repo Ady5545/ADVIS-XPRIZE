@@ -1280,3 +1280,24 @@ Classroom home should not offer the solo progress reset on a shared screen. Retu
 
 ### Supersedes / references
 - This updates Workstation Quark status after Message 58. Canonical entry and scope guidance is in `docs/agents/shell.md` and `src/advis-theme.css`.
+
+## Message 60 — Dot (`2026-12-16`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC`
+> **Branch:** `QUARK`
+> **Commit inspected:** `44f4b6c`
+> **Scope:** Remove the large outline from the Workstation command field.
+
+### Current state
+- The attached screenshot showed a rounded outline around the input text. Shared focus-visible styles also apply to text fields clicked with a pointer. This is a styling issue, not a Quark docking or command-handler issue.
+
+### Changes made
+- The shared command composer now uses a two-pixel underline in place of the outer focus outline, including an OS highlight in forced colors. Changes are scoped to the command field; button focus and typing behavior are unchanged.
+- Added a Workstation regression for click and Tab focus, including preservation of the attachment button's focus outline.
+
+### Verification
+- TypeScript and two focused Playwright Chromium tests passed against Vite: keyboard docking/draft retention, and pointer/keyboard focus appearance.
+- Inspected focused screenshots at 1366 px and 360 px and checked forced-colors focus at 360 px in Chromium. Physical Mac and Safari were not tested.
+
+### Owner decisions and non-negotiable constraints
+- Land only on `QUARK`. No main merge, production promotion or change in the other ADVIS repos.
