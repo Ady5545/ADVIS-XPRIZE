@@ -194,3 +194,39 @@ html:fullscreen .quark-companion { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .quark-launcher, .quark-companion .quark-action { transition: none; }
 }
+
+/* Use the Learning Desk palette without restyling Quark in other modes. */
+.quark-companion[data-mode="home"] {
+  --quark-surface: #fffbf5;
+  --quark-surface-raised: #f7eee7;
+  --quark-ink: #242129;
+  --quark-muted: #574f57;
+  --quark-edge: #cbbab0;
+  --quark-accent: #a3103b;
+}
+
+.quark-companion[data-mode="home"] .quark-panel {
+  background: color-mix(in srgb, var(--quark-surface) 97%, transparent);
+  box-shadow: 0 14px 40px #5d283828, inset 0 1px #fff;
+  max-height: min(25rem, calc(100dvh - 6.25rem - env(safe-area-inset-top)));
+  overscroll-behavior: contain;
+}
+
+.quark-companion[data-mode="home"] :is(.quark-close, .quark-action) {
+  min-height: 44px;
+}
+
+.quark-companion[data-mode="home"] .quark-close { width: 44px; }
+.quark-companion[data-mode="home"] .quark-action span { color: var(--quark-accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .quark-companion[data-mode="home"] .quark-panel:not([hidden]) {
+    transform-origin: top right;
+    animation: quark-home-unfold 170ms ease-out;
+  }
+}
+
+@keyframes quark-home-unfold {
+  from { opacity: 0; transform: translateY(-6px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
