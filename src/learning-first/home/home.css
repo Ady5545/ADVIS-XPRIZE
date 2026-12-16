@@ -35,7 +35,12 @@
 .advis-home__sun-controls button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; flex: 1; padding-inline: 10px; border: 1px solid #ccbbb5; border-radius: 8px; background: #fffaf5; color: var(--ink); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
 .advis-home__sun-controls button[aria-pressed="true"] { background: #872044; border-color: #872044; color: #fff; }
 .advis-home__sun-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.advis-home__light-result { color: var(--muted); font-size: 13px; }
+.advis-home__light-result { display: grid; gap: 7px; color: var(--muted); font-size: 13px; }
+.advis-home__readings { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); background: #f8eee6; border: 1px solid var(--rule); border-radius: 8px; }
+.advis-home__readings > div { display: grid; align-content: start; gap: 2px; padding: 8px 10px; }
+.advis-home__readings > div + div { border-inline-start: 1px solid var(--rule); }
+.advis-home__readings strong { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.advis-home__readings small { color: var(--muted); font-size: 12px; font-weight: 600; }
 .advis-home__plate-index, .advis-home__method li span { color: var(--accent); font: 700 12px/1.5 ui-monospace, monospace; letter-spacing: .06em; }
 .advis-home__method { padding-block: 28px 34px; border-top: 1px solid var(--rule); scroll-margin-top: 20px; }
 .advis-home__method h2 { margin-top: 10px; font-size: clamp(29px,3.15vw,48px); letter-spacing: -.03em; font-weight: 400; }
