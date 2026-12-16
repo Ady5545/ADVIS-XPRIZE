@@ -378,7 +378,19 @@ function AppContent() {
   const [initialNavigation] = useState(readWorkspaceNavigation);
   const [systemState, setSystemState] = useState<SystemState>('ONLINE');
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredChatHistory());
-  const [speechCaption, setSpeechCaption] = useState('');
+  const [speechCaption, updateSpeechCaption] = useState<{ text: string } | null>(null);
+  const setSpeechCaption = React.useCallback((text: string) => {
+    // A repeated reply is a new caption, even if its text is identical.
+    updateSpeechCaption(text.trim() ? { text } : null);
+  }, []);
+  const isSpeaking = systemState === 'SPEAKING';
+  useEffect(() => {
+    if (!speechCaption || isSpeaking) return;
+    const timeout = window.setTimeout(() => {
+      updateSpeechCaption(current => current === speechCaption ? null : current);
+    }, 8000);
+    return () => window.clearTimeout(timeout);
+  }, [speechCaption, isSpeaking]);
   const [chemistryNotice, setChemistryNotice] = useState<ChemistryRequestNotice | null>(null);
 
   useEffect(() => {
@@ -2640,7 +2652,7 @@ function AppContent() {
     )}
 
     <HolographicCursor handTracking={handTracking} isSpatial={isSpatial} />
-    <SpeechCaptionOverlay text={speechCaption} isSpeaking={systemState === 'SPEAKING'} isSpatial={isSpatial} />
+    <SpeechCaptionOverlay text={speechCaption?.text ?? ''} isSpeaking={isSpeaking} isSpatial={isSpatial} />
     {chemistryNotice && (
       <ChemistryRequestIndicator notice={chemistryNotice} onDismiss={dismissChemistryNotice} />
     )}
