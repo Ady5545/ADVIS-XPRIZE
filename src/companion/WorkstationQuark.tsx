@@ -19,15 +19,8 @@ export function WorkstationQuark({ children, status, micArmed, shortcuts }: Prop
   useLayoutEffect(() => {
     if (!open || !focusOnOpen.current) return;
     focusOnOpen.current = false;
-    const field = panel.current?.querySelector<HTMLElement>('textarea, input[type="text"]')
-      ?? panel.current?.querySelector<HTMLElement>('.wq-collapse');
-    field?.focus();
-    if (document.activeElement === field) return;
-    // Opening from a hidden panel can take a paint before the field is focusable.
-    const frame = requestAnimationFrame(() => {
-      if (document.activeElement === launcher.current || document.activeElement === document.body) field?.focus();
-    });
-    return () => cancelAnimationFrame(frame);
+    (panel.current?.querySelector<HTMLElement>('textarea:enabled, input[type="text"]:enabled')
+      ?? panel.current?.querySelector<HTMLElement>('.wq-collapse'))?.focus({ preventScroll: true });
   }, [open]);
 
   function close() {
