@@ -16,6 +16,13 @@ test('Welcome offers direct access to Home without removing its two portals', as
   await expect(page.getByRole('heading', { name: 'From a question to understanding.' })).toBeVisible();
 });
 
+test('Welcome Home stays clickable beside Quark at 360px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page).toHaveURL(/mode=home/);
+});
+
 for (const width of [1440, 360]) {
   test(`Workstation links to the public Home at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

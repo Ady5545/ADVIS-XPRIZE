@@ -224,3 +224,14 @@ html[data-advis-entry='welcome'] #root {
   .qw-shell .qw-path:is(:hover,:focus-visible) :is(.qw-art-piece,.qw-arrow) { transform: none; }
   .qw-footer { display: none; }
 }
+
+/* Keep Home beside the mark when the floating Quark control occupies the far edge. */
+@media (max-width: 1300px) {
+  .qw-mast-actions { margin-inline-end: auto; }
+  .qw-mast-caption { display: none; }
+}
+@media (max-width: 400px) {
+  .qw-mast { gap: 5px; }
+  .qw-wordmark { width: 76px; }
+  .qw-home-link { padding-inline: 6px; }
+}

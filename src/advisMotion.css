@@ -137,3 +137,13 @@
   from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   to { opacity: 0; transform: translate3d(0, -3px, 0) scale(0.99); }
 }
+
+/* The companion belongs below the phone toolbar, never over its destinations. */
+@media (max-width: 1023.98px) {
+  html[data-advis-entry='workstation'] .quark-companion {
+    inset-block-start: calc(max(.65rem, env(safe-area-inset-top)) + 3.75rem);
+  }
+  html[data-advis-entry='workstation']:has([aria-controls='advis-mobile-more-menu'][aria-expanded='true']) .quark-companion {
+    visibility: hidden;
+  }
+}
