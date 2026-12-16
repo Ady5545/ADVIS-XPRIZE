@@ -71,9 +71,14 @@ try {
   const advancedQuestion = await post("Explain why water is bent.");
   assert.equal(advancedQuestion.statusCode, 200);
   assert.equal(advancedQuestion.body.status, "online");
-  assert.equal(advancedQuestion.body.responseSource, "local_knowledge");
-  assert.equal(advancedQuestion.body.knowledgeTopic, "Water (H2O)");
+  assert.equal(advancedQuestion.body.molecularAction?.type, "EXPLAIN_GEOMETRY");
   assert.match(advancedQuestion.body.reply, /104\.5°/);
+
+  const engineQuestion = await post("What all can the V12 engine do?");
+  assert.equal(engineQuestion.statusCode, 200);
+  assert.equal(engineQuestion.body.responseSource, "local_knowledge");
+  assert.equal(engineQuestion.body.spatialAction, undefined);
+  assert.match(engineQuestion.body.reply, /kinematic cycle/);
 
   const healthCheck = await health();
   assert.equal(healthCheck.statusCode, 200);
