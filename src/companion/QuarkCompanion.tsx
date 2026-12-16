@@ -10,6 +10,7 @@ type CompanionAction = {
   label: string;
   href?: string;
   selector?: string;
+  matchText?: string;
   feedback: string;
 };
 
@@ -56,7 +57,7 @@ function actionsFor(mode: EntryMode, juniorStage: keyof typeof juniorIntroductio
     { label: 'Explore engineering systems', selector: 'button[aria-label="Explore systems"]', feedback: 'Opening engineering systems.' },
     { label: 'Browse the molecular library', selector: 'button[aria-label="Molecular library"]', feedback: 'Opening the molecular library.' },
     { label: 'Open Learning Studio', selector: 'button[aria-label="Learning Studio"]', feedback: 'Opening Learning Studio.' },
-    { label: 'Show quick starts', selector: '.advis-launchpad-quick-toggle', feedback: 'Quick starts are ready: try a V8, V12, water, carbon dioxide, or methane.' },
+    { label: 'Load a V8 engine', selector: '.advis-launchpad-quick-item', matchText: 'V8 Engine', feedback: 'Loading the V8 engine model.' },
   ];
 
   if (juniorStage === 'explore') return [
@@ -64,7 +65,7 @@ function actionsFor(mode: EntryMode, juniorStage: keyof typeof juniorIntroductio
     { label: 'Go to Story World', selector: '.jr-destination-story', feedback: 'Story World is open. Choose an activity to begin.' },
   ];
   if (juniorStage === 'activity') return [
-    { label: 'Show me a hint', selector: '.jr-actions button', feedback: 'Here’s the activity hint. Read it, then try again.' },
+    { label: 'Show me a hint', selector: '.jr-actions button', matchText: 'hint', feedback: 'Here’s the activity hint. Read it, then try again.' },
     { label: 'Back to activities', selector: '.jr-activity-top .jr-secondary', feedback: 'Choose another activity from this world.' },
   ];
   return [
@@ -73,12 +74,18 @@ function actionsFor(mode: EntryMode, juniorStage: keyof typeof juniorIntroductio
   ];
 }
 
-function findActionTarget(selector: string): HTMLButtonElement | null {
-  if (selector === '.jr-actions button') {
-    return Array.from(document.querySelectorAll<HTMLButtonElement>(selector))
-      .find(button => /hint/i.test(button.textContent ?? '')) ?? null;
+function findActionTarget(action: CompanionAction): HTMLButtonElement | null {
+  if (!action.selector) return null;
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>(action.selector));
+  if (action.matchText) {
+    const query = action.matchText.toLowerCase();
+    return buttons.find(button => (button.textContent ?? '').toLowerCase().includes(query)) ?? null;
   }
-  return document.querySelector<HTMLButtonElement>(selector);
+  return buttons[0] ?? null;
+}
+
+function nextPaint() {
+  return new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
 
 export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
@@ -120,17 +127,42 @@ export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
     }
   }
 
-  function runAction(action: CompanionAction) {
+  async function runAction(action: CompanionAction) {
     if (action.href) return;
     if (!action.selector) return;
-    const target = findActionTarget(action.selector);
+
+    if (mode === 'workstation' && action.selector === '.advis-launchpad-quick-item') {
+      const quickStarts = document.querySelector<HTMLButtonElement>('.advis-launchpad-quick-toggle');
+      if (quickStarts?.getAttribute('aria-expanded') !== 'true') {
+        quickStarts?.click();
+        await nextPaint();
+      }
+    }
+
+    let target = findActionTarget(action);
+    if (!target && mode === 'workstation') {
+      const openExplorer = document.querySelector<HTMLButtonElement>('button[aria-label="Open ADVIS explorer"]');
+      if (openExplorer) {
+        openExplorer.click();
+        await nextPaint();
+        if (action.selector === '.advis-launchpad-quick-item') {
+          const quickStarts = document.querySelector<HTMLButtonElement>('.advis-launchpad-quick-toggle');
+          if (quickStarts?.getAttribute('aria-expanded') !== 'true') {
+            quickStarts?.click();
+            await nextPaint();
+          }
+        }
+        target = findActionTarget(action);
+      }
+    }
+
     if (!target) {
       setActionMessage('That control is not available in the current view. Close Quark and choose another step.');
       return;
     }
     target.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     target.focus({ preventScroll: true });
-    target.click();
+    if (action.selector !== '.advis-launchpad-quick-item' || target.getAttribute('aria-expanded') !== 'true') target.click();
     setActionMessage(action.feedback);
   }
 
