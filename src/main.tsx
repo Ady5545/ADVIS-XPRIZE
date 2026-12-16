@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { entryHref, resolveEntryMode } from './entry/modes'
 import './entry/public-entry.css'
+import { QuarkCompanion } from './companion/QuarkCompanion'
 
 const currentUrl = new URL(window.location.href)
 const mode = resolveEntryMode(currentUrl.search)
@@ -55,7 +56,7 @@ const entry = async () => {
 }
 
 const mount = await entry()
-ReactDOM.createRoot(rootElement).render(<Ready>{mount}</Ready>)
+ReactDOM.createRoot(rootElement).render(<Ready>{mount}{mode !== 'junior' && <QuarkCompanion mode={mode} />}</Ready>)
 
 // Keep the old warm-offline contract for the pre-existing modes. Do not install its
 // heavyweight worker from Home/Learn. Already-controlled clients can share its scope.

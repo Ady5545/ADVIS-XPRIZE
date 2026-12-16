@@ -1,3 +1,4 @@
+import { QuarkCompanion } from '../companion/QuarkCompanion';
 import React,{useEffect,useRef,useState} from 'react';
 import { flushSync } from 'react-dom';
 import { LESSONS, retryHint, STORAGE_KEY, advanceProgress, readProgress, writeProgress } from './learning.mts';
@@ -130,6 +131,7 @@ export default function JuniorApp(){
       <button type="button" className="jr-secondary jr-exit" onClick={returnToAdvis}>Exit to ADVIS <span aria-hidden="true">↗</span></button>
     </header>
     <main className="jr-main">
+      {mode==='solo'&&<QuarkCompanion mode="junior" juniorStage={finished?'complete':lesson?'activity':'explore'}/>}
       {!world&&!lesson?<DiscoveryDeck
         classroom={mode==='classroom'} heading={heading} progress={progress} completed={completed}
         onWorld={value=>{setWorld(value);setNotice('');}}
