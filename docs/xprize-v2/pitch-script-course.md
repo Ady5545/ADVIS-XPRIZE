@@ -2,7 +2,9 @@
 
 XPRIZE Connect, XP17 and XP18 | Affan and Aadyant | Delhi World Public School | Learning
 
-840 words. About 7:01 at 130 words per minute with 9 seconds of holds, 9 seconds for slide changes, and 15 seconds for 30 speaker handoffs. Per speaker (speaking time): Affan 436 words (17 turns, ~3:21), Aadyant 402 words (15 turns, ~3:06), Together 2 words (1 turn, ~0:01). Maximum 8:00.
+848 words. About 7:02 at 130 words per minute, including 9 seconds of holds, 9 seconds of slide changes and 13 seconds for 26 handoffs. Aim for 8:00 or less.
+
+Affan  375 words  (2:53)   |   Aadyant  471 words  (3:37)   |   Together  2 words  (0:01)
 
 Read only the speaker lines. Bracketed cues are silent. The classroom and trial scores are illustrative. The competition is a proposal.
 
@@ -32,7 +34,7 @@ Read only the speaker lines. Bracketed cues are silent. The classroom and trial 
 
 [Slide 3. Approx. 1:09. Show 51.7% with an integrated science lab and 40% national average science score. Label the populations separately. Cite UDISE+ 2024-25, Table 7.23, and PARAKH 2024, NCERT national report, p. 20 PDF.]
 
-**Affan:** In the school year ending in twenty twenty-five, just over half of India's government schools with secondary classes reported an integrated science lab. Over fifty-eight thousand did not report an integrated lab.
+**Aadyant:** In the school year ending in twenty twenty-five, just over half of India's government schools with secondary classes reported an integrated science lab, a shared lab for several sciences. Over fifty-eight thousand did not report one.
 
 **Aadyant:** Some schools may have other labs. Before a school enters, we'd verify what its ninth graders can use.
 
@@ -56,27 +58,27 @@ Read only the speaker lines. Bracketed cues are silent. The classroom and trial 
 
 **Affan:** The Global Learning XPRIZE focused on reading and maths. That leaves a gap for ninth-grade science classes without a usable lab. Imagine a teacher explaining air pressure with scraps of cardboard and a balloon.
 
-**Aadyant:** The materials cost almost nothing, yet testing that lesson across a district takes funding. If other teachers copy it for free, who earns enough selling it to pay for trials? And how can a school tell whether it beats an expensive kit?
+**Aadyant:** The materials cost almost nothing, yet if other teachers copy the lesson for free, nobody earns enough to fund district trials. Without fair tests, schools may buy ineffective kits or overlook cheap lessons that work.
 
 **Affan:** A prize funds those first trials. A teacher with cardboard could compete beside a software company, and both must show what students can explain alone.
 
 ## 5. How the competition works
 
-[Slide 6. Approx. 3:16. Summary. State the problem, Grade 9 physical systems (forces, motion, pressure), offline and language limits, and audited under-$10 per student per year district cost (equipment spread over three years).]
+[Slide 6. Approx. 3:13. Summary. State the problem, Grade 9 physical systems (forces, motion, pressure), offline and language limits, and audited under-$10 per student per year district cost (equipment spread over three years).]
 
 **Aadyant:** We'd challenge teams anywhere to help ninth graders in Indian government schools without a usable lab. Lessons cover forces, motion, and pressure. Students explain physical systems and predict what happens when one part changes.
 
-**Affan:** Lessons fit regular science periods with no extra teacher hours. They run in the classroom's language. Lessons work offline without reliable internet.
+**Affan:** Lessons fit regular science periods with no extra teacher hours. They run in the classroom's language and work offline without reliable internet.
 
-**Aadyant:** Each method must pass an independent cost audit. At district trial scale, the cap is under ten dollars per student annually, including training and support. Donated equipment counts, spread over three years.
+**Aadyant:** Each method must pass an independent district-scale cost audit. It stays under ten dollars per student a year, counting training, support, and donated equipment spread over three years.
 
-[Slide 7. Approx. 3:59. Calibration, shared-district randomised trial, and judging. Show the two groups, then reveal the hypothetical 20 vs 5 example. Show the 15-point threshold and the separate positive effect at 95% confidence.]
+[Slide 7. Approx. 3:55. Calibration, shared-district randomised trial, and judging. Show the two groups, then reveal the hypothetical 20 vs 5 example. Show the 15-point threshold and the separate positive effect at 95% confidence.]
 
 **Affan:** Before entries open, independent evaluators try the test in noncompeting schools to set a realistic target. In year one, judges pick up to ten pilot plans. Teams advance if lessons are safe, workable, and affordable, with an ongoing adoption plan.
 
 **Aadyant:** In year two, all finalists run in the same districts. Within each district, independent researchers randomly assign teachers and their classes to a finalist or usual teaching.
 
-**Affan:** Independent assessors give common, unseen tests before and after the school year on unfamiliar physical systems. Teams never see the questions or grade answers.
+**Aadyant:** Independent assessors give common, unseen tests before and after the school year on unfamiliar physical systems. Teams never see the questions or grade answers.
 
 [Click to show the example. Pause for one second.]
 
@@ -84,33 +86,33 @@ Read only the speaker lines. Bracketed cues are silent. The classroom and trial 
 
 [Pause for two seconds.]
 
-**Affan:** Fifteen points over usual gains is our proposed minimum, alongside a separate positive effect at ninety-five percent confidence. The largest qualifying advantage wins.
+**Affan:** A fifteen-point advantage over usual teaching is our proposed minimum. As a second check, analysts must confirm at ninety-five percent confidence that the method helped. The largest qualifying advantage wins.
 
-[Slide 8. Approx. 5:08. Up to $10 million over three years. Show up to 10 year-one $100k pilots, separate sponsorship for year-two trials, and the year-three $9M grand prize.]
+[Slide 8. Approx. 5:06. Up to $10 million over three years. Show up to 10 year-one $100k pilots, separate sponsorship for year-two trials, and the year-three $9M grand prize.]
 
 **Aadyant:** We propose up to ten million dollars over three years. Up to ten teams get one hundred thousand dollars each for year-one pilots. The year-three grand prize is nine million dollars. Ties split it equally. If nobody qualifies, there's no grand prize.
 
-**Affan:** We'd seek separate sponsorship for year-two district trials and independent testing, so small teams can compete.
+**Affan:** Before launch, organisers must secure separate sponsor money for all finalists' delivery and independent testing, with no commitments assumed. Otherwise, they postpone the launch.
 
 ## 6. What winning would mean
 
-[Slide 9. Approx. 5:37. Illustrate the cost for 1,000 students at district scale. Show the live mystery-machine audience prediction and volunteer demonstration after scoring is locked and before results are announced.]
+[Slide 9. Approx. 5:39. Illustrate the cost for 1,000 students at district scale. Show the live mystery-machine audience prediction and volunteer demonstration after scoring is locked and before results are announced.]
 
-**Aadyant:** At district scale, reaching a thousand students would cost under ten thousand dollars a year. Before adopting any method, schools could compare verified gains and audited costs.
+**Aadyant:** At the audited district-scale rate, the pro rata cost is under ten thousand dollars a year per thousand students. Before adopting any method, schools could compare verified gains and audited costs.
 
-**Affan:** Judges lock year-three scores first. At a live event, you see an unseen mystery machine and predict which way the last gear turns. Willing students with family permission test their predictions live, then we reveal the already-decided results.
+**Affan:** The contest is judged beforehand. At a live event, if the first gear turns clockwise, which way does the last gear turn? Predict first. Voluntary students with family permission test it live, and we announce the results afterwards.
 
 ## 7. Back to the pump
 
-[Slide 10. Approx. 6:09. Return to the opening pump. Show the trapped air occupying less space after the teacher's question. End on the prize title.]
+[Slide 10. Approx. 6:12. Return to the opening pump. Show the trapped air occupying less space after the teacher's question. End on the prize title.]
 
 **Affan:** Back in that classroom, the teacher points to the drawing and asks again, "What if I block the outlet and push the handle down?"
 
 [Click to show the trapped air occupying less space.]
 
-**Affan:** This time a student answers, "The air can't escape. You're squeezing it into less space, so it pushes back harder."
+**Aadyant:** This time a student answers, "The air can't escape. You're squeezing it into less space, so it pushes back harder."
 
-**Aadyant:** We built ADVIS, a 3D learning app where high-school students separate an engine's parts and explore human anatomy, and university engineering students could one day use it too.
+**Aadyant:** We built ADVIS so high-school students can explore anatomy and see engine parts spread apart in 3D. University engineering students could use it too.
 
 **Affan:** But building an app doesn't prove anyone learns more. That's why we think this prize should exist.
 

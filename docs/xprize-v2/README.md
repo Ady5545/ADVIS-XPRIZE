@@ -1,22 +1,20 @@
-# XPRIZE v2 (started 15 Dec 2026)
+# The No-Lab Science Prize | XPRIZE Connect
 
-Restart of the course pitch so the prize fits what ADVIS actually is: interactive 3D models (engines, anatomy) and science concepts for high-school students.
+**One pitch video, two audiences.** Affan and Aadyant pitch a Grade 9 science competition together. Share the same video link with the teacher in XP17 and the gallery in XP18. ADVIS is a brief personal example in the closing narration.
 
 ## Files and archived history
 
-Working files in `docs/xprize-v2/`:
-- [pitch-script-course.md](pitch-script-course.md) — active XP17/XP18 speaking script, slide cues, and estimated timing (8:00 max)
-- [prize-rules.md](prize-rules.md) — competition rules, constraints, measurement, rounds, and ADVIS repo basis
+- [Pitch guidelines](pitch-guidelines.md) and [handoff](HANDOFF.md)
+- [pitch-script-course.md](pitch-script-course.md) covers both voices, cues and estimated timing. XP17 recommends aiming for eight minutes or less.
+- [prize-rules.md](prize-rules.md) explains eligibility, pilot selection, funding and judging.
 - [No-Lab-Science-Prize.pptx](No-Lab-Science-Prize.pptx) — 10-slide Prize Sketch Deck (source for presentation PDF and recording)
-- `No-Lab-Science-Prize.pdf` — presentation PDF exported from [No-Lab-Science-Prize.pptx](No-Lab-Science-Prize.pptx) for XP16 submission
+- [No-Lab-Science-Prize.pdf](No-Lab-Science-Prize.pdf) — presentation PDF exported from [No-Lab-Science-Prize.pptx](No-Lab-Science-Prize.pptx) for XP16 submission
 - [No-Lab-Science-Recording.pdf](No-Lab-Science-Recording.pdf) — printable recording copy of the speaking script for XP17
 - [recording-checklist.md](recording-checklist.md) — XP16/XP17/XP18 rehearsal, slide-click cues, privacy checks, and submission steps
 - [pitch-modules/](pitch-modules/) — [XP16](pitch-modules/XP16-Time-To-Create-Your-Prize-Sketch-Deck.txt), [XP17](pitch-modules/XP17-Pitch-Like-a-Pro.txt), [XP18](pitch-modules/XP18-Sharing-Your-Best-Pitch.txt) lesson text and [example-video transcripts](pitch-modules/video-transcripts/README.md)
-- [video-style.md](video-style.md) — motion-graphics colours and fonts
+- [video-style.md](video-style.md) — visuals and click cues
 
-**Archived historical files (superseded):**
-- [../xprize/](../xprize/) — archived first-grade "Whole Class Prize" scripts, PDFs, strategy, and review; kept for reference only.
-- [HANDOFF.md](HANDOFF.md), [AI_CHAT.md](AI_CHAT.md), and [pitch-guidelines.md](pitch-guidelines.md) (§0b "Direction") — historical notes copied from the first-grade prize; superseded by [pitch-script-course.md](pitch-script-course.md) and [prize-rules.md](prize-rules.md).
+The [original XPRIZE folder](../xprize/) preserves the earlier project for reference. See the [decision record](AI_CHAT.md) for the change in scope.
 
 ## Deadline and direction
 - **Deadline:** 20 Dec 2026 (owner-provided, 15 Dec 2026).
@@ -46,4 +44,5 @@ Working files in `docs/xprize-v2/`:
 - **XPRIZE Digital Learning Challenge** ([xprize.org/prizes/digital-learning-challenge](https://www.xprize.org/prizes/digital-learning-challenge)): $1M (launched 2021 with IES); **education-research experimentation infrastructure** to test digital learning tools rapidly.
 - **Breakthrough Junior Challenge** ([breakthroughjuniorchallenge.org](https://breakthroughjuniorchallenge.org/)): global ≤2-minute science-communication video contest for students aged 13–18; rewards **individual student communicators** (with a prize for their teacher and one winning school lab), not scalable classroom instruction.
 - **Regeneron Science Talent Search (STS)** ([societyforscience.org/regeneron-sts](https://www.societyforscience.org/regeneron-sts/)): US competition for **high school seniors** submitting **individual original research reports**; rewards individual student researchers, not Grade 9 classroom teaching.
-- **Gap:** No prior prize found that pays for an **independently measured gain in secondary-school (Grade 9) science understanding** where students lack a usable lab, under normal class-time, offline, language, and <$10/student/year constraints. This is our prize.
+
+Our proposal focuses on Grade 9 physical systems. Teams must show that students without a usable lab can apply what they learned to unfamiliar problems within the classroom and cost limits.
