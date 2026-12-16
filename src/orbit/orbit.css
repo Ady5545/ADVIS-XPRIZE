@@ -18,10 +18,12 @@
 .orb-path {
   position: absolute;
   left: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  border: 1px solid #edfcff90;
-  box-shadow: inset 0 1px 1px #1788c329, 0 0 14px #c4faff50;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px #1474bb80);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orb-path { transition: transform .6s cubic-bezier(.4,0,.2,1); }
+  .orb-path ellipse { transition: ry .6s cubic-bezier(.4,0,.2,1); }
 }
 
 .orb-target {

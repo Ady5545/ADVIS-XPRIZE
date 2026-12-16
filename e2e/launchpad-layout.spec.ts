@@ -1,5 +1,20 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { homeGroups, homeWorkspace, revealAllTools, workspaceNav } from './navigation';
+import { orbitLayout, orbitPoint } from '../src/orbit/layout';
+
+test('orbit depth changes apparent size and keeps the full path clear of the header and dock', () => {
+  const orb = { id: 'learn', parent: 'learn', index: 0, moon: false, count: 4 } as const;
+  for (const [width, height] of [[960, 600], [1280, 720], [1366, 768], [1440, 900]]) {
+    const layout = orbitLayout(width, height);
+    const points = Array.from({ length: 360 }, (_, degree) =>
+      orbitPoint(layout, orb, degree * Math.PI / 180, null, 0));
+    const near = points.reduce((a,b) => a.z > b.z ? a : b);
+    const far = points.reduce((a,b) => a.z < b.z ? a : b);
+    expect(near.size).toBeGreaterThan(far.size * 1.5);
+    expect(Math.min(...points.map(p => height/2 + p.y - p.size/2))).toBeGreaterThan(64);
+    expect(Math.max(...points.map(p => height/2 + p.y + p.size/2 + 40))).toBeLessThan(height-134);
+  }
+});
 
 const viewports = [[1440, 900], [1366, 768], [1280, 720], [390, 844], [375, 667]] as const;
 const groups = Object.keys(homeGroups) as (keyof typeof homeGroups)[];

@@ -1,3 +1,4 @@
+import { coreSignal } from './orbit/coreSignal';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Points } from '@react-three/drei';
@@ -531,12 +532,16 @@ export function HologramCore({
   const materials = useMemo(() => ({
     // Volumetric nebula appearance from the reference Core; existing Core logic remains intact.
     nebulaVolume: createNebulaVolumeMaterial(),
-    // A lit, procedural nebula surface: actual spherical depth with animated gas filaments.
+    // Sapphire glass and the state-driven voice signal.
     core: new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uVoice: { value: 0 },
         uActivity: { value: 0 },
+        uListening: { value: 0 },
+        uThinking: { value: 0 },
+        uSearching: { value: 0 },
+        uError: { value: 0 },
         uOpacity: { value: 1 },
       },
       vertexShader: [
@@ -551,91 +556,7 @@ export function HologramCore({
         "  gl_Position = projectionMatrix * mvPosition;",
         "}",
       ].join("\n"),
-      fragmentShader: [
-        "precision highp float;",
-        "uniform float uTime;",
-        "uniform float uVoice;",
-        "uniform float uActivity;",
-        "uniform float uOpacity;",
-        "varying vec3 vNormalView;",
-        "varying vec3 vViewPosition;",
-        "varying vec3 vObjectPosition;",
-        "float hash31(vec3 p) {",
-        "  p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));",
-        "  p *= 17.0;",
-        "  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));",
-        "}",
-        "float noise3(vec3 p) {",
-        "  vec3 i = floor(p);",
-        "  vec3 f = fract(p);",
-        "  f = f * f * (3.0 - 2.0 * f);",
-        "  float n000 = hash31(i + vec3(0.0, 0.0, 0.0));",
-        "  float n100 = hash31(i + vec3(1.0, 0.0, 0.0));",
-        "  float n010 = hash31(i + vec3(0.0, 1.0, 0.0));",
-        "  float n110 = hash31(i + vec3(1.0, 1.0, 0.0));",
-        "  float n001 = hash31(i + vec3(0.0, 0.0, 1.0));",
-        "  float n101 = hash31(i + vec3(1.0, 0.0, 1.0));",
-        "  float n011 = hash31(i + vec3(0.0, 1.0, 1.0));",
-        "  float n111 = hash31(i + vec3(1.0, 1.0, 1.0));",
-        "  float z0 = mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y);",
-        "  float z1 = mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y);",
-        "  return mix(z0, z1, f.z);",
-        "}",
-        "float fbm(vec3 p) {",
-        "  float value = 0.0;",
-        "  float amplitude = 0.5;",
-        "  for (int i = 0; i < 4; i++) {",
-        "    value += amplitude * noise3(p);",
-        "    p = p * 2.03 + 17.17;",
-        "    amplitude *= 0.5;",
-        "  }",
-        "  return value;",
-        "}",
-        "void main() {",
-        "  vec3 p = normalize(vObjectPosition);",
-        "  float flowRate = 0.72 + uActivity * 0.10 + uVoice * 0.08;",
-        "  vec3 drift = vec3(uTime * 0.025, -uTime * 0.016, uTime * 0.020) * flowRate;",
-        "  vec3 flowP = vec3(p.x * 0.86 + p.z * 0.22, p.y * 1.28, p.z * 0.86 - p.x * 0.22);",
-        "  vec3 warp = vec3(",
-        "    fbm(p * 2.6 + drift),",
-        "    fbm(p * 2.6 + vec3(7.3, 1.7, -2.4) - drift),",
-        "    fbm(p * 2.6 + vec3(-4.1, 8.2, 3.6) + drift)",
-        "  );",
-        "  float cloud = fbm(flowP * 3.05 + (warp - 0.5) * 2.25 + drift);",
-        "  float detail = fbm(flowP * 5.15 + (warp - 0.5) * 2.45 - drift * 1.15);",
-        "  float vapor = fbm(flowP * 7.75 + (warp - 0.5) * 2.8 + drift * 1.55);",
-        "  float cloudField = cloud * 0.61 + detail * 0.27 + vapor * 0.12;",
-        "  float clouds = smoothstep(0.32, 0.66, cloudField);",
-        "  float filaments = pow(1.0 - abs(sin((cloud * 1.05 + detail * 0.28 + vapor * 0.17 + warp.y * 0.22) * 5.8 + p.y * 1.1)), 5.0);",
-        "  filaments *= smoothstep(0.40, 0.64, cloud);",
-        "  float storm = smoothstep(0.30, 0.63, cloudField);",
-        "  float ice = smoothstep(0.39, 0.71, warp.z * 0.55 + detail * 0.45);",
-        "  vec3 navy = vec3(0.012, 0.055, 0.20);",
-        "  vec3 cobalt = vec3(0.035, 0.24, 0.68);",
-        "  vec3 glacier = vec3(0.045, 0.62, 0.88);",
-        "  vec3 snow = vec3(0.95, 0.99, 1.0);",
-        "  vec3 col = mix(navy, cobalt, storm);",
-        "  col = mix(col, glacier, ice * storm * 0.78);",
-        "  float crest = smoothstep(0.44, 0.62, cloudField + 0.20 * (vapor - 0.40));",
-        "  float frost = pow(crest, 1.25) * (0.56 + 0.44 * ice);",
-        "  col = mix(col, snow, frost * 0.96);",
-        "  float crystal = filaments * smoothstep(0.38, 0.65, detail);",
-        "  col += vec3(0.22, 0.44, 0.53) * crystal * (0.65 + uActivity * 0.10 + uVoice * 0.08);",
-        "  vec3 normal = normalize(vNormalView);",
-        "  vec3 viewDir = normalize(vViewPosition);",
-        "  float lightFacing = dot(normal, normalize(vec3(-0.42, 0.30, 0.85)));",
-        "  float planetLighting = 0.58 + 0.42 * smoothstep(-0.30, 0.50, lightFacing);",
-        "  float rim = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.35);",
-        "  col *= planetLighting;",
-        "  col += vec3(0.52, 0.83, 0.96) * rim * (0.36 + uActivity * 0.08);",
-        "  col += vec3(0.08, 0.20, 0.28) * uVoice;",
-        "  col = clamp(col * 0.72, 0.0, 1.0);",
-        "  // The displayed ice palette must never acquire a green-dominant channel.",
-        "  col.b = max(col.b, max(col.g, col.r));",
-        "  gl_FragColor = vec4(col, uOpacity);",
-        "#include <colorspace_fragment>",
-        "}",
-      ].join("\n"),
+      fragmentShader: coreSignal,
       transparent: true,
       depthWrite: false,
       side: THREE.FrontSide,
@@ -1008,6 +929,10 @@ export function HologramCore({
     volumeSpeakingRef.current = THREE.MathUtils.damp(volumeSpeakingRef.current, systemState === 'SPEAKING' ? 1 : 0, 4.5, delta);
     volumeErrorRef.current = THREE.MathUtils.damp(volumeErrorRef.current, systemState === 'ERROR' ? 1 : 0, 4.0, delta);
 
+    materials.core.uniforms.uListening.value = volumeListeningRef.current;
+    materials.core.uniforms.uThinking.value = volumeThinkingRef.current;
+    materials.core.uniforms.uSearching.value = volumeSearchingRef.current;
+    materials.core.uniforms.uError.value = volumeErrorRef.current;
     materials.core.uniforms.uTime.value = time;
     materials.core.uniforms.uVoice.value = voice;
     materials.core.uniforms.uActivity.value = activity;
@@ -1026,7 +951,7 @@ export function HologramCore({
     materials.nebulaVolume.uniforms.uSearching.value = volumeSearchingRef.current;
     materials.nebulaVolume.uniforms.uSpeaking.value = volumeSpeakingRef.current;
     materials.nebulaVolume.uniforms.uError.value = volumeErrorRef.current;
-    materials.nebulaVolume.uniforms.uOpacity.value = Math.min(1, (0.88 + voice * 0.12 + eventPulseRef.current * 0.08) * hologramIntensity) * opacityFactor;
+    materials.nebulaVolume.uniforms.uOpacity.value = Math.min(1, (0.32 + voice * 0.12 + eventPulseRef.current * 0.08) * hologramIntensity) * opacityFactor;
     materials.core.uniforms.uOpacity.value = Math.min(1, (0.88 + voice * 0.12 + eventPulseRef.current * 0.08) * hologramIntensity) * opacityFactor;
 
     const theatre = theatrePresentationRef.current;
@@ -1081,7 +1006,7 @@ export function HologramCore({
       nucleusRef.current.rotation.y += delta * (0.12 + curTreble * 0.38);
       nucleusRef.current.rotation.x -= delta * (0.045 + curBass * 0.07);
       nucleusRef.current.scale.setScalar(authoredCore * (0.99 + (Math.sin(time * 1.35) * 0.018)) * collapse);
-      materials.core.uniforms.uOpacity.value = Math.min(1, (0.92 + voice * 0.08 + eventPulseRef.current * 0.04) * hologramIntensity) * opacityFactor;
+      materials.core.uniforms.uOpacity.value = Math.min(1, (0.99 + voice * 0.08 + eventPulseRef.current * 0.04) * hologramIntensity) * opacityFactor;
     }
 
     if (gasWispsRef.current) {
@@ -1248,7 +1173,7 @@ export function HologramCore({
 
   return (
     <group ref={groupRef}>
-      {/* A shaded nebula planet anchors the Core; its outer atmospheric sheet stays soft and broken. */}
+      {/* The atmospheric layers sit behind the signal in the glass. */}
       <mesh ref={nucleusGlowRef} geometry={glowGeometry} material={materials.coreGlow} frustumCulled={false} renderOrder={5} />
       <mesh ref={nebulaVolumeRef} geometry={nebulaVolumeGeometry} material={materials.nebulaVolume} frustumCulled={false} renderOrder={1} />
       <mesh ref={nucleusRef} geometry={planetGeometry} material={materials.core} frustumCulled={false} renderOrder={2} />

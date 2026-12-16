@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Hud, OrthographicCamera } from '@react-three/drei'
+import { Hud, PerspectiveCamera } from '@react-three/drei'
 import * as THREE from 'three'
 import { orbitPoint } from './layout'
 import { positionButton, type Dashboard } from './OrbitDashboard'
@@ -63,18 +63,23 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
       }
       if (!model) continue
       model.visible = point.size > 1
-      model.position.set(point.x,-point.y,0)
-      model.scale.setScalar(point.size/2)
+      // Undo the shared projection for WebGL. The native buttons use the
+      // screen coordinates directly, including during a zoom or resize.
+      model.position.set(point.x/point.scale, -point.y/point.scale, point.z)
+      model.scale.setScalar(point.size/(2*point.scale))
+      model.rotation.y = -point.x/layout.distance * .48
+      model.rotation.x = -point.y/layout.distance * .48
     }
   })
   return <group ref={layer} dispose={null}/>
 }
 
-// Render the orbit in pixel coordinates on the existing WebGL canvas. The
-// perspective camera remains exclusively under spatial inspection control.
+// The navigation camera shares the canvas without moving the inspection camera.
 export function OrbitScene({ dashboard }: { dashboard: Dashboard }) {
+  const { distance, height } = dashboard.layout
+  const fov = THREE.MathUtils.radToDeg(2*Math.atan(height/(2*distance)))
   return <Hud>
-    <OrthographicCamera makeDefault position={[0,0,500]} near={1} far={1000}/>
+    <PerspectiveCamera makeDefault position={[0,0,distance]} fov={fov} near={1} far={distance*2}/>
     <Bodies dashboard={dashboard}/>
   </Hud>
 }
