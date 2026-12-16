@@ -47,11 +47,22 @@ export function positionButton(button: HTMLButtonElement, point: Point) {
   if (button.style.width !== size) button.style.width = size
 }
 
-export function OrbitPath({ layout, showFallbackCore }: { layout: Dashboard['layout']; showFallbackCore: boolean }) {
+export function OrbitPath({ layout, focused, showFallbackCore }: { layout: Dashboard['layout']; focused: boolean; showFallbackCore: boolean }) {
   return <>
-    <div className="orb-path" aria-hidden="true" style={{
-      top: layout.centerY, width: layout.rx*2, height: layout.ry*2,
-    }} />
+    <svg className="orb-path" aria-hidden="true" width={layout.rx*2} height={layout.ry*2}
+      style={{ top: layout.centerY, transform: `translate(-50%, calc(-50% - ${focused ? 0 : layout.lift}px)) rotate(${focused ? 0 : layout.bank}rad)` }}>
+      <defs>
+        <linearGradient id="orbit-light" x1="0" x2="0" y1="0" y2="1">
+          <stop stopColor="#3975a8" stopOpacity=".35" />
+          <stop offset=".5" stopColor="#ddfaff" stopOpacity=".6" />
+          <stop offset="1" stopColor="white" />
+        </linearGradient>
+      </defs>
+      <g transform={`translate(${layout.rx} ${layout.ry})`} fill="none" stroke="url(#orbit-light)">
+        <ellipse rx={layout.rx} ry={focused ? layout.ry : layout.orbitY} strokeWidth="1.5" />
+        <ellipse rx={layout.rx-6} ry={(focused ? layout.ry : layout.orbitY)-4} strokeDasharray="1 9" />
+      </g>
+    </svg>
     {showFallbackCore && <div className="orb-fallback-core" aria-hidden="true"
       style={{ top: layout.centerY, width: layout.coreRadius*2 }} />}
   </>
