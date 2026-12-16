@@ -11,29 +11,28 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
   const [models] = useState(() => new Map<string, THREE.Group>())
   const invalidate = useThree(state => state.invalidate)
   const layer = useRef<THREE.Group>(null)
+  const pending = useRef(new Set<string>())
+  const lastPose = useRef({ angle: NaN, zoom: NaN, layout, targets, count: 0 })
+
   useEffect(() => {
-    let cancelled = false
     const parent = layer.current!
+    lastPose.current.angle = NaN
     invalidate()
+    // Keep the small, bounded set of visited moons until leaving the dashboard.
+    // Changing focus mid-load must not restart work on other models.
+    for (const model of models.values()) model.visible = false
     for (const target of targets) {
-      if (models.has(target.id)) continue
-      loadOrb(target.parent, target.moon ? target.id : undefined).then(model => {
-        if (cancelled) { disposeOrb(model); return }
+      const id = target.id
+      if (models.has(id) || pending.current.has(id)) continue
+      pending.current.add(id)
+      loadOrb(target.parent, target.moon ? id : undefined).then(model => {
+        if (layer.current !== parent) { disposeOrb(model); return }
         model.visible = false
-        models.set(target.id, model)
+        models.set(id, model)
         parent.add(model)
         invalidate()
-      }).catch(error => console.warn('Using button icon for', target.id, error))
-    }
-    return () => {
-      cancelled = true
-      for (const target of targets) {
-        const model = models.get(target.id)
-        if (!target.moon || !model) continue
-        parent.remove(model)
-        models.delete(target.id)
-        disposeOrb(model)
-      }
+      }).catch(error => console.warn('Using button icon for', id, error))
+        .finally(() => pending.current.delete(id))
     }
   }, [models, targets, invalidate])
 
@@ -50,6 +49,14 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
     if (focused) motion.selected = focused
     motion.zoom = reduced ? Number(!!focused)
       : THREE.MathUtils.clamp(motion.zoom + (focused ? 1 : -1)*Math.min(delta,.05)/.62,0,1)
+    const last = lastPose.current
+    if (last.angle === motion.angle && last.zoom === motion.zoom && last.layout === layout &&
+        last.targets === targets && last.count === models.size) return
+    last.angle = motion.angle
+    last.zoom = motion.zoom
+    last.layout = layout
+    last.targets = targets
+    last.count = models.size
     const zoom = THREE.MathUtils.smootherstep(motion.zoom,0,1)
     for (const target of targets) {
       const button = motion.buttons.get(target.id)
