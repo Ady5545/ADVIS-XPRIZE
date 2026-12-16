@@ -29,7 +29,7 @@ function Ready({ children }: { children: React.ReactNode }) {
 const entry = async () => {
   if (mode === 'welcome') {
     const { default: Welcome } = await import('./entry/Welcome')
-    return <Welcome workstationHref={entryHref(currentUrl, 'workstation')} juniorHref={entryHref(currentUrl, 'junior')} />
+    return <Welcome homeHref={entryHref(currentUrl, 'home')} workstationHref={entryHref(currentUrl, 'workstation')} juniorHref={entryHref(currentUrl, 'junior')} />
   }
   if (mode === 'home') {
     const { default: Home } = await import('./learning-first/home/Home')

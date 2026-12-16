@@ -18,7 +18,7 @@ test('mobile navigation keeps Home visible and secondary destinations discoverab
 
   const navigation = page.getByRole('navigation', { name: 'Mobile primary navigation' });
   await expect(navigation).toBeVisible();
-  await expect(navigation.getByRole('button', { name: 'Home' })).toBeVisible();
+  await expect(navigation.getByRole('link', { name: 'ADVIS Home' })).toBeVisible();
 
   const more = navigation.getByRole('button', { name: 'More destinations' });
   await expect(more).toBeVisible();
@@ -35,8 +35,9 @@ test('all current destinations remain available to desktop navigation', async ({
   await page.goto('/?mode=workstation');
 
   const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
+  await expect(navigation.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
   for (const label of [
-    'Home',
+    'Dashboard',
     'Molecules',
     'Engineering',
     'CAD Reference Lab',

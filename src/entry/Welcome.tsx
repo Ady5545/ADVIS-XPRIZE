@@ -81,7 +81,7 @@ function PortalArt({ direction }: { direction: Direction }) {
   );
 }
 
-export default function Welcome({ workstationHref, juniorHref }: { workstationHref: string; juniorHref: string }) {
+export default function Welcome({ homeHref, workstationHref, juniorHref }: { homeHref: string; workstationHref: string; juniorHref: string }) {
   const [hovered, setHovered] = useState<Direction | null>(null);
   const [focused, setFocused] = useState<Direction | null>(null);
   const [paused, setPaused] = useState(false);
@@ -91,7 +91,10 @@ export default function Welcome({ workstationHref, juniorHref }: { workstationHr
       <div className="qw-frame">
         <header className="qw-mast">
           <Wordmark />
-          <span className="qw-mast-caption">Explore · Experiment · Learn</span>
+          <div className="qw-mast-actions">
+            <span className="qw-mast-caption">Explore · Experiment · Learn</span>
+            <a className="qw-home-link" href={homeHref}>Home</a>
+          </div>
         </header>
         <div className="qw-main">
           <section className="qw-greeting" aria-labelledby="qw-title">

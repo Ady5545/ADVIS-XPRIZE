@@ -3,8 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, X } from 'lucide-react';
 import { menuItems } from './Sidebar';
 import { openJunior } from './junior/navigation';
+import { entryHref } from './entry/modes';
+import Wordmark from './brand/Wordmark';
 
-const primaryDestinationIds = new Set(['home', 'engineering', 'molecules', 'lessons']);
+const primaryDestinationIds = new Set(['engineering', 'molecules', 'lessons']);
 
 export function MobileNav({
   currentView,
@@ -39,25 +41,16 @@ export function MobileNav({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
       >
-        <motion.button
-          type="button"
-          onClick={() => navigateTo('home')}
-          aria-label="Home"
-          aria-current={currentView === 'home' ? 'page' : undefined}
+        <motion.a
+          href={entryHref(new URL(window.location.href), 'home')}
+          aria-label="ADVIS Home"
           whileHover={{ scale: 1.015 }}
           whileTap={{ scale: 0.975 }}
-          className={`flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 transition-colors ${
-            currentView === 'home'
-              ? 'bg-blue-50 text-blue-800'
-              : 'text-slate-700 hover:bg-blue-50/80'
-          }`}
+          className="flex min-h-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-slate-900 transition-colors hover:bg-blue-50/80 focus-visible:outline-offset-2"
         >
-          <span
-            aria-hidden="true"
-            className="h-2.5 w-2.5 rounded-full border-2 border-blue-600 shadow-[0_0_10px_rgba(40,100,232,0.28)]"
-          />
-          <span className="text-[11px] font-semibold tracking-[0.12em]">ADVIS</span>
-        </motion.button>
+          <Wordmark className="block h-auto w-[49px] [--ice:#007193]" />
+          <span className="text-[10px] font-semibold leading-none">Home</span>
+        </motion.a>
 
         <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
           {primaryItems.map((item) => {

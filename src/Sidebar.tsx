@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Home,
+  LayoutDashboard,
   Atom,
   Cpu,
   GitCompare,
@@ -24,6 +25,8 @@ import {
 import { motion } from 'framer-motion';
 import './advisMotion.css';
 import { openJunior } from './junior/navigation';
+import { entryHref } from './entry/modes';
+import Wordmark from './brand/Wordmark';
 
 type NavigationSection = 'Workspace' | 'Explore' | 'Learn & experiment' | 'System';
 
@@ -35,7 +38,7 @@ type NavigationItem = {
 };
 
 export const menuItems: NavigationItem[] = [
-  { id: 'home', icon: Home, label: 'Home', section: 'Workspace' },
+  { id: 'home', icon: LayoutDashboard, label: 'Dashboard', section: 'Workspace' },
   { id: 'junior', icon: GraduationCap, label: 'ADVIS Junior', section: 'Workspace' },
   { id: 'molecules', icon: Atom, label: 'Molecules', section: 'Explore' },
   { id: 'engineering', icon: Cpu, label: 'Engineering', section: 'Explore' },
@@ -71,11 +74,12 @@ export function Sidebar({
   currentView: string;
   setView: (id: string) => void;
 }) {
+  const homeHref = entryHref(new URL(window.location.href), 'home');
+
   return (
     <aside className="flex h-full max-h-full w-64 shrink-0 flex-col gap-5 overflow-y-auto pr-1 custom-scrollbar pointer-events-auto">
-      <motion.button
-        type="button"
-        onClick={() => setView('home')}
+      <motion.a
+        href={homeHref}
         aria-label="ADVIS Home"
         className="group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-blue-50/80 focus-visible:outline-offset-4"
         whileHover={{ x: 2 }}
@@ -93,10 +97,10 @@ export function Sidebar({
           <span className="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-white via-blue-400 to-blue-700 shadow-[0_0_12px_rgba(40,100,232,0.35)]" />
         </motion.span>
         <span className="min-w-0">
-          <span className="block text-lg font-bold tracking-[0.16em] text-slate-800">ADVIS</span>
+          <Wordmark className="block h-auto w-[88px] text-slate-900 [--ice:#007193]" />
           <span className="mt-0.5 block text-[10px] tracking-wide text-slate-500">Visual intelligence system</span>
         </span>
-      </motion.button>
+      </motion.a>
 
       <nav aria-label="Workspace navigation" className="flex min-h-0 flex-col gap-5 pb-3">
         {navigationSections.map((section) => {
@@ -112,6 +116,12 @@ export function Sidebar({
               transition={{ duration: 0.32, delay: navigationSections.indexOf(section) * 0.035, ease: [0.22, 1, 0.36, 1] }}
             >
               <h2 className="advis-nav-section-label">{section}</h2>
+              {section === 'Workspace' && (
+                <a className="advis-nav-link group focus-visible:outline-offset-4" href={homeHref}>
+                  <Home size={17} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+                  <span className="text-[13px] font-semibold">Home</span>
+                </a>
+              )}
               {items.map((item) => {
                 const isActive = currentView === item.id;
                 const Icon = item.icon;

@@ -60,6 +60,20 @@ html[data-advis-entry='welcome'] #root {
   text-transform: uppercase;
 }
 .qw-mast-caption { color: #afc9e0; text-align: end; }
+.qw-mast-actions { display: flex; align-items: center; gap: clamp(12px, 2vw, 24px); }
+.qw-home-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: #edf7ff;
+  font-size: .875rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.qw-home-link:hover { background: #88c5ee1c; }
+.qw-home-link:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
 .qw-main {
   display: grid;
   align-content: center;
