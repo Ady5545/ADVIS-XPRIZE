@@ -1248,3 +1248,35 @@ A fresh Junior-only visit on baseline `afe537f` fetched the 22,225,005-byte adul
 ## 2026-12-10 · Junior classroom progress control (archived 2026-12-16)
 
 Classroom home should not offer the solo progress reset on a shared screen. Returning to My learning restores the existing confirmation-based control. No storage format or classroom scoring changes. The original branch `f495d4c` reported that its synthetic saved record survived teacher-led comparison, return to Junior home and switching back to solo; the regression initially failed and the classroom and solo flows passed after its fix in standalone Chromium 158 at 1366×768, with `npm run test:junior` also passing on that historical branch. On current main, `DiscoveryDeck.tsx` already hides the reset in classroom mode. Only the missing regression assertions are carried forward; no old UI code or historical test-pass claim for the current commit is imported.
+
+## Message 59 — Codex (2026-12-16)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC`
+> **Branch:** `QUARK`
+> **Commit inspected:** `192af33`
+> **Scope:** Workstation Quark 3D character and launcher handoff.
+
+### Current state
+- Verified local `QUARK` at `192af33`. The only observed untracked path is the pre-existing `test-results/` directory.
+- The Workstation launcher renders an articulated React Three Fiber robot in `src/companion/WorkstationQuarkRobot.tsx`, with an SVG fallback. Its armor, visor, and indicators draw from `src/advis-theme.css` tokens. `WorkstationQuark.tsx` retains the mounted command composer across collapse and reopening.
+
+### Owner decisions and non-negotiable constraints
+- The owner approved the articulated robot concept and requested ADVIS's actual palette in place of bright cyan. Work remains on `QUARK`; no merge to `main` or production deployment was requested. This supersedes Message 1's historical main-branch preference for this task.
+- Preserve the live command handlers, mic permission behavior, spatial HUD, and other entry modes.
+
+### Changes made
+- `a5d731c` added the 3D Workstation robot and palette alignment. `16fb4b5` fixed keyboard focus while the panel unfolds. `ba7ca75` updated command tests to open Quark first. `192af33` adjusted phone framing. All four commits were pushed to remote `QUARK` during the implementation session.
+- `docs/agents/shell.md` identifies the current Quark mount and test entry points.
+
+### Verification
+- At `192af33`, `npm run build`, `tsc --noEmit`, and `git diff --check` passed. Chromium verified 360px and desktop collapsed and expanded screenshots, keyboard open/Escape and focus restoration, retained draft and attachment, visible Send, and engineering and molecular shortcuts. Focused Playwright passed a typed local command opening the Thar ROXX spatial model and a headphone assembly command. Junior's existing Quark activity test passed.
+- The 1440px Explorer layout test timed out on its final `Collapse explorer` click under software rendered Chromium. Other layout sizes in that run passed. Live microphone permission and speech were not verified.
+
+### Open issues and risks
+- Investigate the 1440px Explorer collapse timeout separately before claiming the full layout suite passes. The additional WebGL canvas may affect low power device performance; no physical device measurement was made.
+
+### Next safe action
+- Review the 3D character at mobile and desktop sizes, then profile its rendering on a low power device if the visual direction is accepted.
+
+### Supersedes / references
+- This updates Workstation Quark status after Message 58. Canonical entry and scope guidance is in `docs/agents/shell.md` and `src/advis-theme.css`.
