@@ -43,7 +43,8 @@ type Point = ReturnType<typeof orbitPoint>
 export function positionButton(button: HTMLButtonElement, point: Point) {
   const transform = `translate3d(${point.x.toFixed(2)}px,${point.y.toFixed(2)}px,0) translate(-50%,-50%)`
   if (button.style.transform !== transform) button.style.transform = transform
-  const size = point.size.toFixed(1)+'px'
+  // Avoid relayout for subpixel scale changes as an orb travels in depth.
+  const size = Math.round(point.size)+'px'
   if (button.style.width !== size) button.style.width = size
 }
 

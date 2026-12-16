@@ -1,10 +1,11 @@
-import React, { useEffect, useRef } from 'react';
-import { SystemState } from './App';
+import { useEffect, useRef } from 'react';
+import type { SystemState } from './App';
 
-export function Background({ active, systemState, themeColor = '#006e92' }: { active: boolean; systemState: SystemState; themeColor?: string }) {
+export function Background({ active, systemState }: { active: boolean; systemState: SystemState }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const phase = useRef(0);
+  const lights = useRef<HTMLDivElement>(null);
+  const error = systemState === 'ERROR';
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -12,17 +13,10 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationId = 0;
-
-    const resize = () => {
+    // The gradients and grid change only on resize or entry/exit of error mode.
+    const draw = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
-    };
-    resize();
-
-    const draw = () => {
-      if (active) phase.current += 0.0015;
-      const time = phase.current;
       const w = canvas.width;
       const h = canvas.height;
 
@@ -35,7 +29,7 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
         w / 2, h * 0.45, h * 0.05,
         w / 2, h * 0.5, Math.max(w, h) * 0.85
       );
-      if (systemState === 'ERROR') {
+      if (error) {
         bgGrad.addColorStop(0, 'rgba(110, 0, 35, 0.46)');
         bgGrad.addColorStop(0.5, 'rgba(35, 8, 17, 0.92)');
         bgGrad.addColorStop(1, '#a9cce5');
@@ -48,7 +42,7 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      if (systemState !== 'ERROR') {
+      if (!error) {
         const aperture = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.min(w, h) * 0.38);
         aperture.addColorStop(0, 'rgba(55, 157, 216, 0.20)');
         aperture.addColorStop(0.60, 'rgba(85, 183, 232, 0.10)');
@@ -60,7 +54,7 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
       // 3. Faint Scientific Precision Coordinate Grid
       const gridSize = 46;
       ctx.lineWidth = 1;
-      ctx.strokeStyle = systemState === 'ERROR' 
+      ctx.strokeStyle = error
         ? 'rgba(239, 68, 68, 0.025)' 
         : 'rgba(239, 251, 255, 0.27)'; // Very faint cyan-slate grid
 
@@ -77,7 +71,7 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
 
       // Major Grid Intersections & Tick Crosshairs (every 4 cells)
       const majorGrid = gridSize * 4;
-      ctx.strokeStyle = systemState === 'ERROR' 
+      ctx.strokeStyle = error
         ? 'rgba(239, 68, 68, 0.06)' 
         : 'rgba(246, 254, 255, 0.64)';
       ctx.lineWidth = 1;
@@ -94,23 +88,7 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
         }
       }
 
-      // 4. Sparse white-cyan energy points — luminous, not noisy.
-      ctx.fillStyle = systemState === 'ERROR' 
-        ? 'rgba(255, 91, 117, 0.3)' 
-        : 'rgba(246, 254, 255, 0.95)';
-      ctx.shadowBlur = systemState === 'ERROR' ? 0 : 10;
-      ctx.shadowColor = 'rgba(30, 175, 236, 0.50)';
-      for (let i = 0; i < 8; i++) {
-        const px = (Math.sin(time * 0.4 + i * 1.5) * 0.45 + 0.5) * w;
-        const py = (Math.cos(time * 0.3 + i * 2.1) * 0.45 + 0.5) * h;
-        const pr = 1.0 + (Math.sin(time + i) * 0.4);
-        ctx.beginPath();
-        ctx.arc(px, py, pr, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.shadowBlur = 0;
-
-      // 5. Frosted edge lighting preserves contrast around the illuminated Core.
+      // 4. Frosted edge lighting preserves contrast around the illuminated Core.
       const vignette = ctx.createRadialGradient(
         w / 2, h / 2, h * 0.35,
         w / 2, h / 2, Math.max(w, h) * 0.75
@@ -119,27 +97,44 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
       vignette.addColorStop(1, 'rgba(223, 243, 255, 0.44)');
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, w, h);
-
-      if (active) animationId = requestAnimationFrame(draw);
     };
-
-    const onResize = () => {
-      resize();
-      if (!active) draw();
-    };
-    window.addEventListener('resize', onResize);
+    window.addEventListener('resize', draw);
     draw();
+    return () => window.removeEventListener('resize', draw);
+  }, [error]);
 
-    return () => {
-      window.removeEventListener('resize', onResize);
-      cancelAnimationFrame(animationId);
-    };
-  }, [active, systemState, themeColor]);
+  // Animate only the small light sprites. Compositor keyframes preserve the
+  // original independent paths without painting a full-screen canvas per frame.
+  useEffect(() => {
+    if (!lights.current) return;
+    const period = 2*Math.PI / .009 * 1000;
+    const animations = Array.from(lights.current.children, (light, i) => {
+      const path = Array.from({ length: 241 }, (_, step) => {
+        const time = step * 20*Math.PI / 240;
+        const x = 50 + 45*Math.sin(time*.4 + i*1.5);
+        const y = 50 + 45*Math.cos(time*.3 + i*2.1);
+        const size = 1 + .4*Math.sin(time + i);
+        return { transform: `translate3d(${x}vw,${y}vh,0) scale(${size})` };
+      });
+      return light.animate(path, { duration: period, iterations: Infinity });
+    });
+    return () => animations.forEach(animation => animation.cancel());
+  }, []);
 
-  return (
-    <canvas 
-      ref={canvasRef} 
-      className="absolute inset-0 pointer-events-none"
-    />
-  );
+  useEffect(() => {
+    lights.current?.getAnimations({ subtree: true }).forEach(animation => {
+      if (active) animation.play();
+      else animation.pause();
+    });
+  }, [active]);
+
+  return <>
+    <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
+    <div ref={lights} aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
+      {Array.from({ length: 8 }, (_, i) => (
+        <span key={i} className="absolute left-0 top-0 h-0.5 w-0.5 rounded-full"
+          style={{ background: error ? '#ff5b754d' : '#f6fefff2', boxShadow: error ? 'none' : '0 0 10px #1eafec80' }} />
+      ))}
+    </div>
+  </>;
 }

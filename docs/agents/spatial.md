@@ -10,7 +10,15 @@ Follow the live input path in `src/` in this order.
    The center sphere uses the connected particle geometry, filament shaders and camera-facing light in `src/orbit/coreSignal.ts`. `HologramCore.tsx` supplies the audio envelope, smoothed assistant states and spatial fade. Its 4.8-second idle breath drives both the Core scale and the outward light pulse. Keep the cycle continuous across state changes and still under reduced motion. Check `e2e/ice-blue-workstation.spec.ts` for rendered color coverage. The four navigation models use a separate shader in `src/orbit/orbModel.ts`.
 4. For scripted motion start at `src/theatre/TheatrePresentationController.ts` and the molecule, V12 and orb bridges. Check cancellation on context change. For unexpected pauses inspect `animateWorkspace` and `WorkspaceAnimation` in App before changing frame timing.
 
-Manual regression sequence: open a model, select a part, move and release, briefly obscure the hand, then return. Expect a stable view, preserved selection and no jump or unintended command. Repeat with camera disabled and pointer controls. Test reduced motion and leaving a presentation. These checks need real input beyond shell tests.
+### Dashboard rendering
+
+When a moon menu finishes zooming and hand tracking is off, `WorkspaceAnimation` stops requesting frames. Returning to the Core, resizing and loading models wake the canvas. Pausing the orbit alone keeps the Core breathing. `Background.tsx` paints its grid and gradients on resize and error state changes, with separate animated lights.
+
+`OrbitScene.tsx` keeps visited models until unmount. In Sculta exports keep the glass mesh a unit sphere with transforms on its node. The runtime replaces it with a lower resolution sphere and keeps the original symbol geometry. The settled moons test in `e2e/launchpad-layout.spec.ts` checks WebGL submissions, return to motion and repeat model requests.
+
+### Manual regression
+
+Open a model, select a part, move and release, briefly obscure the hand, then return. Expect a stable view, preserved selection and no jump or unintended command. Repeat with camera disabled and pointer controls. Test reduced motion and leaving a presentation. These checks need real input beyond shell tests.
 
 ## Models
 
