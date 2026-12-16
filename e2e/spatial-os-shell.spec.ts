@@ -65,6 +65,20 @@ test('command dock exposes meaningful names for its primary controls', async ({ 
 });
 
 
+test('Quark opens its command composer and quick actions launch real Workstation tools', async ({ page }) => {
+  await page.goto('/?mode=workstation');
+
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  const quark = page.getByRole('region', { name: 'Quark commands' });
+  await expect(quark).toBeVisible();
+  const composer = quark.getByRole('textbox', { name: 'Ask ADVIS' });
+  await expect(composer).toBeFocused();
+
+  await quark.getByRole('button', { name: 'Open molecular library' }).click();
+  await expect(page.getByRole('dialog', { name: /molecular library/i })).toBeVisible();
+});
+
+
 test('Learning Studio opens the existing interactive lessons module', async ({ page }) => {
   await page.goto('/?mode=workstation');
   await page.getByRole('button', { name: 'Learning Studio' }).click();

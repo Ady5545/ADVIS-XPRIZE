@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { Mic, MicOff, Send, Paperclip, Settings, X } from 'lucide-react';
 import { SystemState } from './App';
 import { AudioSpectrumBar } from './AudioSpectrumBar';
@@ -21,36 +21,6 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
   const [input, setInput] = useState('');
   const [attachedFile, setAttachedFile] = useState<{name: string, content: string, isImage?: boolean, mimeType?: string} | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const textInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if ((systemState === 'ONLINE' || systemState === 'SPEAKING' || systemState === 'LISTENING') && textInputRef.current) {
-      setTimeout(() => {
-        textInputRef.current?.focus();
-      }, 10);
-    }
-  }, [systemState]);
-
-  useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        if (e.target !== textInputRef.current) {
-          return;
-        }
-      }
-
-      if (e.key === '/' || (e.key === 'Enter' && e.target !== textInputRef.current)) {
-        if (e.key === '/') {
-          e.preventDefault();
-        }
-        textInputRef.current?.focus();
-      }
-    };
-
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
-
   const handleSend = () => {
     let finalMessage = input.trim();
     if (finalMessage || attachedFile) {
@@ -100,7 +70,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
   };
 
   return (
-    <div className="absolute bottom-2 sm:bottom-4 lg:bottom-7 left-1/2 -translate-x-1/2 w-full max-w-3xl px-3 sm:px-4 pointer-events-auto flex flex-col gap-2 z-20">
+    <div className="w-full min-w-0 pointer-events-auto flex flex-col gap-2">
       {voiceError && (
         <div role="status" className="advis-dock-voice-error self-end max-w-full">
           {voiceError}
@@ -135,10 +105,9 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
           
           <input
             type="text"
-            ref={textInputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && handleSend()}
             aria-label="Ask ADVIS" placeholder="Ask ADVIS to explore, explain, or investigate…"
             className="min-w-0 flex-1 bg-transparent border-none outline-none advis-command-input text-slate-800 placeholder-slate-400 text-sm font-mono font-medium"
             disabled={systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING'}

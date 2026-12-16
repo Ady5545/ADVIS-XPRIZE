@@ -9,6 +9,7 @@ import { getCanonicalMoleculeName } from './scientific/ScientificCatalog';
 
 import * as THREE from 'three';
 import { HologramCore } from './HologramCore';
+import { WorkstationQuark } from './companion/WorkstationQuark';
 import { InputArea } from './InputArea';
 import { Sidebar, menuItems } from './Sidebar';
 import { Background } from './Background';
@@ -2173,6 +2174,17 @@ function AppContent() {
   const animateWorkspace = (currentView === 'home' || currentView === 'compare')
     && !showInnovationLab && (!showLessonRunner || inspectingLessonModel);
   const shouldReduceMotion = useReducedMotion();
+  const inspectFromLaunchpad = (objectId: string) => {
+    closeMolecularWorkspace();
+    setActiveLearningSession(null);
+    setCurrentSpatialObject(objectId);
+    changeSpatialMode('INSPECTION');
+  };
+  const quarkStatus = ({
+    LISTENING: 'Listening', THINKING: 'Thinking', SEARCHING: 'Searching',
+    ANALYZING: 'Analyzing', SPEAKING: 'Speaking', OFFLINE: 'Offline',
+    CONNECTING: 'Connecting', BOOTING: 'Starting', ERROR: 'Error',
+  } as Partial<Record<SystemState, string>>)[systemState] ?? 'Idle';
   const isSpatial = !!currentSpatialObject || !!activeLearningSession || (sessionMolecule.isSessionActive && !!sessionMolecule.molecule);
   const [environmentTransition, setEnvironmentTransition] = useState<'enter' | 'exit' | null>(null);
   const previousSpatialRef = useRef(isSpatial);
@@ -2414,19 +2426,27 @@ function AppContent() {
                 onSelectMolecule={(formulaOrKey) => {
                   void openChemistryStructure(formulaOrKey);
                 }}
-                onSelectSpatialObject={(objectId) => {
-                  closeMolecularWorkspace();
-                  setActiveLearningSession(null);
-                  setCurrentSpatialObject(objectId);
-                  changeSpatialMode('INSPECTION');
-                }}
+                onSelectSpatialObject={inspectFromLaunchpad}
               />
             </div>
           )}
         </div>
       </div>
       
-      <div className={`absolute bottom-0 left-0 right-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'transform translate-y-full opacity-0 pointer-events-none' : 'transform translate-y-0 opacity-100 pointer-events-auto'}`}>
+      <div hidden={isSpatial}>
+        <WorkstationQuark status={quarkStatus} micArmed={micEnabled} shortcuts={[
+          { label: 'Browse engineering systems', run: () => setCurrentView('engineering') },
+          { label: 'Open molecular library', run: () => setCurrentView('molecules') },
+          { label: 'Open Learning Studio', run: () => setCurrentView('lessons') },
+          { label: 'Load a V8 engine', run: () => inspectFromLaunchpad('v8_engine') },
+        ]}>
+          {messages.length > 0 && (
+            <div className="workstation-quark-transcript" tabIndex={0} aria-label="Recent conversation" role="region">
+              {messages.slice(-6).map((message, index) => (
+                <p key={index}><strong>{message.role === 'user' ? 'You' : 'ADVIS'}:</strong> {message.content}</p>
+              ))}
+            </div>
+          )}
         <InputArea 
           onSend={handleSendMessage} 
           systemState={systemState}
@@ -2440,6 +2460,7 @@ function AppContent() {
           onToggleMic={toggleWakeWord}
           voiceError={isSpatial ? null : voiceError}
         />
+        </WorkstationQuark>
       </div>
     </div>
 

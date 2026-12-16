@@ -230,7 +230,7 @@ export function ScientificLaunchpad({
       )}
 
       <p className="advis-launchpad-footer">
-        You can also ask ADVIS using the command dock below.
+        Open Quark to ask a question or send a command.
       </p>
     </section>
   );
