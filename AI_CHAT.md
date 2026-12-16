@@ -1240,3 +1240,7 @@ Review the working design and draft language before adoption. WebKit, physical d
   5. **Finish**: name an authored learning strategy, add a brief Young Quark celebration with reduced-motion support, and retain the off-screen activity and replay.
 - **Verification for `7d301e0`:** TypeScript, authored Junior content/storage checks, and production Vite build passed. Fourteen focused Chromium tests passed against the final production assets, including the three native/denied/unsupported fullscreen cases, keyboard pairing and Story retry, 360px entry, resume, and concealed teacher notes. The separate earlier redesign verified warmed offline use on both base paths; that is not cold-offline support.
 - **Open evidence:** this is the existing Grade 1 English prototype, not independent educator validation or a classroom-readiness claim. No physical Mac/iPad or full hosted CI sign-off is claimed for this pass.
+
+## 2026-12-10 · Junior offline cache diagnosis (documentation only; archived 2026-12-16)
+
+A fresh Junior-only visit on baseline `afe537f` fetched the 22,225,005-byte adult CAD engine; a clean worker-blocked control did not. Warmed Junior resumed offline. [Measurements, fixture limits and migration gates](docs/junior/OFFLINE_CACHE_HANDOFF.md). No runtime change. This is historical evidence, not a claim about current main.

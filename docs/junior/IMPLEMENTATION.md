@@ -30,3 +30,5 @@ On `feat/junior-count-with-me`, the Watch step starts at zero. Each explicit cou
 ## Teacher preparation
 
 Start with the [Grade 1 teacher starter kit](TEACHER_STARTER_KIT.md) for classroom setup, all ten activity cards, no-device alternatives, and educator-review gates.
+
+See the [Junior offline cache handoff](OFFLINE_CACHE_HANDOFF.md) for historical measurements of background downloads and the proposed compatibility gates. The handoff did not change cache behavior; remeasure current main before applying its proposal.
