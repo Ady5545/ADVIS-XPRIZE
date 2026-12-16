@@ -20,6 +20,13 @@ const motor = getLocalKnowledgeReply("Explain how an electric motor works.");
 assert.ok(motor);
 assert.equal(motor.category, "engineering");
 
+const v12 = getLocalKnowledgeReply("What all can the V12 engine do?");
+assert.equal(v12.title, "ADVIS V12 engine workspace");
+assert.match(v12.reply, /kinematic cycle/);
+
+const v8 = getLocalKnowledgeReply("How does the V8 engine work?");
+assert.equal(v8.title, "ADVIS V8 engine workspace");
+
 assert.equal(getLocalKnowledgeReply("Display water"), null);
 assert.equal(isKnowledgeQuestion("Explain Newton's second law"), true);
 assert.equal(isKnowledgeQuestion("What do you think of my project?"), false);

@@ -6,6 +6,18 @@
 
 const LOCAL_KNOWLEDGE = [
   {
+    title: "ADVIS V12 engine workspace",
+    terms: ["v12 engine", "twelve cylinder engine"],
+    category: "engineering",
+    reply: "In ADVIS, the V12 workspace lets you inspect the 3D assembly, switch between solid, glass and blueprint views, use camera presets, adjust and scrub the kinematic cycle, show labels, and isolate components. These are interactive educational model controls, not measured performance data for a particular vehicle. If you mean what a V12 engine does mechanically, its twelve cylinders convert combustion pressure into crankshaft rotation."
+  },
+  {
+    title: "ADVIS V8 engine workspace",
+    terms: ["v8 engine", "eight cylinder engine"],
+    category: "engineering",
+    reply: "In ADVIS, the V8 workspace lets you inspect the 3D assembly and its component motion, adjust RPM, scrub the crank angle, and use the available inspection controls. It is an educational visualization, not a measured performance test. Mechanically, a V8 uses eight cylinders to turn combustion pressure into crankshaft rotation."
+  },
+  {
     title: "Water (H2O)",
     terms: ["water molecule", "h2o", "water is bent", "bent water"],
     category: "chemistry",
@@ -209,7 +221,7 @@ function isKnowledgeQuestion(message) {
 
 function getLocalKnowledgeReply(message) {
   if (!isKnowledgeQuestion(message)) return null;
-  const text = " " + normalize(message) + " ";
+  const text = " " + normalize(message).replace(/[.!]+$/, "") + " ";
   const ranked = LOCAL_KNOWLEDGE
     .map((entry) => ({
       entry,

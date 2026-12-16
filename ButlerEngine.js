@@ -618,7 +618,7 @@ async function processButlerTurn(params) {
   }
 
   // Step 4: Handle "let's work on the engine" / Engineering Switch
-  if (lowerMessage.match(/(let's|lets|switch to|work on|open).*(engine|v12|3d model)/i)) {
+  if (/^(?:let's|lets|switch to|work on|open)\b.*\b(engine|v12|3d model)\b/i.test(lowerMessage)) {
     const targetObj = resolvedRef.resolvedTarget || "v12_engine";
     return {
       reply: "Displaying the V12 engine model in Engineering workspace.",
@@ -789,7 +789,7 @@ async function processButlerTurn(params) {
 
   // Unmatched factual questions use live retrieval as a no-Gemini fallback.
   // Creative, opinion, project-planning, and deeper synthesis requests can still use Gemini.
-  if (!image && shouldUseWeb) {
+  if (!image && shouldUseWeb && !geminiIsConfigured) {
     const searchResult = await searchWeb(message);
     return {
       reply: formatWebSearchReply(message, searchResult),
