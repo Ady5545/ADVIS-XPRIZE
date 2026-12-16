@@ -117,7 +117,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
       )}
       <div className="relative group">
         <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500/20 via-cyan-400/10 to-cyan-500/20 rounded-xl blur opacity-50 group-hover:opacity-75 transition duration-500"></div>
-        <div className="relative flex items-center gap-2 bg-white/88 backdrop-blur-2xl border border-blue-100 rounded-2xl p-2 shadow-[0_18px_55px_rgba(45,87,147,0.14)]">
+        <div className="advis-command-shell relative flex items-center gap-2 bg-white/88 backdrop-blur-2xl border border-blue-100 rounded-2xl p-2 shadow-[0_18px_55px_rgba(45,87,147,0.14)]">
           
           <button type="button" aria-label="Attach a file" title="Attach a file"
             onClick={() => fileInputRef.current?.click()}
@@ -140,7 +140,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             aria-label="Ask ADVIS" placeholder="Ask ADVIS to explore, explain, or investigate…"
-            className="min-w-0 flex-1 bg-transparent border-none outline-none text-slate-800 placeholder-slate-400 tracking-wider text-sm font-mono"
+            className="min-w-0 flex-1 bg-transparent border-none outline-none advis-command-input text-slate-800 placeholder-slate-400 text-sm font-mono font-medium"
             disabled={systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING'}
           />
           
@@ -154,7 +154,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
             <button type="button" aria-label={micEnabled ? 'Turn off ADVIS wake word' : 'Turn on ADVIS wake word'} title={micEnabled ? 'Wake Word ON — click to turn microphone off' : 'Wake Word OFF — click to enable microphone'} aria-pressed={!!micEnabled}
               onClick={onToggleMic}
               className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-xl border transition-all duration-300 ${
-                micEnabled ? 'border-rose-500/40 bg-rose-950/50 text-rose-300' : 'border-transparent text-slate-400 hover:border-rose-500/30 hover:bg-rose-950/30 hover:text-rose-200'
+                micEnabled ? 'border-cyan-300 bg-cyan-500/20 text-blue-700' : 'border-transparent text-slate-400 hover:border-cyan-300 hover:bg-blue-50 hover:text-blue-700'
               }`}
             >
               {micEnabled ? <Mic size={20} className={systemState === 'LISTENING' ? 'animate-pulse' : ''} /> : <MicOff size={20} />}
@@ -164,7 +164,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
           <button type="button" aria-label="Send command" title="Send command"
             onClick={handleSend}
             disabled={(!input.trim() && !attachedFile) || systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING'}
-            className="flex h-10 w-10 shrink-0 items-center justify-center bg-blue-600/10 text-blue-700 rounded-xl hover:bg-blue-600/15 hover:shadow-[0_6px_18px_rgba(40,100,232,0.16)] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            className="advis-command-send flex h-10 w-10 shrink-0 items-center justify-center bg-blue-600/10 text-blue-700 rounded-xl hover:bg-blue-600/15 hover:shadow-[0_6px_18px_rgba(40,100,232,0.16)] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Send size={20} />
           </button>
@@ -175,9 +175,9 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
       <AudioSpectrumBar audioLevel={audioLevel} systemState={systemState} />
             <div className="flex justify-between items-center mt-2 px-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-[10px] font-mono tracking-widest">
-          <div className="flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
-             {systemState === 'ONLINE' && <><div className={`w-1.5 h-1.5 rounded-full ${micEnabled ? 'bg-rose-400 animate-pulse' : 'bg-slate-500'}`}></div><span className="text-slate-300">{micEnabled ? 'WAKE WORD ARMED' : 'MIC OFF'}</span></>}
-             {systemState === 'LISTENING' && <><div className="w-1.5 h-1.5 rounded-full bg-rose-400 shadow-[0_0_8px_rgba(226,2,70,0.45)] animate-pulse"></div><span className="text-rose-200 font-bold">SAY COMMAND...</span></>}
+          <div className="advis-dock-chip flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
+             {systemState === 'ONLINE' && <><div className={`w-1.5 h-1.5 rounded-full ${micEnabled ? 'bg-cyan-400 animate-pulse' : 'bg-slate-500'}`}></div><span className="text-slate-300">{micEnabled ? 'WAKE WORD ARMED' : 'MIC OFF'}</span></>}
+             {systemState === 'LISTENING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(0,125,166,0.45)] animate-pulse"></div><span className="text-blue-700 font-bold">SAY COMMAND...</span></>}
              {systemState === 'THINKING' && <><div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-bounce"></div><span className="text-amber-700">PROCESSING...</span></>}
              {systemState === 'SEARCHING' && <><div className="w-1.5 h-1.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)] animate-pulse"></div><span className="text-blue-700 font-bold">SEARCHING...</span></>}
              {systemState === 'ANALYZING' && <><div className="w-1.5 h-1.5 rounded-full bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.8)] animate-pulse"></div><span className="text-purple-400 font-bold">ANALYZING VISUAL DATA...</span></>}
@@ -187,7 +187,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
              {systemState === 'CONNECTING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-800"></div><span className="text-cyan-800">CONNECTING...</span></>}
           </div>
           {handTracking && handTracking.state !== 'OFF' && (
-            <div className="flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
+            <div className="advis-dock-chip flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
               {handTracking.state === 'SEARCHING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-600 animate-pulse"></div><span className="text-cyan-600">VISION: SEARCHING</span></>}
               {handTracking.state === 'TRACKING' && (
                 <>
@@ -204,7 +204,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
 
         <button type="button" aria-label="Open settings" title="Open settings"
           onClick={() => setView('settings')}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-700"
+          className="advis-dock-settings flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-700"
         >
           <Settings size={16} />
         </button>

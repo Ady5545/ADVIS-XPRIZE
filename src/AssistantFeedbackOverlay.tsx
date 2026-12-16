@@ -20,13 +20,13 @@ export function SpeechCaptionOverlay({ text, isSpeaking, isSpatial }: { text: st
       aria-label="ADVIS spoken response"
       className={`fixed ${isSpatial ? 'bottom-5' : 'bottom-28'} left-1/2 z-[76] w-[min(760px,calc(100vw-2rem))] -translate-x-1/2 pointer-events-none`}
     >
-      <div className="overflow-hidden rounded-xl border border-cyan-400/25 bg-[#07111e]/95 px-4 py-3 shadow-[0_12px_42px_rgba(0,0,0,0.42)] backdrop-blur-xl">
+      <div className="overflow-hidden rounded-xl border border-cyan-400/25 bg-[var(--advis-surface)] px-4 py-3 shadow-[0_12px_42px_rgba(35,91,133,0.16)] backdrop-blur-xl">
         <div className="mb-1.5 flex items-center gap-2 font-mono text-[9px] font-bold tracking-[0.2em] text-cyan-300">
           <Volume2 size={13} className={isSpeaking ? 'animate-pulse' : ''} />
           <span>{isSpeaking ? 'A.D.V.I.S. // LIVE VOICE OUTPUT' : 'A.D.V.I.S. // RESPONSE'}</span>
           {isSpeaking && <span className="ml-auto inline-flex items-center gap-1.5 text-[8px] text-cyan-200/70"><span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-pulse" /> SPEAKING</span>}
         </div>
-        <p className="max-h-28 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-slate-100 [scrollbar-width:thin]">
+        <p className="max-h-28 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-slate-800 [scrollbar-width:thin]">
           {text}
         </p>
       </div>
@@ -44,7 +44,7 @@ export function ChemistryRequestIndicator({ notice, onDismiss }: { notice: Chemi
         ? Info
         : AlertTriangle;
   const tone = isError
-    ? 'border-rose-400/35 text-rose-200'
+    ? 'border-red-300 text-red-700'
     : notice.status === 'READY'
       ? 'border-emerald-400/30 text-emerald-200'
       : notice.status === 'FALLBACK'
@@ -63,7 +63,7 @@ export function ChemistryRequestIndicator({ notice, onDismiss }: { notice: Chemi
       role={isError ? 'alert' : 'status'}
       aria-live={isError ? 'assertive' : 'polite'}
       aria-atomic="true"
-      className={`fixed left-4 top-24 z-[78] w-[min(390px,calc(100vw-2rem))] rounded-xl border bg-[#07111e]/95 p-3.5 text-slate-100 shadow-[0_12px_42px_rgba(0,0,0,0.38)] backdrop-blur-xl ${tone}`}
+      className={`fixed left-4 top-24 z-[78] w-[min(390px,calc(100vw-2rem))] rounded-xl border bg-[var(--advis-surface)] p-3.5 text-slate-800 shadow-[0_12px_42px_rgba(35,91,133,0.16)] backdrop-blur-xl ${tone}`}
     >
       <div className="flex items-center gap-2">
         <Icon size={15} className={notice.status === 'RESOLVING' ? 'animate-spin' : ''} />

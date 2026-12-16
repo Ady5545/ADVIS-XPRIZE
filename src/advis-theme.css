@@ -4,24 +4,34 @@
  * Tailwind utility remnants cannot reintroduce accidental light-mode panels.
  */
 :root {
-  --advis-canvas: #08090c;
-  --advis-canvas-raised: #101116;
-  --advis-surface: #14151b;
-  --advis-surface-soft: #191a21;
-  --advis-surface-raised: #20212a;
-  --advis-surface-elevated: #272832;
-  --advis-border: rgba(238, 240, 248, 0.12);
-  --advis-border-strong: rgba(226, 2, 70, 0.52);
-  --advis-text: #f3f4f7;
-  --advis-text-secondary: #c5c7d0;
-  --advis-text-muted: #9295a1;
-  --advis-red: #e20246;
-  --advis-red-bright: #ff426f;
-  --advis-red-deep: #a90035;
-  --advis-red-soft: rgba(226, 2, 70, 0.14);
-  --advis-red-softer: rgba(226, 2, 70, 0.075);
-  --advis-shadow: 0 18px 48px rgba(0, 0, 0, 0.46);
-  --advis-focus-ring: 0 0 0 3px rgba(226, 2, 70, 0.24);
+  --advis-canvas: #a9cce5;
+  --advis-canvas-raised: #edf7fc;
+  --advis-white: #ffffff;
+  --advis-glass: linear-gradient(135deg, #ffffffdf, #e2f3fcbb);
+  --advis-glass-edge: inset 0 1px 1px #ffffff, inset 0 -1px 3px #769cb83b;
+  /* A static, tiny frosted-grain tile: no overlay elements, animation or network request. */
+  --advis-frost-grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22160%22%20viewBox%3D%220%200%20160%20160%22%3E%3Cfilter%20id%3D%22fine%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.8%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D%22frost%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.065%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20type%3D%22saturate%22%20values%3D%220%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url(%23frost)%22%20opacity%3D%22.09%22%2F%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url(%23fine)%22%20opacity%3D%22.15%22%2F%3E%3C%2Fsvg%3E");
+  --advis-frost-light: linear-gradient(145deg, #ffffffed 0%, #f5fbff90 44%, #dceef870 100%);
+  --advis-depth-panel: 0 16px 38px -12px #315f8040, 0 4px 12px -3px #315f8026;
+  --advis-depth-card: 0 6px 14px -5px #38698b42, 0 1px 3px #38698b1c;
+  --advis-depth-control: 0 2px 5px #38698b24;
+  --advis-depth-inset: inset 0 2px 5px #345f8015, inset 0 -1px 0 #ffffff;
+  --advis-surface: #f5fbff;
+  --advis-surface-soft: #edf7fc;
+  --advis-surface-raised: #f9fdff;
+  --advis-surface-elevated: #ffffff;
+  --advis-border: #ffffff;
+  --advis-border-strong: rgba(0, 125, 166, 0.52);
+  --advis-text: #102436;
+  --advis-text-secondary: #223e50;
+  --advis-text-muted: #2e4a5d;
+  --advis-red: #006e92;
+  --advis-red-bright: #00607f;
+  --advis-red-deep: #005674;
+  --advis-red-soft: rgba(0, 125, 166, 0.14);
+  --advis-red-softer: rgba(0, 125, 166, 0.075);
+  --advis-shadow: var(--advis-depth-panel);
+  --advis-focus-ring: 0 0 0 3px rgba(0, 125, 166, 0.24);
   --advis-success-surface: rgba(16, 185, 129, 0.13);
   --advis-warning-surface: rgba(245, 158, 11, 0.13);
   --advis-danger-surface: rgba(239, 68, 68, 0.14);
@@ -30,9 +40,9 @@
 /* Reusable primitives for new and refactored screens. */
 .advis-panel {
   color: var(--advis-text);
-  background: linear-gradient(145deg, rgba(29, 30, 38, 0.97), rgba(17, 18, 23, 0.97));
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(237, 247, 252, 0.94));
   border: 1px solid var(--advis-border);
-  box-shadow: var(--advis-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  box-shadow: var(--advis-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.65);
   border-radius: 1rem;
 }
 
@@ -68,14 +78,14 @@
   color: #fff;
   background: var(--advis-red);
   border-color: var(--advis-red);
-  box-shadow: 0 7px 20px rgba(226, 2, 70, 0.2);
+  box-shadow: 0 7px 20px rgba(0, 125, 166, 0.2);
 }
 
 .advis-button-primary:hover:not(:disabled) {
   color: #fff;
   background: var(--advis-red-bright);
   border-color: var(--advis-red-bright);
-  box-shadow: 0 9px 24px rgba(226, 2, 70, 0.27);
+  box-shadow: 0 9px 24px rgba(0, 125, 166, 0.27);
 }
 
 .advis-button-secondary {
@@ -118,11 +128,11 @@
   box-shadow: var(--advis-focus-ring);
 }
 
-.advis-status-success { color: #7ee7bd; background: var(--advis-success-surface); border-color: rgba(16, 185, 129, 0.3); }
-.advis-status-warning { color: #f6d28a; background: var(--advis-warning-surface); border-color: rgba(245, 158, 11, 0.3); }
-.advis-status-danger { color: #ff9aa8; background: var(--advis-danger-surface); border-color: rgba(239, 68, 68, 0.32); }
+.advis-status-success { color: #09654c; background: var(--advis-success-surface); border-color: rgba(16, 185, 129, 0.3); }
+.advis-status-warning { color: #82500a; background: var(--advis-warning-surface); border-color: rgba(245, 158, 11, 0.3); }
+.advis-status-danger { color: #a7203b; background: var(--advis-danger-surface); border-color: rgba(239, 68, 68, 0.32); }
 
-/* Legacy light surfaces: all opacity variants resolve to the same dark tiers. */
+/* Legacy light surfaces: all opacity variants resolve to the same ice-blue tiers. */
 :where(
   [class~="bg-white"], [class~="bg-white/20"], [class~="bg-white/35"],
   [class~="bg-white/50"], [class~="bg-white/58"], [class~="bg-white/60"],
@@ -193,7 +203,7 @@
   background-color: rgba(168, 85, 247, 0.14) !important;
 }
 
-/* Neutral and accent typography: no black-on-light remnants in dark workspaces. */
+/* Neutral and accent typography: no black-on-light remnants in light workspaces. */
 :where([class~="text-black"], [class~="text-slate-950"], [class~="text-slate-900"], [class~="text-slate-800"]) {
   color: var(--advis-text) !important;
 }
@@ -228,7 +238,7 @@
   [class~="border-indigo-300/90"], [class~="border-sky-200/15"],
   [class~="border-l-cyan-400"]
 ) {
-  border-color: rgba(226, 2, 70, 0.3) !important;
+  border-color: rgba(0, 125, 166, 0.3) !important;
 }
 :where([class~="border-rose-400"], [class~="border-rose-500"]) {
   border-color: var(--advis-red-bright) !important;
@@ -252,7 +262,7 @@
   color: var(--advis-red-bright) !important;
 }
 
-/* Form controls share one dark treatment, regardless of the screen they appear on. */
+/* Form controls share one light treatment, regardless of the screen they appear on. */
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select) {
   color: var(--advis-text) !important;
   background-color: var(--advis-canvas-raised) !important;
@@ -296,12 +306,12 @@ input::placeholder, textarea::placeholder {
 
 /* Consistent, quiet scrollbars across the entire application. */
 :where(*) {
-  scrollbar-color: rgba(226, 2, 70, 0.48) rgba(255, 255, 255, 0.045);
+  scrollbar-color: rgba(0, 125, 166, 0.48) rgba(255, 255, 255, 0.045);
   scrollbar-width: thin;
 }
 *::-webkit-scrollbar { width: 6px; height: 6px; }
 *::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.045); }
-*::-webkit-scrollbar-thumb { background: rgba(226, 2, 70, 0.42); border-radius: 999px; }
+*::-webkit-scrollbar-thumb { background: rgba(0, 125, 166, 0.42); border-radius: 999px; }
 *::-webkit-scrollbar-thumb:hover { background: var(--advis-red-bright); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -318,33 +328,33 @@ input::placeholder, textarea::placeholder {
   border-color: var(--advis-border) !important;
 }
 :where([class~="bg-red-500"]) {
-  background-color: var(--advis-red) !important;
+  background-color: #b4233d !important;
   color: #fff !important;
-  border-color: var(--advis-red) !important;
+  border-color: #b4233d !important;
 }
 :where([class~="bg-orange-400"]) {
   background-color: rgba(245, 158, 11, 0.16) !important;
-  color: #f6d28a !important;
+  color: #82500a !important;
 }
 :where([class~="bg-purple-400"]) {
   background-color: rgba(168, 85, 247, 0.15) !important;
-  color: #e5c5ff !important;
+  color: #65349a !important;
 }
 :where([class~="bg-slate-400"], [class~="bg-slate-500"]) {
   background-color: var(--advis-surface-raised) !important;
   color: var(--advis-text-secondary) !important;
 }
 :where([class~="text-amber-800"], [class~="text-amber-700"]) {
-  color: #f6d28a !important;
+  color: #82500a !important;
 }
 :where([class~="text-emerald-600"], [class~="text-emerald-500"]) {
-  color: #7ee7bd !important;
+  color: #09654c !important;
 }
 :where([class~="text-red-900"], [class~="text-red-500"], [class~="text-red-400"]) {
-  color: #ff9aa8 !important;
+  color: #a7203b !important;
 }
 :where([class~="text-orange-400"]) {
-  color: #f6bd70 !important;
+  color: #85470c !important;
 }
 :where([class~="border-amber-300"], [class~="border-amber-400"]) {
   border-color: rgba(245, 158, 11, 0.38) !important;
@@ -368,9 +378,9 @@ input::placeholder, textarea::placeholder {
 :where([class^="bg-blue-"], [class*=" bg-blue-"], [class^="bg-indigo-"], [class*=" bg-indigo-"], [class^="bg-cyan-"], [class*=" bg-cyan-"]) {
   background-color: var(--advis-red-soft) !important;
   color: var(--advis-red-bright) !important;
-  border-color: rgba(226, 2, 70, 0.34) !important;
+  border-color: rgba(0, 125, 166, 0.34) !important;
 }
-:where([class^="bg-blue-500"], [class*=" bg-blue-500"], [class^="bg-blue-600"], [class*=" bg-blue-600"], [class^="bg-cyan-400"], [class*=" bg-cyan-400"], [class^="bg-cyan-500"], [class*=" bg-cyan-500"], [class^="bg-cyan-600"], [class*=" bg-cyan-600"]) {
+:where([class~="bg-blue-500"], [class~="bg-blue-600"], [class~="bg-cyan-400"], [class~="bg-cyan-500"], [class~="bg-cyan-600"]) {
   background-color: var(--advis-red) !important;
   color: #fff !important;
   border-color: var(--advis-red) !important;
@@ -385,14 +395,14 @@ input::placeholder, textarea::placeholder {
   border-color: var(--advis-red) !important;
 }
 :where([class^="from-cyan-500/20"], [class*=" from-cyan-500/20"]) {
-  --tw-gradient-from: rgba(226, 2, 70, 0.2) !important;
-  --tw-gradient-to: rgba(226, 2, 70, 0) !important;
+  --tw-gradient-from: rgba(0, 125, 166, 0.2) !important;
+  --tw-gradient-to: rgba(0, 125, 166, 0) !important;
 }
 :where([class^="via-cyan-400/10"], [class*=" via-cyan-400/10"]) {
-  --tw-gradient-via: rgba(226, 2, 70, 0.1) !important;
+  --tw-gradient-via: rgba(0, 125, 166, 0.1) !important;
 }
 :where([class^="to-cyan-500/20"], [class*=" to-cyan-500/20"]) {
-  --tw-gradient-to: rgba(226, 2, 70, 0.2) !important;
+  --tw-gradient-to: rgba(0, 125, 166, 0.2) !important;
 }
 
 
@@ -408,15 +418,15 @@ input::placeholder, textarea::placeholder {
 
 /* Unstyled/native buttons should stay transparent, never fall back to a browser light button. */
 button {
-  color-scheme: dark;
+  color-scheme: light;
 }
-button:not([class*="bg-"]):not([style*="background"]) {
+button:not([class*="bg-"]):not([style*="background"]):not(.advis-button):not(.advis-icon-button):not(.advis-launchpad-card):not(.advis-launchpad-quick-toggle):not(.advis-nav-link) {
   color: var(--advis-text) !important;
   background-color: transparent !important;
 }
 
 
-/* Home explorer: stable columns and shared dark-surface controls. */
+/* Home explorer: stable columns and shared frosted-surface controls. */
 .advis-launchpad {
   --explorer-gap: 0.5rem;
   --explorer-radius: 1rem;
@@ -429,7 +439,7 @@ button:not([class*="bg-"]):not([style*="background"]) {
   padding: 1rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: color-mix(in srgb, var(--advis-canvas-raised) 94%, transparent);
+  background: color-mix(in srgb, var(--advis-surface) 74%, transparent);
   scrollbar-gutter: stable;
 }
 .advis-launchpad > * { flex: 0 0 auto; }
@@ -471,9 +481,9 @@ button:not([class*="bg-"]):not([style*="background"]) {
   height: var(--explorer-icon-size);
 }
 .advis-launchpad-card-copy { display: grid; min-width: 0; gap: 0.125rem; overflow-wrap: anywhere; }
-.advis-launchpad-card-title { font-size: 0.8125rem; font-weight: 650; line-height: 1.25; }
-.advis-launchpad-card-description { color: var(--advis-text-secondary); font-size: 0.6875rem; line-height: 1.4; }
-.advis-launchpad-card-category { color: var(--advis-text-muted); font-size: 0.625rem; font-weight: 600; letter-spacing: 0.06em; line-height: 1.3; }
+.advis-launchpad-card-title { font-size: 0.8125rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.012em; }
+.advis-launchpad-card-description { color: var(--advis-text-secondary); font-size: 0.6875rem; line-height: 1.45; font-weight: 500; }
+.advis-launchpad-card-category { color: var(--advis-text-muted); font-size: 0.625rem; font-weight: 700; letter-spacing: 0.075em; line-height: 1.3; }
 .advis-launchpad-card-arrow { justify-self: end; color: var(--advis-red-bright); }
 .advis-launchpad-quick {
   border: 1px solid var(--advis-border);
@@ -496,7 +506,7 @@ button:not([class*="bg-"]):not([style*="background"]) {
   transition: color var(--advis-motion-fast) var(--advis-ease-standard), background-color var(--advis-motion-fast) var(--advis-ease-standard);
 }
 .advis-launchpad-quick-toggle:hover { color: var(--advis-red-bright); background: var(--advis-surface-soft); }
-.advis-launchpad-quick-label { color: var(--advis-text-secondary); font-size: 0.6875rem; font-weight: 400; text-align: right; }
+.advis-launchpad-quick-label { color: var(--advis-text-secondary); font-size: 0.6875rem; font-weight: 500; text-align: right; }
 .advis-launchpad-quick-items { display: flex; flex-wrap: wrap; gap: var(--explorer-gap); padding: 0 0.75rem 0.75rem; }
 .advis-launchpad-quick-item { min-height: 2.25rem; font-size: 0.6875rem; text-align: left; }
 .advis-launchpad-quick-icon { flex: none; color: var(--advis-red-bright); }
@@ -519,4 +529,86 @@ button:not([class*="bg-"]):not([style*="background"]) {
 }
 @media (prefers-reduced-motion: reduce) {
   .advis-launchpad-card, .advis-launchpad-quick-toggle { transition: none; }
+}
+
+/* Adult workstation ice-glass: existing --advis-red names are compatibility aliases for blue brand accents. */
+.advis-launchpad.advis-surface { border-color:rgba(255,255,255,.95); box-shadow:0 18px 48px #235b8526,inset 0 1px 3px #ffffffcc,0 0 22px #e8fbff66; }
+.advis-launchpad-card { background:linear-gradient(145deg,#effaffb8,#b9dced8c); border-color:#f1fbff; box-shadow:inset 0 1px 0 #fff9; }
+.advis-launchpad-card:hover,.advis-launchpad-card:focus-visible { background:#e7f7ff; border-color:#469bb7; }
+.advis-launchpad-quick { background:#f9fdffb8; }
+.advis-nav-link[aria-current="page"] { color:var(--advis-text); border-color:#f0fcff; background:linear-gradient(100deg,#a2e9f6c9,#e8f8ff90); box-shadow:inset 0 1px 0 #fff,0 0 14px #e2fbff80; }
+.advis-nav-link[aria-current="page"] svg { color:var(--advis-red); }
+/* Keep a readable ink treatment on existing pale panels, not on scientific canvases or specialist dark studios. */
+:where([class~="bg-white"],[class^="bg-white/"],[class*=" bg-white/"],.advis-panel,.advis-surface) :where([class~="text-white"],[class~="text-slate-100"],[class~="text-slate-200"]) { color:var(--advis-text) !important; }
+:where([class~="bg-blue-500"],[class~="bg-blue-600"],[class~="bg-cyan-400"],[class~="bg-cyan-500"],[class~="bg-red-500"]) :where([class~="text-white"]) { color:#fff !important; }
+:where([class~="bg-rose-950/50"],[class~="bg-rose-950/30"],[class~="bg-rose-400"]) { background-color:var(--advis-red-soft) !important; }
+:where([class~="text-rose-200"],[class~="text-rose-300"],[class~="text-rose-400"]) { color:var(--advis-red-bright) !important; }
+:where([class~="border-rose-500/40"],[class~="border-rose-500/30"],[class~="border-rose-500/20"],[class~="border-rose-200"]) { border-color:var(--advis-border-strong) !important; }
+:where([class~="hover:bg-rose-950/30"]:hover) { background-color:var(--advis-red-soft) !important; }
+
+input.advis-command-input { background:transparent !important; border-color:transparent !important; box-shadow:none !important; }
+
+/* Reference-matched frost finish: keep the layout and accessible control sizes. */
+.advis-launchpad.advis-surface { background:linear-gradient(145deg,rgba(222,243,255,.78),rgba(187,218,239,.70)); border:1px solid #f4fcff; box-shadow:0 12px 34px #30658e24,inset 0 0 9px #f4fdffbd; }
+.advis-launchpad-card { background:linear-gradient(135deg,#e9f8ff9c,#bedfee70); border-color:#edfaff; box-shadow:inset 0 1px 3px #ffffff9c; }
+.advis-launchpad-card-icon.advis-icon-surface { background:linear-gradient(135deg,#effcff,#a7dded); color:#00607f; border-color:#f2fcff; box-shadow:inset 0 1px 3px #fff9,0 3px 10px #499fc329; }
+.advis-command-shell { background:linear-gradient(100deg,#eaf9ffcf,#bddfeecc) !important; border:1px solid #f5fdff !important; box-shadow:0 6px 24px #31b7eb35,inset 0 0 8px #ffffffa0 !important; }
+.advis-command-send { background:linear-gradient(135deg,#e6fcff,#91dff1) !important; color:#00607f !important; border:1px solid #eaffff; box-shadow:0 0 12px #a7f3ff8c; }
+.advis-command-send:hover:not(:disabled) { background:#b2edf8 !important; }
+.advis-brand-orb { border-radius:50% !important; border-color:#f1fdff !important; background:radial-gradient(circle,#f5ffff 0%,#58c7ec 27%,#bcf0ff 50%,#d9f6ff 72%); box-shadow:0 0 17px #e6fcff,inset 0 0 6px #fff; }
+
+/* Snow-white material: directional light, fine frost and a three-tier depth system.
+   Background layers are painted on the surfaces themselves, never over text or canvases. */
+.advis-panel,.advis-surface {
+  background-image:var(--advis-frost-grain),var(--advis-frost-light);
+  border-color:var(--advis-white);
+  box-shadow:var(--advis-depth-panel),var(--advis-glass-edge);
+}
+.advis-launchpad.advis-surface {
+  background:var(--advis-frost-grain),var(--advis-glass);
+  border-color:var(--advis-white);
+  box-shadow:var(--advis-depth-panel),var(--advis-glass-edge);
+}
+.advis-panel-subtle,.advis-launchpad-card,.advis-launchpad-quick {
+  background-image:var(--advis-frost-grain),var(--advis-frost-light);
+  border-color:var(--advis-white);
+  box-shadow:var(--advis-depth-card),var(--advis-glass-edge);
+}
+.advis-launchpad-card { background-color:var(--advis-surface-soft); }
+.advis-launchpad-card:hover,.advis-launchpad-card:focus-visible {
+  background-color:var(--advis-surface-elevated);
+  background-image:var(--advis-frost-grain),var(--advis-frost-light);
+  border-color:#469bb7;
+  box-shadow:0 8px 18px -5px #38698b45,var(--advis-glass-edge);
+}
+.advis-launchpad-card:active { box-shadow:var(--advis-depth-inset); }
+.advis-launchpad-card-icon.advis-icon-surface,.advis-icon-button,.advis-button-secondary,.advis-dock-chip,.advis-dock-settings {
+  border-color:var(--advis-white);
+  box-shadow:var(--advis-depth-control),var(--advis-glass-edge);
+}
+.advis-launchpad-card-icon.advis-icon-surface,.advis-icon-button,.advis-button-secondary,.advis-dock-chip,.advis-dock-settings {
+  background-image:var(--advis-frost-grain),var(--advis-frost-light);
+}
+.advis-dock-settings { background-color:var(--advis-surface) !important; border:1px solid var(--advis-white); }
+.advis-command-shell {
+  background:var(--advis-frost-grain),var(--advis-glass) !important;
+  border-color:var(--advis-white) !important;
+  box-shadow:var(--advis-depth-panel),var(--advis-glass-edge) !important;
+}
+.advis-command-send { border-color:var(--advis-white); box-shadow:var(--advis-depth-control),var(--advis-glass-edge); }
+.advis-nav-link[aria-current="page"] { border-color:var(--advis-white); box-shadow:var(--advis-depth-control),var(--advis-glass-edge); }
+.advis-field:not([type="range"]):not([type="color"]) { box-shadow:var(--advis-depth-inset); }
+.advis-field:focus-visible { box-shadow:var(--advis-focus-ring) !important; }
+/* Precision typography: keep the current font families and component sizing. */
+.advis-launchpad-header h1 { color:var(--advis-text); font-weight:700; letter-spacing:-.025em; }
+.advis-launchpad-header p { color:var(--advis-text-secondary); font-weight:500; }
+.advis-launchpad-footer { font-weight:500; }
+.advis-nav-section-label { color:var(--advis-text-secondary); }
+.advis-command-input { font-weight:500; letter-spacing:.025em; }
+.advis-dock-chip { font-weight:600; font-variant-numeric:tabular-nums; }
+.advis-mobile-more-menu { background-image:var(--advis-frost-grain),var(--advis-frost-light); box-shadow:var(--advis-depth-panel),var(--advis-glass-edge); }
+.advis-panel,.advis-surface,.advis-launchpad,.advis-command-shell,.cad-reference-lab,.pattern-studio,.lesson-library { text-shadow:none; }
+
+@media (forced-colors: active) {
+  .advis-panel,.advis-surface,.advis-panel-subtle,.advis-launchpad-card,.advis-launchpad-quick,.advis-icon-button,.advis-button-secondary,.advis-dock-chip,.advis-dock-settings,.advis-command-shell { background-image:none !important; box-shadow:none !important; border-color:CanvasText !important; }
 }

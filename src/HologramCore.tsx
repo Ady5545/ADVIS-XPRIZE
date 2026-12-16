@@ -57,7 +57,7 @@ function createParticleCloud(
 // Keep the planetary outline perfectly spherical; let the shader carry the organic nebula detail.
 const PLANET_RADIUS = 1.645;
 const ATMOSPHERE_RADIUS = 1.848;
-const CORONA_RADIUS = 1.736;
+const CORONA_RADIUS = 1.94;
 
 interface EjectionCloud {
   geometry: THREE.BufferGeometry;
@@ -90,11 +90,11 @@ function createEjectionCloud(count: number): EjectionCloud {
     new THREE.Vector3(0.60, -0.56, -0.48).normalize(),
   ];
   const palette = [
-    new THREE.Color('#ff70b5'),
+    new THREE.Color('#66c7ff'),
     new THREE.Color('#58baff'),
-    new THREE.Color('#ffe7f3'),
+    new THREE.Color('#edfaff'),
     new THREE.Color('#7c8dff'),
-    new THREE.Color('#ff9ac9'),
+    new THREE.Color('#b6efff'),
   ];
 
   for (let i = 0; i < count; i++) {
@@ -150,12 +150,12 @@ function createGasPlumeGeometry(count: number): THREE.BufferGeometry {
   const drifts = new Float32Array(vertexCount * 3);
   const indices: number[] = [];
   const palette = [
-    new THREE.Color('#ff70b5'), new THREE.Color('#6bc9ff'),
-    new THREE.Color('#ffe4f2'), new THREE.Color('#ff4f92'),
-    new THREE.Color('#75b5ff'), new THREE.Color('#f5c8ff'),
-    new THREE.Color('#ff91c8'), new THREE.Color('#8e9cff'),
-    new THREE.Color('#fff0f7'), new THREE.Color('#4fbaff'),
-    new THREE.Color('#ff7db6'), new THREE.Color('#c6b3ff'),
+    new THREE.Color('#66c7ff'), new THREE.Color('#6bc9ff'),
+    new THREE.Color('#e2f7ff'), new THREE.Color('#40d5ed'),
+    new THREE.Color('#75b5ff'), new THREE.Color('#b3cfff'),
+    new THREE.Color('#8bdeff'), new THREE.Color('#8e9cff'),
+    new THREE.Color('#f4fcff'), new THREE.Color('#4fbaff'),
+    new THREE.Color('#73d7f3'), new THREE.Color('#c6b3ff'),
   ];
 
   // Thin sheets skim around the spherical body, then gradually peel into space.
@@ -439,7 +439,7 @@ export function HologramCore({
   bass = 0,
   treble = 0,
   hologramIntensity = 1,
-  themeColor: _themeColor = '#e20246',
+  themeColor: _themeColor = '#006e92',
   handTracking: _handTracking,
   isSpatial = false,
   isHome = false
@@ -517,13 +517,13 @@ export function HologramCore({
     { radius: 2.68, tube: 0.006, rotation: [0.92, -0.35, 0.52] as [number, number, number], opacity: 0.18 },
   ], []);
 
-  // The UI stays industrial red/black; the Core follows the reference's rose, blue, cyan and warm-star palette.
+  // Ice-blue nebula pigments with cyan and white highlights; preserve the procedural cloud field.
   const colors = useMemo(() => ({
-    core: new THREE.Color('#08091f'),
+    core: new THREE.Color('#08234f'),
     technical: new THREE.Color('#429eff'),
-    plasma: new THREE.Color('#ff477f'),
-    hot: new THREE.Color('#fff0f5'),
-    warm: new THREE.Color('#f2bd83'),
+    plasma: new THREE.Color('#38d4ed'),
+    hot: new THREE.Color('#edfbff'),
+    warm: new THREE.Color('#e4faff'),
   }), []);
 
   const materials = useMemo(() => ({
@@ -604,50 +604,40 @@ export function HologramCore({
         "  float vapor = fbm(flowP * 7.75 + (warp - 0.5) * 2.8 + drift * 1.55);",
         "  float cloudField = cloud * 0.61 + detail * 0.27 + vapor * 0.12;",
         "  float clouds = smoothstep(0.32, 0.66, cloudField);",
-        "  float pink = smoothstep(0.37, 0.66, warp.x * 0.58 + cloud * 0.30 + vapor * 0.12);",
-        "  float blue = smoothstep(0.36, 0.66, warp.z * 0.52 + cloud * 0.34 + detail * 0.14);",
-        "  float gold = smoothstep(0.61, 0.82, warp.y * 0.58 + detail * 0.42);",
-        "  float hotCloud = pow(smoothstep(0.51, 0.73, cloudField), 1.32) * clouds;",
         "  float filaments = pow(1.0 - abs(sin((cloud * 1.05 + detail * 0.28 + vapor * 0.17 + warp.y * 0.22) * 5.8 + p.y * 1.1)), 5.0);",
         "  filaments *= smoothstep(0.40, 0.64, cloud);",
-        "  vec3 deep = vec3(0.020, 0.040, 0.135);",
-        "  vec3 indigo = vec3(0.095, 0.16, 0.46);",
-        "  vec3 rose = vec3(1.0, 0.055, 0.30);",
-        "  vec3 hotRose = vec3(1.0, 0.24, 0.52);",
-        "  vec3 nebulaBlue = vec3(0.16, 0.46, 1.0);",
-        "  vec3 cyanGas = vec3(0.30, 0.82, 1.0);", 
-        "  vec3 col = mix(deep, indigo, 0.24 + clouds * 0.54);",
-        "  col = mix(col, nebulaBlue, blue * (0.34 + clouds * 0.40));", 
-        "  col = mix(col, rose, pink * (0.18 + clouds * 0.28));", 
-        "  col = mix(col, hotRose, hotCloud * 0.44);",
-        "  col = mix(col, vec3(1.0, 0.68, 0.83), hotCloud * 0.26);",
-        "  col += cyanGas * pow(blue, 1.45) * clouds * 0.20;",
-        "  col += vec3(1.0, 0.82, 0.91) * pow(smoothstep(0.60, 0.82, detail), 2.0) * clouds * 0.20;",
-        "  col += vec3(1.0, 0.35, 0.16) * gold * clouds * 0.07;",
-        "  col += mix(vec3(0.20, 0.62, 1.0), vec3(1.0, 0.20, 0.48), pink) * filaments * (0.12 + uActivity * 0.10 + uVoice * 0.08);",
-        "  float gasSpark = pow(smoothstep(0.62, 0.88, detail), 2.4) * smoothstep(0.38, 0.66, cloud);",
-        "  col += cyanGas * gasSpark * 0.32;",
-        "  float flowingBands = pow(max(0.0, 1.0 - abs(sin(p.y * 5.9 + p.x * 1.8 + warp.z * 3.4 + cloud * 1.5 + uTime * 0.035))), 4.4) * smoothstep(0.34, 0.62, cloud);",
-        "  col += mix(nebulaBlue, hotRose, pink) * flowingBands * 0.13;",
-        "  col += mix(vec3(0.16, 0.40, 1.0), vec3(1.0, 0.24, 0.57), pink) * filaments * clouds * 0.10;",
+        "  float storm = smoothstep(0.30, 0.63, cloudField);",
+        "  float ice = smoothstep(0.39, 0.71, warp.z * 0.55 + detail * 0.45);",
+        "  vec3 navy = vec3(0.012, 0.055, 0.20);",
+        "  vec3 cobalt = vec3(0.035, 0.24, 0.68);",
+        "  vec3 glacier = vec3(0.045, 0.62, 0.88);",
+        "  vec3 snow = vec3(0.95, 0.99, 1.0);",
+        "  vec3 col = mix(navy, cobalt, storm);",
+        "  col = mix(col, glacier, ice * storm * 0.78);",
+        "  float crest = smoothstep(0.44, 0.62, cloudField + 0.20 * (vapor - 0.40));",
+        "  float frost = pow(crest, 1.25) * (0.56 + 0.44 * ice);",
+        "  col = mix(col, snow, frost * 0.96);",
+        "  float crystal = filaments * smoothstep(0.38, 0.65, detail);",
+        "  col += vec3(0.22, 0.44, 0.53) * crystal * (0.65 + uActivity * 0.10 + uVoice * 0.08);",
         "  vec3 normal = normalize(vNormalView);",
         "  vec3 viewDir = normalize(vViewPosition);",
         "  float lightFacing = dot(normal, normalize(vec3(-0.42, 0.30, 0.85)));",
-        "  float planetLighting = 0.22 + 0.78 * smoothstep(-0.30, 0.50, lightFacing);", 
+        "  float planetLighting = 0.58 + 0.42 * smoothstep(-0.30, 0.50, lightFacing);",
         "  float rim = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.35);",
         "  col *= planetLighting;",
-        "  col += vec3(0.09, 0.22, 0.62) * (1.0 - clouds) * 0.055 * planetLighting;",
-        "  col += vec3(0.08, 0.12, 0.40) * (1.0 - planetLighting);", 
-        "  col += vec3(0.09, 0.29, 1.0) * rim * (0.34 + uActivity * 0.14);",
-        "  col += vec3(0.98, 0.10, 0.38) * pow(rim, 3.8) * (0.13 + uActivity * 0.07);",
-        "  col += vec3(0.20, 0.66, 1.0) * pow(rim, 5.7) * (0.48 + uVoice * 0.30);",
-        "  col *= 1.16 + uVoice * 0.18 + uActivity * 0.05;",
+        "  col += vec3(0.52, 0.83, 0.96) * rim * (0.36 + uActivity * 0.08);",
+        "  col += vec3(0.08, 0.20, 0.28) * uVoice;",
+        "  col = clamp(col * 0.72, 0.0, 1.0);",
+        "  // The displayed ice palette must never acquire a green-dominant channel.",
+        "  col.b = max(col.b, max(col.g, col.r));",
         "  gl_FragColor = vec4(col, uOpacity);",
+        "#include <colorspace_fragment>",
         "}",
       ].join("\n"),
       transparent: true,
       depthWrite: false,
       side: THREE.FrontSide,
+      toneMapped: false,
     }),
     gasWisps: new THREE.ShaderMaterial({
       uniforms: {
@@ -715,16 +705,20 @@ export function HologramCore({
         "  density *= 0.18 + edge * 0.82;",
         "  float softPulse = 0.96 + 0.04 * (0.5 + 0.5 * sin(uTime * (1.05 + uActivity * 0.18) + cloud * 5.0 + uVoice * 1.8));",
         "  density *= softPulse;",
-        "  if (density < 0.018) discard;",
-        "  vec3 rose = vec3(1.0, 0.18, 0.48);",
+        "  float iceRim = pow(1.0 - max(dot(normalize(vNormalView), normalize(vViewPosition)), 0.0), 7.0);",
+        "  density = clamp(density * 0.90 + iceRim * 0.19, 0.0, 0.28);",
+        "  if (density < 0.012) discard;",
+        "  vec3 rose = vec3(0.12, 0.78, 1.0);",
         "  vec3 cyan = vec3(0.28, 0.76, 1.0);",
-        "  vec3 whitePink = vec3(1.0, 0.78, 0.88);",
+        "  vec3 whitePink = vec3(0.78, 0.95, 1.0);",
         "  float hue = smoothstep(0.36, 0.64, warp.x * 0.62 + detail * 0.38);",
         "  vec3 color = mix(cyan, rose, hue);",
         "  color = mix(color, whitePink, pow(smoothstep(0.60, 0.79, detail), 2.0) * 0.48);",
         "  color += vec3(0.24, 0.36, 1.0) * threads * 0.20;",
-        "  float voiceGlow = 0.88 + uVoice * 0.18 + uActivity * 0.10;",
+        "  float voiceGlow = 0.68 + uVoice * 0.14 + uActivity * 0.08;",
+        "  color = mix(color, vec3(0.88, 0.98, 1.0), iceRim * 0.85);",
         "  gl_FragColor = vec4(color * voiceGlow, density);",
+        "#include <colorspace_fragment>",
         "}",
       ].join("\n"),
       transparent: true,
@@ -823,13 +817,15 @@ export function HologramCore({
         "  density *= (0.20 + wispyMask * 0.72) * (0.70 + uActivity * 0.10 + uVoice * 0.08);",
         "  if (density < 0.008) discard;",
         "  vec3 cyan = vec3(0.24, 0.72, 1.0);",
-        "  vec3 pearl = vec3(1.0, 0.82, 0.92);",
+        "  vec3 pearl = vec3(0.84, 0.97, 1.0);",
         "  float blueMist = smoothstep(0.35, 0.68, fine + vColor.b * 0.22 + vFlow * 0.04);",
         "  float hotMist = pow(smoothstep(0.56, 0.84, cloud * 0.6 + fine * 0.4), 2.0);",
         "  vec3 gasColor = mix(vColor, cyan, blueMist * 0.34);",
         "  gasColor = mix(gasColor, pearl, hotMist * 0.30);",
         "  gasColor *= 0.92 + cloudBody * 0.12 + filamentPattern * 0.08;",
-        "  gl_FragColor = vec4(gasColor * (0.88 + uActivity * 0.09 + uVoice * 0.06), min(density, 0.135));",
+        "  gasColor.b = max(gasColor.b, max(gasColor.g, gasColor.r));",
+        "  gl_FragColor = vec4(gasColor * (0.78 + uActivity * 0.07 + uVoice * 0.05), min(density * 0.88, 0.12));",
+        "#include <colorspace_fragment>",
         "}",
       ].join("\n"),
       transparent: true,
@@ -838,25 +834,42 @@ export function HologramCore({
       blending: THREE.AdditiveBlending,
       toneMapped: false,
     }),
-    coreGlow: new THREE.MeshBasicMaterial({ color: '#248dff', transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false }),
+    coreGlow: new THREE.ShaderMaterial({
+      uniforms: { uTint: { value: new THREE.Color('#c7f7ff') }, uOpacity: { value: 0.15 } },
+      vertexShader: [
+        'varying vec3 vNormalView;',
+        'varying vec3 vView;',
+        'void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vNormalView = normalize(normalMatrix * normal); vView = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uTint;',
+        'uniform float uOpacity;',
+        'varying vec3 vNormalView;',
+        'varying vec3 vView;',
+        'void main(){ float facing = max(dot(normalize(vNormalView),normalize(vView)),0.0); float rim = pow(1.0-facing,4.0); gl_FragColor=vec4(uTint,uOpacity*(0.12*rim+0.88*pow(rim,2.0)));',
+        '#include <colorspace_fragment>',
+        '}',
+      ].join('\n'),
+      transparent:true, depthWrite:false, side:THREE.FrontSide, blending:THREE.NormalBlending, toneMapped:false,
+    }),
     shellInner: new THREE.MeshBasicMaterial({ color: '#a7ddff', transparent: true, opacity: 0.025, wireframe: true, blending: THREE.NormalBlending, depthWrite: false }),
-    shellOuter: new THREE.MeshBasicMaterial({ color: '#4c2a92', transparent: true, opacity: 0.025, wireframe: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+    shellOuter: new THREE.MeshBasicMaterial({ color: '#406ea4', transparent: true, opacity: 0.025, wireframe: true, blending: THREE.AdditiveBlending, depthWrite: false }),
     halo: new THREE.MeshBasicMaterial({ color: '#2869e8', transparent: true, opacity: 0.038, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide }),
     grid: new THREE.LineBasicMaterial({ color: '#5d9de8', transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false }),
     radial: new THREE.LineBasicMaterial({ color: '#49bdff', transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false }),
-    arc: new THREE.LineBasicMaterial({ color: '#ffc4df', transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false }),
+    arc: new THREE.LineBasicMaterial({ color: '#d7f9ff', transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false }),
     circuit: new THREE.LineBasicMaterial({ color: '#4f9dff', transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false }),
     ring: ringConfigs.map((r, index) => new THREE.MeshBasicMaterial({
-      color: index === 1 ? '#ff6fa8' : index === 0 ? '#62b8ff' : '#d9f5ff', transparent: true, opacity: r.opacity * 0.82,
+      color: index === 1 ? '#70ddf2' : index === 0 ? '#62b8ff' : '#d9f5ff', transparent: true, opacity: r.opacity * 0.82,
       blending: THREE.AdditiveBlending, depthWrite: false,
     })),
     wave: [
       new THREE.LineBasicMaterial({ color: '#e2f7ff', transparent: true, opacity: 0.64, blending: THREE.AdditiveBlending, depthWrite: false }),
-      new THREE.LineBasicMaterial({ color: '#ff79b0', transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.LineBasicMaterial({ color: '#a2f0ff', transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false }),
       new THREE.LineBasicMaterial({ color: '#56aaff', transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false }),
     ],
-    particles: new THREE.PointsMaterial({ color: '#fff0c7', transparent: true, opacity: 0.42, size: 0.026, sizeAttenuation: true, depthWrite: false, blending: THREE.AdditiveBlending }),
-    midParticles: new THREE.PointsMaterial({ color: '#ff5c98', transparent: true, opacity: 0.18, size: 0.010, sizeAttenuation: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+    particles: new THREE.PointsMaterial({ color: '#e7faff', transparent: true, opacity: 0.42, size: 0.026, sizeAttenuation: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+    midParticles: new THREE.PointsMaterial({ color: '#54c5f2', transparent: true, opacity: 0.18, size: 0.010, sizeAttenuation: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     innerParticles: new THREE.PointsMaterial({ color: '#449eff', transparent: true, opacity: 0.18, size: 0.009, sizeAttenuation: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     microParticles: new THREE.PointsMaterial({ color: '#d7f5ff', transparent: true, opacity: 0.16, size: 0.007, sizeAttenuation: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     ejection: new THREE.ShaderMaterial({
@@ -891,6 +904,7 @@ export function HologramCore({
         "  float alpha = (hotCenter * 0.38 + softHalo * 0.20) * vFade;",
         "  if (alpha < 0.012) discard;",
         "  gl_FragColor = vec4(vColor * (0.64 + hotCenter * 1.20), alpha);",
+        "#include <colorspace_fragment>",
         "}",
       ].join("\n"),
       transparent: true,
@@ -901,9 +915,9 @@ export function HologramCore({
   }), [ringConfigs]);
 
   useEffect(() => {
-    // Keep the gas rose-forward, with blue/cyan edges and warm distant stars.
+    // Maintain the ice-blue gas, white-cyan edges and distant frost particles.
     const base = colors.technical.clone();
-    materials.coreGlow.color.copy(colors.technical.clone().lerp(colors.plasma, 0.14));
+    materials.coreGlow.uniforms.uTint.value.copy(colors.hot);
     materials.halo.color.copy(base.clone().lerp(colors.plasma, 0.10));
     materials.grid.color.copy(base.clone().lerp(colors.hot, 0.12));
     materials.radial.color.copy(new THREE.Color('#49bdff'));
@@ -1082,7 +1096,7 @@ export function HologramCore({
 
     if (nucleusGlowRef.current) {
       nucleusGlowRef.current.scale.setScalar((1.015 + curBass * 0.035 + voice * 0.025) * collapse);
-      materials.coreGlow.opacity = Math.min(0.24, (0.095 + activity * 0.035 + voice * 0.055 + theatre.halo * 0.025) * hologramIntensity) * opacityFactor;
+      materials.coreGlow.uniforms.uOpacity.value = Math.min(0.62, (0.46 + activity * 0.035 + voice * 0.045 + theatre.halo * 0.025) * hologramIntensity) * opacityFactor;
     }
 
     if (innerShellRef.current) {
@@ -1233,7 +1247,7 @@ export function HologramCore({
   return (
     <group ref={groupRef}>
       {/* A shaded nebula planet anchors the Core; its outer atmospheric sheet stays soft and broken. */}
-      <mesh ref={nucleusGlowRef} geometry={glowGeometry} material={materials.coreGlow} frustumCulled={false} renderOrder={0} />
+      <mesh ref={nucleusGlowRef} geometry={glowGeometry} material={materials.coreGlow} frustumCulled={false} renderOrder={5} />
       <mesh ref={nebulaVolumeRef} geometry={nebulaVolumeGeometry} material={materials.nebulaVolume} frustumCulled={false} renderOrder={1} />
       <mesh ref={nucleusRef} geometry={planetGeometry} material={materials.core} frustumCulled={false} renderOrder={2} />
       <mesh ref={gasWispsRef} geometry={atmosphereGeometry} material={materials.gasWisps} frustumCulled={false} renderOrder={3} />

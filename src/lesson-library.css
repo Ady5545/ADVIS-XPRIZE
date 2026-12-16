@@ -1,7 +1,7 @@
 .lesson-library { color: var(--advis-text); font-family: inherit; }
 .lesson-library-intro { max-width: 46rem; margin-bottom: 1.5rem; }
 .lesson-library-eyebrow { display: flex; align-items: center; gap: .5rem; color: var(--advis-text-muted); font-size: .75rem; }
-.lesson-library-intro h3 { margin: .65rem 0; font-size: clamp(1.35rem, 3vw, 1.8rem); font-weight: 600; line-height: 1.25; }
+.lesson-library-intro h3 { margin: .65rem 0; font-size: clamp(1.35rem, 3vw, 1.8rem); font-weight: 700; line-height: 1.25; }
 .lesson-library-intro p, .lesson-library-card > p, .lesson-library-guides > p { color: var(--advis-text-secondary); font-size: .875rem; line-height: 1.65; }
 .lesson-library-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, .42fr); gap: 1rem; }
 .lesson-library-filters label > span { display: block; margin-bottom: .45rem; font-size: .8rem; color: var(--advis-text-secondary); }
@@ -14,7 +14,7 @@
 .lesson-library-card { display: flex; flex-direction: column; min-width: 0; gap: .8rem; padding: 1.15rem; border: 1px solid var(--advis-border); border-radius: .9rem; background: var(--advis-surface-raised); }
 .lesson-library-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .4rem; color: var(--advis-text-muted); font-size: .7rem; }
 .lesson-library-meta span:last-child { display: flex; align-items: center; gap: .3rem; }
-.lesson-library-card h4 { font-size: 1rem; line-height: 1.4; font-weight: 600; }
+.lesson-library-card h4 { font-size: 1rem; line-height: 1.4; font-weight: 700; }
 .lesson-library-level { color: var(--advis-text-muted); font-size: .72rem; text-transform: capitalize; }
 .lesson-library-card details { font-size: .78rem; color: var(--advis-text-secondary); line-height: 1.6; }
 .lesson-library summary { cursor: pointer; padding: .3rem 0; }
@@ -22,7 +22,7 @@
 .lesson-library-card details p { margin-top: .6rem; }
 .lesson-library-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; margin-top: auto; padding-top: .7rem; }
 .lesson-library-card-footer > span { font-size: .72rem; color: var(--advis-text-muted); }
-.lesson-library-card-footer button, .lesson-library-empty button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .6rem .85rem; border: 1px solid var(--advis-border-strong); border-radius: .6rem; background: var(--advis-red-deep); color: var(--advis-text); font-size: .8rem; }
+.lesson-library-card-footer button, .lesson-library-empty button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .6rem .85rem; border: 1px solid var(--advis-border-strong); border-radius: .6rem; background: var(--advis-red-deep); color: #ffffff; font-size: .8rem; }
 .lesson-library-card-footer button:hover, .lesson-library-empty button:hover { background: var(--advis-red); }
 .lesson-library-guides { margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--advis-border); }
 .lesson-library-guides > summary { font-weight: 600; font-size: .9rem; }
@@ -35,3 +35,5 @@
 .lesson-library-empty { display: grid; justify-items: start; gap: 1rem; padding: 1rem; }
 .lesson-library :is(button, input, select, summary):focus-visible { outline: 2px solid var(--advis-red-bright); outline-offset: 3px; }
 @media (max-width: 640px) { .lesson-library-filters, .lesson-library-grid, .lesson-library-guide-grid { grid-template-columns: minmax(0, 1fr); } .lesson-library-card { padding: 1rem; } }
+
+.lesson-library-card,.lesson-library-guide-grid button { background-image:var(--advis-frost-grain),var(--advis-frost-light); box-shadow:var(--advis-depth-card),var(--advis-glass-edge); }

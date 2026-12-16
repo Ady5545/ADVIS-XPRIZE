@@ -84,7 +84,7 @@ export function Sidebar({
       >
         <motion.span
           aria-hidden="true"
-          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white to-blue-50 shadow-[0_8px_24px_rgba(56,105,189,0.12)]"
+          className="advis-brand-orb relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white to-blue-50 shadow-[0_8px_24px_rgba(56,105,189,0.12)]"
           whileHover={{ rotate: 4, scale: 1.04 }}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         >
@@ -93,7 +93,7 @@ export function Sidebar({
           <span className="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-white via-blue-400 to-blue-700 shadow-[0_0_12px_rgba(40,100,232,0.35)]" />
         </motion.span>
         <span className="min-w-0">
-          <span className="block text-lg font-semibold tracking-[0.16em] text-slate-800">ADVIS</span>
+          <span className="block text-lg font-bold tracking-[0.16em] text-slate-800">ADVIS</span>
           <span className="mt-0.5 block text-[10px] tracking-wide text-slate-500">Visual intelligence system</span>
         </span>
       </motion.button>
@@ -131,7 +131,7 @@ export function Sidebar({
                       <motion.span
                         layoutId="advis-active-nav-rail"
                         aria-hidden="true"
-                        className="pointer-events-none absolute bottom-2 left-0.5 top-2 w-[3px] rounded-full bg-[#e20246] shadow-[0_0_12px_rgba(226,2,70,0.55)]"
+                        className="pointer-events-none absolute bottom-2 left-0.5 top-2 w-[3px] rounded-full bg-[#006e92] shadow-[0_0_12px_rgba(0,125,166,0.55)]"
                         transition={{ type: 'spring', stiffness: 520, damping: 38 }}
                       />
                     )}
@@ -146,7 +146,7 @@ export function Sidebar({
                     >
                       <Icon size={17} strokeWidth={1.8} />
                     </motion.span>
-                    <span className="truncate text-[13px] font-medium tracking-normal">{item.label}</span>
+                    <span className="truncate text-[13px] font-semibold tracking-normal">{item.label}</span>
                     {isActive && (
                       <motion.span
                         layoutId="advis-active-nav-dot"
