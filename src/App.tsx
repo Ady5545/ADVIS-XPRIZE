@@ -4,6 +4,7 @@ import { OfflineStudioEnvironment } from './OfflineStudioEnvironment';
 import { CHEMISTRY_DATABASE, resolveChemicalEntity } from './LearnEngine/ChemistryDatabase';
 import { normalizeCompoundInput } from '../shared/chemistry-contract.mjs';
 import { extractChemistryDisplayTarget } from '../shared/chemistry-intent.mjs';
+import { useResponseCaption } from './useResponseCaption';
 import { ChemistryRequestIndicator, SpeechCaptionOverlay, type ChemistryRequestNotice } from './AssistantFeedbackOverlay';
 import { getCanonicalMoleculeName } from './scientific/ScientificCatalog';
 
@@ -378,19 +379,11 @@ function AppContent() {
   const [initialNavigation] = useState(readWorkspaceNavigation);
   const [systemState, setSystemState] = useState<SystemState>('ONLINE');
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredChatHistory());
-  const [speechCaption, updateSpeechCaption] = useState<{ text: string } | null>(null);
-  const setSpeechCaption = React.useCallback((text: string) => {
-    // A repeated reply is a new caption, even if its text is identical.
-    updateSpeechCaption(text.trim() ? { text } : null);
-  }, []);
-  const isSpeaking = systemState === 'SPEAKING';
-  useEffect(() => {
-    if (!speechCaption || isSpeaking) return;
-    const timeout = window.setTimeout(() => {
-      updateSpeechCaption(current => current === speechCaption ? null : current);
-    }, 8000);
-    return () => window.clearTimeout(timeout);
-  }, [speechCaption, isSpeaking]);
+  const { caption: speechCaption, showTextCaption: setSpeechCaption, trackSpeechCaption, cancelSpeechCaption } = useResponseCaption();
+  const cancelSpeech = React.useCallback(() => {
+    try { window.speechSynthesis?.cancel(); }
+    finally { cancelSpeechCaption(); }
+  }, [cancelSpeechCaption]);
   const [chemistryNotice, setChemistryNotice] = useState<ChemistryRequestNotice | null>(null);
 
   useEffect(() => {
@@ -766,17 +759,17 @@ function AppContent() {
       setIsExploded(false);
       setExplodedFactor(0);
       setIsPresentationMode(false);
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      cancelSpeech();
     } else if (newMode === 'SHOWCASE') {
       setIsExploded(false);
       setExplodedFactor(0);
       setIsPresentationMode(false);
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      cancelSpeech();
     } else if (newMode === 'EXPLODED') {
       setIsExploded(true);
       setExplodedFactor(1);
       setIsPresentationMode(false);
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      cancelSpeech();
     } else if (newMode === 'DEMO') {
       setIsExploded(false);
       setExplodedFactor(0);
@@ -948,10 +941,10 @@ function AppContent() {
         body: JSON.stringify({ message: "clear chat", mode: "normal", deviceId: safeGetStorage('advis_device_id') })
       });
       if (soundEnabled && window.speechSynthesis) {
-        setSpeechCaption("Workspace reset. Active session cleared.");
         const u = new SpeechSynthesisUtterance("Workspace reset. Active session cleared.");
         u.rate = speechRate;
         u.pitch = 1.0;
+        trackSpeechCaption(u);
         window.speechSynthesis.speak(u);
       }
     } catch (e: any) {
@@ -983,11 +976,11 @@ function AppContent() {
         setPresentationStep(0);
         
         if (soundEnabled && window.speechSynthesis) {
-          window.speechSynthesis.cancel();
-          setSpeechCaption("Spatial environment reset initiated.");
+          cancelSpeech();
           const u = new SpeechSynthesisUtterance("Spatial environment reset initiated.");
           u.rate = speechRate;
           u.pitch = 1.0;
+          trackSpeechCaption(u);
           window.speechSynthesis.speak(u);
         }
       }
@@ -1273,7 +1266,7 @@ function AppContent() {
     
     try {
       if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
+        cancelSpeech();
       }
     } catch(e) {}
     
@@ -1405,12 +1398,12 @@ function AppContent() {
         ]);
 
         if (!localAssemblyRequest && soundEnabled && window.speechSynthesis) {
-          window.speechSynthesis.cancel();
+          cancelSpeech();
           const spokenModelResponse = isMutation ? `Updated ${buildRes.plan.displayName}.` : `Constructed ${buildRes.plan.displayName}. Mathematical validation complete.`;
-          setSpeechCaption(spokenModelResponse);
           const u = new SpeechSynthesisUtterance(spokenModelResponse);
           u.rate = speechRate;
           u.pitch = 1.0;
+          trackSpeechCaption(u);
           window.speechSynthesis.speak(u);
         }
         return;
@@ -1963,7 +1956,6 @@ function AppContent() {
       const isHiddenReply = data.reply === '[LOADING_HOLOGRAM]';
       if (!isHiddenReply) {
         setMessages(prev => [...prev, { role: 'assistant', content: data.reply, timestamp: Date.now() }]);
-        setSpeechCaption(data.reply || '');
       }
       
       // Simulate speaking duration based on text length
@@ -1972,19 +1964,20 @@ function AppContent() {
       
       if (window.speechSynthesis && soundEnabled) {
         // Clear queue
-        window.speechSynthesis.cancel();
+        cancelSpeech();
         
         let utteranceText = data.reply || "";
         // Remove markdown, emojis, and weird chars for speech which can crash Chrome TTS
         utteranceText = utteranceText.replace(/[*_~`#]/g, "");
         utteranceText = utteranceText.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF])/g, '');
-        if (utteranceText.trim()) setSpeechCaption(utteranceText.trim());
 
         if (!utteranceText.trim() || isHiddenReply) {
+           if (!isHiddenReply) setSpeechCaption(data.reply || '');
            setTimeout(() => setSystemState('ONLINE'), isHiddenReply ? 500 : durationMs);
            return;
         }
 
+        utteranceText = utteranceText.trim();
         const utterance = new SpeechSynthesisUtterance(utteranceText);
         utterance.rate = speechRate;
         utterance.pitch = 0.95;
@@ -2017,10 +2010,10 @@ function AppContent() {
         
         // Watchdog for Chrome stuck speech bug
         let watchdog = setTimeout(() => {
-           if (!hasEnded) {
+           if (!hasEnded && tracking.isCurrent()) {
               console.warn("Speech synthesis watchdog fired. Cancelling.");
               hasEnded = true;
-              window.speechSynthesis.cancel();
+              cancelSpeech();
               setSystemState('ONLINE');
            }
         }, 3000);
@@ -2061,8 +2054,10 @@ function AppContent() {
            window.speechSynthesis.resume();
         }
         
+        const tracking = trackSpeechCaption(utterance);
         // Chrome sometimes needs a small delay after cancel
         setTimeout(() => {
+           if (!tracking.isCurrent()) return;
            try {
              window.speechSynthesis.speak(utterance);
              // Kickstart Chrome speech if it's acting up
@@ -2071,6 +2066,7 @@ function AppContent() {
              }
            } catch (e) {
              console.warn("Speech synthesis immediate error:", e);
+             tracking.finish();
              if (!hasEnded) {
                 hasEnded = true;
                 setSystemState('ONLINE');
@@ -2081,8 +2077,8 @@ function AppContent() {
            
            // Fallback timeout in case speech gets stuck
            setTimeout(() => {
-              if (!hasEnded) {
-                 try { window.speechSynthesis.cancel(); } catch(e) {}
+              if (!hasEnded && tracking.isCurrent()) {
+                 try { cancelSpeech(); } catch(e) {}
                  if (!hasEnded) {
                     hasEnded = true;
                     setSystemState('ONLINE');
@@ -2094,6 +2090,7 @@ function AppContent() {
            }, durationMs + 2000);
         }, 50);
       } else {
+        if (!isHiddenReply) setSpeechCaption(data.reply || '');
         setTimeout(() => { setSystemState('ONLINE'); sessionActiveRef.current = true; sessionTimerRef.current = setTimeout(() => { sessionActiveRef.current = false; }, 5000); }, durationMs);
       }
     } catch (e) {
@@ -2652,7 +2649,7 @@ function AppContent() {
     )}
 
     <HolographicCursor handTracking={handTracking} isSpatial={isSpatial} />
-    <SpeechCaptionOverlay text={speechCaption?.text ?? ''} isSpeaking={isSpeaking} isSpatial={isSpatial} />
+    <SpeechCaptionOverlay text={speechCaption?.text ?? ''} visibleText={speechCaption?.visibleText ?? ''} isSpeaking={speechCaption?.spoken ?? false} reduceMotion={Boolean(shouldReduceMotion)} isSpatial={isSpatial} />
     {chemistryNotice && (
       <ChemistryRequestIndicator notice={chemistryNotice} onDismiss={dismissChemistryNotice} />
     )}
