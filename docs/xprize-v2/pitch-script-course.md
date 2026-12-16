@@ -2,9 +2,9 @@
 
 XPRIZE Connect, XP17 and XP18 | Affan and Aadyant | Delhi World Public School | Learning
 
-848 words. About 7:02 at 130 words per minute, including 9 seconds of holds, 9 seconds of slide changes and 13 seconds for 26 handoffs. Aim for 8:00 or less.
+848 words. About 7:02 at 130 words per minute, including 9 seconds of holds, 9 seconds of slide changes and 12.5 seconds for 25 handoffs. Aim for 8:00 or less.
 
-Affan  375 words  (2:53)   |   Aadyant  471 words  (3:37)   |   Together  2 words  (0:01)
+Affan  365 words  (2:48)   |   Aadyant  481 words  (3:42)   |   Together  2 words  (0:01)
 
 Read only the speaker lines. Bracketed cues are silent. The classroom and trial scores are illustrative. The competition is a proposal.
 
@@ -12,9 +12,9 @@ Read only the speaker lines. Bracketed cues are silent. The classroom and trial 
 
 [Slide 1. Approx. 0:00. Title, school and domain. Show a cutaway of a bicycle pump with the outlet open.]
 
-**Affan:** Imagine you're in ninth grade. Your teacher draws a bicycle pump on the board. You know the names of all the parts. You even know which way to draw the arrows.
+**Aadyant:** Imagine you're in ninth grade. Your teacher draws a bicycle pump on the board. You know the names of all the parts. You even know which way to draw the arrows.
 
-**Aadyant:** Then she asks, "What if I block the outlet and push the handle down? Will it get harder to push? Why?"
+**Affan:** Then she asks, "What if I block the outlet and push the handle down? Will it get harder to push? Why?"
 
 [Pause for two seconds.]
 
@@ -32,7 +32,7 @@ Read only the speaker lines. Bracketed cues are silent. The classroom and trial 
 
 ## 3. How big is the problem?
 
-[Slide 3. Approx. 1:09. Show 51.7% with an integrated science lab and 40% national average science score. Label the populations separately. Cite UDISE+ 2024-25, Table 7.23, and PARAKH 2024, NCERT national report, p. 20 PDF.]
+[Slide 3. Approx. 1:08. Show 51.7% with an integrated science lab and 40% national average science score. Label the populations separately. Cite UDISE+ 2024-25, Table 7.23, and PARAKH 2024, NCERT national report, p. 20 PDF.]
 
 **Aadyant:** In the school year ending in twenty twenty-five, just over half of India's government schools with secondary classes reported an integrated science lab, a shared lab for several sciences. Over fifty-eight thousand did not report one.
 
@@ -72,7 +72,7 @@ Read only the speaker lines. Bracketed cues are silent. The classroom and trial 
 
 **Aadyant:** Each method must pass an independent district-scale cost audit. It stays under ten dollars per student a year, counting training, support, and donated equipment spread over three years.
 
-[Slide 7. Approx. 3:55. Calibration, shared-district randomised trial, and judging. Show the two groups, then reveal the hypothetical 20 vs 5 example. Show the 15-point threshold and the separate positive effect at 95% confidence.]
+[Slide 7. Approx. 3:54. Calibration, shared-district randomised trial, and judging. Show the two groups, then reveal the hypothetical 20 vs 5 example. Show the 15-point threshold and the separate positive effect at 95% confidence.]
 
 **Affan:** Before entries open, independent evaluators try the test in noncompeting schools to set a realistic target. In year one, judges pick up to ten pilot plans. Teams advance if lessons are safe, workable, and affordable, with an ongoing adoption plan.
 
@@ -96,7 +96,7 @@ Read only the speaker lines. Bracketed cues are silent. The classroom and trial 
 
 ## 6. What winning would mean
 
-[Slide 9. Approx. 5:39. Illustrate the cost for 1,000 students at district scale. Show the live mystery-machine audience prediction and volunteer demonstration after scoring is locked and before results are announced.]
+[Slide 9. Approx. 5:38. Illustrate the cost for 1,000 students at district scale. Show the live mystery-machine audience prediction and volunteer demonstration after scoring is locked and before results are announced.]
 
 **Aadyant:** At the audited district-scale rate, the pro rata cost is under ten thousand dollars a year per thousand students. Before adopting any method, schools could compare verified gains and audited costs.
 
