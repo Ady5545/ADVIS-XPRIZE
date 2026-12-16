@@ -1,0 +1,6 @@
+glass = sphere(1, segs=40, rings=20) | mat("learn", color=(0.01,0.79,0.52), roughness=0.17, alpha=0.26)
+halo = torus(0.747,0.009,segs=48,rings=5) | rot(90,0,0) | mat("rim",color=(0.12,1,0.67),emissive=(0.12,1,0.67))
+symbol1 = torus(0.545,0.034,segs=36,rings=6) | scale(1,0.36,1) | rot(90,0,0) | rot(0,0,0) | mat("white",color=(1,1,1),emissive=(1,1,1))
+symbol2 = torus(0.545,0.034,segs=36,rings=6) | scale(1,0.36,1) | rot(90,0,0) | rot(0,60,0) | mat("white",color=(1,1,1),emissive=(1,1,1))
+symbol3 = torus(0.545,0.034,segs=36,rings=6) | scale(1,0.36,1) | rot(90,0,0) | rot(0,120,0) | mat("white",color=(1,1,1),emissive=(1,1,1))
+accent4 = sphere(0.098,segs=12,rings=6) | move(0,0,0) | mat("accent",color=(0.12,1,0.67),emissive=(0.12,1,0.67))

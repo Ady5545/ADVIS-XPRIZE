@@ -120,16 +120,6 @@ export function Background({ active, systemState, themeColor = '#006e92' }: { ac
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, w, h);
 
-      // A soft icy aperture behind the existing sidebar mirrors the reference,
-      // retaining readable dark text without adding a separate opaque panel.
-      if (w >= 1024 && systemState !== 'ERROR') {
-        const sideLight = ctx.createLinearGradient(0, 0, Math.min(w * 0.24, 320), 0);
-        sideLight.addColorStop(0, 'rgba(238, 249, 255, 0.66)');
-        sideLight.addColorStop(1, 'rgba(238, 249, 255, 0)');
-        ctx.fillStyle = sideLight;
-        ctx.fillRect(0, 0, Math.min(w * 0.24, 320), h);
-      }
-
       if (active) animationId = requestAnimationFrame(draw);
     };
 

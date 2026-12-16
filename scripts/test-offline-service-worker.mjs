@@ -48,13 +48,14 @@ const cachesMock = {
 
 let online = true;
 const calls = [];
+const dashboardModels = ['/models/solar/technology-orb.glb', '/models/solar/moons/robot-templates.glb'];
 async function fetchMock(input) {
   const url = new URL(typeof input === 'string' ? input : input.url, scope);
   calls.push(url.href);
   if (!online) throw new Error('offline');
   if (url.href === scope) return basicResponse('APP SHELL');
   if (url.pathname.endsWith('/precache-manifest.json')) {
-    return basicResponse(JSON.stringify(['/assets/app.js', '/ocr/eng.traineddata.gz', '/ocr/worker.min.js']));
+    return basicResponse(JSON.stringify(['/assets/app.js', '/ocr/eng.traineddata.gz', '/ocr/worker.min.js', ...dashboardModels]));
   }
   return basicResponse(`ASSET ${url.pathname}`);
 }
@@ -87,7 +88,7 @@ async function dispatchLifecycle(name) {
 await dispatchLifecycle('install');
 await dispatchLifecycle('activate');
 
-const shellCache = cacheInstances.get('advis-learning-shell-v4');
+const shellCache = cacheInstances.get('advis-learning-shell-v5');
 assert.ok(shellCache, 'new shell cache version should activate');
 assert.ok(await shellCache.match(scope), 'application shell should be cached');
 assert.ok(await shellCache.match(new URL('/ocr/eng.traineddata.gz', scope).href), 'English OCR model should be precached');
@@ -101,6 +102,15 @@ listeners.get('fetch')({
 });
 const modelResponse = await offlineResponse;
 assert.equal(await modelResponse.text(), 'ASSET /ocr/eng.traineddata.gz', 'OCR language model should remain available offline');
+
+for (const path of dashboardModels) {
+  let response;
+  listeners.get('fetch')({
+    request: new Request(new URL(path, scope)),
+    respondWith(promise) { response = Promise.resolve(promise); },
+  });
+  assert.equal(await (await response).text(), 'ASSET ' + path, 'Dashboard model should be available offline');
+}
 
 let apiIntercepted = false;
 listeners.get('fetch')({
@@ -125,4 +135,4 @@ const fallback = await navigationResponse;
 assert.equal(fallback.status, 200, 'cached application shell should be served when offline');
 assert.equal(await fallback.text(), 'APP SHELL');
 
-console.log('Offline service-worker tests passed: shell fallback, OCR model precache, API privacy and media exclusions.');
+console.log('Offline service-worker tests passed for the shell, dashboard models, OCR, API privacy and media exclusions.');

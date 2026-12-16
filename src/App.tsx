@@ -10,12 +10,15 @@ import { getCanonicalMoleculeName } from './scientific/ScientificCatalog';
 import * as THREE from 'three';
 import { HologramCore } from './HologramCore';
 import { InputArea } from './InputArea';
-import { Sidebar, menuItems } from './Sidebar';
+import { directStarts, menuItems, orbs, type OrbId } from './navigation';
+import { WorkspaceHeader } from './WorkspaceHeader';
+import { OrbitDashboard, OrbitPath, useOrbitDashboard } from './orbit/OrbitDashboard';
+import { CoreFrame, OrbitScene } from './orbit/OrbitScene';
+import WebGL from 'three/examples/jsm/capabilities/WebGL.js';
 import { Background } from './Background';
 import { useSpeechRecognition } from './useSpeechRecognition';
 import { playStateTransitionSound } from './audioEffects';
 const ViewModal = React.lazy(() => import('./ViewModal').then((m) => ({ default: m.ViewModal })));
-import { MobileNav } from './MobileNav';
 import { Fingerprint, Lock, X } from 'lucide-react';
 const ParametricInnovationLab = React.lazy(() => import('./cad/ParametricInnovationLab').then((m) => ({ default: m.ParametricInnovationLab })));
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -26,7 +29,6 @@ import { SpatialObjectEngine, SpatialMode } from './SpatialObjectEngine';
 import { SPATIAL_LIBRARY } from './SpatialLibrary';
 const EngineeringReferenceCockpit = React.lazy(() => import('./EngineeringReferenceCockpit').then((m) => ({ default: m.EngineeringReferenceCockpit })));
 import { ScientificHUD } from './ScientificHUD';
-import { ScientificLaunchpad } from './ScientificLaunchpad';
 import { ScientificModelRegistry } from './scientific/ScientificModelRegistry';
 import { ScientificActionRouter } from './scientific/ScientificActionRouter';
 import { useScientificStore } from './scientific/ScientificStore';
@@ -354,8 +356,8 @@ const readStoredChatHistory = (): ChatMessage[] => {
 // navigation's workspace. Only durable catalog IDs and recognized views are restored.
 const WORKSPACE_HISTORY_KEY = 'advisWorkstationV1';
 
-function readWorkspaceNavigation(): { view: string; model: string | string[] | null } {
-  const fallback = { view: 'home', model: null };
+function readWorkspaceNavigation(): { view: string; orb: OrbId | null; model: string | string[] | null } {
+  const fallback = { view: 'home', model: null, orb: null };
   try {
     const saved = window.history.state?.[WORKSPACE_HISTORY_KEY];
     if (!saved || typeof saved !== 'object') return fallback;
@@ -367,7 +369,7 @@ function readWorkspaceNavigation(): { view: string; model: string | string[] | n
         ? saved.model as string[]
         : null;
     const view = menuItems.some(item => item.id !== 'junior' && item.id === saved.view) ? saved.view as string : 'home';
-    return { view, model };
+    return { view, model, orb: orbs.find(orb => orb.id === saved.orb)?.id ?? null };
   } catch {
     return fallback;
   }
@@ -436,6 +438,8 @@ function AppContent() {
     }
   }, [wakeWordEnergy]);
   const [currentView, setCurrentView] = useState<string>(initialNavigation.view);
+  const [focusedOrb, setFocusedOrb] = useState(initialNavigation.orb);
+  const [webgl] = useState(() => WebGL.isWebGL2Available());
   const containerRef = useRef<HTMLDivElement>(null);
   
   const [strictSecurity, setStrictSecurity] = useState<boolean>(false);
@@ -473,12 +477,12 @@ function AppContent() {
       const existing = window.history.state;
       window.history.replaceState({
         ...(existing && typeof existing === 'object' ? existing : {}),
-        [WORKSPACE_HISTORY_KEY]: { view: currentView, model: durable ? currentSpatialObject : null },
+        [WORKSPACE_HISTORY_KEY]: { view: currentView, orb: focusedOrb, model: durable ? currentSpatialObject : null },
       }, '');
     } catch {
       // Navigation must keep working if history state is unavailable.
     }
-  }, [currentView, currentSpatialObject]);
+  }, [currentView, currentSpatialObject, focusedOrb]);
   const [importedCadContext, setImportedCadContext] = useState<CadAIModelEvidenceContext | null>(null);
   useEffect(() => {
     const handleCadContext = (event: Event) => {
@@ -927,6 +931,7 @@ function AppContent() {
   };
 
   const handleCleanSlate = async () => {
+    setFocusedOrb(null);
     setMessages([]);
     try {
       await fetch(advisApiUrl('/api/advis'), {
@@ -1237,13 +1242,55 @@ function AppContent() {
     }
   };
 
+  const isSpatial = !!currentSpatialObject || !!activeLearningSession || (sessionMolecule.isSessionActive && !!sessionMolecule.molecule);
+  const dashboardVisible = currentView === 'home' && !isSpatial && !sessionMolecule.isSessionActive
+    && !showLessonRunner && !showInnovationLab && !isEngineeringMode;
+  const shouldReduceMotion = useReducedMotion();
+  const dashboard = useOrbitDashboard(focusedOrb, !!shouldReduceMotion || !webgl, handTracking.state === 'TRACKING');
+  const startFromDashboard = (id: string) => {
+    const item = directStarts.find(start => start.id === id);
+    if (!item) return false;
+    if (item.type === 'molecule') {
+      void openChemistryStructure(getCanonicalMoleculeName(item.id));
+    } else {
+      closeMolecularWorkspace();
+      setActiveLearningSession(null);
+      setCurrentSpatialObject(item.id);
+      changeSpatialMode('INSPECTION');
+    }
+    return true;
+  };
 
+  // Quark shares the directory actions even while the directory is closed.
+  const runWorkspaceAction = React.useEffectEvent((event: Event) => {
+    if (!dashboardVisible) return;
+    const id = (event as CustomEvent).detail?.id;
+    if (menuItems.some(item => item.id === id && item.section !== 'Workspace')) setCurrentView(id);
+    else if (!startFromDashboard(id)) return;
+    event.preventDefault();
+  });
+
+  useEffect(() => {
+    window.addEventListener('advis:workspace-action', runWorkspaceAction);
+    return () => window.removeEventListener('advis:workspace-action', runWorkspaceAction);
+  }, []);
 
   const handleSendMessage = async (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string} | null) => {
     if (sessionTimerRef.current) clearTimeout(sessionTimerRef.current);
     if ((!text.trim() && !file) || systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING') return;
     
     const lowerText = text.toLowerCase().trim();
+    if (dashboardVisible && !file) {
+      const name = lowerText.match(/^(?:open|show(?: me)?|go to) (?:the )?(.+?)[.!?]?$/)?.[1];
+      const orb = orbs.find(item => item.label.toLowerCase() === name?.replace(/ orb$/, ''));
+      const tool = menuItems.find(item => item.section !== 'Workspace' && item.label.toLowerCase() === name);
+      if (orb || tool || name === 'dashboard' || /^back to (?:the )?core[.!?]?$/.test(lowerText)) {
+        if (tool) setCurrentView(tool.id);
+        else setFocusedOrb(orb?.id ?? null);
+        setSystemState('ONLINE');
+        return;
+      }
+    }
     if (importedCadContext) {
       window.dispatchEvent(new CustomEvent('advis:cad-component-query', { detail: { query: text } }));
     }
@@ -2112,6 +2159,7 @@ function AppContent() {
         setActiveLearningSession(null);
         setCurrentSpatialObject(null);
         setCurrentView('home');
+        setFocusedOrb(null);
         offlineReply = 'Workspace reset (offline).';
       } else {
         const viewMap: Array<[RegExp, string]> = [
@@ -2170,10 +2218,9 @@ function AppContent() {
 
   useSpeechRecognition(systemState, setSystemState, handleSendMessage, sessionActiveRef, setWakeWordEnergy, micEnabled, setMicEnabled, setVoiceError);
 
-  const animateWorkspace = (currentView === 'home' || currentView === 'compare')
+  const stillDashboard = dashboardVisible && !!shouldReduceMotion && !cvEnabled && systemState === 'ONLINE';
+  const animateWorkspace = !stillDashboard && (currentView === 'home' || currentView === 'compare')
     && !showInnovationLab && (!showLessonRunner || inspectingLessonModel);
-  const shouldReduceMotion = useReducedMotion();
-  const isSpatial = !!currentSpatialObject || !!activeLearningSession || (sessionMolecule.isSessionActive && !!sessionMolecule.molecule);
   const [environmentTransition, setEnvironmentTransition] = useState<'enter' | 'exit' | null>(null);
   const previousSpatialRef = useRef(isSpatial);
 
@@ -2272,7 +2319,8 @@ function AppContent() {
 
       {/* 3D Canvas Layer */}
       <div className="absolute inset-0 z-0 pointer-events-none">
-        <Canvas
+        {dashboardVisible && <OrbitPath layout={dashboard.layout} showFallbackCore={!webgl && !focusedOrb} />}
+        {webgl && <Canvas
           frameloop="demand"
           dpr={1}
           gl={{ antialias: false, alpha: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }}
@@ -2314,17 +2362,21 @@ function AppContent() {
           />
           {isEngineeringMode && <color attach="background" args={['#c3e0f2']} />}
           {!isEngineeringMode && (
-            <HologramCore
-              systemState={systemState}
-              audioLevel={audioLevel}
-              bass={bass}
-              treble={treble}
-              hologramIntensity={hologramIntensity}
-              themeColor={themeColor}
-              isSpatial={isSpatial}
-              isHome={!currentSpatialObject && !activeLearningSession && !sessionMolecule.isSessionActive}
-            />
+            <CoreFrame dashboard={dashboardVisible ? dashboard : null}>
+              <HologramCore
+                still={stillDashboard}
+                systemState={systemState}
+                audioLevel={audioLevel}
+                bass={bass}
+                treble={treble}
+                hologramIntensity={hologramIntensity}
+                themeColor={themeColor}
+                isSpatial={isSpatial}
+                isHome={!currentSpatialObject && !activeLearningSession && !sessionMolecule.isSessionActive}
+              />
+            </CoreFrame>
           )}
+          {dashboardVisible && <OrbitScene dashboard={dashboard} />}
         
           <React.Suspense fallback={null}>
             {activeLearningSession && activeLearningSession.steps && activeLearningSession.steps[activeLearningSession.currentStepIndex] && (
@@ -2385,7 +2437,7 @@ function AppContent() {
           </React.Suspense>
           
           {/* Core glow is rendered directly; skip the extra full-screen post-processing pass. */}
-        </Canvas>
+        </Canvas>}
       </div>
 
     {/* Molecular Builder HUD Layer */}
@@ -2398,34 +2450,15 @@ function AppContent() {
 
     {/* UI Layer */}
     <div className="absolute inset-0 z-10 flex flex-col pointer-events-none opacity-100">
-      <div className={`relative z-30 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'opacity-0 pointer-events-none -translate-y-full' : 'opacity-100 translate-y-0'}`}>
-        <MobileNav currentView={currentView} setView={setCurrentView} />
-      </div>
-      <div className="flex-1 flex overflow-hidden p-2 md:p-6 gap-6 relative mt-16 lg:mt-0">
-        <div className={`hidden lg:block transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'opacity-0 pointer-events-none -translate-x-full' : 'opacity-100 translate-x-0'}`}>
-          <Sidebar currentView={currentView} setView={setCurrentView} />
-        </div>
-        
-        <div className="flex-1 relative min-w-0">
-          {(!currentSpatialObject && !activeLearningSession && !sessionMolecule.isSessionActive) && (
-            <div className="pointer-events-none absolute inset-0 z-20 flex items-start justify-end p-2 sm:p-3 lg:p-4">
-              <ScientificLaunchpad
-                onOpenView={(view) => setCurrentView(view)}
-                onSelectMolecule={(formulaOrKey) => {
-                  void openChemistryStructure(formulaOrKey);
-                }}
-                onSelectSpatialObject={(objectId) => {
-                  closeMolecularWorkspace();
-                  setActiveLearningSession(null);
-                  setCurrentSpatialObject(objectId);
-                  changeSpatialMode('INSPECTION');
-                }}
-              />
-            </div>
-          )}
-        </div>
-      </div>
-      
+      {dashboardVisible && (
+        <>
+          <WorkspaceHeader focused={focusedOrb} cvEnabled={cvEnabled}
+            onDashboard={() => setFocusedOrb(null)} onOpenView={setCurrentView}
+            onQuickStart={startFromDashboard} onMenuChange={dashboard.setMenu} />
+          <OrbitDashboard dashboard={dashboard} onFocus={setFocusedOrb} onOpen={setCurrentView} />
+        </>
+      )}
+
       <div className={`absolute bottom-0 left-0 right-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'transform translate-y-full opacity-0 pointer-events-none' : 'transform translate-y-0 opacity-100 pointer-events-auto'}`}>
         <InputArea 
           onSend={handleSendMessage} 

@@ -26,7 +26,7 @@ test('narrow viewport retains the application shell without a startup error', as
   await page.goto('/?mode=workstation');
   await expect(page).toHaveTitle(/ADVIS/i);
   await expect(page.locator('#root')).not.toBeEmpty();
-  await expect(page.getByRole('navigation', { name: 'Mobile primary navigation' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible();
   await expect.poll(async () => (await page.locator('canvas').count()) > 0 || (await page.getByRole('alert', { name: /3D rendering unavailable/i }).count()) > 0, { timeout: 30_000 }).toBe(true);
   const bootFlag = await page.evaluate(() => Boolean((window as Window & { __ADVIS_BOOT_RENDER_STARTED__?: boolean }).__ADVIS_BOOT_RENDER_STARTED__));
   expect(bootFlag, 'The JavaScript application should mount at a narrow viewport').toBe(true);

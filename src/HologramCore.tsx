@@ -17,6 +17,7 @@ interface HologramProps {
   handTracking?: any;
   isSpatial?: boolean;
   isHome?: boolean;
+  still?: boolean;
 }
 
 const TAU = Math.PI * 2;
@@ -442,6 +443,7 @@ export function HologramCore({
   themeColor: _themeColor = '#006e92',
   handTracking: _handTracking,
   isSpatial = false,
+  still = false,
   isHome = false
 }: HologramProps) {
   const gestureState = useGestureEngine();
@@ -956,7 +958,7 @@ export function HologramCore({
     eventPulseRef.current = THREE.MathUtils.damp(eventPulseRef.current, 0, 4.8, delta);
 
     const spatialTarget = isSpatial ? 1 : 0;
-    spatialTransitionRef.current = THREE.MathUtils.damp(spatialTransitionRef.current, spatialTarget, 6, delta);
+    spatialTransitionRef.current = still ? spatialTarget : THREE.MathUtils.damp(spatialTransitionRef.current, spatialTarget, 6, delta);
     const spatial = spatialTransitionRef.current;
     const collapse = Math.max(0.012, 1 - spatial);
     const opacityFactor = Math.max(0.03, 1 - spatial * 0.97);
