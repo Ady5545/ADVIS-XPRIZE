@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { trackCanvasDraws, drawsAcrossFrames } from './rendering';
+import { openWorkspaceTool } from './navigation';
 
 const lessonStorage = 'advis-ncsc.lesson-progress.v1';
 
 async function openWorkspace(page: Page, name: string) {
-  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name, exact: true }).click();
+  await openWorkspaceTool(page, name);
 }
 
 test('guided selection requires a learner action and the inspection coach preserves the step', async ({ page }) => {

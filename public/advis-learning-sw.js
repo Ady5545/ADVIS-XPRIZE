@@ -2,7 +2,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'advis-learning-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v4';
+const CACHE_NAME = CACHE_PREFIX + 'v5';
 const ASSET_CACHE_NAME = 'advis-static-assets-v1';
 const MAX_CACHED_ASSETS = 300;
 const MAX_3D_ASSETS = 40;

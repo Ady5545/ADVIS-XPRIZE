@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { openWorkspaceTool } from './navigation';
 
 test('sidebar Lessons opens the authored catalog and launches its selected lesson', async ({ page }) => {
   await page.goto('/?mode=workstation');
-  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Lessons', exact: true }).click();
+  await openWorkspaceTool(page, 'Lessons');
   const library = page.getByRole('region', { name: 'Lesson library' });
   await expect(library.getByRole('status')).toHaveText('10 of 10 guided lessons');
   await library.getByRole('searchbox', { name: 'Search lessons' }).fill('hydrogen');
@@ -15,7 +16,7 @@ test('sidebar Lessons opens the authored catalog and launches its selected lesso
 
 test('the preserved V12 guide opens Demonstrations instead of returning home', async ({ page }) => {
   await page.goto('/?mode=workstation');
-  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Lessons', exact: true }).click();
+  await openWorkspaceTool(page, 'Lessons');
   const library = page.getByRole('region', { name: 'Lesson library' });
   await library.locator('summary').filter({ hasText: 'More guided visualizations' }).click();
   await library.getByRole('button', { name: /V12 Engine 4-Stroke Mechanical Cycle/ }).click();
@@ -28,7 +29,7 @@ test('lesson catalog remains usable when persistent storage is unavailable', asy
     Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Unavailable', 'SecurityError'); } });
   });
   await page.goto('/?mode=workstation');
-  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Lessons', exact: true }).click();
+  await openWorkspaceTool(page, 'Lessons');
   const library = page.getByRole('region', { name: 'Lesson library' });
   await expect(library.getByRole('status')).toHaveText('10 of 10 guided lessons');
   await library.getByLabel('Lesson subject', { exact: true }).selectOption('PHYSICS');

@@ -1,10 +1,10 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { openWorkspaceTool } from './navigation';
 
 test.use({ actionTimeout: 15_000 });
 
 async function openFlow(page: Page) {
-  await page.getByRole('navigation', { name: 'Workspace navigation', exact: true })
-    .getByRole('button', { name: 'Flow Explainer', exact: true }).click();
+  await openWorkspaceTool(page, 'Flow Explainer');
   const dialog = page.getByRole('dialog', { name: 'Flow explainer', exact: true });
   await expect(dialog).toBeVisible();
   return dialog;

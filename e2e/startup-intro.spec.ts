@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { openQuickStart } from './navigation';
 
 test('First Light hands off to Quark with two usable entry paths', async ({ page }) => {
   await page.goto('/?marker=keep#bookmark', { waitUntil: 'commit' });
@@ -129,8 +130,7 @@ test('First Light shows a static, skippable brand reveal for reduced motion', as
 test('refresh replays First Light and restores the selected V12 catalog model', async ({ page }) => {
   await page.goto('/?mode=workstation');
   await expect(page.locator('#advis-intro')).toBeHidden();
-  await page.getByRole('button', { name: /Quick starts/i }).click();
-  await page.getByRole('button', { name: 'V12 Engine', exact: true }).click();
+  await openQuickStart(page, 'V12 Engine');
   const v12Control = page.getByTitle('Cruising speed (3,000 RPM)', { exact: true });
   await expect(v12Control).toBeVisible();
   await expect.poll(() => page.evaluate(() => history.state?.advisWorkstationV1?.model)).toBe('v12_engine');

@@ -836,6 +836,7 @@ export function ViewModal({
       case 'compare': return 'SCIENTIFIC COMPARATOR';
       case 'demonstration': return 'SCIENTIFIC DEMONSTRATIONS';
       case 'lessons': return 'INTERACTIVE LESSONS';
+      case 'cad-lab': return 'CAD REFERENCE LAB';
       case 'innovation-lab': return 'INNOVATION LAB';
       case 'gestures': return 'GESTURE CONTROL';
       case 'telemetry': return 'SCIENTIFIC TELEMETRY';

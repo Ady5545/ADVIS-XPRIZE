@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openWorkspaceTool } from './navigation';
 
 async function launch(page: Page, destination: string, title: string) {
-  const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
-  await navigation.getByRole('button', { name: destination, exact: true }).click();
+  await openWorkspaceTool(page, destination);
   const dialog = page.getByRole('dialog', { name: title, exact: true });
   await expect(dialog).toBeVisible();
   return dialog;
@@ -88,7 +88,7 @@ for (const [width, height] of viewports) {
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width, height });
     await page.goto('/?mode=workstation');
-    const navigation = page.getByRole('navigation', { name: width < 1024 ? 'Mobile primary navigation' : 'Workspace navigation' });
+    const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
     await expect(navigation).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

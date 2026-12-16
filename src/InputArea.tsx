@@ -25,14 +25,16 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
 
   useEffect(() => {
     if ((systemState === 'ONLINE' || systemState === 'SPEAKING' || systemState === 'LISTENING') && textInputRef.current) {
-      setTimeout(() => {
-        textInputRef.current?.focus();
+      const timer = window.setTimeout(() => {
+        if (document.activeElement === document.body) textInputRef.current?.focus();
       }, 10);
+      return () => window.clearTimeout(timer);
     }
   }, [systemState]);
 
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest('button, a, select, [contenteditable="true"], [role="dialog"]'))) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         if (e.target !== textInputRef.current) {
           return;
@@ -117,7 +119,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
       )}
       <div className="relative group">
         <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500/20 via-cyan-400/10 to-cyan-500/20 rounded-xl blur opacity-50 group-hover:opacity-75 transition duration-500"></div>
-        <div className="advis-command-shell relative flex items-center gap-2 bg-white/88 backdrop-blur-2xl border border-blue-100 rounded-2xl p-2 shadow-[0_18px_55px_rgba(45,87,147,0.14)]">
+        <div className="advis-command-shell relative flex items-center gap-2 bg-white/88 backdrop-blur-2xl border rounded-2xl p-2 shadow-[0_18px_55px_rgba(45,87,147,0.14)]">
           
           <button type="button" aria-label="Attach a file" title="Attach a file"
             onClick={() => fileInputRef.current?.click()}
@@ -138,7 +140,12 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
             ref={textInputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+              // A command can focus a button. Don't also activate it with this Enter.
+              event.preventDefault();
+              handleSend();
+            }}
             aria-label="Ask ADVIS" placeholder="Ask ADVIS to explore, explain, or investigate…"
             className="min-w-0 flex-1 bg-transparent border-none outline-none advis-command-input text-slate-800 placeholder-slate-400 text-sm font-mono font-medium"
             disabled={systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING'}

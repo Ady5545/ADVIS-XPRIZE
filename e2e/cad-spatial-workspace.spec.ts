@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openWorkspaceTool } from './navigation';
 
 const viewport = { width: 1366, height: 768 };
 
@@ -36,8 +37,7 @@ test('CAD Lab native fullscreen fits the viewport and restores the imported work
   await page.setViewportSize(viewport);
   await page.goto('/?mode=workstation');
 
-  const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
-  await navigation.getByRole('button', { name: /CAD Reference Lab/i }).click();
+  await openWorkspaceTool(page, /CAD Reference Lab/i);
 
   const workspace = page.locator('[data-cad-workspace="true"]');
   await expect(workspace).toBeVisible();
@@ -153,7 +153,7 @@ test('CAD fullscreen fallback fills the viewport and Escape restores the importe
   test.setTimeout(120_000);
   await page.setViewportSize(viewport);
   await page.goto('/?mode=workstation');
-  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: /CAD Reference Lab/i }).click();
+  await openWorkspaceTool(page, /CAD Reference Lab/i);
   const workspace = page.locator('[data-cad-workspace="true"]');
   await expect(workspace).toBeVisible();
   await workspace.locator('input[type="file"]').first().setInputFiles({ name: 'fallback-cube.obj', mimeType: 'text/plain', buffer: Buffer.from(cubeObj) });
@@ -176,7 +176,7 @@ test('CAD fullscreen fallback fills the viewport and Escape restores the importe
 test('CAD rejects an invalid replacement without discarding the active model', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/?mode=workstation');
-  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: /CAD Reference Lab/i }).click();
+  await openWorkspaceTool(page, /CAD Reference Lab/i);
   const workspace = page.locator('[data-cad-workspace="true"]');
   const sourceInput = workspace.locator('[data-cad-lab-header] input[type="file"]').first();
   await sourceInput.setInputFiles({ name: 'preserved-cube.obj', mimeType: 'text/plain', buffer: Buffer.from(cubeObj) });

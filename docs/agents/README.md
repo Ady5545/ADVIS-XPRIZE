@@ -5,7 +5,7 @@ Pick the closest row. Paths in these guides start at the repository root unless 
 | Task or symptom | Read | First source |
 |---|---|---|
 | Startup, blank page, public Home, Learn, Junior, navigation | [Entry modes](shell.md#entry-modes) | `src/main.tsx`, `src/entry/modes.ts` |
-| Sidebar, mobile, panels, settings, widget visibility, refresh or reset | [Workstation](shell.md#workstation) | `src/Sidebar.tsx`, `src/App.tsx` |
+| Dashboard, orbs, mobile, panels, settings, refresh or reset | [Workstation](shell.md#workstation) | `src/navigation.ts`, `src/orbit/`, `src/App.tsx` |
 | Voice, text, attachments, tutor context, local commands, Gemini | [Command flow](assistant.md#command-flow) | `handleSendMessage`, `processButlerTurn` |
 | API differences, projects, memory, history | [Backend](assistant.md#backend) | `server.js`, `api/advis.js` |
 | Hand tracking, pointer, camera, hologram, animation | [Interaction](spatial.md#interaction) | `src/GestureContext.tsx`, `CameraRig` |
