@@ -96,6 +96,22 @@ test('Quark restores focus and retains the composer draft across keyboard dockin
   await expect(composer).toHaveValue('Inspect the V8 crankshaft');
 });
 
+test('engine capability questions do not open spatial models', async ({ page }) => {
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  const composer = page.getByRole('textbox', { name: 'Ask ADVIS' });
+  for (const question of ['what all can v12 engine do?', 'how does the v8 engine work?']) {
+    if (question.startsWith('how')) {
+      await page.goto('/?mode=workstation');
+      await page.getByRole('button', { name: 'Open Quark' }).click();
+    }
+    await composer.fill(question);
+    await page.getByRole('button', { name: 'Send command' }).click();
+    await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+    await expect(composer).toBeVisible();
+  }
+});
+
 
 test('Quark’s command field stays unadorned for pointer and keyboard focus', async ({ page }) => {
   await page.goto('/?mode=workstation');
