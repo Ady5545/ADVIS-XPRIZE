@@ -49,6 +49,10 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
     if (focused) motion.selected = focused
     motion.zoom = reduced ? Number(!!focused)
       : THREE.MathUtils.clamp(motion.zoom + (focused ? 1 : -1)*Math.min(delta,.05)/.62,0,1)
+    // Only request additional frames while a joint is actually travelling.
+    for (const [id, model] of models) {
+      if (model.userData.pose?.(!focused && motion.hover === id, delta, reduced)) invalidate()
+    }
     const last = lastPose.current
     if (last.angle === motion.angle && last.zoom === motion.zoom && last.layout === layout &&
         last.targets === targets && last.count === models.size) return
@@ -87,6 +91,9 @@ export function OrbitScene({ dashboard }: { dashboard: Dashboard }) {
   const fov = THREE.MathUtils.radToDeg(2*Math.atan(height/(2*distance)))
   return <Hud>
     <PerspectiveCamera makeDefault position={[0,0,distance]} fov={fov} near={1} far={distance*2}/>
+    <hemisphereLight args={['#eaf5ff', '#aec5ee', 1.86]} />
+    <directionalLight position={[-4, 7, 5]} color="#fff0d9" intensity={2.45} />
+    <directionalLight position={[3, 2, -4]} color="#88dfff" intensity={2.2} />
     <Bodies dashboard={dashboard}/>
   </Hud>
 }
