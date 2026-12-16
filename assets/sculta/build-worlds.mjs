@@ -98,7 +98,8 @@ async function build(world){
 
       .setIndices(attr(new Uint16Array(b.indices),'SCALAR'))
     if(b.image){
-      material.setBaseColorTexture(doc.createTexture().setImage(b.image).setMimeType('image/png'))
+      material.setBaseColorTexture(doc.createTexture().setImage(b.image).setMimeType('image/jpeg'))
+      material.setNormalTexture(doc.createTexture().setImage(b.normalMap).setMimeType('image/jpeg'))
       prim.setAttribute('TEXCOORD_0',attr(new Float32Array(b.uv),'VEC2'))
     }else prim.setAttribute('COLOR_0',attr(new Uint8Array(b.colors)).setNormalized(true))
     triangles+=b.indices.length/3

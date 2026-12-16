@@ -166,6 +166,30 @@ test('settled moons stop drawing and reuse models when reopened', async ({ page 
   expect(requests).toBe(1);
 });
 
+test('a resting moon replays on hover and keyboard focus, then stops rendering', async ({ page }) => {
+  await trackCanvasDraws(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?mode=workstation');
+  const home = homeWorkspace(page);
+  const canvas = page.locator('canvas[data-engine^="three.js"]').first();
+  await home.getByRole('button', { name: 'Pause orbits' }).click();
+  await home.getByRole('button', { name: 'Learn', exact: true }).click();
+  const physics = home.getByRole('button', { name: 'Physics Explainers' });
+  await expect(physics).toHaveAttribute('data-loaded', '');
+  const resting = () => expect.poll(() => drawsAcrossFrames(canvas, 6)).toBe(0);
+  const moving = () => expect.poll(() => drawsAcrossFrames(canvas, 6)).toBeGreaterThan(0);
+  await resting();
+  await physics.hover();
+  await moving();
+  await resting();
+  await page.mouse.move(0, 0);
+  await home.getByRole('button', { name: 'Lessons', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(physics).toBeFocused();
+  await moving();
+  await resting();
+});
+
 test('desktop orbit motion can be paused and resumed without moving the controls', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });

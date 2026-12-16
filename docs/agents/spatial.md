@@ -12,21 +12,21 @@ Follow the live input path in `src/` in this order.
 
 ### Dashboard rendering
 
-When a moon menu finishes zooming and hand tracking is off, `WorkspaceAnimation` stops requesting frames. Returning to the Core, resizing and loading models wake the canvas. Pausing the orbit alone keeps the Core breathing. `Background.tsx` paints its grid and gradients on resize and error state changes, with separate animated lights.
+When a moon menu finishes zooming and hand tracking is off, `WorkspaceAnimation` stops requesting frames. Returning to the Core, resizing, hover/focus (`motion.wake`) and loading models wake the canvas. Pausing the orbit alone keeps the Core breathing. `Background.tsx` paints its grid and gradients on resize and error state changes, with separate animated lights.
 
-`OrbitScene.tsx` keeps visited models until unmount. The four planets have articulated landmarks. Keep the node names `scope`, `door`, `hoist` and `grip` in sync with `orbModel.ts`. Hover moves these parts with damping, except under reduced motion. Moons have static landmarks. The settled moons test in `e2e/launchpad-layout.spec.ts` checks WebGL submissions, return to motion and repeat model requests.
+`OrbitScene.tsx` keeps visited models until unmount. All 18 worlds in `assets/sculta/worlds.mjs` export named landmark meshes separately from batched static scenery so `src/orbit/worldMotion.ts` (`worldMotion`) can mount them on `THREE.Group` pivots (or drive emissive LEDs on `electronics-bench`) without geometry updates or extra RAF loops. Keep every mechanism node name in `worlds.mjs` in sync with `worldMotion.ts`. The four planets loop while orbiting (1.65x speed when hovered or keyboard-focused). Moons play a single 2.4s demo on entry and replay once on pointer hover or `:focus-visible` focus, then settle so frames stop. Under reduced motion or when hidden, `worldMotion` resets mechanisms to their rest pose. `orbModel.ts` disposes geometries, materials and both color and normal textures in `disposeOrb`. The settled and resting moon tests in `e2e/launchpad-layout.spec.ts` check WebGL submissions, hover/keyboard replay, return to motion and repeat model requests.
 
-Edit `assets/sculta/worlds.mjs` for the Sculta-Pipe geometry and `surfaces.mjs` for the seeded terrain. The generated `.sculta` files hold the construction geometry before surface displacement, texture baking and batching. Rebuild all 18 sources and GLBs from the repo root with Node 22.12+ and the project dependencies installed. Install the following build-only packages in an isolated directory if needed.
+Edit `assets/sculta/worlds.mjs` for the Sculta-Pipe geometry and `surfaces.mjs` for the seeded terrain, which bakes JPEG base-color and tangent-space normal maps. The generated `.sculta` files hold the construction geometry before surface displacement, texture baking and batching. Rebuild all 18 sources and GLBs from the repo root with Node 22.12+ and the project dependencies installed. Install the following build-only packages in an isolated directory if needed.
 
 ```powershell
 $build = Join-Path $env:TEMP 'advis-world-tools'
 npm install --prefix $build sculta-3d@0.4.7 @gltf-transform/core@4.5.1 @napi-rs/canvas@1.2.1 simplex-noise@4.0.3 gltf-validator@2.0.0-dev.3.10 three-mesh-bvh@0.8.3
 $env:NODE_PATH = Join-Path $build 'node_modules'
 node assets/sculta/build-worlds.mjs
-npx playwright test e2e/orb-navigation.spec.ts e2e/launchpad-layout.spec.ts -g "four planets|settled moons"
+npx playwright test e2e/orb-navigation.spec.ts e2e/launchpad-layout.spec.ts -g "four planets|settled moons|resting moon"
 ```
 
-The build validates each GLB before writing. Check `/assets/sculta/orbs.html` on the dev server for larger previews and `/?mode=workstation` for actual navigation scale.
+The build validates each GLB before writing. Check `/assets/sculta/orbs.html` (`orbs.js`) on the dev server for the interactive single-canvas preview gallery (family tabs and Pause/Play) and `/?mode=workstation` for actual navigation scale.
 
 ### Manual regression
 

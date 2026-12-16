@@ -23,7 +23,7 @@ export function useOrbitDashboard(focused: OrbId | null, reduced: boolean, track
   const motion = useRef({
     buttons: new Map<string, HTMLButtonElement>(),
     angle: 0, zoom: focused ? 1 : 0, selected: focused,
-    hover: '', keyboard: false, returnTo: '',
+    hover: '', keyboard: false, returnTo: '', wake: undefined as (() => void) | undefined,
   }).current
   useEffect(() => {
     function resize() {
@@ -131,10 +131,10 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
           if (node) motion.buttons.set(target.id,node)
           else motion.buttons.delete(target.id)
         }}
-        onPointerEnter={() => { motion.hover = target.id }}
-        onPointerLeave={() => { if (motion.hover === target.id) motion.hover = '' }}
-        onFocus={event => { motion.keyboard = event.currentTarget.matches(':focus-visible') }}
-        onBlur={() => { motion.keyboard = false }}
+        onPointerEnter={() => { motion.hover = target.id; motion.wake?.() }}
+        onPointerLeave={() => { if (motion.hover === target.id) motion.hover = ''; motion.wake?.() }}
+        onFocus={event => { motion.keyboard = event.currentTarget.matches(':focus-visible'); motion.wake?.() }}
+        onBlur={() => { motion.keyboard = false; motion.wake?.() }}
         onClick={event => {
           if (event.detail) motion.keyboard = false
           if (target.moon) {
