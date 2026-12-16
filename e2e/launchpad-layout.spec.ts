@@ -31,6 +31,7 @@ for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720], [390, 844]
       expect(item.overflow).toBe(false);
     }
     await expect(page.locator('button[aria-label$="wake word microphone"]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Open Quark' }).click();
     await expect(page.getByRole('button', { name: 'Turn on ADVIS wake word', exact: true })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: testInfo.outputPath(`audit-launchpad-${width}x${height}.png`) });

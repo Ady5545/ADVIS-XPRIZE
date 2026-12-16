@@ -90,6 +90,7 @@ for (const [width, height] of viewports) {
     await page.goto('/?mode=workstation');
     const navigation = page.getByRole('navigation', { name: width < 1024 ? 'Mobile primary navigation' : 'Workspace navigation' });
     await expect(navigation).toBeVisible();
+    await page.getByRole('button', { name: 'Open Quark' }).click();
     await expect(page.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: info.outputPath('audit-home.png'), timeout: 30_000 });
