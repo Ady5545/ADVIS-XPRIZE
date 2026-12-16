@@ -15,12 +15,20 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
   const lastPose = useRef({ angle: NaN, zoom: NaN, layout, targets, count: 0 })
 
   useEffect(() => {
+    motion.wake = () => invalidate()
+    return () => { motion.wake = undefined }
+  }, [motion, invalidate])
+
+  useEffect(() => {
     const parent = layer.current!
     lastPose.current.angle = NaN
     invalidate()
     // Keep the small, bounded set of visited moons until leaving the dashboard.
     // Changing focus mid-load must not restart work on other models.
-    for (const model of models.values()) model.visible = false
+    for (const [id, model] of models) {
+      model.visible = false
+      if (!targets.some(target => target.id === id)) model.userData.pose(0,false,false,false,reduced)
+    }
     for (const target of targets) {
       const id = target.id
       if (models.has(id) || pending.current.has(id)) continue
@@ -49,10 +57,16 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
     if (focused) motion.selected = focused
     motion.zoom = reduced ? Number(!!focused)
       : THREE.MathUtils.clamp(motion.zoom + (focused ? 1 : -1)*Math.min(delta,.05)/.62,0,1)
-    // Only request additional frames while a joint is actually travelling.
-    for (const [id, model] of models) {
-      if (model.userData.pose?.(!focused && motion.hover === id, delta, reduced)) invalidate()
+    const orbiting = !focused && !paused && !menu && !tracking && !document.hidden
+    let travelling = false
+    for (const target of targets) {
+      const model = models.get(target.id)
+      if (!model) continue
+      const visible = target.moon ? motion.zoom > .9 : !focused || focused === target.id
+      const pointed = motion.hover === target.id || (motion.keyboard && motion.buttons.get(target.id) === document.activeElement)
+      if (model.userData.pose(delta, visible, pointed && !menu, orbiting, reduced)) travelling = true
     }
+    if (travelling) invalidate()
     const last = lastPose.current
     if (last.angle === motion.angle && last.zoom === motion.zoom && last.layout === layout &&
         last.targets === targets && last.count === models.size) return
@@ -91,8 +105,8 @@ export function OrbitScene({ dashboard }: { dashboard: Dashboard }) {
   const fov = THREE.MathUtils.radToDeg(2*Math.atan(height/(2*distance)))
   return <Hud>
     <PerspectiveCamera makeDefault position={[0,0,distance]} fov={fov} near={1} far={distance*2}/>
-    <hemisphereLight args={['#eaf5ff', '#aec5ee', 1.86]} />
-    <directionalLight position={[-4, 7, 5]} color="#fff0d9" intensity={2.45} />
+    <hemisphereLight args={['#eaf5ff', '#7894c2', 1.3]} />
+    <directionalLight position={[-4, 7, 5]} color="#fff0d9" intensity={3.15} />
     <directionalLight position={[3, 2, -4]} color="#88dfff" intensity={2.2} />
     <Bodies dashboard={dashboard}/>
   </Hud>
