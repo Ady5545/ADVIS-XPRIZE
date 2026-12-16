@@ -76,16 +76,19 @@ export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
       }}>
       <button ref={trigger} type="button" className="quark-launcher" aria-expanded={open}
         aria-controls={panelId} onClick={() => setOpen(!open)}>
-        {enabled && <QuarkArtwork junior={mode === 'junior'} />}
-        {enabled ? 'Quark' : 'Meet Quark'}
+        <QuarkArtwork junior={mode === 'junior'} />
+        <span>{enabled ? 'Quark' : 'Meet Quark'}</span>
       </button>
       <section id={panelId} hidden={!open} className="quark-panel" aria-label="Quark help">
         <div className="quark-panel-heading">
-          <strong>Quark</strong>
-          <button type="button" onClick={close}>Close</button>
+          <div className="quark-panel-identity">
+            <QuarkArtwork junior={mode === 'junior'} />
+            <strong>Quark <span className="quark-panel-kicker">YOUR SCIENCE GUIDE</span></strong>
+          </div>
+          <button className="quark-close" type="button" aria-label="Close Quark" onClick={close}>×</button>
         </div>
         <p>{enabled ? message : 'Enable Quark to keep this guide available as you explore ADVIS.'}</p>
-        <button type="button" onClick={toggleCompanion}>{enabled ? 'Turn Quark off' : 'Enable Quark'}</button>
+        <button className="quark-action" type="button" onClick={toggleCompanion}>{enabled ? 'Turn Quark off' : 'Enable Quark'}</button>
         <p className="quark-storage" role="status">{sessionOnly ? 'Quark is enabled for this page only.' : 'This setting is saved in this browser.'}</p>
       </section>
     </aside>
