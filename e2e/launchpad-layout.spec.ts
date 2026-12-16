@@ -35,6 +35,7 @@ for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720], [390, 844]
     await expect(page.getByRole('button', { name: 'Turn on ADVIS wake word', exact: true })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: testInfo.outputPath(`audit-launchpad-${width}x${height}.png`) });
+    await page.getByRole('button', { name: 'Collapse Quark' }).click();
     const quickStarts = panel.getByRole('button', { name: /quick starts/i });
     await quickStarts.click();
     await expect(quickStarts).toHaveAttribute('aria-expanded', 'true');

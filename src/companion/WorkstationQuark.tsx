@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { QuarkArtwork } from '../brand/QuarkArtwork';
+import { WorkstationQuarkRobot } from './WorkstationQuarkRobot';
 import './workstation-quark.css';
 
 type Props = {
@@ -9,43 +9,6 @@ type Props = {
   shortcuts: { label: string; run: () => void }[];
 };
 
-function Robot() {
-  const plating = useId();
-  return (
-    <span className="wq-robot" aria-hidden="true">
-      <svg viewBox="0 0 132 132" className="wq-body" fill="none">
-        <defs>
-          <linearGradient id={plating} x2=".7" y2="1">
-            <stop stopColor="#77abc8"/>
-            <stop offset=".48" stopColor="#315b78"/>
-            <stop offset="1" stopColor="#17354f"/>
-          </linearGradient>
-        </defs>
-        <g className="wq-boot wq-boot-left" stroke="#9bddf5">
-          <path d="M48 84h15v20l-3 6H42l-5-5 5-9z" fill={`url(#${plating})`}/>
-          <path d="M39 104h20" stroke="#9af6ff"/>
-        </g>
-        <g className="wq-boot wq-boot-right" stroke="#9bddf5">
-          <path d="M69 84h15l6 12 5 9-5 5H72l-3-6z" fill={`url(#${plating})`}/>
-          <path d="M73 104h20" stroke="#9af6ff"/>
-        </g>
-        <g className="wq-arm wq-arm-left" stroke="#9bddf5">
-          <path d="m48 62-13 3-9 14 3 12 11 3 7-8-3-9 10-10z" fill={`url(#${plating})`}/>
-          <path d="m29 80 13 3" stroke="#a4eafd"/>
-        </g>
-        <g className="wq-arm wq-arm-right" stroke="#9bddf5">
-          <path d="m84 62 13 3 9 14-3 12-11 3-7-8 3-9-10-10z" fill={`url(#${plating})`}/>
-          <path d="m103 80-13 3" stroke="#a4eafd"/>
-        </g>
-        <path d="m47 62 9-8h20l9 8-3 19-9 10H59L50 81z" fill={`url(#${plating})`} stroke="#9bddf5"/>
-        <path d="m54 65 6-4h12l6 4-2 13-10 6-10-6z" fill="#091e34" stroke="#77c5e7"/>
-        <path d="m66 65 5 6-5 6-5-6z" fill="#9af6ff"/>
-      </svg>
-      <QuarkArtwork className="wq-helmet"/>
-    </span>
-  );
-}
-
 export function WorkstationQuark({ children, status, micArmed, shortcuts }: Props) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -54,11 +17,17 @@ export function WorkstationQuark({ children, status, micArmed, shortcuts }: Prop
   const focusOnOpen = useRef(false);
 
   useLayoutEffect(() => {
-    if (open && focusOnOpen.current) {
-      focusOnOpen.current = false;
-      (panel.current?.querySelector<HTMLElement>('textarea, input[type="text"]')
-        ?? panel.current?.querySelector<HTMLElement>('.wq-collapse'))?.focus();
-    }
+    if (!open || !focusOnOpen.current) return;
+    focusOnOpen.current = false;
+    const field = panel.current?.querySelector<HTMLElement>('textarea, input[type="text"]')
+      ?? panel.current?.querySelector<HTMLElement>('.wq-collapse');
+    field?.focus();
+    if (document.activeElement === field) return;
+    // Opening from a hidden panel can take a paint before the field is focusable.
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === launcher.current || document.activeElement === document.body) field?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [open]);
 
   function close() {
@@ -93,7 +62,7 @@ export function WorkstationQuark({ children, status, micArmed, shortcuts }: Prop
           if (open) close();
           else { focusOnOpen.current = true; setOpen(true); }
         }}>
-        <Robot/>
+        <WorkstationQuarkRobot docked={open} status={status}/>
         <span className="wq-status" id={`${panelId}-state`}>{status}{micArmed ? ' · Wake mic armed' : ''}</span>
       </button>
     </aside>

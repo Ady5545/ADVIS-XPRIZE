@@ -79,6 +79,23 @@ test('Quark opens its command composer and quick actions launch real Workstation
   await expect(page.getByRole('dialog', { name: /molecular library/i })).toBeVisible();
 });
 
+test('Quark restores focus and retains the composer draft across keyboard docking', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?mode=workstation');
+  const launcher = page.getByRole('button', { name: 'Open Quark' });
+  await expect(launcher).toBeVisible();
+  await launcher.focus();
+  await launcher.press('Enter');
+  const composer = page.getByRole('textbox', { name: 'Ask ADVIS' });
+  await expect(composer).toBeFocused();
+  await composer.fill('Inspect the V8 crankshaft');
+  await composer.press('Escape');
+  await expect(launcher).toBeFocused();
+  await expect(composer).toHaveCount(0);
+  await launcher.press('Enter');
+  await expect(composer).toHaveValue('Inspect the V8 crankshaft');
+});
+
 
 test('Learning Studio opens the existing interactive lessons module', async ({ page }) => {
   await page.goto('/?mode=workstation');

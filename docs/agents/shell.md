@@ -16,7 +16,7 @@ The first junior value wins. A value of 1 overrides mode. With no mode, junior=0
 
 ### Quark
 
-`src/main.tsx` mounts `src/companion/QuarkCompanion.tsx` alongside the selected root in every mode except Junior. Check `src/companion/companion.css` and `e2e/advis-entry-navigation.spec.ts` for overlap with navigation. The Welcome illustration lives separately in `src/entry/Welcome.tsx`.
+The non-spatial Workstation mounts `src/companion/WorkstationQuark.tsx` from `App.tsx`. It owns docking and focus, and keeps the command composer mounted to retain drafts and attachments. Its 3D robot uses the shared tokens in `src/advis-theme.css` and has an SVG fallback. Spatial mode uses the existing HUD. `main.tsx` mounts `QuarkCompanion` on its other eligible entry modes. Check `e2e/spatial-os-shell.spec.ts` for Workstation interactions and `e2e/advis-entry-navigation.spec.ts` for public entry navigation.
 
 ### Junior
 
