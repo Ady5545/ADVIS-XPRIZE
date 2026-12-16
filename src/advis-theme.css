@@ -546,21 +546,13 @@ button:not([class*="bg-"]):not([style*="background"]):not(.advis-button):not(.ad
 :where([class~="border-rose-500/40"],[class~="border-rose-500/30"],[class~="border-rose-500/20"],[class~="border-rose-200"]) { border-color:var(--advis-border-strong) !important; }
 :where([class~="hover:bg-rose-950/30"]:hover) { background-color:var(--advis-red-soft) !important; }
 
-/* Keep focus legible without drawing the generic outline inside the command bar. */
+/* The command field keeps its native caret without extra focus strokes. */
 .advis-command-shell > input.advis-command-input {
   background:transparent !important;
   border:0;
-  border-block-end:2px solid transparent;
-  border-radius:0;
   box-shadow:none !important;
 }
-.advis-command-shell > input.advis-command-input:focus {
-  outline:none;
-  border-block-end-color:var(--advis-red-bright) !important;
-}
-@media (forced-colors: active) {
-  .advis-command-shell > input.advis-command-input:focus { border-block-end-color:Highlight !important; }
-}
+.advis-command-shell > input.advis-command-input:focus { outline:none; }
 
 /* Reference-matched frost finish: keep the layout and accessible control sizes. */
 .advis-launchpad.advis-surface { background:linear-gradient(145deg,rgba(222,243,255,.78),rgba(187,218,239,.70)); border:1px solid #f4fcff; box-shadow:0 12px 34px #30658e24,inset 0 0 9px #f4fdffbd; }
