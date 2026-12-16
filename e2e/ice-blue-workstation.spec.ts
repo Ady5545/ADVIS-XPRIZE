@@ -52,6 +52,7 @@ test('rendered Core stays blue and has bright ice highlights', async ({ page }) 
 test('snow-white explorer and dock use textured material with directional depth', async ({ page }) => {
   await page.goto('/?mode=workstation');
   await expect(page.locator('#advis-intro')).toBeHidden();
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   for (const selector of ['.advis-launchpad', '.advis-launchpad-card', '.advis-command-shell']) {
     const surface = page.locator(selector).first();
     await expect(surface).toBeVisible();

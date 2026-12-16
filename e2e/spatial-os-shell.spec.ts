@@ -57,6 +57,7 @@ test('all current destinations remain available to desktop navigation', async ({
 test('command dock exposes meaningful names for its primary controls', async ({ page }) => {
   await page.goto('/?mode=workstation');
 
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   await expect(page.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Attach a file' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Turn on ADVIS wake word', exact: true })).toBeVisible();
