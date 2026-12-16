@@ -253,6 +253,7 @@ test('closing an in-flight chemistry lookup suppresses late resolver errors', as
   });
 
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('show me the molecular structure of caffeine');
   await page.getByRole('button', { name: 'Send command' }).click();
 
@@ -292,6 +293,7 @@ test('headphone model requests construct a local assembly without hosted reasoni
     return route.abort();
   });
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   const command = page.getByRole('textbox', { name: 'Ask ADVIS' });
   await command.fill('show me JBL 500 Pro headphones');
   await page.getByRole('button', { name: 'Send command' }).click();
@@ -309,6 +311,7 @@ test('show me Thar Roxx opens the dedicated model without hosted reasoning', asy
     return route.abort();
   });
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('SHOW ME THAR ROXX');
   await page.getByRole('button', { name: 'Send command' }).click();
   await expect(page.getByText('Mahindra Thar ROXX', { exact: true }).first()).toBeVisible();
@@ -331,6 +334,7 @@ test('arbitrary model requests are handled locally and accept explicit assembly 
     return route.abort();
   });
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   const command = page.getByRole('textbox', { name: 'Ask ADVIS' });
   const send = page.getByRole('button', { name: 'Send command' });
   await command.fill('show me the Zytheron Pro Mk 7');
@@ -350,6 +354,7 @@ test('natural language local design generates shaped geometry and retains inspec
   await page.route(/\/api\/(?:advis|chemistry|generate-structure)(?:\?|$)/,route=>{remote++;return route.abort();});
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   const command=page.getByRole('textbox',{name:'Ask ADVIS'});
   const send=page.getByRole('button',{name:'Send command',exact:true});
   await command.fill('build a blue ceramic mug');await send.click();
@@ -371,6 +376,7 @@ test('generated model editor supports reversible dimensions and part appearance'
   await page.setViewportSize({width:1440,height:900});
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   await page.getByRole('textbox',{name:'Ask ADVIS'}).fill('build a blue ceramic mug');
   await page.getByRole('button',{name:'Send command'}).click();
   await expect(page.getByText('Ceramic Mug',{exact:true}).first()).toBeVisible();
@@ -410,6 +416,7 @@ test('dimension-aware local model generation remains editable', async ({page},in
   test.setTimeout(120000);
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   const command=page.getByRole('textbox',{name:'Ask ADVIS'});
   await command.fill('build a blue ceramic mug 12 cm tall');
   await page.getByRole('button',{name:'Send command'}).click();
@@ -430,6 +437,7 @@ test('explicit pipe constraints and surface presets work in the model editor',as
   await page.route(/\/api\/(?:advis|chemistry|generate-structure)(?:\?|$)/,route=>{remote++;return route.abort();});
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   const command=page.getByRole('textbox',{name:'Ask ADVIS'});
   const send=page.getByRole('button',{name:'Send command',exact:true});
   await command.fill('build a copper pipe with outer diameter 40 mm, length 200 mm, wall thickness 3 mm');
