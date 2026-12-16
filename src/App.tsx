@@ -1512,8 +1512,10 @@ function AppContent() {
       }
     }
 
-    // Direct V12 model launch from a wake-word command.
-    if (!hasActiveModel && /\b(v12|twelve[- ]cylinder)\b/i.test(lowerCmd) && /\b(engine|model)\b/i.test(lowerCmd)) {
+    // A model name alone can occur in a question; require an explicit display request.
+    const requestsEngineDisplay = /^(?:please\s+)?(?:show|open|load|display|render|visuali[sz]e|bring up)\b/i.test(lowerCmd)
+      && !/^(?:please\s+)?(?:show|open|load|display|render|visuali[sz]e|bring up)\s+(?:me\s+)?(?:how|what|why|when|where|whether)\b/i.test(lowerCmd);
+    if (!hasActiveModel && requestsEngineDisplay && /\b(v12|twelve[- ]cylinder)\b/i.test(lowerCmd) && /\b(engine|model)\b/i.test(lowerCmd)) {
       closeMolecularWorkspace();
       setActiveLearningSession(null);
       setCurrentSpatialObject('v12_engine');
@@ -1527,7 +1529,7 @@ function AppContent() {
     }
 
     // 0. Direct Scientific Model Launch Intent
-    if (lowerCmd.includes('four stroke') || lowerCmd.includes('4 stroke') || lowerCmd.includes('4-stroke') || lowerCmd.includes('otto cycle') || (lowerCmd.includes('piston engine') && !lowerCmd.includes('v12'))) {
+    if (requestsEngineDisplay && (lowerCmd.includes('four stroke') || lowerCmd.includes('4 stroke') || lowerCmd.includes('4-stroke') || lowerCmd.includes('otto cycle') || (lowerCmd.includes('piston engine') && !lowerCmd.includes('v12')))) {
       setCurrentSpatialObject('v8_engine_scientific');
       useScientificStore.getState().setActiveModel('four_stroke_engine_v1');
       setSystemState('ONLINE');
