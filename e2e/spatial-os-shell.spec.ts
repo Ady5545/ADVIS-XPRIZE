@@ -179,7 +179,7 @@ test('molecular comparison reports full angles and names both controls', async (
   await trackCanvasDraws(page);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
-  await page.getByRole('button', { name: 'Compare systems', exact: true }).click();
+  await openHomeModule(page, 'Explore', 'Compare');
   const dialog = page.getByRole('dialog', { name: /scientific comparator/i });
   const a = dialog.getByRole('combobox', { name: /select specimen a/i });
   const b = dialog.getByRole('combobox', { name: /select specimen b/i });

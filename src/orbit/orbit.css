@@ -48,7 +48,7 @@
 
 .orb-target[data-orb="learn"] { --orb: #00896f; }
 .orb-target[data-orb="create"] { --orb: #d56803; }
-.orb-target[data-orb="technology"] { --orb: #793cdd; }
+.orb-target[data-orb="technology"] { --orb: #08768b; }
 
 .orb-target::after {
   content: "";
@@ -75,6 +75,7 @@
   box-shadow: inset 0 0 10px #dcffffcb;
 }
 .orb-placeholder svg { width: 45%; height: 45%; }
+.orb-target[data-loaded] { box-shadow: none; }
 .orb-target[data-loaded] .orb-placeholder { visibility: hidden; }
 
 .orb-caption {
@@ -163,7 +164,8 @@ html:has(.orb-workspace[inert]) .quark-companion { visibility: hidden; }
   .orb-moon .orb-caption { max-width: 17vw; }
 }
 @media (forced-colors: active) {
-  .orb-target[data-loaded] .orb-placeholder { visibility: visible; border: 1px solid ButtonText; }
+  .orb-target[data-loaded] { box-shadow: none; }
+.orb-target[data-loaded] .orb-placeholder { visibility: visible; border: 1px solid ButtonText; }
   .orb-caption { border-color: ButtonText; }
 }
 

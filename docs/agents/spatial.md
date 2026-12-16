@@ -7,14 +7,26 @@ Follow the live input path in `src/` in this order.
 1. `AdultAppEntry.tsx` supplies `TrackingProvider`. `MediaPipeAdapter.tsx` takes the camera enable flag and publishes normalized hands. `useHandTracking.ts` consumes hand state and `gestureUtils.ts` to interpret movement. Check permissions, local MediaPipe assets and tracking state before tuning thresholds.
 2. `App.tsx` supplies hand data and `isSpatial` to `GestureProvider`. The Canvas mounts `GestureFrameUpdater`. The live `useGestureEngine` import comes from `GestureContext.tsx`. Start with `DEFAULT_GESTURE_TUNING` and `applyNonLinearCurve` there. Check App separately for discrete open-palm, clap and swipe handling.
 3. Follow `CameraRig`, `HologramCore`, `HolographicCursor` and `SpatialObjectEngine` for visible effects. Camera presets and world-space focus also arrive through `advis-camera-preset` and `advis-focus-world-point`. Check coordinate space before changing sensitivity. Keep frame updates in refs and retain damping.
-   The center sphere uses the connected particle geometry, filament shaders and camera-facing light in `src/orbit/coreSignal.ts`. `HologramCore.tsx` supplies the audio envelope, smoothed assistant states and spatial fade. Its 4.8-second idle breath drives both the Core scale and the outward light pulse. Keep the cycle continuous across state changes and still under reduced motion. Check `e2e/ice-blue-workstation.spec.ts` for rendered color coverage. The four navigation models use a separate shader in `src/orbit/orbModel.ts`.
+   The center sphere uses the connected particle geometry, filament shaders and camera-facing light in `src/orbit/coreSignal.ts`. `HologramCore.tsx` supplies the audio envelope, smoothed assistant states and spatial fade. Its 4.8-second idle breath drives both the Core scale and the outward light pulse. Keep the cycle continuous across state changes and still under reduced motion. Check `e2e/ice-blue-workstation.spec.ts` for rendered color coverage. The 18 navigation models use their exported glTF materials and the separate lights in `src/orbit/OrbitScene.tsx`.
 4. For scripted motion start at `src/theatre/TheatrePresentationController.ts` and the molecule, V12 and orb bridges. Check cancellation on context change. For unexpected pauses inspect `animateWorkspace` and `WorkspaceAnimation` in App before changing frame timing.
 
 ### Dashboard rendering
 
 When a moon menu finishes zooming and hand tracking is off, `WorkspaceAnimation` stops requesting frames. Returning to the Core, resizing and loading models wake the canvas. Pausing the orbit alone keeps the Core breathing. `Background.tsx` paints its grid and gradients on resize and error state changes, with separate animated lights.
 
-`OrbitScene.tsx` keeps visited models until unmount. In Sculta exports keep the glass mesh a unit sphere with transforms on its node. The runtime replaces it with a lower resolution sphere and keeps the original symbol geometry. The settled moons test in `e2e/launchpad-layout.spec.ts` checks WebGL submissions, return to motion and repeat model requests.
+`OrbitScene.tsx` keeps visited models until unmount. The four planets have articulated landmarks. Keep the node names `scope`, `door`, `hoist` and `grip` in sync with `orbModel.ts`. Hover moves these parts with damping, except under reduced motion. Moons have static landmarks. The settled moons test in `e2e/launchpad-layout.spec.ts` checks WebGL submissions, return to motion and repeat model requests.
+
+Edit `assets/sculta/worlds.mjs` for the Sculta-Pipe geometry and `surfaces.mjs` for the seeded terrain. The generated `.sculta` files hold the construction geometry before surface displacement, texture baking and batching. Rebuild all 18 sources and GLBs from the repo root with Node 22.12+ and the project dependencies installed. Install the following build-only packages in an isolated directory if needed.
+
+```powershell
+$build = Join-Path $env:TEMP 'advis-world-tools'
+npm install --prefix $build sculta-3d@0.4.7 @gltf-transform/core@4.5.1 @napi-rs/canvas@1.2.1 simplex-noise@4.0.3 gltf-validator@2.0.0-dev.3.10 three-mesh-bvh@0.8.3
+$env:NODE_PATH = Join-Path $build 'node_modules'
+node assets/sculta/build-worlds.mjs
+npx playwright test e2e/orb-navigation.spec.ts e2e/launchpad-layout.spec.ts -g "four planets|settled moons"
+```
+
+The build validates each GLB before writing. Check `/assets/sculta/orbs.html` on the dev server for larger previews and `/?mode=workstation` for actual navigation scale.
 
 ### Manual regression
 
