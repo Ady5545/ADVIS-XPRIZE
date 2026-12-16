@@ -112,13 +112,15 @@ export default function Welcome({ homeHref, workstationHref, juniorHref }: { hom
                 aria-labelledby={'qw-title-' + direction} aria-describedby={'qw-desc-' + direction}
                 onPointerEnter={event => { if (event.pointerType !== 'touch') setHovered(direction); }}
                 onPointerLeave={() => setHovered(null)} onFocus={() => setFocused(direction)} onBlur={() => setFocused(null)}>
-                <span className="qw-card-label">{label}</span>
-                <span className="qw-card-name" id={'qw-title-' + direction}>{name}</span>
-                <span className="qw-card-description" id={'qw-desc-' + direction}>{description}</span>
-                <span className="qw-action" aria-hidden="true">{action}
-                  <svg className="qw-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
-                </span>
-                <PortalArt direction={direction} />
+                <div className="qw-card-copy">
+                  <span className="qw-card-label">{label}</span>
+                  <span className="qw-card-name" id={'qw-title-' + direction}>{name}</span>
+                  <span className="qw-card-description" id={'qw-desc-' + direction}>{description}</span>
+                  <span className="qw-action" aria-hidden="true">{action}
+                    <svg className="qw-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
+                  </span>
+                </div>
+                <div className="qw-portal-tile" aria-hidden="true"><PortalArt direction={direction} /></div>
               </a>
             ))}
           </nav>

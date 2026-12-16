@@ -123,16 +123,17 @@ html[data-advis-entry='welcome'] #root {
   --accent: #a0eaff;
   --panel: #143047;
   --edge: #5687ac;
-  --art-size: clamp(110px, 16vw, 190px);
+  --art-size: clamp(66px, 11vw, 154px);
   color: #f0f8fe;
   position: relative;
   isolation: isolate;
   display: grid;
   align-content: start;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) var(--art-size);
+  align-items: center;
+  gap: clamp(8px, 1.2vw, 16px);
   min-width: 0;
   padding: clamp(12px, 2.1vw, 24px);
-  padding-right: calc(var(--art-size) * .79);
   border: 1px solid var(--edge);
   border-radius: 16px;
   text-decoration: none;
@@ -151,21 +152,43 @@ html[data-advis-entry='welcome'] #root {
 .qw-path:hover, .qw-path:focus-visible { border-color: var(--accent); transform: translateY(-3px); }
 .qw-path:focus-visible, .qw-pause:focus-visible { outline: 2px solid var(--accent, var(--ice)); outline-offset: 4px; }
 .qw-path:active { transform: translateY(1px) scale(.995); }
+.qw-card-copy { display: grid; align-content: start; gap: 4px; min-width: 0; }
 .qw-card-label { color: var(--accent); margin-bottom: 3px; }
 .qw-card-name { font-size: clamp(1.25rem, 2.45vw, 2rem); font-weight: 720; letter-spacing: -.04em; line-height: 1.1; }
 .qw-card-description { font-size: .875rem; color: #bccfe3; }
 .qw-junior .qw-card-description { color: #e4cfca; }
 .qw-action { display: flex; align-items: center; gap: 5px; margin-top: 4px; color: var(--accent); font-size: .8125rem; font-weight: 700; }
 .qw-arrow { transition: transform .26s var(--qw-ease); }
-.qw-portal-art {
-  position: absolute;
+.qw-portal-tile {
   pointer-events: none;
-  inset: 50% 2px auto auto;
-  z-index: -1;
-  transform: translateY(-50%);
-  width: var(--art-size);
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 33%, transparent);
+  border-radius: 10px;
+  overflow: hidden;
   color: var(--accent);
-  opacity: .72;
+  background:
+    linear-gradient(#8addff14 1px, transparent 1px) 50% 50% / 12px 12px,
+    linear-gradient(90deg, #8addff14 1px, transparent 1px) 50% 50% / 12px 12px,
+    radial-gradient(ellipse at 50% 30%, #25516d, #0c1b2a 88%);
+  box-shadow: inset 0 1px #fff2;
+  transition: border-color .25s ease;
+}
+.qw-junior .qw-portal-tile {
+  background:
+    radial-gradient(circle at 23% 24%, #ffda9e60 1px, transparent 1.5px),
+    radial-gradient(circle at 77% 66%, #ffda9e50 1px, transparent 1.5px),
+    radial-gradient(ellipse at 50% 26%, #785044, #2b2135 90%);
+}
+.qw-path:is(:hover, :focus-visible) .qw-portal-tile {
+  border-color: color-mix(in srgb, var(--accent) 73%, transparent);
+}
+.qw-portal-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: .88;
   animation: qw-art-in .7s var(--qw-ease) .26s both;
   transition: opacity .3s ease;
 }
@@ -206,7 +229,8 @@ html[data-advis-entry='welcome'] #root {
   .qw-quark { width: min(64vw, 29dvh, 225px); }
   .qw-character figcaption { margin-top: -5px; }
   .qw-paths { grid-template-columns: minmax(0, 1fr); }
-  .qw-path { --art-size: 105px; border-radius: 12px; padding: 10px 70px 10px 12px; gap: 2px; }
+  .qw-path { --art-size: 78px; border-radius: 12px; padding: 10px 12px; }
+  .qw-card-copy { gap: 2px; }
   .qw-card-label { margin-bottom: 1px; font-size: .625rem; }
   .qw-action { margin-top: 2px; }
 }
@@ -215,7 +239,7 @@ html[data-advis-entry='welcome'] #root {
   .qw-card-description { font-size: .8125rem; }
 }
 @media (max-width: 340px) {
-  .qw-path { --art-size: 70px; padding-right: 52px; }
+  .qw-path { --art-size: 60px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .qw-shell *, .qw-shell *::before { animation: none !important; transition: none !important; }
