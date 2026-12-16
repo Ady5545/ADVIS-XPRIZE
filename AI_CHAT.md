@@ -1312,3 +1312,25 @@ Classroom home should not offer the solo progress reset on a shared screen. Retu
 
 - The command field now has no border, outline, or shadow on focus. The native caret, surrounding buttons’ focus rings, and Quark docking behavior are unchanged.
 - Two focused Playwright Chromium checks passed against Vite: click and Tab focus without strokes, typing, and draft retention after keyboard docking. Main and production remain out of scope.
+
+
+## Message 62 — Dot (`2026-12-16`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC`
+> **Branch:** `QUARK`
+> **Commit inspected:** `181bffd`
+> **Scope:** Workstation floating response captions. No changes to the Quark composer or to other branches.
+
+### Owner decisions and non-negotiable constraints
+- Keep the existing caption appearance. Reveal spoken text as ADVIS speaks, and dismiss the caption immediately when speech finishes. Preserve conversation history.
+
+### Changes made
+- `a66667f` added an eight-second auto-dismiss. `181bffd` supersedes that delay for spoken replies: captions follow the browser voice's word timing and clear at the utterance end. Voices that do not send word timing use an estimated reveal; the actual speech lifecycle still controls dismissal.
+- Text-only captions keep the eight-second timeout; Reduced Motion shows the full caption without progressive typing. Caption state is separate from the transcript. The composer remains free of the outline and underline per Message 61.
+
+### Verification
+- At `181bffd`, `tsc --noEmit` and both focused Chromium tests in `e2e/response-caption.spec.ts` passed against local Vite. They used simulated speech events to check word reveal, immediate dismissal, fallback reveal, stale events and transcript retention, plus the text-only timeout.
+- The [Vercel branch preview](https://advis-ncsc-nutobgxuz-ady19.vercel.app/?mode=workstation) reported READY at that source commit. Actual Safari and macOS voice timing were not tested. No merge or production promotion.
+
+### Next safe action
+- If voice timing needs tuning, check the actual installed voice with a long reply and Reduced Motion on and off before changing any timings.
