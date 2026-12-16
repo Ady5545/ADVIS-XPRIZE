@@ -2,7 +2,7 @@
 
 ## Entry modes
 
-`index.html` mounts `src/main.tsx`. It resolves one mode, dynamically imports its root and signals `advis:ready` from Ready. For a stuck intro check the boot flag, event and failed chunks before changing animation timing. Use `entryHref` in `src/entry/modes.ts` to retain base path, unrelated params and hash. Mode changes load a new document.
+`index.html` mounts `src/main.tsx`. It resolves one mode, dynamically imports its root and signals `advis:ready` from Ready. For a stuck intro check the boot flag, event and failed chunks before changing animation timing. Use `entryHref` in `src/entry/modes.ts` to retain base path, unrelated params and hash. Mode changes load a new document. Learn’s ADVIS wordmark links back to public Home (`e2e/learn-home-navigation.spec.ts`).
 
 | URL query | Loaded code under `src/` | Responsibility |
 |---|---|---|
