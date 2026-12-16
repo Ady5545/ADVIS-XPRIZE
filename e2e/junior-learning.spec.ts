@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openWorkspaceTool, workspaceNav } from './navigation';
 
 test('Junior direct entry has no adult sensors, preserves light theme and works at narrow width',async({page})=>{
   await page.setViewportSize({width:360,height:800});
@@ -106,7 +107,7 @@ test('adult navigation returns to a saved workstation lesson',async({page})=>{
   await page.getByRole('button',{name:/Exit to ADVIS/}).click();
   await expect(page.getByRole('textbox',{name:'Ask ADVIS'})).toBeVisible();
   expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe(saved);
-  await page.getByRole('navigation',{name:'Workspace navigation'}).getByRole('button',{name:'Lessons',exact:true}).click();
+  await openWorkspaceTool(page,'Lessons');
   await page.getByRole('searchbox',{name:'Search lessons'}).fill('hydrogen');
   await page.getByRole('button',{name:'Continue Understanding the Hydrogen Atom'}).click();
   await expect(page.getByRole('dialog',{name:'Guided learning lesson'}).getByRole('heading',{name:'What does the cloud mean?'})).toBeVisible();
@@ -117,8 +118,7 @@ for (const width of [360, 390]) {
     await page.goto('/?mode=workstation');
     const draft = page.getByRole('textbox',{name:'Ask ADVIS'});
     await draft.fill('Unsent workstation question');
-    const nav = page.getByRole('navigation',{name:'Mobile primary navigation'});
-    await nav.getByRole('button',{name:'More destinations'}).click();
+    const nav = workspaceNav(page);
     const enter = nav.getByRole('button',{name:'ADVIS Junior'});
     const switchDialog = page.getByRole('dialog',{name:'Enter ADVIS Junior?'});
     await enter.click();
@@ -133,7 +133,7 @@ for (const width of [360, 390]) {
     await expect(page.getByRole('heading',{name:'Maths World'})).toBeFocused();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.getByRole('button',{name:/Exit to ADVIS/}).click();
-    await expect(nav.getByRole('button',{name:'More destinations'})).toBeVisible();
+    await expect(nav.getByRole('button',{name:'ADVIS Junior'})).toBeVisible();
   });
 }
 

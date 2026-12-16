@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openWorkspaceTool } from './navigation';
 
 test('PDF.js extracts selectable text and identifies pages that need OCR in a mixed PDF', async ({ page }) => {
   await page.goto('/?mode=workstation');
@@ -110,7 +111,7 @@ test('local OCR reads an image-only scanned PDF with the bundled English model',
 test('Study to Visual never mixes a previous document with a new scanned PDF', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/?mode=workstation');
-  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: /Study to Visual/i }).click();
+  await openWorkspaceTool(page, /Study to Visual/i);
   const dialog = page.getByRole('dialog', { name: 'Study material to visual' });
   const fileInput = dialog.locator('#study-file');
   const editor = dialog.getByLabel('Or paste your text');

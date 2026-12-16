@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { drawsAcrossFrames, trackCanvasDraws } from './rendering';
+import { homeWorkspace, openHomeModule, openQuickStart, revealAllTools, workspaceNav } from './navigation';
 
 test('home presents the ADVIS shell without stale catalog-count claims', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -9,22 +10,21 @@ test('home presents the ADVIS shell without stale catalog-count claims', async (
   await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible();
   await expect(page.getByText('18 Verified Molecules', { exact: true })).toHaveCount(0);
   await expect(page.getByText('14 Mechanical Systems', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /learning studio/i })).toBeVisible();
+  await expect(homeWorkspace(page).getByRole('button', { name: 'Learn', exact: true })).toBeVisible();
 });
 
 test('mobile navigation keeps Home visible and secondary destinations discoverable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?mode=workstation');
 
-  const navigation = page.getByRole('navigation', { name: 'Mobile primary navigation' });
+  const navigation = workspaceNav(page);
   await expect(navigation).toBeVisible();
   await expect(navigation.getByRole('link', { name: 'ADVIS Home' })).toBeVisible();
 
-  const more = navigation.getByRole('button', { name: 'More destinations' });
-  await expect(more).toBeVisible();
-  await more.click();
-  await expect(page.getByRole('button', { name: /CAD Reference Lab/i })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Gesture Control/i })).toBeVisible();
+  await revealAllTools(page);
+  await expect(navigation.getByRole('button', { name: 'CAD Reference Lab', exact: true })).toBeVisible();
+  await navigation.getByRole('button', { name: 'System', exact: true }).click();
+  await expect(navigation.getByRole('button', { name: 'Gesture Control', exact: true })).toBeVisible();
 
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
@@ -34,10 +34,12 @@ test('all current destinations remain available to desktop navigation', async ({
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
 
-  const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
+  const navigation = workspaceNav(page);
   await expect(navigation.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('button', { name: 'Dashboard', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('button', { name: 'ADVIS Junior', exact: true })).toBeVisible();
+  await revealAllTools(page);
   for (const label of [
-    'Dashboard',
     'Molecules',
     'Engineering',
     'CAD Reference Lab',
@@ -45,11 +47,12 @@ test('all current destinations remain available to desktop navigation', async ({
     'Compare',
     'Demonstrations',
     'Lessons',
-    'Gesture Control',
-    'Telemetry',
-    'Settings',
   ]) {
-    await expect(navigation.getByRole('button', { name: new RegExp(label, 'i') })).toBeVisible();
+    await expect(navigation.getByRole('button', { name: label, exact: true })).toBeVisible();
+  }
+  await navigation.getByRole('button', { name: 'System', exact: true }).click();
+  for (const label of ['Gesture Control', 'Telemetry', 'Settings', 'About ADVIS']) {
+    await expect(navigation.getByRole('button', { name: label, exact: true })).toBeVisible();
   }
 });
 
@@ -65,27 +68,29 @@ test('command dock exposes meaningful names for its primary controls', async ({ 
 });
 
 
-test('Learning Studio opens the existing interactive lessons module', async ({ page }) => {
+test('Lessons opens the existing interactive lessons module', async ({ page }) => {
   await page.goto('/?mode=workstation');
-  await page.getByRole('button', { name: 'Learning Studio' }).click();
+  await openHomeModule(page, 'Learn', 'Lessons');
   await expect(page.getByRole('heading', { name: 'INTERACTIVE LESSONS', exact: true })).toBeVisible();
 });
 
 
 test('module views use an accessible dialog shell and return home on close', async ({ page }) => {
   await page.goto('/?mode=workstation');
-  await page.getByRole('button', { name: 'Molecular library' }).click();
+  await openHomeModule(page, 'Explore', 'Molecules');
 
   const dialog = page.getByRole('dialog', { name: /molecular library/i });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading', { name: /molecular library/i })).toBeVisible();
   await dialog.getByRole('button', { name: 'Close module' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Learning Studio' })).toBeVisible();
+  await expect(homeWorkspace(page).getByRole('button', { name: 'Molecules', exact: true })).toBeVisible();
+  await homeWorkspace(page).getByRole('button', { name: 'Back to Core' }).click();
+  await expect(homeWorkspace(page).getByRole('button', { name: 'Learn', exact: true })).toBeVisible();
 });
 
 
-test('ADVIS shell uses the Rittal-inspired industrial black and red theme', async ({ page }) => {
+test('ADVIS shell uses the ice-blue workstation theme', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
 
@@ -94,29 +99,29 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
 
   const theme = await page.evaluate(() => ({
     canvas: getComputedStyle(document.documentElement).getPropertyValue('--advis-canvas').trim().toLowerCase(),
-    primary: getComputedStyle(document.documentElement).getPropertyValue('--primary').trim().toLowerCase(),
+    primary: getComputedStyle(document.documentElement).getPropertyValue('--advis-red').trim().toLowerCase(),
     pageBackground: getComputedStyle(document.body).backgroundColor,
   }));
-  expect(theme.canvas).toBe('#08090c');
-  expect(theme.primary).toBe('#e20246');
+  expect(theme.canvas).toBe('#a9cce5');
+  expect(theme.primary).toBe('#006e92');
   expect(theme.pageBackground).not.toBe('rgb(0, 0, 0)');
-  await expect(page.getByRole('heading', { name: /one core\. every scientific world\./i })).toHaveCSS('color', 'rgb(243, 243, 245)');
+  await expect(workspaceNav(page)).toHaveCSS('color', 'rgb(16, 36, 54)');
 
   const launchpadBox = await launchpad.boundingBox();
   expect(launchpadBox).not.toBeNull();
-  expect(launchpadBox!.x).toBeGreaterThan(1366 * 0.58);
-  expect(launchpadBox!.width).toBeLessThanOrEqual(450);
+  expect(launchpadBox!.x).toBeGreaterThanOrEqual(0);
+  expect(launchpadBox!.x + launchpadBox!.width).toBeLessThanOrEqual(1366 + 1);
 
-  const explorerSurface = await launchpad.evaluate((element) => {
+  const homeSurface = await launchpad.evaluate((element) => {
     const style = getComputedStyle(element);
     return { background: style.backgroundColor, text: style.color };
   });
-  expect(explorerSurface.background).not.toContain('255, 255, 255');
-  const explorerTextChannels = explorerSurface.text.match(/\d+/g)?.map(Number) ?? [];
-  expect(explorerTextChannels).toHaveLength(3);
-  expect(Math.min(...explorerTextChannels)).toBeGreaterThan(160);
+  expect(homeSurface.background).not.toContain('255, 255, 255');
+  const homeTextChannels = homeSurface.text.match(/\d+/g)?.map(Number) ?? [];
+  expect(homeTextChannels).toHaveLength(3);
+  expect(Math.max(...homeTextChannels)).toBeLessThan(80);
 
-  const primaryCard = page.getByRole('button', { name: 'Explore systems' });
+  const primaryCard = launchpad.getByRole('button', { name: 'Explore', exact: true });
   const cardStyle = await primaryCard.evaluate((element) => {
     const style = getComputedStyle(element);
     return { radius: style.borderTopLeftRadius, borderColor: style.borderTopColor, background: style.backgroundColor };
@@ -125,9 +130,7 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
   expect(cardStyle.borderColor).not.toBe('rgba(0, 0, 0, 0)');
   expect(cardStyle.background).not.toContain('255, 255, 255');
 
-  const quickStarts = page.getByRole('button', { name: /quick starts/i });
-  await expect(quickStarts).toBeVisible();
-  await quickStarts.click();
+  await revealAllTools(page);
   await expect(page.getByRole('button', { name: 'V8 Engine', exact: true })).toBeVisible();
   await expect(page.locator('canvas').first()).toBeVisible();
 });
@@ -137,8 +140,7 @@ test('the home methane quick start resolves through its canonical compound name 
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
 
-  await page.getByRole('button', { name: /quick starts/i }).click();
-  await page.getByRole('button', { name: 'Methane · CH₄', exact: true }).click();
+  await openQuickStart(page, 'Methane · CH₄');
 
   await expect(page.getByRole('heading', { name: 'Molecular Builder' })).toBeVisible();
   await expect(page.getByText(/matches multiple compounds/i)).toHaveCount(0);
@@ -153,7 +155,7 @@ test('Molecular Library includes methane and routes its 3D action through the sh
   test.slow();
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
-  await page.getByRole('button', { name: 'Molecular library' }).click();
+  await openHomeModule(page, 'Explore', 'Molecules');
 
   const dialog = page.getByRole('dialog', { name: /molecular library/i });
   await expect(dialog.getByRole('button', { name: /Inspect .* 3D model/ })).toHaveCount(18);
@@ -244,8 +246,7 @@ test('Engineering catalog displays every spatial model and its derived disciplin
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
 
-  const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
-  await navigation.getByRole('button', { name: 'Engineering', exact: true }).click();
+  await openHomeModule(page, 'Explore', 'Engineering');
 
   const dialog = page.getByRole('dialog', { name: /engineering catalog/i });
   await expect(dialog.getByRole('heading', { name: 'ENGINEERING CATALOG', exact: true })).toBeVisible();

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { openWorkspaceTool } from './navigation';
 
 const note = 'Have the class predict A, B or same.';
 const firstExplanation = 'Match one from each group. B has 2 left over.';
@@ -83,8 +84,7 @@ test('returning from a usable Workstation does not re-open classroom prep', asyn
   localExit.searchParams.set('junior', '0');
   await page.goto(localExit.href, { waitUntil: 'domcontentloaded' });
   // Waiting for DOMContentLoaded alone can pass even if Workstation never mounts.
-  const navigation = page.getByRole('navigation', { name: 'Workspace navigation', exact: true });
-  await navigation.getByRole('button', { name: 'Lessons', exact: true }).click();
+  await openWorkspaceTool(page, 'Lessons');
   await expect(page.getByRole('region', { name: 'Lesson library' }).getByRole('searchbox', { name: 'Search lessons' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: /Little discoveries/i })).toBeVisible();

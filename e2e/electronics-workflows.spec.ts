@@ -1,11 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openWorkspaceTool } from './navigation';
 
 const HISTORY_KEY = 'advis.electronics.robot-pin-history.v1';
 
 test.use({ actionTimeout: 15_000 });
 
 async function openWorkspace(page: Page, name: 'Electronics Bench' | 'Robot Templates') {
-  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name, exact: true }).click();
+  await openWorkspaceTool(page, name);
   const dialog = page.getByRole('dialog', { name: name === 'Electronics Bench' ? 'Electronics bench' : 'Robot templates', exact: true });
   await expect(dialog).toBeVisible();
   return dialog;

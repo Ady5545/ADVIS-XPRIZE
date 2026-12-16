@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { homeWorkspace, revealAllTools } from './navigation';
 
-test('ice-blue adult workstation retains explorer navigation and readable palette', async ({ page }) => {
+test('ice-blue adult workstation retains workspace navigation and readable palette', async ({ page }) => {
   await page.goto('/?mode=workstation');
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'workstation');
   await expect(page.locator('#advis-intro')).toBeHidden();
@@ -10,7 +11,7 @@ test('ice-blue adult workstation retains explorer navigation and readable palett
   });
   expect(palette).toEqual(['#a9cce5','#f5fbff','#102436','#006e92']);
   await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
-  await page.getByRole('button', { name: /Quick starts/i }).click();
+  await revealAllTools(page);
   await expect(page.getByRole('button', { name: 'V12 Engine', exact: true })).toBeVisible();
 });
 
@@ -49,11 +50,11 @@ test('rendered Core stays blue and has bright ice highlights', async ({ page }) 
 });
 
 
-test('snow-white explorer and dock use textured material with directional depth', async ({ page }) => {
+test('snow-white workspace controls and dock use textured material with directional depth', async ({ page }) => {
   await page.goto('/?mode=workstation');
   await expect(page.locator('#advis-intro')).toBeHidden();
-  for (const selector of ['.advis-launchpad', '.advis-launchpad-card', '.advis-command-shell']) {
-    const surface = page.locator(selector).first();
+  const surfaces = [homeWorkspace(page).getByRole('button', { name: 'Explore', exact: true }).locator('.orb-caption'), page.locator('.advis-command-shell').first()];
+  for (const surface of surfaces) {
     await expect(surface).toBeVisible();
     const material = await surface.evaluate(node => {
       const css = getComputedStyle(node);
@@ -67,14 +68,14 @@ test('snow-white explorer and dock use textured material with directional depth'
 });
 
 
-test('frosted explorer keeps stronger texture and crisp readable labels', async ({ page }) => {
+test('frosted group orbs keep stronger texture and crisp readable labels', async ({ page }) => {
   await page.goto('/?mode=workstation');
   await expect(page.locator('#advis-intro')).toBeHidden();
-  const title = page.locator('.advis-launchpad-card-title').first();
-  await expect(title).toBeVisible();
-  await expect(title).toHaveCSS('font-weight', '700');
-  const card = page.locator('.advis-launchpad-card').first();
-  const material = await card.evaluate(node => getComputedStyle(node).backgroundImage);
+  const card = homeWorkspace(page).getByRole('button', { name: 'Explore', exact: true });
+  await expect(card).toBeVisible();
+  await expect(card).toHaveCSS('font-weight', '700');
+  await expect(card).toHaveAttribute('data-loaded', '');
+  const material = await card.locator('.orb-caption').evaluate(node => getComputedStyle(node).backgroundImage);
   const decoded = decodeURIComponent(material);
   expect(decoded).toContain('feTurbulence');
   expect(decoded).toContain('baseFrequency=".065"');

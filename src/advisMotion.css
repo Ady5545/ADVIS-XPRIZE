@@ -24,52 +24,6 @@
   }
 }
 
-/* Sidebar navigation: hover is spatial, active state is persistent. */
-.advis-nav-link {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  transform-origin: left center;
-}
-
-.advis-nav-link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, rgba(0, 125, 166, 0.18), transparent 72%);
-  opacity: 0;
-  transform: translateX(-12px);
-  transition: opacity var(--advis-motion-normal) var(--advis-ease-standard),
-              transform var(--advis-motion-normal) var(--advis-ease-standard);
-}
-
-.advis-nav-link[aria-current="page"]::after {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.advis-nav-link svg {
-  transition: transform var(--advis-motion-normal) var(--advis-ease-standard),
-              filter var(--advis-motion-normal) var(--advis-ease-standard);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .advis-nav-link:hover::after {
-    opacity: 1;
-    transform: translateX(0);
-  }
-
-  .advis-nav-link:hover svg {
-    transform: translateX(2px) scale(1.06);
-    filter: drop-shadow(0 0 6px rgba(0, 154, 199, 0.28));
-  }
-}
-
-.advis-nav-link[aria-current="page"] svg {
-  filter: drop-shadow(0 0 7px rgba(0, 154, 199, 0.34));
-}
-
 /* A quiet entrance used by environment-level surfaces. */
 .advis-environment-enter {
   animation: advis-environment-enter var(--advis-motion-slow) var(--advis-ease-emphasized) both;
@@ -142,8 +96,5 @@
 @media (max-width: 1023.98px) {
   html[data-advis-entry='workstation'] .quark-companion {
     inset-block-start: calc(max(.65rem, env(safe-area-inset-top)) + 3.75rem);
-  }
-  html[data-advis-entry='workstation']:has([aria-controls='advis-mobile-more-menu'][aria-expanded='true']) .quark-companion {
-    visibility: hidden;
   }
 }

@@ -113,12 +113,14 @@ const getMagneticAdjustment = (x: number, y: number) => {
   let centerOfClosest = { x: 0, y: 0 };
   
   selectables.forEach(el => {
+    if (el.matches(':disabled') || el.closest('[inert], [aria-hidden="true"]')) return;
     const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const dist = Math.sqrt(Math.pow(screenX - cx, 2) + Math.pow(screenY - cy, 2));
     
-    if (dist < minDistance) {
+    if (dist < minDistance && el.contains(document.elementFromPoint(cx, cy))) {
       minDistance = dist;
       closestElement = el as HTMLElement;
       centerOfClosest = { x: cx, y: cy };
