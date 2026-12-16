@@ -1,5 +1,6 @@
 import { QuarkArtwork } from '../../brand/QuarkArtwork';
-import React from 'react';
+import Wordmark from '../../brand/Wordmark';
+import React, { useState } from 'react';
 import './home.css';
 
 type HomeProps = {
@@ -8,32 +9,64 @@ type HomeProps = {
   juniorHref?: string;
 };
 
+const sunPositions = [
+  { label: 'Low sun', angle: 25, explanation: 'A lower sun casts a longer shadow.' },
+  { label: 'High sun', angle: 55, explanation: 'A higher sun casts a shorter shadow.' },
+] as const;
+
 function LightPlate() {
+  const [position, setPosition] = useState<0 | 1>(0);
+  const { angle, explanation } = sunPositions[position];
+  const ground = 207;
+  const rodX = 251;
+  const rodHeight = 66;
+  const slope = Math.tan(angle * Math.PI / 180);
+  const shadowTip = rodX + rodHeight / slope;
+  const sunX = 188;
+  const sunY = ground - (shadowTip - sunX) * slope;
+
   return (
-    <svg className="advis-home__diagram" viewBox="0 0 520 300" aria-hidden="true" focusable="false">
-      <defs>
-        <pattern id="advis-home-grid" width="26" height="26" patternUnits="userSpaceOnUse">
-          <path d="M26 0H0V26" fill="none" stroke="#e4ded5" />
-        </pattern>
-        <pattern id="advis-home-shadow" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
-          <path d="M0 0V7" stroke="#9e3652" strokeWidth="2" />
-        </pattern>
-      </defs>
-      <rect width="520" height="300" fill="url(#advis-home-grid)" />
-      <circle cx="110" cy="65" r="29" fill="#f2dce0" stroke="#ac123d" />
-      <path d="M110 49v32M94 65h32" stroke="#ac123d" />
-      <path d="M132 84l266 151M143 47l265 151M91 92l143 81" stroke="#b25b71" strokeDasharray="5 8" fill="none" />
-      <path d="M34 235H478" stroke="#242129" strokeWidth="2" />
-      <path d="M254 235v-67h26v67" fill="#292531" />
-      <path d="M280 235h119v11H280z" fill="url(#advis-home-shadow)" />
-      <path d="M280 258v7m0-4h119m0-3v7" fill="none" stroke="#973253" />
-      <circle cx="399" cy="235" r="4" fill="#ac123d" />
-      <g fill="#574b54" fontSize="12" fontFamily="ui-monospace, monospace">
-        <text x="38" y="28">01 / LIGHT STUDY</text>
-        <text x="372" y="28">NOT TO SCALE</text>
-        <text x="298" y="281">SHADOW LENGTH</text>
-      </g>
-    </svg>
+    <figure className="advis-home__plate">
+      <div className="advis-home__plate-heading">
+        <span className="advis-home__plate-index">FIELD NOTE 01 · LIGHT</span>
+        <strong>Why do shadows change?</strong>
+      </div>
+      <svg className="advis-home__diagram" viewBox="0 0 480 245" aria-hidden="true" focusable="false">
+        <defs>
+          <pattern id="advis-home-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M20 0H0V20" fill="none" stroke="#ded3c9" />
+          </pattern>
+          <pattern id="advis-home-shadow" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <path d="M0 0V5" stroke="#9e3652" strokeWidth="1.4" />
+          </pattern>
+        </defs>
+        <rect width="480" height="245" fill="#f8eee6" />
+        <rect width="480" height="245" fill="url(#advis-home-grid)" />
+        <path d={`M${sunX} ${sunY}L${shadowTip} ${ground}`} stroke="#9b3d56" strokeDasharray="6 5" />
+        <g transform={`translate(${sunX} ${sunY})`}>
+          <circle r="23" fill="#f4d19c" stroke="#905023" strokeWidth="1.5" />
+          <circle r="14" fill="none" stroke="#905023" strokeDasharray="1 4" />
+        </g>
+        <path d={`M26 ${ground}H454`} stroke="#30212a" strokeWidth="1.5" />
+        <path d={`M${rodX} ${ground}v-${rodHeight}`} stroke="#30212a" strokeWidth="5" />
+        <circle cx={rodX} cy={ground - rodHeight} r="3" fill="#842445" />
+        <rect x={rodX} y={ground + 1} width={shadowTip - rodX} height="9" fill="url(#advis-home-shadow)" data-testid="home-shadow-span" />
+        <path d={`M${rodX} 224v7m0-3H${shadowTip}m0-4v7`} stroke="#842445" fill="none" />
+        <g fill="#57424b" fontSize="12" fontFamily="ui-monospace, monospace">
+          <text x="26" y="29">SUN ANGLE / {angle}°</text>
+          <text x="261" y="153">ROD</text>
+          <text x="36" y="195">GROUND</text>
+        </g>
+      </svg>
+      <figcaption>
+        <div className="advis-home__sun-controls" role="group" aria-label="Sun position">
+          {sunPositions.map(({ label }, index) => (
+            <button type="button" key={label} aria-pressed={index === position} onClick={() => setPosition(index === 0 ? 0 : 1)}>{label}</button>
+          ))}
+        </div>
+        <p className="advis-home__light-result" role="status">{explanation}</p>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -50,9 +83,9 @@ export default function Home({ learnHref, workstationHref, juniorHref }: HomePro
     <div className="advis-home">
       <a className="advis-home__skip" href="#advis-home-main">Skip to content</a>
       <header className="advis-home__bar advis-home__wrap">
-        <div className="advis-home__brand" aria-label="ADVIS">
-          <span className="advis-home__mark" aria-hidden="true">A</span>
-          <span>ADVIS</span>
+        <div className="advis-home__brand">
+          <Wordmark className="advis-home__wordmark" />
+          <span>Learning Desk</span>
         </div>
         <nav aria-label="ADVIS destinations">
           <a href="#advis-home-method">How it works</a>
@@ -68,13 +101,7 @@ export default function Home({ learnHref, workstationHref, juniorHref }: HomePro
             <p>Start with a guided lesson. Change one thing, see what happens, and check what you learned. Open the Spatial Workstation when you need a specialist tool.</p>
             <a className="advis-home__cta" href={learnHref}>Start learning <ForwardArrow /></a>
           </div>
-          <figure className="advis-home__plate">
-            <LightPlate />
-            <figcaption>
-              <span><strong>Why do shadows change?</strong><small>Guided physics example</small></span>
-              <span className="advis-home__plate-index" aria-hidden="true">FIG. 01</span>
-            </figcaption>
-          </figure>
+          <LightPlate />
         </section>
         <section className="advis-home__method advis-home__wrap" id="advis-home-method" aria-labelledby="advis-home-method-title">
           <p className="advis-home__eyebrow">THE LEARNING LOOP</p>
