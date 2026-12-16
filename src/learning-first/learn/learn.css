@@ -57,3 +57,60 @@
   .advis-learn__header { padding-block: 12px; }
 }
 @media (max-width: 400px) { .advis-learn__wrap { width: calc(100% - 32px); } }
+
+.advis-learn__compare-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  margin-block-start: 8px;
+  padding: 6px 11px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.advis-learn__compare-toggle:hover, .advis-learn__compare-toggle[aria-expanded="true"] {
+  background: #f4e8ec;
+  border-color: var(--accent);
+}
+.advis-learn__comparison {
+  margin-block-start: 10px;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  background: #f8f4ee;
+  font-size: 14px;
+}
+.advis-learn__comparison-bars { display: grid; gap: 9px; }
+.advis-learn__comparison-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+}
+.advis-learn__comparison-row strong { font-variant-numeric: tabular-nums; }
+.advis-learn__comparison-track {
+  grid-column: 1 / -1;
+  height: 9px;
+  border-radius: 2px;
+  background: #e9e1db;
+}
+.advis-learn__comparison-track span {
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.advis-learn__comparison-track [data-shadow-bar="reference"] {
+  background: var(--surface);
+  border: 1px solid var(--muted);
+}
+.advis-learn__comparison > p { margin-block-start: 10px; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .advis-learn__comparison-track [data-shadow-bar="current"] { transition: width 170ms ease-out; }
+}

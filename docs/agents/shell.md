@@ -8,7 +8,7 @@
 |---|---|---|
 | absent or `?mode=welcome` | `entry/Welcome.tsx` | Public entrance to Home, Workstation and Junior |
 | `?mode=home` | `learning-first/home/Home.tsx` | Separate learning landing page |
-| `?mode=learn` | `learning-first/learn/Learn.tsx`, `BudgetPractice.tsx` | Light angle and shadow length, answer check and budgeting practice |
+| `?mode=learn` | `learning-first/learn/Learn.tsx`, `BudgetPractice.tsx` | Light angle and shadow length with an optional 45° reference, answer check and budgeting practice |
 | `?mode=workstation` | `AdultAppEntry.tsx` → `App.tsx` | Spatial workspace and tools |
 | `?junior=1` | `junior/JuniorApp.tsx` | Grade 1 solo and classroom activities |
 
