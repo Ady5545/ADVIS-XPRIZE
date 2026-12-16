@@ -22,7 +22,18 @@ export function orbitLayout(width: number, height: number, touch = false) {
     : Math.min(width*.36, height*.83)
   const compact = narrow || landscape || touch
   const coreRadius = Math.min(height*.159, width*.164, ry*.56)
-  return { width, height, centerY, diameter, rx, ry, coreRadius, compact, landscape, narrow }
+  // Bank the track while keeping its lowest point clear of the command dock.
+  const bank = landscape ? 0 : -Math.min(.16, .35*ry/rx, narrow ? .07 : .16)
+  const depth = landscape ? 0 : narrow ? .16 : .29
+  const verticalRoom = ry - (narrow ? 3 : diameter*.09)
+  const orbitY = Math.sqrt(Math.max(0, verticalRoom**2 - (rx*Math.sin(bank))**2)) / Math.cos(bank)
+  // Leave space for captions below the closest orb as it crosses the dock.
+  const lift = compact ? 0 : Math.min(diameter*.29, centerY-verticalRoom-diameter*.4-74)
+  const distance = Math.max(width, height) * 1.25
+  return {
+    width, height, centerY, diameter, rx, ry, coreRadius, compact, landscape, narrow,
+    bank, depth, orbitY, distance, lift,
+  }
 }
 export type Layout = ReturnType<typeof orbitLayout>
 
@@ -41,13 +52,23 @@ export function orbitPoint(layout: Layout, target: Target, angle: number, focus:
   const start = target.count % 2 ? -Math.PI/2 : -Math.PI/2 - step/2
   const theta = start + step * target.index + (target.moon ? 0 : angle)
   const expand = target.moon ? Math.max(0,(zoom-.26)/.74) : selected ? 1-zoom : 1
-  const dx = rx * Math.cos(theta) * expand
-  const dy = ry * Math.sin(theta) * expand
+  // The tilted circle projects to an ellipse. Compensate for the perspective
+  // shift of its centre so the projected track stays centred on the Core.
+  const sin = Math.sin(theta)
+  const k = target.moon ? 0 : layout.depth
+  const perspective = 1 / (1 - k*sin)
+  const dx = rx * Math.sqrt(1-k*k) * Math.cos(theta) * perspective * expand
+  const dy = (target.moon ? ry : layout.orbitY) * (sin-k) * perspective * expand
+  const bank = target.moon ? 0 : layout.bank
+  const z = layout.distance * k * sin * expand
+  const scale = 1 / (1 - z/layout.distance)
+  const orbSize = diameter * (1 - .24*k) * perspective
   const focusedSize = landscape ? Math.min(diameter*1.45, height*.19)
     : Math.min(diameter*1.72, width*.27, height*.24, ry*.98)
   const size = target.moon ? Math.max(46,diameter*.77)*expand
-    : selected ? diameter+(focusedSize-diameter)*zoom : diameter*(1-zoom)
-  let x = dx, y = dy
+    : selected ? orbSize+(focusedSize-orbSize)*zoom : orbSize*(1-zoom)
+  let x = dx*Math.cos(bank) - dy*Math.sin(bank)
+  let y = dx*Math.sin(bank) + dy*Math.cos(bank) - (target.moon ? 0 : layout.lift*expand)
   if (landscape) {
     // In landscape the dock leaves room for two rows flanking the parent.
     x = (landscapeColumns[target.count]?.[target.index] ?? Math.cos(theta)) * rx * expand
@@ -58,5 +79,5 @@ export function orbitPoint(layout: Layout, target: Target, angle: number, focus:
     x = Math.sign(dx)*rx*expand
     if (target.count === 5) y = (target.index === 1 || target.index === 4 ? -.48 : .8)*ry*expand
   }
-  return { x, y: y+centerY-height/2, size }
+  return { x, y: y+centerY-height/2, z, scale, size }
 }

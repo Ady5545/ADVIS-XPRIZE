@@ -19,15 +19,21 @@ function glass(id: OrbId, front: boolean) {
     transparent: front, depthWrite: !front, side: front ? THREE.FrontSide : THREE.BackSide,
     vertexShader: `
       varying vec3 n;
+      varying vec3 eye;
       void main(){
         n = normalMatrix * normal;
+        eye = -(modelViewMatrix * vec4(position,1.)).xyz;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
       }`,
     fragmentShader: `
       uniform vec3 deep, body, rim;
       varying vec3 n;
+      varying vec3 eye;
       void main(){
-        vec3 a = normalize(n);
+        vec3 view = normalize(eye);
+        vec3 normal = normalize(n);
+        vec3 right = normalize(cross(vec3(0.,1.,0.),view));
+        vec3 a = vec3(dot(normal,right),dot(normal,cross(view,right)),dot(normal,view));
         float edge = pow(1.-abs(a.z),2.);
         float arc = exp(-abs(length(a.xy-vec2(.12,-.23))-1.04)*52.)*smoothstep(.2,.82,a.y);
         float highlight = exp(-length((a.xy-vec2(-.33,.69))*vec2(5.,12.)));
