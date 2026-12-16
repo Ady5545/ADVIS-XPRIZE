@@ -1244,3 +1244,7 @@ Review the working design and draft language before adoption. WebKit, physical d
 ## 2026-12-10 · Junior offline cache diagnosis (documentation only; archived 2026-12-16)
 
 A fresh Junior-only visit on baseline `afe537f` fetched the 22,225,005-byte adult CAD engine; a clean worker-blocked control did not. Warmed Junior resumed offline. [Measurements, fixture limits and migration gates](docs/junior/OFFLINE_CACHE_HANDOFF.md). No runtime change. This is historical evidence, not a claim about current main.
+
+## 2026-12-10 · Junior classroom progress control (archived 2026-12-16)
+
+Classroom home should not offer the solo progress reset on a shared screen. Returning to My learning restores the existing confirmation-based control. No storage format or classroom scoring changes. The original branch `f495d4c` reported that its synthetic saved record survived teacher-led comparison, return to Junior home and switching back to solo; the regression initially failed and the classroom and solo flows passed after its fix in standalone Chromium 158 at 1366×768, with `npm run test:junior` also passing on that historical branch. On current main, `DiscoveryDeck.tsx` already hides the reset in classroom mode. Only the missing regression assertions are carried forward; no old UI code or historical test-pass claim for the current commit is imported.

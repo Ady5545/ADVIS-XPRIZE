@@ -69,6 +69,8 @@ test('teacher-led comparison reveals pairs and does not save child records',asyn
   await page.evaluate(value=>localStorage.setItem('advis.junior.progress.v1',value),saved);
   await page.reload();
   await page.getByRole('button',{name:'Classroom',exact:true}).click();
+  const clearSolo = page.getByRole('button',{name:'Clear local progress'});
+  await expect(clearSolo).toHaveCount(0);
   await page.getByRole('button',{name:/Maths World/}).click();
   await page.getByRole('button',{name:/Which has more/}).click();
   await expect(page.getByRole('button',{name:'Group A',exact:true})).toBeDisabled();
@@ -81,6 +83,10 @@ test('teacher-led comparison reveals pairs and does not save child records',asyn
   await page.getByRole('button',{name:'Reveal answer'}).click();
   await page.getByRole('button',{name:'Finish activity'}).click();
   await expect(page.getByRole('heading',{name:'Independent classroom check'})).toBeVisible();
+  await page.getByRole('button',{name:'Junior home'}).click();
+  await expect(clearSolo).toHaveCount(0);
+  await page.getByRole('button',{name:'My learning',exact:true}).click();
+  await expect(clearSolo).toBeVisible();
   expect(await page.evaluate(()=>localStorage.getItem('advis.junior.progress.v1'))).toBe(saved);
 });
 test('adult navigation returns to a saved workstation lesson',async({page})=>{
