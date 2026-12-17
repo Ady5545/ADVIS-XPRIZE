@@ -99,3 +99,28 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
     } finally { await context.close(); }
   });
 }
+
+test('headline relief stays in reduced motion while the dome sweep does not', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openWelcome(page);
+  const heading = page.getByRole('heading', { name: /Where does curiosity lead/ });
+  const dome = page.locator('.qw-character');
+  await expect(heading).toHaveCount(1);
+  const checkSweep = () => dome.evaluate(el => {
+    const glass = getComputedStyle(el, '::after');
+    return {
+      name: glass.animationName,
+      repeats: glass.animationIterationCount,
+      pointer: glass.pointerEvents,
+    };
+  });
+  expect(await checkSweep()).toEqual({ name: 'qw-lens-sweep', repeats: '1', pointer: 'none' });
+  const shadow = await heading.evaluate(el => getComputedStyle(el).textShadow);
+  expect(shadow).not.toBe('none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect((await checkSweep()).name).toBe('none');
+  expect(await heading.evaluate(el => getComputedStyle(el).textShadow)).toBe(shadow);
+  await page.emulateMedia({ forcedColors: 'active' });
+  expect(await heading.evaluate(el => getComputedStyle(el).textShadow)).toBe('none');
+});
