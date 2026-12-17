@@ -26,6 +26,22 @@
   .orb-path ellipse { transition: ry .6s cubic-bezier(.4,0,.2,1); }
 }
 
+.orb-track {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+  color: #23557733;
+}
+.orb-track svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.orb-track path { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* The far half disappears behind its planet. */
+.orb-track-far {
+  --cut: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 1px));
+  -webkit-mask-image: var(--cut);
+  mask-image: var(--cut);
+}
+
 .orb-target {
   --orb: #2d678f;
   position: absolute;
@@ -53,6 +69,12 @@
 }
 
 .orb-target[data-entering] { pointer-events: none; opacity: 0; }
+/* Home moons paint over their planet and its caption, and stay reachable while tiny. */
+.orb-moon { z-index: 1; }
+.orb-moon:is(:hover,:focus-visible) { z-index: 3; }
+.orb-moon::after { display: none; }
+.orb-moon::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+.orb-moon[data-behind] { pointer-events: none; }
 .orb-target:disabled { visibility: hidden; pointer-events: none; }
 .orb-target:focus-visible {
   outline: 2px solid #12517d;
@@ -113,6 +135,28 @@
 }
 .orb-moon .orb-caption { font: 550 14px/1.28 "Segoe UI", system-ui, sans-serif; letter-spacing: .005em; }
 .orb-target.orb-selected .orb-caption { font-size: 23px; gap: 4px; }
+/* Moon names show on inspection, or once their family is focused. */
+.orb-moon .orb-caption { visibility: hidden; opacity: 0; text-shadow: 0 0 4px #eef5fa, 0 0 8px #eef5fa; }
+.orb-workspace:not([data-focused]) .orb-moon .orb-caption { pointer-events: none; }
+@media (max-width: 719px) and (min-height: 510px) {
+  /* Keep keyboard labels inside the screen on the two outer arcs. */
+  .orb-workspace:not([data-focused]) .orb-moon .orb-caption {
+    transform: none;
+    left: 0;
+    background: #eef7fcf2;
+    border-radius: 4px;
+  }
+  .orb-workspace:not([data-focused]) .orb-moon:is([data-orb="learn"],[data-orb="create"]) .orb-caption {
+    left: auto;
+    right: 0;
+  }
+}
+.orb-moon:is(:hover,:focus-visible) .orb-caption,
+.orb-workspace[data-focused] .orb-moon .orb-caption { visibility: visible; opacity: 1; }
+.orb-workspace:not([data-focused]):has(.orb-moon:is(:hover,:focus-visible)) .orb-target:not(.orb-moon) .orb-caption { opacity: .35; }
+@media (prefers-reduced-motion: no-preference) {
+  .orb-moon .orb-caption, .orb-target:not(.orb-moon) .orb-caption { transition: opacity .2s ease, visibility .2s; }
+}
 .orb-return { display: flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 500; }
 
 .orb-pause {
@@ -167,6 +211,7 @@ html:has(.orb-workspace[inert]) .quark-companion { visibility: hidden; }
   .orb-moon .orb-caption { max-width: 17vw; }
 }
 @media (forced-colors: active) {
+  .orb-track { color: GrayText; }
   .orb-target[data-loaded] .orb-placeholder { visibility: visible; border: 1px solid ButtonText; }
   .orb-caption { color: ButtonText; background: Canvas; text-shadow: none; }
 }

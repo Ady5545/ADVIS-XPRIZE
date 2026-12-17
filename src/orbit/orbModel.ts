@@ -1,12 +1,12 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { createOverviewMaterial, ORB_EDGE_COLORS } from './orbOverview'
 import { worldMotion } from './worldMotion'
 import type { OrbId } from '../navigation'
 
 // Grade the lit surfaces in linear space. A shared graphite-to-ice range
 // preserves relief at navigation scale, with a little of each material's hue.
 export function finishWorld(scene: THREE.Group, id: OrbId) {
-  const edge = { explore: 0x8edaff, learn: 0xa0e1df, create: 0xe5d6bd, technology: 0x8ac8fc }
   scene.traverse(mesh => {
     if (!(mesh instanceof THREE.Mesh)) return
     const material = mesh.material as THREE.MeshStandardMaterial
@@ -14,7 +14,7 @@ export function finishWorld(scene: THREE.Group, id: OrbId) {
     if (terrain) material.normalScale.setScalar(.68)
     material.customProgramCacheKey = () => terrain ? 'orb-surface' : 'orb-structure'
     material.onBeforeCompile = shader => {
-      shader.uniforms.limb = { value: new THREE.Color(edge[id]) }
+      shader.uniforms.limb = { value: new THREE.Color(ORB_EDGE_COLORS[id]) }
       shader.fragmentShader = 'uniform vec3 limb;\n' + shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -41,14 +41,30 @@ export function finishWorld(scene: THREE.Group, id: OrbId) {
 // The export keeps the landmark's moving assembly separate from the batched scenery.
 export async function loadOrb(id: OrbId, moon?: string) {
   const file = moon ? 'moons/' + moon : id === 'technology' ? 'technology-orb' : id
-  const { scene } = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'models/solar/' + file + '.glb')
+  const { scene, scenes } = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'models/solar/' + file + '.glb')
   finishWorld(scene, id)
   const group = new THREE.Group()
-  group.userData.pose = worldMotion(scene, moon ?? id, !!moon)
   scene.rotation.x = .245
   scene.rotation.y = id === 'explore' ? -.13 : -.085
   scene.scale.setScalar(id === 'create' && !moon ? .904 : .95)
   group.add(scene)
+  const overview = scenes[1]?.getObjectByName('moon-overview')
+  if (moon && overview instanceof THREE.Mesh) {
+    overview.material.dispose()
+    overview.material = createOverviewMaterial(id)
+    overview.visible = false
+    overview.rotation.copy(scene.rotation)
+    overview.scale.copy(scene.scale)
+    group.add(overview)
+    let isOverview = false
+    group.userData.setOverview = (next: boolean) => {
+      if (next === isOverview) return
+      isOverview = next
+      scene.visible = !next
+      overview.visible = next
+    }
+  }
+  group.userData.pose = worldMotion(scene, moon ?? id, !!moon)
   return group
 }
 

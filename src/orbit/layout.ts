@@ -81,3 +81,98 @@ export function orbitPoint(layout: Layout, target: Target, angle: number, focus:
   }
   return { x, y: y+centerY-height/2, z, scale, size }
 }
+
+export type Point = ReturnType<typeof orbitPoint>
+export type Pose = Point & { behind?: boolean; base?: number }
+
+// Live per-frame state shared by the DOM fallback pass and the WebGL frame loop.
+export interface MoonState {
+  time: Record<OrbId, number>   // seconds of drift per family
+  open: Record<OrbId, number>   // 0..1 family expansion
+  hot: Record<string, number>   // 0..1 per-moon hover/focus level
+  still: boolean                // compact or reduced: no drift, fixed arcs
+}
+
+// Each family has its own gently tilted track so the four systems read apart.
+const tracks: Record<OrbId, { tilt: number; roll: number; phase: number }> = {
+  explore: { tilt: .48, roll: -.2, phase: 0 },
+  learn: { tilt: .52, roll: .16, phase: .23 },
+  create: { tilt: .45, roll: -.1, phase: .51 },
+  technology: { tilt: .46, roll: .2, phase: .77 },
+}
+export const trackOf = (orb: OrbId) => tracks[orb]
+
+/** Radius of a family's home track, from the parent's resting size. */
+export const moonRadius = (parentSize: number, open: number) => Math.max(41, parentSize * .8) * (1 + .2*open)
+/** A shared period keeps siblings evenly spaced throughout each revolution. */
+export const moonPeriod = (target: Target) =>
+  35 + 30 * tracks[target.parent].phase
+
+const smooth = (t: number) => { const v = Math.min(1, Math.max(0, t)); return v*v*v*(v*(v*6-15)+10) }
+
+// Static layout beside each parent, for compact or reduced layouts. Moons stand in a
+// gently bowed column on the outer side, clear of the header, dock and captions.
+function moonArc(layout: Layout, target: Target, parent: Point, base: number, size: number) {
+  const dir = parent.x < 0 ? 1 : -1
+  if (layout.landscape) {
+    // Tight rows: a horizontal run toward the Core, level with the parent.
+    const gap = base/2 + size/2 + 12
+    return { x: parent.x + dir*(gap + target.index*(size + 8)), y: parent.y }
+  }
+  const gap = size + 6
+  const maxX = layout.width/2 - size/2 - 6
+  const offset = (target.index - (target.count-1)/2) * gap
+  const minY = 78 - layout.height/2 + size/2 + (target.count-1)*gap/2
+  const center = Math.max(parent.y, minY)
+  const radius = Math.min(maxX - Math.abs(parent.x), base*.83 + 5)
+  const bend = Math.min(1, Math.abs(offset) / (2*gap))
+  return { x: parent.x - dir*(radius - bend*bend*size*.58), y: center + offset }
+}
+
+/**
+ * Pose of every target. Targets are ordered parent first, then its moons.
+ * Moons live on their parent at home and blend into the existing family
+ * layout as the parent is focused.
+ */
+export function orbitPoses(layout: Layout, targets: readonly Target[], angle: number, focus: OrbId | null,
+    zoom: number, state: MoonState, out = new Map<string, Pose>()) {
+  let parent: Point = { x: 0, y: 0, z: 0, scale: 1, size: 0 }
+  let base = 0
+  for (const target of targets) {
+    if (!target.moon) {
+      parent = orbitPoint(layout, target, angle, focus, zoom)
+      base = orbitPoint(layout, target, angle, null, 0).size
+      out.set(target.id, { ...parent, base })
+      continue
+    }
+    const hot = state.hot[target.id] ?? 0
+    const fade = base > 0 ? Math.min(1, parent.size/base) : 0
+    const restingSize = Math.max(24, base*.29)
+    const size = restingSize * (1 + (state.still ? .35 : 1.1)*hot) * fade
+    let x: number, y: number, z = parent.z, behind = false
+    if (state.still) {
+      ({ x, y } = moonArc(layout, target, parent, base, restingSize))
+    } else {
+      const { tilt, roll, phase } = tracks[target.parent]
+      const theta = (target.index/target.count + phase) * 2*Math.PI
+        + state.time[target.parent] * 2*Math.PI / moonPeriod(target)
+      const radius = moonRadius(base, state.open[target.parent])
+      const lx = radius * Math.cos(theta), ly = radius * Math.sin(theta) * tilt
+      x = parent.x + lx*Math.cos(roll) - ly*Math.sin(roll)
+      y = parent.y + lx*Math.sin(roll) + ly*Math.cos(roll)
+      const depth = radius * Math.sin(theta) * Math.sqrt(1 - tilt*tilt)
+      z = parent.z + depth
+      // A moon behind its parent can't be reached; let the parent take the pointer.
+      behind = depth < 0 && hot < .05 && Math.hypot(x - parent.x, y - parent.y) < parent.size/2 + size*.3
+    }
+    const rest = orbitPoint(layout, target, 0, focus, 1)
+    const e = target.parent === focus ? smooth((zoom - .1)/.9) : 0
+    const lerp = (a: number, b: number) => a + (b - a)*e
+    z = lerp(z, rest.z)
+    out.set(target.id, {
+      x: lerp(x, rest.x), y: lerp(y, rest.y), z, scale: 1 / (1 - z/layout.distance),
+      size: lerp(size, rest.size), behind: behind && e === 0,
+    })
+  }
+  return out
+}

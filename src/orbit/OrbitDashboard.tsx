@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Atom, BookOpen, Box, Cpu, Pause, Play } from 'lucide-react'
 import { menuItems, orbs, type OrbId } from '../navigation'
-import { orbitLayout, orbitPoint } from './layout'
+import { moonRadius, orbitLayout, orbitPoses, trackOf, type Pose, type Target } from './layout'
 import './orbit.css'
 
 const icons = { explore: Atom, learn: BookOpen, create: Box, technology: Cpu }
@@ -11,12 +11,21 @@ const subjects: Record<OrbId, string> = {
   create: 'CAD & prototyping',
   technology: 'Electronics & robotics',
 }
-const parents = orbs.map(({ id }, index) => ({ id, parent: id, moon: false, index, count: orbs.length }))
-const families = orbs.map(orb => {
-  const moons = menuItems.filter(item => item.orb === orb.id)
-  return { ...orb, moons: moons.map(({id}, index) =>
-    ({ id, parent: orb.id, moon: true, index, count: moons.length })) }
-})
+const families = orbs.map(orb => ({ ...orb, moons: menuItems.filter(item => item.orb === orb.id) }))
+// Every parent is followed by its moons, so one pass can place a moon on its parent.
+const allTargets: Target[] = families.flatMap((orb, index) => [
+  { id: orb.id, parent: orb.id, moon: false, index, count: orbs.length },
+  ...orb.moons.map(({ id }, i) => ({ id, parent: orb.id, moon: true, index: i, count: orb.moons.length })),
+])
+// Keep the four primary destinations first in the tab sequence.
+const buttonOrder = [...allTargets].sort((a,b) => Number(a.moon) - Number(b.moon))
+const byOrb = <T,>(value: T) => Object.fromEntries(orbs.map(({ id }) => [id, value])) as Record<OrbId, T>
+
+// A moon is out of play while its family is hidden or still emerging; its parent is not.
+export function entering(target: Target, focused: OrbId | null, zoom: number) {
+  if (!target.moon) return !focused && zoom > .16
+  return focused ? target.parent !== focused || zoom < .94 : zoom > .16
+}
 
 function measureLayout() {
   return orbitLayout(innerWidth, innerHeight, matchMedia('(pointer: coarse)').matches)
@@ -30,6 +39,9 @@ export function useOrbitDashboard(focused: OrbId | null, reduced: boolean, track
     buttons: new Map<string, HTMLButtonElement>(),
     angle: 0, zoom: focused ? 1 : 0, selected: focused,
     hover: '', keyboard: false, returnTo: '', wake: undefined as (() => void) | undefined,
+    // Live home-moon state: drift clock, family expansion, hover level, hover grace.
+    time: byOrb(0), open: byOrb(0), grace: byOrb(0), hot: {} as Record<string, number>,
+    tracks: new Map<OrbId, HTMLDivElement>(),
   }).current
   useEffect(() => {
     function resize() {
@@ -38,20 +50,56 @@ export function useOrbitDashboard(focused: OrbId | null, reduced: boolean, track
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
   }, [])
-  const family = families.find(orb => orb.id === focused)
-  const targets = React.useMemo(() => family ? [...parents, ...family.moons] : parents, [family])
+  const targets = allTargets
   return { motion, layout, targets, focused, menu, setMenu, reduced, paused, setPaused, tracking }
 }
 
 export type Dashboard = ReturnType<typeof useOrbitDashboard>
-type Point = ReturnType<typeof orbitPoint>
 
-export function positionButton(button: HTMLButtonElement, point: Point) {
+export function motionState(dashboard: Dashboard) {
+  const { motion, layout, reduced } = dashboard
+  return { time: motion.time, open: motion.open, hot: motion.hot, still: layout.compact || reduced }
+}
+
+export function positionButton(button: HTMLButtonElement, point: Pose) {
   const transform = `translate3d(${point.x.toFixed(2)}px,${point.y.toFixed(2)}px,0) translate(-50%,-50%)`
   if (button.style.transform !== transform) button.style.transform = transform
   // Avoid relayout for subpixel scale changes as an orb travels in depth.
   const size = Math.round(point.size)+'px'
   if (button.style.width !== size) button.style.width = size
+  button.toggleAttribute('data-behind', !!point.behind)
+}
+
+// A family's track is two half ellipses: the far half is masked where the
+// planet covers it, the near half passes in front.
+function positionTrack(element: HTMLDivElement, orb: OrbId, parent: Pose, open: number, fade: number) {
+  const { tilt, roll } = trackOf(orb)
+  const radius = moonRadius(parent.base ?? parent.size, open)
+  const transform = `translate3d(${parent.x.toFixed(1)}px,${parent.y.toFixed(1)}px,0) translate(-50%,-50%) rotate(${roll}rad)`
+  if (element.style.transform !== transform) element.style.transform = transform
+  const width = `${(radius*2).toFixed(1)}px`
+  if (element.style.width !== width) {
+    element.style.width = width
+    element.style.height = `${(radius*2*tilt).toFixed(1)}px`
+  }
+  element.style.setProperty('--hole', `${(parent.size/2 + 3).toFixed(1)}px`)
+  element.style.opacity = fade.toFixed(2)
+}
+
+/** One pose pass: places every button and family track, returns the poses. */
+export function placeDashboard(dashboard: Dashboard, angle: number, zoom: number, poses?: Map<string, Pose>) {
+  const { motion, layout, targets, focused } = dashboard
+  poses = orbitPoses(layout, targets, angle, focused ?? motion.selected, zoom, motionState(dashboard), poses)
+  for (const target of targets) {
+    const element = motion.buttons.get(target.id)
+    if (!element) continue
+    positionButton(element, poses.get(target.id)!)
+    element.toggleAttribute('data-entering', entering(target, focused, zoom))
+  }
+  for (const [orb, element] of motion.tracks) {
+    positionTrack(element, orb, poses.get(orb)!, motion.open[orb], 1 - zoom)
+  }
+  return poses
 }
 
 export function OrbitPath({ layout, focused, showFallbackCore }: { layout: Dashboard['layout']; focused: boolean; showFallbackCore: boolean }) {
@@ -75,14 +123,8 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
   const previous = useRef(focused)
   useLayoutEffect(() => {
     // Provides a complete stationary layout before WebGL starts, or if it fails.
-    for (const target of targets) {
-      const element = motion.buttons.get(target.id)
-      if (!element) continue
-      // Start transitions at the current pose, without a frame at the end pose.
-      const zoom = reduced ? Number(!!focused) : motion.zoom
-      positionButton(element, orbitPoint(layout, target, layout.compact ? 0 : motion.angle, focused ?? motion.selected, zoom))
-      element.toggleAttribute('data-entering', target.moon && zoom < .94)
-    }
+    // Start transitions at the current pose, without a frame at the end pose.
+    placeDashboard(dashboard, layout.compact ? 0 : motion.angle, reduced ? Number(!!focused) : motion.zoom)
     if (motion.returnTo) {
       motion.buttons.get(motion.returnTo)?.focus({ preventScroll: true })
       motion.returnTo = ''
@@ -113,12 +155,26 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
     return () => window.removeEventListener('keydown', escape)
   }, [focused, menu, onFocus])
 
-  return <section className="orb-workspace" aria-label="ADVIS home workspace" inert={menu}>
-    {targets.map(target => {
+  const tracked = !layout.compact && !reduced
+  return <section className="orb-workspace" aria-label="ADVIS home workspace" inert={menu}
+    data-focused={focused ? '' : undefined}>
+    {tracked && families.map(orb => <div key={orb.id} className="orb-track" aria-hidden="true"
+      ref={node => {
+        if (node) motion.tracks.set(orb.id, node)
+        else motion.tracks.delete(orb.id)
+      }}>
+      <svg className="orb-track-far" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M0 50A50 50 0 0 1 100 50" />
+      </svg>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M0 50A50 50 0 0 0 100 50" />
+      </svg>
+    </div>)}
+    {buttonOrder.map(target => {
       const selected = focused === target.id
       const info = target.moon ? menuItems.find(item => item.id === target.id)! : families.find(orb => orb.id === target.id)!
       const Icon = 'icon' in info ? info.icon : icons[target.parent]
-      const hidden = !!focused && !target.moon && !selected
+      const hidden = !!focused && (target.moon ? target.parent !== focused : !selected)
       return <button key={target.id} type="button" data-orb={target.parent} data-target={target.id}
         className={`orb-target${target.moon ? ' orb-moon' : ''}${selected ? ' orb-selected' : ''}`}
         aria-label={selected ? 'Back to Core' : info.label}
