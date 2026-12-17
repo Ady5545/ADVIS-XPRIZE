@@ -6,10 +6,11 @@ type Props = {
   children: ReactNode;
   status: string;
   micArmed: boolean;
+  reviewTranscript?: boolean;
   shortcuts: { label: string; run: () => void }[];
 };
 
-export function WorkstationQuark({ children, status, micArmed, shortcuts }: Props) {
+export function WorkstationQuark({ children, status, micArmed, reviewTranscript, shortcuts }: Props) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const panel = useRef<HTMLElement>(null);
@@ -17,11 +18,18 @@ export function WorkstationQuark({ children, status, micArmed, shortcuts }: Prop
   const focusOnOpen = useRef(false);
 
   useLayoutEffect(() => {
+    if (!reviewTranscript) return;
+    focusOnOpen.current = true;
+    setOpen(true);
+  }, [reviewTranscript]);
+
+  useLayoutEffect(() => {
     if (!open || !focusOnOpen.current) return;
     focusOnOpen.current = false;
-    (panel.current?.querySelector<HTMLElement>('textarea:enabled, input[type="text"]:enabled')
+    (panel.current?.querySelector<HTMLElement>('[data-quark-voice-review]')
+      ?? panel.current?.querySelector<HTMLElement>('textarea:enabled, input[type="text"]:enabled')
       ?? panel.current?.querySelector<HTMLElement>('.wq-collapse'))?.focus({ preventScroll: true });
-  }, [open]);
+  }, [open, reviewTranscript]);
 
   function close() {
     setOpen(false);
