@@ -123,7 +123,7 @@ export default function Welcome({ homeHref, workstationHref, juniorHref }: { hom
         <div className="qw-main">
           <section className="qw-greeting" aria-labelledby="qw-title">
             <p className="qw-kicker"><span aria-hidden="true"/> A welcome from Quark</p>
-            <h1 id="qw-title"><span className="qw-sr">Welcome to ADVIS. </span>Where does<br/>curiosity <em>lead?</em></h1>
+            <h1 id="qw-title"><span className="qw-sr">Welcome to ADVIS. </span>Where does curiosity <span className="qw-heading-accent">lead?</span></h1>
             <p className="qw-intro">Step inside a working model, or play through a story. Pick a door. I’ll meet you there.</p>
           </section>
           <figure className="qw-character">
