@@ -160,7 +160,7 @@ test('settled moons stop drawing and reuse models when reopened', async ({ page 
     await expect(home.locator('.orb-moon[data-loaded]:not([data-entering])')).toHaveCount(5);
     await expect.poll(() => drawsAcrossFrames(canvas, 6)).toBe(0);
     await page.keyboard.press('Escape');
-    await expect(home.locator('.orb-target[data-loaded]:not([data-entering])')).toHaveCount(4);
+    await expect(home.locator('.orb-target[data-loaded]:not([data-entering])')).toHaveCount(18);
     await expect.poll(() => drawsAcrossFrames(canvas)).toBeGreaterThan(0);
   }
   expect(requests).toBe(1);

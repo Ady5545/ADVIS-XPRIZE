@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Hud, PerspectiveCamera } from '@react-three/drei'
 import * as THREE from 'three'
-import { orbitPoint } from './layout'
-import { positionButton, type Dashboard } from './OrbitDashboard'
+import { orbs } from '../navigation'
+import { type Pose } from './layout'
+import { placeDashboard, type Dashboard } from './OrbitDashboard'
 import { disposeOrb, loadOrb } from './orbModel'
 
 function Bodies({ dashboard }: { dashboard: Dashboard }) {
@@ -13,6 +14,9 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
   const layer = useRef<THREE.Group>(null)
   const pending = useRef(new Set<string>())
   const lastPose = useRef({ angle: NaN, zoom: NaN, layout, targets, count: 0 })
+  const poses = useRef(new Map<string, Pose>())
+  const overview = useRef(new Map<string, boolean>())
+  const active = useRef(new Set<string>())
 
   useEffect(() => {
     motion.wake = () => invalidate()
@@ -50,25 +54,77 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
   }, [models])
 
   useFrame((_, delta) => {
-    if (layout.compact || reduced) motion.angle = 0
-    else if (!focused && !motion.zoom && !motion.hover && !motion.keyboard && !tracking && !paused && !menu && !document.hidden) {
-      motion.angle += Math.min(delta,.05) * Math.PI / 90
+    const still = layout.compact || reduced
+    const step = Math.min(delta,.05)
+    const home = !focused && !motion.zoom
+    if (still) motion.angle = 0
+    else if (home && !motion.hover && !motion.keyboard && !tracking && !paused && !menu && !document.hidden) {
+      motion.angle += step * Math.PI / 90
     }
     if (focused) motion.selected = focused
     motion.zoom = reduced ? Number(!!focused)
-      : THREE.MathUtils.clamp(motion.zoom + (focused ? 1 : -1)*Math.min(delta,.05)/.62,0,1)
+      : THREE.MathUtils.clamp(motion.zoom + (focused ? 1 : -1)*step/.62,0,1)
+
+    // Hover and focus levels. Only the home view reacts; a settled focused view stays still.
+    const live = !focused && !menu
+    const settle = reduced || (!!focused && motion.zoom === 1)
+    const ease = (value: number, goal: number, lambda: number) => settle || Math.abs(goal - value) < .004
+      ? goal : THREE.MathUtils.damp(value, goal, lambda, step)
+    const grace = motion.grace
+    let moved = false
+    active.current.clear()
+    for (const target of targets) {
+      if (motion.hover === target.id || (motion.keyboard && motion.buttons.get(target.id) === document.activeElement)) {
+        active.current.add(target.id)
+        if (live) grace[target.parent] = .35
+      }
+    }
+    const hotMax = {} as Record<string, number>
+    for (const target of targets) {
+      if (!target.moon) continue
+      const before = motion.hot[target.id] ?? 0
+      const hot = ease(before, live && active.current.has(target.id) ? 1 : 0, 9)
+      motion.hot[target.id] = hot
+      hotMax[target.parent] = Math.max(hotMax[target.parent] ?? 0, hot)
+      if (hot !== before) moved = true
+    }
+    const drifting = home && !tracking && !paused && !menu && !document.hidden && !still
+    for (const { id } of orbs) {
+      const before = motion.open[id]
+      motion.grace[id] = Math.max(0, grace[id] - (live ? step : grace[id]))
+      // Pausing holds both the angular position and the current track radius.
+      if (paused && home) continue
+      motion.open[id] = ease(before, grace[id] > 0 ? 1 : 0, 4.5)
+      if (motion.open[id] !== before || grace[id] > 0) moved = true
+      if (drifting) {
+        // Hovering slows a family; pointing at one of its moons holds it still.
+        motion.time[id] += step * (1 - .7*motion.open[id]) * (1 - (hotMax[id] ?? 0))
+        moved = true
+      }
+    }
+
     const orbiting = !focused && !paused && !menu && !tracking && !document.hidden
-    let travelling = false
+    let travelling = moved
     for (const target of targets) {
       const model = models.get(target.id)
       if (!model) continue
-      const visible = target.moon ? motion.zoom > .9 : !focused || focused === target.id
-      const pointed = motion.hover === target.id || (motion.keyboard && motion.buttons.get(target.id) === document.activeElement)
-      if (model.userData.pose(delta, visible, pointed && !menu, orbiting, reduced)) travelling = true
+      const pointed = active.current.has(target.id) && !menu
+      let visible = !focused || focused === target.id
+      if (target.moon) {
+        // Only an inspected moon, or a moon of the focused family, runs its demo.
+        visible = pointed || (focused === target.parent && motion.zoom > .9)
+        // Tiny home moons use the overview mesh; inspected, expanded or focused ones the full model.
+        const tiny = !((motion.hot[target.id] ?? 0) > .02 || motion.open[target.parent] > .3 || focused === target.parent)
+        if (overview.current.get(target.id) !== tiny) {
+          overview.current.set(target.id, tiny)
+          model.userData.setOverview?.(tiny)
+        }
+      }
+      if (model.userData.pose(delta, visible, pointed, target.moon ? false : orbiting, reduced)) travelling = true
     }
     if (travelling) invalidate()
     const last = lastPose.current
-    if (last.angle === motion.angle && last.zoom === motion.zoom && last.layout === layout &&
+    if (!moved && last.angle === motion.angle && last.zoom === motion.zoom && last.layout === layout &&
         last.targets === targets && last.count === models.size) return
     last.angle = motion.angle
     last.zoom = motion.zoom
@@ -76,16 +132,12 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
     last.targets = targets
     last.count = models.size
     const zoom = THREE.MathUtils.smootherstep(motion.zoom,0,1)
+    placeDashboard(dashboard, motion.angle, zoom, poses.current)
     for (const target of targets) {
       const button = motion.buttons.get(target.id)
       const model = models.get(target.id)
-      const point = orbitPoint(layout,target,motion.angle,motion.selected,zoom)
-      if (button) {
-        positionButton(button,point)
-        // Keep captions and hit areas apart while the moons emerge.
-        button.toggleAttribute('data-entering', target.moon ? zoom < .94 : !focused && zoom > .16)
-        if (model && !button.hasAttribute('data-loaded')) button.setAttribute('data-loaded','')
-      }
+      const point = poses.current.get(target.id)!
+      if (button && model && !button.hasAttribute('data-loaded')) button.setAttribute('data-loaded','')
       if (!model) continue
       model.visible = point.size > 1
       // Undo the shared projection for WebGL. The native buttons use the
