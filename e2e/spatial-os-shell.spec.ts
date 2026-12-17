@@ -121,6 +121,99 @@ test('Quark answers an RPM question without running it as a command', async ({ p
   await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
 });
 
+test('Quark reviews voice input and controls answer playback', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    let starts = 0;
+    let utterance: SpeechSynthesisUtterance | null = null;
+    let emit: (text: string) => void;
+    Object.defineProperty(navigator, 'permissions', {
+      value: { query: async () => new EventTarget() },
+    });
+    Object.defineProperty(window, 'SpeechRecognition', {
+      value: class {
+        onresult?: (event: unknown) => void;
+        onstart?: () => void;
+        onend?: () => void;
+        start() { starts++; this.onstart?.(); }
+        stop() { this.onend?.(); }
+        abort() { this.stop(); }
+        constructor() {
+          emit = text => this.onresult?.({
+            resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal: true })],
+          });
+        }
+      },
+    });
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        getVoices: () => [],
+        speak: (next: SpeechSynthesisUtterance) => {
+          if (!next.text) return;
+          utterance = next;
+          next.dispatchEvent(new Event('start'));
+          next.dispatchEvent(Object.assign(new Event('boundary'), {
+            name: 'word', charIndex: 0, charLength: 4,
+          }));
+        },
+        cancel: () => { utterance = null; },
+      },
+    });
+    Object.assign(window, {
+      voiceTest: {
+        starts: () => starts, emit: (text: string) => emit(text),
+        end: () => { utterance?.dispatchEvent(new Event('end')); utterance = null; },
+      },
+    });
+  });
+  let requestCount = 0;
+  await page.route('**/api/advis', async route => {
+    requestCount++;
+    expect(route.request().postDataJSON().message).toBe('What does 3,000 RPM mean?');
+    await route.fulfill({ json: { reply: 'That means 50 revolutions per second.', status: 'online' } });
+  });
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  expect(await page.evaluate('window.voiceTest.starts()')).toBe(0);
+  await page.getByRole('button', { name: 'Turn on ADVIS wake word' }).click();
+  await expect.poll(() => page.evaluate('window.voiceTest.starts()')).toBe(1);
+  await page.evaluate('window.voiceTest.emit("Hey Quark, Open the V8 engine.")');
+  const review = page.getByRole('textbox', { name: 'Quark heard' });
+  await expect(review).toHaveValue('Open the V8 engine.');
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+  expect(requestCount).toBe(0);
+  await review.fill('What does 3,000 RPM mean?');
+  await page.getByRole('button', { name: 'Send transcript' }).click();
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+  const stop = page.getByRole('button', { name: 'Stop speaking' });
+  await expect(stop).toBeVisible();
+  const caption = page.getByRole('status', { name: 'ADVIS spoken response' });
+  await expect(caption.locator('p')).toHaveText('That');
+  await stop.click();
+  await expect(stop).toHaveCount(0);
+  await page.getByRole('button', { name: 'Replay answer' }).click();
+  await expect(stop).toBeVisible();
+  await page.evaluate('window.voiceTest.end()');
+  await expect(stop).toHaveCount(0);
+  await expect(caption).toHaveCount(0);
+  await page.getByRole('button', { name: 'Replay answer' }).click();
+  await expect(stop).toBeVisible();
+  const mute = page.getByRole('button', { name: 'Mute Quark' });
+  await mute.click();
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await expect(stop).toHaveCount(0);
+  await mute.click();
+  const captions = page.getByRole('button', { name: 'Captions only' });
+  await captions.click();
+  await expect(captions).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Replay answer' }).click();
+  await expect(caption.locator('p')).toHaveText('That means 50 revolutions per second.');
+  await expect(stop).toHaveCount(0);
+  expect(requestCount).toBe(1);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await expect(page.getByText(/Wake word listening is paused/)).toBeVisible();
+});
+
 test('an offline question about a V12 does not open the model', async ({ page }) => {
   await page.route('**/api/advis', route => route.abort());
   await page.goto('/?mode=workstation');

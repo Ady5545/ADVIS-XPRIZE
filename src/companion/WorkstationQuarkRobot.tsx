@@ -33,6 +33,10 @@ function QuarkModel({ docked, status, palette, reduced }: RobotProps & { palette
   const forearms = useRef<(Group | null)[]>([]);
   const legs = useRef<(Group | null)[]>([]);
   const eyes = useRef<Group>(null);
+  const head = useRef<Group>(null);
+  const mouth = useRef<Group>(null);
+  const listening = status === 'Listening';
+  const speaking = status === 'Speaking';
   const projecting = status === 'Thinking' || status === 'Searching' || status === 'Analyzing';
   const invalidate = useThree(state => state.invalidate);
   const canvasHeight = useThree(state => state.size.height);
@@ -52,10 +56,22 @@ function QuarkModel({ docked, status, palette, reduced }: RobotProps & { palette
       leg.position.y = -.53 + .25 * tucked;
       leg.rotation.x = .11 + .36 * tucked;
     }
-    eyes.current!.scale.y = status === 'Listening' ? 1.24
-      : projecting ? .83 + .17 * Math.cos(time * 5)
-      : status === 'Speaking' ? 1 + .16 * Math.sin(time * 9) : 1;
-    if (!reduced && (!settled || projecting || status === 'Speaking')) invalidate();
+    const eyeHeight = listening ? 1.25 : projecting ? .58 : 1;
+    const headPitch = listening ? -.12 : projecting ? .10 : 0;
+    const headTilt = listening ? -.12 : projecting ? .06 : 0;
+    const mouthHeight = speaking ? (reduced ? .65 : .65 + .32 * Math.sin(time * 9)) : .08;
+    function approach(current: number, goal: number) {
+      return reduced || Math.abs(current - goal) < .002 ? goal : MathUtils.damp(current, goal, 16, Math.min(delta, .05));
+    }
+    const eye = eyes.current!;
+    const helmet = head.current!;
+    const voice = mouth.current!;
+    eye.scale.y = approach(eye.scale.y, eyeHeight);
+    helmet.rotation.x = approach(helmet.rotation.x, headPitch);
+    helmet.rotation.z = approach(helmet.rotation.z, headTilt);
+    voice.scale.y = approach(voice.scale.y, mouthHeight);
+    if (!reduced && (!settled || speaking || eye.scale.y !== eyeHeight ||
+      helmet.rotation.x !== headPitch || helmet.rotation.z !== headTilt || voice.scale.y !== mouthHeight)) invalidate();
   });
 
   return <group rotation={[0, -.20, 0]} position={[0, -.08, 0]} scale={Math.min(1, canvasHeight / 100)}>
@@ -73,7 +89,7 @@ function QuarkModel({ docked, status, palette, reduced }: RobotProps & { palette
     <Plate at={[0, .04, .435]} size={[.24, .49, .1]} color={blue} radius={.07}/>
     <Plate at={[0, .06, .498]} size={[.09, .24, .04]} color={ice} radius={.02}/>
     <Plate at={[0, .58, 0]} size={[.48, .36, .48]} color={ink} radius={.11}/>
-    <group position={[.04, .97, .035]}>
+    <group ref={head} position={[.04, .97, .035]}>
       <Plate at={[0, 0, 0]} size={[1.52, .78, .81]} color={armor} radius={.19}/>
       <Plate at={[0, .01, .37]} size={[1.40, .53, .21]} color={ink} radius={.14}/>
       <Plate at={[0, -.32, .31]} size={[.82, .15, .21]} color={ice} radius={.05}/>
@@ -82,6 +98,11 @@ function QuarkModel({ docked, status, palette, reduced }: RobotProps & { palette
           position={[side * .275, .035, .485]} rotation={[0, 0, -.32]}>
           <meshBasicMaterial color={ice}/>
         </RoundedBox>)}
+      </group>
+      <group ref={mouth} position={[0, -.13, .485]} scale={[1, .08, 1]}>
+        <RoundedBox args={[.19, .09, .025]} radius={.012} smoothness={1}>
+          <meshBasicMaterial color={ice}/>
+        </RoundedBox>
       </group>
       {sides.map(side => <group key={side} position={[side * .75, 0, -.05]}>
         <Plate at={[0, 0, 0]} size={[.30, .43, .54]} color={blue} radius={.09}/>

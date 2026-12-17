@@ -380,11 +380,11 @@ function AppContent() {
   const [initialNavigation] = useState(readWorkspaceNavigation);
   const [systemState, setSystemState] = useState<SystemState>('ONLINE');
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredChatHistory());
-  const { caption: speechCaption, showTextCaption: setSpeechCaption, trackSpeechCaption, cancelSpeechCaption } = useResponseCaption();
-  const cancelSpeech = React.useCallback(() => {
-    try { window.speechSynthesis?.cancel(); }
-    finally { cancelSpeechCaption(); }
-  }, [cancelSpeechCaption]);
+  const {
+    caption: speechCaption, showTextCaption: setSpeechCaption, speak,
+    stop: cancelSpeech, isSpeaking, isSpeechPending, isMuted, captionsOnly, toggleMuted, toggleCaptionsOnly,
+  } = useResponseCaption();
+  const [voiceDraft, setVoiceDraft] = useState<string | null>(null);
   const [chemistryNotice, setChemistryNotice] = useState<ChemistryRequestNotice | null>(null);
 
   useEffect(() => {
@@ -941,20 +941,27 @@ function AppContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: "clear chat", mode: "normal", deviceId: safeGetStorage('advis_device_id') })
       });
-      if (soundEnabled && window.speechSynthesis) {
-        const u = new SpeechSynthesisUtterance("Workspace reset. Active session cleared.");
-        u.rate = speechRate;
-        u.pitch = 1.0;
-        trackSpeechCaption(u);
-        window.speechSynthesis.speak(u);
-      }
+      playAnswer("Workspace reset. Active session cleared.");
     } catch (e: any) {
       console.warn("clean slate warn:", e.message);
     }
   };
 
+  const playAnswer = (reply: string) => {
+    const text = reply.replace(/[*_~`#]/g, '').trim();
+    if (!text) return;
+    if (!soundEnabled || typeof SpeechSynthesisUtterance === 'undefined') {
+      setSpeechCaption(text);
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = speechRate;
+    utterance.pitch = 0.95;
+    utterance.lang = 'en-US';
+    speak(utterance);
+  };
+
   const sessionActiveRef = useRef(false);
-  const sessionTimerRef = useRef<any>(null);
   const lastProcessedGestureRef = useRef<string>('NONE');
 
   useEffect(() => {
@@ -963,10 +970,7 @@ function AppContent() {
       if (currentGesture === 'OPEN PALM' && systemState !== 'ONLINE' && systemState !== 'BOOTING') {
         setSystemState('ONLINE');
         sessionActiveRef.current = false;
-        if (sessionTimerRef.current) {
-          clearTimeout(sessionTimerRef.current);
-          sessionTimerRef.current = null;
-        }
+        cancelSpeech();
       } else if (currentGesture === 'CLAP') {
         // Primary reset gesture: CLAP - resets the spatial environment intentionally
         stopAllTheatrePresentations();
@@ -976,14 +980,7 @@ function AppContent() {
         setIsPresentationMode(false);
         setPresentationStep(0);
         
-        if (soundEnabled && window.speechSynthesis) {
-          cancelSpeech();
-          const u = new SpeechSynthesisUtterance("Spatial environment reset initiated.");
-          u.rate = speechRate;
-          u.pitch = 1.0;
-          trackSpeechCaption(u);
-          window.speechSynthesis.speak(u);
-        }
+        playAnswer("Spatial environment reset initiated.");
       }
       lastProcessedGestureRef.current = currentGesture;
     }
@@ -1053,7 +1050,7 @@ function AppContent() {
     let targetLevel = 0;
     let currentLevel = 0;
 
-    if (systemState === 'SPEAKING') {
+    if (isSpeaking) {
       const updateSimulatedAudio = () => {
         time += 0.15;
         
@@ -1097,100 +1094,7 @@ function AppContent() {
         setTreble(0);
       }
     };
-  }, [systemState]);
-
-  useEffect(() => {
-    let audioContext: AudioContext;
-    let analyser: AnalyserNode;
-    let dataArray: any;
-    let source: MediaStreamAudioSourceNode;
-    let reqFrame: number;
-
-    if (systemState === 'LISTENING') {
-      if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
-        navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
-          audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-          analyser = audioContext.createAnalyser();
-          analyser.fftSize = 256;
-          source = audioContext.createMediaStreamSource(stream);
-          source.connect(analyser);
-          dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-          const updateAudio = () => {
-            if (analyser && dataArray) {
-              analyser.getByteFrequencyData(dataArray);
-              const sum = dataArray.reduce((a: number, b: number) => a + b, 0);
-              const avg = sum / dataArray.length;
-              setAudioLevel(avg / 128); // Normalize slightly
-
-              // Calculate bass specifically (low frequency bins e.g. 0 to 8)
-              let bassSum = 0;
-              const bassCount = Math.min(8, dataArray.length);
-              for (let i = 0; i < bassCount; i++) {
-                bassSum += dataArray[i] || 0;
-              }
-              setBass((bassSum / (bassCount || 1)) / 128);
-
-              // Calculate treble specifically (high frequency bins e.g. 20 to 60)
-              let trebleSum = 0;
-              const trebleStart = Math.min(20, dataArray.length);
-              const trebleEnd = Math.min(60, dataArray.length);
-              const trebleCount = trebleEnd - trebleStart;
-              for (let i = trebleStart; i < trebleEnd; i++) {
-                trebleSum += dataArray[i] || 0;
-              }
-              setTreble((trebleSum / (trebleCount || 1)) / 128);
-
-              reqFrame = requestAnimationFrame(updateAudio);
-            }
-          };
-          updateAudio();
-        }).catch(err => {
-          console.warn("Mic access not available, falling back to simulated analysis:", err.message || err);
-          // If mic is denied or not found, fall back to simulated visualization for safety
-          let simFrame: number = 0;
-          let simTime = 0;
-          const updateSimulated = () => {
-            simTime += 0.12;
-            const level = Math.random() * 0.4 + 0.1;
-            setAudioLevel(level);
-            setBass((Math.sin(simTime * 0.7) * 0.4 + 0.6) * level);
-            setTreble((Math.sin(simTime * 3.8) * 0.3 + 0.5 + Math.random() * 0.2) * level);
-            simFrame = requestAnimationFrame(updateSimulated);
-          };
-          updateSimulated();
-          reqFrame = simFrame;
-        });
-      } else {
-        console.warn("navigator.mediaDevices.getUserMedia is not supported on this browser or context.");
-        // Fallback to simulated visualizer level for safety
-        let simFrame: number = 0;
-        let simTime = 0;
-        const updateSimulated = () => {
-          simTime += 0.12;
-          const level = Math.random() * 0.4 + 0.1;
-          setAudioLevel(level);
-          setBass((Math.sin(simTime * 0.7) * 0.4 + 0.6) * level);
-          setTreble((Math.sin(simTime * 3.8) * 0.3 + 0.5 + Math.random() * 0.2) * level);
-          simFrame = requestAnimationFrame(updateSimulated);
-        };
-        updateSimulated();
-        reqFrame = simFrame;
-      }
-    }
-
-    return () => {
-      if (reqFrame) cancelAnimationFrame(reqFrame);
-      if (audioContext && audioContext.state !== 'closed') {
-        try {
-          audioContext.close();
-        } catch (e) {}
-      }
-      setAudioLevel(0);
-      setBass(0);
-      setTreble(0);
-    };
-  }, [systemState]);
+  }, [isSpeaking, systemState]);
 
   useEffect(() => {
     // Generate or retrieve device ID
@@ -1247,7 +1151,6 @@ function AppContent() {
 
 
   const handleSendMessage = async (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string} | null) => {
-    if (sessionTimerRef.current) clearTimeout(sessionTimerRef.current);
     if ((!text.trim() && !file) || systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING') return;
     
     const lowerText = text.toLowerCase().trim();
@@ -1400,15 +1303,7 @@ function AppContent() {
             }
           ]);
 
-          if (!localAssemblyRequest && soundEnabled && window.speechSynthesis) {
-            cancelSpeech();
-            const spokenModelResponse = isMutation ? `Updated ${buildRes.plan.displayName}.` : `Constructed ${buildRes.plan.displayName}. Mathematical validation complete.`;
-            const u = new SpeechSynthesisUtterance(spokenModelResponse);
-            u.rate = speechRate;
-            u.pitch = 1.0;
-            trackSpeechCaption(u);
-            window.speechSynthesis.speak(u);
-          }
+          if (!localAssemblyRequest) playAnswer(buildRes.userExplanation);
           return;
         } catch (err: any) {
           const reply = err instanceof Error ? err.message : 'The local assembly could not be opened.';
@@ -1960,147 +1855,10 @@ function AppContent() {
         }
       }
       
-      setSystemState('SPEAKING');
-      
-      const isHiddenReply = data.reply === '[LOADING_HOLOGRAM]';
-      if (!isHiddenReply) {
+      setSystemState('ONLINE');
+      if (data.reply !== '[LOADING_HOLOGRAM]') {
         setMessages(prev => [...prev, { role: 'assistant', content: data.reply, timestamp: Date.now() }]);
-      }
-      
-      // Simulate speaking duration based on text length
-      const words = data.reply.split(' ').length;
-      const durationMs = Math.max(2000, words * 300);
-      
-      if (window.speechSynthesis && soundEnabled) {
-        // Clear queue
-        cancelSpeech();
-        
-        let utteranceText = data.reply || "";
-        // Remove markdown, emojis, and weird chars for speech which can crash Chrome TTS
-        utteranceText = utteranceText.replace(/[*_~`#]/g, "");
-        utteranceText = utteranceText.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF])/g, '');
-
-        if (!utteranceText.trim() || isHiddenReply) {
-           if (!isHiddenReply) setSpeechCaption(data.reply || '');
-           setTimeout(() => setSystemState('ONLINE'), isHiddenReply ? 500 : durationMs);
-           return;
-        }
-
-        utteranceText = utteranceText.trim();
-        const utterance = new SpeechSynthesisUtterance(utteranceText);
-        utterance.rate = speechRate;
-        utterance.pitch = 0.95;
-        
-        const voices = window.speechSynthesis.getVoices();
-        const selectVoice = () => {
-          let bestVoice = voices.find(v => v.name.includes("Daniel"));
-          if (!bestVoice) bestVoice = voices.find(v => v.name.includes("UK English Male"));
-          if (!bestVoice) bestVoice = voices.find(v => (v.name.includes("Natural") && v.lang.startsWith("en")));
-          if (!bestVoice) bestVoice = voices.find(v => v.name.includes("Google US English") || v.name.includes("Google UK English Male"));
-          if (!bestVoice) {
-            bestVoice = voices.find(v => v.lang.startsWith("en") && !v.lang.toLowerCase().includes("in") && !v.name.toLowerCase().includes("india"));
-          }
-          if (!bestVoice) bestVoice = voices.find(v => v.lang.startsWith("en"));
-          return bestVoice;
-        };
-        const chosenVoice = selectVoice();
-        if (chosenVoice) {
-          utterance.voice = chosenVoice;
-          utterance.lang = chosenVoice.lang;
-        } else {
-          utterance.lang = 'en-US';
-        }
-        
-        // Prevent garbage collection bug in Chrome
-        (window as any).__utterances = (window as any).__utterances || [];
-        (window as any).__utterances.push(utterance);
-        
-        let hasEnded = false;
-        
-        // Watchdog for Chrome stuck speech bug
-        let watchdog = setTimeout(() => {
-           if (!hasEnded && tracking.isCurrent()) {
-              console.warn("Speech synthesis watchdog fired. Cancelling.");
-              hasEnded = true;
-              cancelSpeech();
-              setSystemState('ONLINE');
-           }
-        }, 3000);
-
-        utterance.onstart = () => {
-          clearTimeout(watchdog);
-          window.dispatchEvent(new CustomEvent('advis-speech-start'));
-        };
-
-        utterance.onboundary = (e) => {
-          if (e.name === 'word') {
-            window.dispatchEvent(new CustomEvent('advis-speech-boundary', { 
-              detail: { charIndex: e.charIndex, length: e.charLength, textLength: utteranceText.length } 
-            }));
-          }
-        };
-
-        utterance.onend = () => {
-          window.dispatchEvent(new CustomEvent('advis-speech-end'));
-          if (hasEnded) return;
-          hasEnded = true;
-          setSystemState('ONLINE');
-          sessionActiveRef.current = true;
-          sessionTimerRef.current = setTimeout(() => { sessionActiveRef.current = false; }, 5000);
-          (window as any).__utterances = (window as any).__utterances.filter((u: any) => u !== utterance);
-        };
-        
-        utterance.onerror = (e) => {
-          if (hasEnded) return;
-          hasEnded = true;
-          console.warn('Speech synthesis error', e);
-          setSystemState('ONLINE');
-          (window as any).__utterances = (window as any).__utterances.filter((u: any) => u !== utterance);
-        };
-        
-        // Ensure synthesis isn't paused (Chrome bug)
-        if (window.speechSynthesis.paused) {
-           window.speechSynthesis.resume();
-        }
-        
-        const tracking = trackSpeechCaption(utterance);
-        // Chrome sometimes needs a small delay after cancel
-        setTimeout(() => {
-           if (!tracking.isCurrent()) return;
-           try {
-             window.speechSynthesis.speak(utterance);
-             // Kickstart Chrome speech if it's acting up
-             if (window.speechSynthesis.paused) {
-               window.speechSynthesis.resume();
-             }
-           } catch (e) {
-             console.warn("Speech synthesis immediate error:", e);
-             tracking.finish();
-             if (!hasEnded) {
-                hasEnded = true;
-                setSystemState('ONLINE');
-                sessionActiveRef.current = true;
-                sessionTimerRef.current = setTimeout(() => { sessionActiveRef.current = false; }, 5000);
-             }
-           }
-           
-           // Fallback timeout in case speech gets stuck
-           setTimeout(() => {
-              if (!hasEnded && tracking.isCurrent()) {
-                 try { cancelSpeech(); } catch(e) {}
-                 if (!hasEnded) {
-                    hasEnded = true;
-                    setSystemState('ONLINE');
-                    sessionActiveRef.current = true;
-                    sessionTimerRef.current = setTimeout(() => { sessionActiveRef.current = false; }, 5000);
-                    (window as any).__utterances = (window as any).__utterances.filter((u: any) => u !== utterance);
-                 }
-              }
-           }, durationMs + 2000);
-        }, 50);
-      } else {
-        if (!isHiddenReply) setSpeechCaption(data.reply || '');
-        setTimeout(() => { setSystemState('ONLINE'); sessionActiveRef.current = true; sessionTimerRef.current = setTimeout(() => { sessionActiveRef.current = false; }, 5000); }, durationMs);
+        playAnswer(data.reply);
       }
     } catch (e) {
       console.warn('handleSendMessage error:', e);
@@ -2194,7 +1952,48 @@ function AppContent() {
     return () => window.removeEventListener('advis:cad-ask-message', handleCadAsk);
   }, []);
 
-  useSpeechRecognition(systemState, setSystemState, handleSendMessage, sessionActiveRef, setWakeWordEnergy, micEnabled, setMicEnabled, setVoiceError);
+  const busy = ['THINKING', 'SEARCHING', 'ANALYZING'].includes(systemState);
+  const { online: voiceOnline } = useSpeechRecognition(
+    isSpeaking && systemState === 'ONLINE' ? 'SPEAKING' : systemState,
+    setSystemState,
+    transcript => {
+      setVoiceDraft(transcript);
+      setSystemState('ONLINE');
+    },
+    sessionActiveRef, setWakeWordEnergy, micEnabled, setMicEnabled, setVoiceError,
+    voiceDraft !== null || isSpeaking || isSpeechPending || busy,
+  );
+  const voiceNotice = !voiceOnline
+    ? 'You’re offline. Wake word listening is paused. You can still type.'
+    : voiceError;
+  const micArmed = micEnabled && !voiceNotice && !busy && !isSpeaking && !isSpeechPending && voiceDraft === null;
+
+  const latestAnswer = messages.slice().reverse().find(message => message.role === 'assistant')?.content;
+  const voiceControls = (
+    <div className="wq-shortcuts" role="group" aria-label="Quark voice controls">
+      {(isSpeaking || isSpeechPending) && <button type="button" onClick={() => cancelSpeech()}>Stop speaking</button>}
+      <button type="button" aria-pressed={isMuted} onClick={toggleMuted}>Mute Quark</button>
+      <button type="button" aria-pressed={captionsOnly} onClick={toggleCaptionsOnly}>Captions only</button>
+      <button type="button" disabled={!latestAnswer || busy} onClick={() => latestAnswer && playAnswer(latestAnswer)}>Replay answer</button>
+    </div>
+  );
+  const voiceReview = voiceDraft !== null && (
+    <form className="wq-voice-review" onSubmit={event => {
+      event.preventDefault();
+      if (busy || !voiceDraft.trim()) return;
+      setVoiceDraft(null);
+      void handleSendMessage(voiceDraft.trim());
+    }}>
+      <label>
+        <span>Quark heard</span>
+        <textarea data-quark-voice-review value={voiceDraft} rows={2} onChange={event => setVoiceDraft(event.target.value)} />
+      </label>
+      <div className="wq-shortcuts">
+        <button type="submit" disabled={busy || !voiceDraft.trim()}>Send transcript</button>
+        <button type="button" onClick={() => setVoiceDraft(null)}>Discard transcript</button>
+      </div>
+    </form>
+  );
 
   const animateWorkspace = (currentView === 'home' || currentView === 'compare')
     && !showInnovationLab && (!showLessonRunner || inspectingLessonModel);
@@ -2209,7 +2008,7 @@ function AppContent() {
     LISTENING: 'Listening', THINKING: 'Thinking', SEARCHING: 'Searching',
     ANALYZING: 'Analyzing', SPEAKING: 'Speaking', OFFLINE: 'Offline',
     CONNECTING: 'Connecting', BOOTING: 'Starting', ERROR: 'Error',
-  } as Partial<Record<SystemState, string>>)[systemState] ?? 'Idle';
+  } as Partial<Record<SystemState, string>>)[isSpeaking && systemState === 'ONLINE' ? 'SPEAKING' : systemState] ?? 'Idle';
   const isSpatial = !!currentSpatialObject || !!activeLearningSession || (sessionMolecule.isSessionActive && !!sessionMolecule.molecule);
   const [environmentTransition, setEnvironmentTransition] = useState<'enter' | 'exit' | null>(null);
   const previousSpatialRef = useRef(isSpatial);
@@ -2229,9 +2028,24 @@ function AppContent() {
   return (
     <GestureProvider handTracking={handTracking} isSpatial={isSpatial}>
       <div ref={containerRef} className={`relative w-screen h-screen overflow-hidden font-sans transition-colors duration-500 ${isEngineeringMode ? 'bg-[var(--advis-canvas-raised)] text-slate-900 selection:bg-cyan-500/20' : 'bg-[var(--advis-canvas)] text-slate-800 selection:bg-cyan-500/20'}`}>
-      {isSpatial && voiceError && (
+      {isSpatial && (
+        <div className="wq-spatial-voice">
+          {voiceReview}
+          {isSpeaking || isSpeechPending ? voiceControls : (
+            <details>
+              <summary>Quark voice</summary>
+              {voiceControls}
+              <div className="wq-shortcuts">
+                <button type="button" aria-pressed={micEnabled} onClick={toggleWakeWord}>Wake Word</button>
+                {micArmed && <span role="status">Wake mic armed</span>}
+              </div>
+            </details>
+          )}
+        </div>
+      )}
+      {isSpatial && voiceNotice && (
         <div role="status" className="advis-dock-voice-error fixed right-4 top-4 z-[40] max-w-[min(22rem,calc(100vw-2rem))] pointer-events-none">
-          {voiceError}
+          {voiceNotice}
         </div>
       )}
 
@@ -2459,12 +2273,17 @@ function AppContent() {
       </div>
       
       <div hidden={isSpatial}>
-        <WorkstationQuark status={quarkStatus} micArmed={micEnabled} shortcuts={[
+        <WorkstationQuark status={voiceOnline ? quarkStatus : 'Offline'} micArmed={micArmed} reviewTranscript={voiceDraft !== null && !isSpatial} shortcuts={[
           { label: 'Browse engineering systems', run: () => setCurrentView('engineering') },
           { label: 'Open molecular library', run: () => setCurrentView('molecules') },
           { label: 'Open Learning Studio', run: () => setCurrentView('lessons') },
           { label: 'Load a V8 engine', run: () => inspectFromLaunchpad('v8_engine') },
         ]}>
+          {voiceReview}
+          {voiceControls}
+          {!micEnabled && !voiceNotice && (
+            <p className="wq-voice-help">Turn on Wake Word to let your browser ask for microphone access. Then say “Hey Quark.”</p>
+          )}
           {messages.length > 0 && (
             <div className="workstation-quark-transcript" tabIndex={0} aria-label="Recent conversation" role="region">
               {messages.slice(-6).map((message, index) => (
@@ -2474,7 +2293,7 @@ function AppContent() {
           )}
         <InputArea 
           onSend={handleSendMessage} 
-          systemState={systemState}
+          systemState={isSpeaking && systemState === 'ONLINE' ? 'SPEAKING' : systemState}
           setSystemState={setSystemState}
           setView={setCurrentView}
           currentView={currentView}
@@ -2483,7 +2302,7 @@ function AppContent() {
           handTracking={handTracking}
           micEnabled={micEnabled}
           onToggleMic={toggleWakeWord}
-          voiceError={isSpatial ? null : voiceError}
+          voiceError={isSpatial ? null : voiceNotice}
         />
         </WorkstationQuark>
       </div>
