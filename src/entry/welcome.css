@@ -11,7 +11,7 @@ html[data-advis-entry='welcome'] #root { overflow: hidden; overscroll-behavior: 
 .qw-shell::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.32; background-image:radial-gradient(#4976986e .65px, transparent .85px); background-size:4px 4px; }
 .qw-shell *, .qw-shell *::before, .qw-shell *::after { box-sizing: border-box; }
 .qw-shell[data-direction="junior"] { --orbit-signal: #806288; }
-.qw-frame { margin: auto; width: min(calc(100% - clamp(36px, 9vw, 150px)), 1220px); min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; }
+.qw-frame { container:qw-frame / inline-size; margin: auto; width: min(calc(100% - clamp(36px, 9vw, 150px)), 1220px); min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; }
 .qw-mast { display:flex; align-items:center; gap: clamp(14px, 2.6vw, 38px); min-height:clamp(54px,9dvh,86px); grid-area:1/1; border-bottom:1px solid #49749460; }
 .qw-wordmark { display:block; color:var(--ink); width:var(--qw-brand-width); height:auto; }
 .qw-mast-caption, .qw-kicker, .qw-card-label, .qw-character figcaption, .qw-footer > span { font: 650 .66rem/1.25 ui-monospace, SFMono-Regular, Consolas, monospace; text-transform:uppercase; letter-spacing:.13em; }
@@ -67,11 +67,11 @@ html[data-advis-entry='welcome'] #root { overflow: hidden; overscroll-behavior: 
 .qw-shell[data-direction="workstation"] .qw-body { transform:translate(-9px,2px) rotate(-6deg); }
 .qw-shell[data-direction="junior"] .qw-body { transform:translate(9px,2px) rotate(6deg); }
 .qw-paths { grid-area:choices; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(12px,1.7vw,24px); }
-.qw-path { --qw-yaw:0deg; --accent:#075a79; position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(76px,30%); gap:14px; align-items:center; min-height:clamp(148px,20dvh,196px); padding:clamp(20px,2.25vw,35px); border:1px solid #7ca3bd; border-radius:12px; background:linear-gradient(110deg,#edf7fc,#daedf7); color:#102436; box-shadow:inset 0 1px #ffffff,0 10px 19px -18px #214a6e; text-decoration:none; transform:rotateY(var(--qw-yaw));
+.qw-path { container:qw-portal / inline-size; --qw-yaw:0deg; --accent:#075a79; position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(76px,30%); gap:14px; align-items:center; min-height:clamp(148px,20dvh,196px); padding:clamp(20px,2.25vw,35px); border:1px solid #7ca3bd; border-radius:12px; background:linear-gradient(110deg,#edf7fc,#daedf7); color:#102436; box-shadow:inset 0 1px #ffffff,0 10px 19px -18px #214a6e; text-decoration:none; transform:rotateY(var(--qw-yaw));
   transition:border-color .24s ease, box-shadow .24s ease; }
 .qw-junior { --accent:#615473; background:linear-gradient(120deg,#f7faff,#f0edf9); border-color:#9dadc6; color:#25334a; border-radius:32px 12px 32px 12px; }
 .qw-path:is(:hover,:focus-visible) { border-color:var(--accent); box-shadow:0 8px 22px -9px #23547c66; }
-.qw-card-copy { display:grid; justify-items:start; gap:4px; min-width:0; }
+.qw-card-copy { display:grid; justify-items:start; gap:4px; min-width:0; overflow-wrap:anywhere; }
 .qw-card-label { color:var(--accent); margin-bottom:clamp(4px,1.1dvh,11px); font-size:.61rem; }
 .qw-card-name { font-size:clamp(1.36rem,2.2vw,2.15rem); line-height:1.12; letter-spacing:-.047em; font-weight:720; }
 .qw-card-description { line-height:1.35; font-size:.87rem; color:#38556a; }
@@ -83,6 +83,12 @@ html[data-advis-entry='welcome'] #root { overflow: hidden; overscroll-behavior: 
 .qw-path:is(:hover,:focus-visible) .qw-arrow { transform:translateX(5px); }
 .qw-portal-tile { min-width:0; width:100%; align-self:center; justify-self:end; }
 .qw-portal-art { display:block; width:100%; height:auto; }
+/* Text gets the whole card when there is not room for a second lane
+   at the reader's chosen font size. The illustration is decorative. */
+@container qw-portal (max-width:10em) {
+  .qw-card-copy { grid-column:1 / -1; }
+  .qw-portal-tile { display:none; }
+}
 .qw-footer { grid-area:3/1; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #49749460; min-height:49px; }
 .qw-footer > span { display:inline-flex; align-items:center; gap:9px; color:var(--muted); font-size:.58rem; }
 .qw-footer i { width:24px; height:7px; background:repeating-linear-gradient(90deg, #4b778d 0 1px,transparent 1px 4px); }
@@ -109,7 +115,7 @@ html:has(#advis-intro:not([hidden])) .qw-shell .qw-character::after,
 .qw-shell[data-paused] .qw-body, .qw-shell[data-paused] .qw-path:is(:hover,:focus-visible) :is(.qw-art-piece,.qw-art-cap,.qw-arrow) { transform:none; }
 /* One perspective shares the optical center with the dome. Portal hit targets
    turn with their surfaces, and their poses stay fixed while hovering. */
-@media (min-width:1000px) {
+@container qw-frame (min-width:56.875em) {
   .qw-main { --qw-stage-columns:minmax(0,1fr) minmax(0,1.62fr) minmax(0,1fr); --qw-stage-gap:clamp(12px,1.7vw,25px); grid-template-columns:var(--qw-stage-columns); grid-template-areas:none; column-gap:var(--qw-stage-gap); }
   .qw-greeting { grid-area:1/1/2/4; }
   .qw-character { grid-area:2/2; align-self:center; min-height:clamp(242px,41dvh,392px); }
@@ -120,7 +126,7 @@ html:has(#advis-intro:not([hidden])) .qw-shell .qw-character::after,
   .qw-junior { --qw-yaw:-37deg; grid-column:3; }
   .qw-card-name { font-size:clamp(1.35rem,2.02vw,1.95rem); }
 }
-@media (max-width:999px) {
+@container qw-frame (width < 56.875em) {
   .qw-character { justify-self:center; width:min(66%,500px); min-height:clamp(170px,28dvh,270px); }
   .qw-quark { width:min(76%,27dvh,294px); }
 }

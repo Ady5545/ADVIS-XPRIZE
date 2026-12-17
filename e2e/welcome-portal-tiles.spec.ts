@@ -31,3 +31,40 @@ for (const width of [320, 375, 1440]) {
     }
   });
 }
+
+test('Welcome portal text stays in its lane when text is enlarged', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const cards = page.locator('.qw-path');
+  for (const [width, height, size] of [[1024, 768, 150], [1024, 768, 200], [320, 480, 200]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/?mode=welcome&text-check=' + width + '-' + size);
+    await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
+    await expect(cards).toHaveCount(2);
+    await page.locator('html').evaluate((el, size) => { el.style.fontSize = size + '%'; }, size);
+    const overflows = await cards.evaluateAll(links => links.flatMap(link => {
+      const copy = link.querySelector('.qw-card-copy')!;
+      const art = link.querySelector('.qw-portal-tile')!;
+      const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+      const lane = copy.getBoundingClientRect();
+      const artBox = art.getBoundingClientRect();
+      const failures: string[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!(node.textContent || '').trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) {
+          if (rect.left < lane.left - 1 || rect.right > lane.right + 1 ||
+              (artBox.width > 0 && rect.right > artBox.left + 1 &&
+               rect.left < artBox.right - 1 && rect.bottom > artBox.top &&
+               rect.top < artBox.bottom)) failures.push(node.textContent!);
+        }
+      }
+      return failures;
+    }));
+    expect(overflows, width + 'px at ' + size + '% text').toEqual([]);
+    await page.keyboard.press('Tab');
+    await expect(cards.first()).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(cards.last()).toBeFocused();
+  }
+});
