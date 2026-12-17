@@ -112,9 +112,15 @@ export default function Welcome({ homeHref, workstationHref, juniorHref }: { hom
   const [hovered, setHovered] = useState<Direction | null>(null);
   const [focused, setFocused] = useState<Direction | null>(null);
   const [paused, setPaused] = useState(false);
+  const [entrySettled, setEntrySettled] = useState(false);
+
+  function toggleMotion() {
+    if (!paused) setEntrySettled(true);
+    setPaused(value => !value);
+  }
 
   return (
-    <main className="qw-shell" data-direction={focused ?? hovered ?? undefined} data-paused={paused || undefined}>
+    <main className="qw-shell" data-direction={focused ?? hovered ?? undefined} data-paused={paused || undefined} data-entry-settled={entrySettled || undefined}>
       <div className="qw-frame">
         <header className="qw-mast">
           <Wordmark />
@@ -151,7 +157,7 @@ export default function Welcome({ homeHref, workstationHref, juniorHref }: { hom
         <a className="qw-home-link" href={homeHref}>Home <Arrow size={14}/></a>
         <footer className="qw-footer">
           <span aria-hidden="true"><i/> ADVIS Observatory</span>
-          <button className="qw-pause" type="button" onClick={() => setPaused(value => !value)}>
+          <button className="qw-pause" type="button" onClick={toggleMotion}>
             <svg aria-hidden="true" width="13" height="13" viewBox="0 0 12 12" fill="currentColor">{paused ? <path d="m3 1 7 5-7 5Z"/> : <path d="M2 1h2v10H2zm6 0h2v10H8z"/>}</svg> {paused ? 'Resume motion' : 'Pause motion'}
           </button>
         </footer>
