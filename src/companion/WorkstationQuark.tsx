@@ -7,10 +7,11 @@ type Props = {
   status: string;
   micArmed: boolean;
   reviewTranscript?: boolean;
+  layered?: boolean;
   shortcuts: { label: string; run: () => void }[];
 };
 
-export function WorkstationQuark({ children, status, micArmed, reviewTranscript, shortcuts }: Props) {
+export function WorkstationQuark({ children, status, micArmed, reviewTranscript, layered, shortcuts }: Props) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const panel = useRef<HTMLElement>(null);
@@ -37,9 +38,12 @@ export function WorkstationQuark({ children, status, micArmed, reviewTranscript,
   }
 
   return (
-    <aside className="workstation-quark" data-open={open} aria-label="Quark"
+    <aside className="workstation-quark" data-open={open} data-layered={layered} aria-label="Quark"
       onKeyDown={event => {
-        if (!open || event.key !== 'Escape' || (event.target as Element).closest('dialog, [role="dialog"]')) return;
+        if (!open || event.key !== 'Escape') return;
+        const dialog = (event.target as Element).closest('dialog, [role="dialog"]');
+        if (dialog && event.currentTarget.contains(dialog)) return;
+        event.preventDefault();
         event.stopPropagation();
         close();
       }}>

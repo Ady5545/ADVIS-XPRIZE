@@ -16,7 +16,7 @@ The first junior value wins. A value of 1 overrides mode. With no mode, junior=0
 
 ### Quark
 
-The non-spatial Workstation mounts `src/companion/WorkstationQuark.tsx` from `App.tsx`. It owns docking and focus, and keeps the command composer mounted to retain drafts and attachments. Its 3D robot uses the shared tokens in `src/advis-theme.css` and has an SVG fallback. Spatial mode uses the existing HUD. `main.tsx` mounts `QuarkCompanion` on its other eligible entry modes. Check `e2e/spatial-os-shell.spec.ts` for Workstation interactions and `e2e/advis-entry-navigation.spec.ts` for public entry navigation.
+The Workstation mounts one `WorkstationQuark` from `App.tsx`, including during spatial inspection. `QuarkSurface.tsx` moves its stable portal into the foreground dialog so the composer remains available and retains drafts and attachments. `navigationIntent.ts` uses the Sidebar inventory and available models from `SPATIAL_LIBRARY`. Typed commands and reviewed voice transcripts use the same App handler. App waits for destination surfaces before confirming an open. Check `e2e/spatial-os-shell.spec.ts` for Workstation interactions and `e2e/advis-entry-navigation.spec.ts` for public entry navigation.
 
 ### Junior
 

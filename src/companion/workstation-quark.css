@@ -31,6 +31,8 @@
   transition: transform var(--wq-motion), inset-block-end var(--wq-motion), clip-path var(--wq-motion);
 }
 
+.workstation-quark[data-layered="true"] { z-index: 96; }
+
 .wq-robot { display: block; position: relative; width: 7rem; height: 7rem; transition: transform var(--wq-motion); }
 .wq-robot::after {
   content: '';
@@ -90,7 +92,7 @@
 .wq-header strong { font-size: 1.05rem; }
 .wq-header [role="status"] { color: var(--wq-muted); font-size: .75rem; }
 .wq-shortcuts { display: flex; gap: .3rem; flex-wrap: wrap; margin-block-end: .45rem; }
-:is(.workstation-quark, .wq-spatial-voice) :is(.wq-collapse, .wq-shortcuts button) {
+.workstation-quark :is(.wq-collapse, .wq-shortcuts button) {
   border: 1px solid var(--wq-edge);
   border-radius: .55rem;
   padding: .32rem .55rem;
@@ -124,18 +126,6 @@
   font: inherit;
   margin-block-end: .35rem;
 }
-.wq-spatial-voice {
-  position: fixed;
-  z-index: 45;
-  top: max(4rem, env(safe-area-inset-top));
-  right: max(.75rem, env(safe-area-inset-right));
-  max-width: min(22rem, calc(100vw - 1.5rem));
-  padding: .5rem;
-  border-radius: .75rem;
-  background: var(--advis-canvas-raised, #fff);
-  color: var(--advis-ink, #142d43);
-}
-.wq-spatial-voice summary { cursor: pointer; }
 .wq-shortcuts button[aria-pressed="true"] { border-color: currentColor; background: var(--advis-surface-raised); }
 .wq-shortcuts button:disabled { opacity: .55; cursor: default; }
 

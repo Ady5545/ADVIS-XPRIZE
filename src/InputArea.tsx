@@ -22,17 +22,8 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
   const [attachedFile, setAttachedFile] = useState<{name: string, content: string, isImage?: boolean, mimeType?: string} | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const handleSend = () => {
-    let finalMessage = input.trim();
+    const finalMessage = input.trim();
     if (finalMessage || attachedFile) {
-      try {
-        if (window.speechSynthesis) {
-          const unlockUtterance = new SpeechSynthesisUtterance('');
-          unlockUtterance.volume = 0;
-          window.speechSynthesis.speak(unlockUtterance);
-        }
-      } catch(e) {
-        // Ignore unlock errors
-      }
       onSend(finalMessage, attachedFile);
       setInput('');
       setAttachedFile(null);
