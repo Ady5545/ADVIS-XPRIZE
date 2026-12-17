@@ -108,6 +108,9 @@ export const moonRadius = (parentSize: number, open: number) => Math.max(41, par
 export const moonPeriod = (target: Target) =>
   35 + 30 * tracks[target.parent].phase
 
+// The opening beat carries the signal before the planet starts to travel.
+export const focusProgress = (raw: number) => smooth((raw - .22) / .78)
+
 const smooth = (t: number) => { const v = Math.min(1, Math.max(0, t)); return v*v*v*(v*(v*6-15)+10) }
 
 // Static layout beside each parent, for compact or reduced layouts. Moons stand in a
@@ -166,7 +169,7 @@ export function orbitPoses(layout: Layout, targets: readonly Target[], angle: nu
       behind = depth < 0 && hot < .05 && Math.hypot(x - parent.x, y - parent.y) < parent.size/2 + size*.3
     }
     const rest = orbitPoint(layout, target, 0, focus, 1)
-    const e = target.parent === focus ? smooth((zoom - .1)/.9) : 0
+    const e = target.parent === focus ? smooth((zoom - .26 - .035*target.index)/(.74 - .035*target.index)) : 0
     const lerp = (a: number, b: number) => a + (b - a)*e
     z = lerp(z, rest.z)
     out.set(target.id, {
