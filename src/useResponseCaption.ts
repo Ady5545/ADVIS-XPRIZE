@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Caption = { text: string; visibleText: string; spoken: boolean };
-type SpokenCaption = { dispose: () => void; utterance: SpeechSynthesisUtterance };
+type SpokenCaption = { dispose: () => void; text: string };
 
 const dispatchSpeechEvent = (name: string, detail?: Record<string, number>) => {
   if (typeof window === 'undefined') return;
@@ -122,7 +122,7 @@ export function useResponseCaption() {
     const finish = () => settle();
     const error = () => settle(true);
     const owner: SpokenCaption = {
-      utterance,
+      text,
       dispose: () => {
         clearTimer();
         clearWatchdogs();
@@ -149,7 +149,7 @@ export function useResponseCaption() {
 
   const stop = useCallback((keepCaption = true) => {
     const current = active.current;
-    const text = current?.utterance.text || lastText.current;
+    const text = current?.text || lastText.current;
     if (current) {
       current.dispose();
       active.current = null;
@@ -179,6 +179,43 @@ export function useResponseCaption() {
     }
     return tracking;
   }, [showTextCaption, stop, trackSpeechCaption]);
+
+  const playRecording = useCallback((source: string, text: string) => {
+    stop(false);
+    lastText.current = text;
+    if (mutedRef.current || captionsOnlyRef.current || typeof Audio === 'undefined') {
+      showTextCaption(text);
+      return;
+    }
+
+    const recording = new Audio(source);
+    const finish = (keepCaption = false) => {
+      if (active.current === owner) stop(keepCaption);
+    };
+    const watchdog = window.setTimeout(() => finish(true), 8000);
+    const owner: SpokenCaption = {
+      text,
+      dispose: () => {
+        window.clearTimeout(watchdog);
+        recording.onplaying = null;
+        recording.onended = null;
+        recording.onerror = null;
+        recording.pause();
+      },
+    };
+    active.current = owner;
+    setIsSpeechPending(true);
+    recording.onplaying = () => {
+      if (active.current !== owner) return;
+      window.clearTimeout(watchdog);
+      setIsSpeechPending(false);
+      setIsSpeaking(true);
+      setCaption({ text, visibleText: text, spoken: true });
+    };
+    recording.onended = () => finish();
+    recording.onerror = () => finish(true);
+    void recording.play().catch(() => finish(true));
+  }, [showTextCaption, stop]);
 
   const toggleMuted = useCallback(() => {
     const next = !isMuted;
@@ -220,6 +257,7 @@ export function useResponseCaption() {
     captionsOnly,
     showTextCaption,
     speak,
+    playRecording,
     stop,
     toggleMuted,
     toggleCaptionsOnly,

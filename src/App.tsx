@@ -381,7 +381,7 @@ function AppContent() {
   const [systemState, setSystemState] = useState<SystemState>('ONLINE');
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredChatHistory());
   const {
-    caption: speechCaption, showTextCaption: setSpeechCaption, speak,
+    caption: speechCaption, showTextCaption: setSpeechCaption, speak, playRecording,
     stop: cancelSpeech, isSpeaking, isSpeechPending, isMuted, captionsOnly, toggleMuted, toggleCaptionsOnly,
   } = useResponseCaption();
   const [voiceDraft, setVoiceDraft] = useState<string | null>(null);
@@ -1985,9 +1985,11 @@ function AppContent() {
       <button type="button" aria-pressed={isMuted} onClick={toggleMuted}>Mute Quark</button>
       <button type="button" aria-pressed={captionsOnly} onClick={toggleCaptionsOnly}>Captions only</button>
       <button type="button" disabled={!latestAnswer || busy} onClick={() => latestAnswer && playAnswer(latestAnswer)}>Replay answer</button>
-      <button type="button" disabled={busy} onClick={() => playAnswer(
-        'Hi, I’m Quark. Pick something you’re curious about. We can follow a piston through one turn, or look at what holds a molecule together.',
-      )}>Preview voice</button>
+      <button type="button" disabled={busy} onClick={() => {
+        const intro = 'Hi, I’m Quark. Pick something you’re curious about. We can follow a piston through one turn, or look at what holds a molecule together.';
+        if (soundEnabled) playRecording(`${import.meta.env.BASE_URL}audio/quark-intro.mp3`, intro);
+        else setSpeechCaption(intro);
+      }}>Hear Quark’s intro</button>
     </div>
   );
   const voiceReview = voiceDraft !== null && (
