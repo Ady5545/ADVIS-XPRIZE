@@ -1,4 +1,5 @@
 "use strict";
+const resolveDisplay = require("../shared/quark-display");
 
 const { processButlerTurn } = require("../ButlerEngine");
 
@@ -359,7 +360,7 @@ const MODEL_SYNONYMS = {
   silicon_pv_cell: ["silicon photovoltaic cell", "photovoltaic cell", "pv cell"],
   solar_semiconductor: ["solar semiconductor", "semiconductor structure", "pn junction", "p-n junction"],
   lcd_display: ["lcd display", "16x2 lcd", "lcd"],
-  v12_engine: ["v12 engine", "v12 model", "v12", "engine model", "engine"],
+  v12_engine: ["v12 engine", "v12 model", "v12"],
   inline4_engine: ["inline-4 engine", "inline 4 engine", "i4 engine", "four cylinder engine"],
   v8_engine: ["v8 engine", "v8 combustion", "v8"],
   turbocharger: ["turbocharger", "turbo"],
@@ -500,26 +501,7 @@ function detectSpatialAction(message, butlerContext) {
     return { type: "TRACE_FUNCTION", functionKey: functionKey };
   }
 
-  const displayIntent = /^(show|display|visualize|render|load|project|open|present|demonstrate)\b/.test(lower);
-  if (displayIntent) {
-    const foundIds = [];
-    for (const entry of Object.entries(MODEL_SYNONYMS)) {
-      if (entry[1].some(function (synonym) { return lower.includes(synonym); }) && SPATIAL_REGISTRY[entry[0]] === "AVAILABLE") {
-        if (!foundIds.includes(entry[0])) foundIds.push(entry[0]);
-      }
-    }
-    if (foundIds.length) {
-      const isPresent = /^(present|demonstrate)\b/.test(lower);
-      const mode = lower.includes("showcase") ? "SHOWCASE" : (isPresent ? "DEMO" : undefined);
-      return {
-        type: isPresent ? "PRESENT" : "DISPLAY",
-        objectIds: foundIds.length > 1 ? foundIds : undefined,
-        objectId: foundIds.length === 1 ? foundIds[0] : undefined,
-        mode: mode
-      };
-    }
-  }
-  return null;
+  return resolveDisplay(lower, MODEL_SYNONYMS, SPATIAL_REGISTRY);
 }
 
 function chooseAgent(message, hasImage) {

@@ -1,3 +1,4 @@
+const resolveDisplay = require("./shared/quark-display");
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
@@ -442,7 +443,7 @@ async function startServer() {
     silicon_pv_cell: ['silicon cell', 'silicon photovoltaic cell', 'photovoltaic cell', 'pv cell'],
     solar_semiconductor: ['solar semiconductor', 'semiconductor structure', 'silicon semiconductor', 'p-n junction', 'pn junction'],
     lcd_display: ['lcd', 'lcd display', '16x2 lcd', 'character lcd'],
-    v12_engine: ['v12 engine', 'v12', 'v12 model', 'engine model', 'engine'],
+    v12_engine: ['v12 engine', 'v12', 'v12 model'],
     inline4_engine: ['inline 4', 'inline-4', 'i4 engine', '4 cylinder'],
     v8_engine: ['v8 engine', 'v8', 'v8 combustion'],
     turbocharger: ['turbocharger', 'turbo', 'twin scroll turbo'],
@@ -712,29 +713,7 @@ async function startServer() {
       return { type: "ENGINEERING_TRANSFORM", actionType: "RESET" };
     }
 
-    const isDisplay = lower.includes("show") || lower.includes("display") || lower.includes("project") || lower.includes("hologram") || lower.includes("load") || lower.includes("and") || lower.includes(",");
-    const isPresent = lower.includes("present") || lower.includes("demonstrate");
-
-    if (isDisplay || isPresent || Object.values(MODEL_SYNONYMS).some(syns => syns.some(s => lower.includes(s)))) {
-      const foundIds = [];
-      for (const [id, synonyms] of Object.entries(MODEL_SYNONYMS)) {
-        if (synonyms.some(s => lower.includes(s))) {
-          if (!foundIds.includes(id)) {
-            foundIds.push(id);
-          }
-        }
-      }
-      if (foundIds.length > 0) {
-        const mode = (lower.includes("showcase mode") || lower.includes("showcase")) ? "SHOWCASE" : (isPresent ? "DEMO" : undefined);
-        return {
-          type: isPresent ? "PRESENT" : "DISPLAY",
-          objectIds: foundIds.length > 1 ? foundIds : undefined,
-          objectId: foundIds.length === 1 ? foundIds[0] : undefined,
-          mode: mode
-        };
-      }
-    }
-    return null;
+    return resolveDisplay(lower, MODEL_SYNONYMS, SPATIAL_REGISTRY);
   }
 
 

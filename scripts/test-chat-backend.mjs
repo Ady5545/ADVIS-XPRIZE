@@ -113,6 +113,11 @@ try {
   const unclear = await post("What can I do with this model?");
   assert.match(unclear.body.reply, /Which model/);
 
+  for (const message of ['V12 engine', 'show the V16 engine', 'show a nonexistent turbocharger']) {
+    const mention = await post(message);
+    assert.equal(mention.statusCode, 200);
+    assert.notEqual(mention.body.spatialAction?.type, 'DISPLAY', message);
+  }
   const explicit = await post("Open the V12 engine");
   assert.equal(explicit.body.spatialAction?.objectId, "v12_engine");
   const polite = await post("Could you open the V8 engine?");
