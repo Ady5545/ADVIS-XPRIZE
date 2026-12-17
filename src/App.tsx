@@ -2370,6 +2370,7 @@ function AppContent() {
           {!isEngineeringMode && (
             <CoreFrame dashboard={dashboardVisible ? dashboard : null}>
               <HologramCore
+                planet={dashboardVisible}
                 still={stillDashboard}
                 systemState={systemState}
                 audioLevel={audioLevel}

@@ -158,7 +158,7 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
   const tracked = !layout.compact && !reduced
   return <section className="orb-workspace" aria-label="ADVIS home workspace" inert={menu}
     data-focused={focused ? '' : undefined}>
-    {tracked && families.map(orb => <div key={orb.id} className="orb-track" aria-hidden="true"
+    {tracked && families.map(orb => <div key={orb.id} className="orb-track" data-family={orb.id} aria-hidden="true"
       ref={node => {
         if (node) motion.tracks.set(orb.id, node)
         else motion.tracks.delete(orb.id)
@@ -175,7 +175,7 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
       const info = target.moon ? menuItems.find(item => item.id === target.id)! : families.find(orb => orb.id === target.id)!
       const Icon = 'icon' in info ? info.icon : icons[target.parent]
       const hidden = !!focused && (target.moon ? target.parent !== focused : !selected)
-      return <button key={target.id} type="button" data-orb={target.parent} data-target={target.id}
+      return <button key={target.id} type="button" data-family={target.parent} data-orb={target.parent} data-target={target.id}
         className={`orb-target${target.moon ? ' orb-moon' : ''}${selected ? ' orb-selected' : ''}`}
         aria-label={selected ? 'Back to Core' : info.label}
         aria-description={!selected && !target.moon ? subjects[target.parent] : undefined}
