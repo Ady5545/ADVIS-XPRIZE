@@ -4,6 +4,7 @@ import { OfflineStudioEnvironment } from './OfflineStudioEnvironment';
 import { CHEMISTRY_DATABASE, resolveChemicalEntity } from './LearnEngine/ChemistryDatabase';
 import { normalizeCompoundInput } from '../shared/chemistry-contract.mjs';
 import { extractChemistryDisplayTarget } from '../shared/chemistry-intent.mjs';
+import { readQuarkQuestion } from '../shared/quark-question.mjs';
 import { useResponseCaption } from './useResponseCaption';
 import { ChemistryRequestIndicator, SpeechCaptionOverlay, type ChemistryRequestNotice } from './AssistantFeedbackOverlay';
 import { getCanonicalMoleculeName } from './scientific/ScientificCatalog';
@@ -1250,10 +1251,11 @@ function AppContent() {
     if ((!text.trim() && !file) || systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING') return;
     
     const lowerText = text.toLowerCase().trim();
-    if (importedCadContext) {
+    const answerOnly = Boolean(file) || readQuarkQuestion(text).answerOnly;
+    if (!answerOnly && importedCadContext) {
       window.dispatchEvent(new CustomEvent('advis:cad-component-query', { detail: { query: text } }));
     }
-    if (lowerText === 'open engineering mode' || lowerText.includes('open engineering mode')) {
+    if (!answerOnly && /^(?:please\s+)?open engineering mode[.!?]*$/.test(lowerText)) {
       setIsEngineeringMode(true);
       setSystemState('ONLINE');
       setMessages(prev => [
@@ -1293,360 +1295,362 @@ function AppContent() {
     
     const deviceId = safeGetStorage('advis_device_id', 'default');
     const lowerCmd = displayMessage.toLowerCase().trim();
-    if (!file && editableModel) {
-      try {
-        if (/^(?:open|show) (?:the )?model editor[.!?]*$/i.test(text.trim())) {
-          setShowModelEditor(true); setSystemState('ONLINE');
-          setMessages(prev => [...prev, {role:'assistant', content:'Model editor opened. Select a part or the entire model.', timestamp:Date.now()}]); return;
-        }
-        const action = parseModelEditCommand(text, editableModel, activeEditHistory.present, selectedComponentId);
-        if (action) {
-          editGeneratedModel(action); setSystemState('ONLINE');
-          setMessages(prev => [...prev, {role:'assistant', content:'Applied local model edit. Open Edit model for precise values and undo/redo.', timestamp:Date.now()}]); return;
-        }
-      } catch (error) {
-        setSystemState('ONLINE');
-        setMessages(prev => [...prev,{role:'assistant',content:error instanceof Error ? error.message : 'Model edit rejected.',timestamp:Date.now()}]); return;
-      }
-    }
-    const headphoneTarget = hasHeadphoneTarget(text);
-    const namedAudioRequest = !file && /\bjbl[\s-]+500[\s-]+pro\b/i.test(text) &&
-      /\b(show|open|display|model|build|create|generate|render|visuali[sz]e)\b/i.test(text);
-
-    if (namedAudioRequest && !headphoneTarget) {
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: 'Which JBL product do you mean? If you mean headphones, say “show me JBL 500 Pro headphones” to open an illustrative over-ear assembly. For the exact product, import its reference model in CAD Reference Lab.',
-        timestamp: Date.now()
-      }]);
-      return;
-    }
-    const specCommand = !file && isAssemblySpecCommand(text);
-    const modelTarget = !file && getModelRequestTarget(text);
-    const designCommand = !file && isLocalDesignRequest(text);
-    const localAssemblyRequest = !file && (specCommand || designCommand || !!modelTarget || headphoneTarget || hasTharRoxxTarget(text)) && ModelBuilder.isAutonomousQuery(text);
-
-    // Voice control is explicit: only a wake-word session can reach this command path.
-    if (lowerCmd === 'turn microphone off' || lowerCmd === 'turn mic off' || lowerCmd === 'disable microphone' || lowerCmd === 'disable mic') {
-      setMicEnabled(false);
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Wake Word listening disabled. The microphone is off.', timestamp: Date.now() }]);
-      return;
-    }
-
-    // Explicit molecule requests use the same validated local/PubChem resolver
-    // regardless of the compound name or whether ADVIS already knows a lesson for it.
-    if (!file && !specCommand && !designCommand && !headphoneTarget && !hasTharRoxxTarget(text)) {
-      const knownModelCompound = modelTarget && resolveChemicalEntity(modelTarget, true);
-      const chemistryTarget = knownModelCompound ? knownModelCompound.name : extractChemistryDisplayTarget(
-        displayMessage,
-        candidate => Boolean(resolveChemicalEntity(candidate, true))
-      );
-      if (chemistryTarget) {
-        const knownEntity = resolveChemicalEntity(chemistryTarget);
-        const structureQuery = knownEntity?.name || chemistryTarget;
-        const result = await openChemistryStructure(structureQuery);
-        if (result.mode === 'CANCELLED') {
-          setSystemState('ONLINE');
-          return;
-        }
-        const responseText = result.mode === 'MOLECULAR'
-          ? `Loaded ${knownEntity?.name || chemistryTarget} in the interactive chemistry workspace.`
-          : result.mode === 'GUIDED'
-            ? `A validated 3D conformer was unavailable, so I opened the guided teaching view for ${knownEntity?.name || chemistryTarget}.`
-            : `I couldn't load ${knownEntity?.name || chemistryTarget}. ${result.message || 'The chemistry resolver did not return a supported structure.'}`;
-        setSpeechCaption(responseText);
-        setSystemState('ONLINE');
-        setMessages(prev => [...prev, { role: 'assistant', content: responseText, timestamp: Date.now() }]);
-        return;
-      }
-    }
-
-    const runLocalModelCommand = async () => {
-      const activeObjStr = typeof currentSpatialObject === 'string' ? currentSpatialObject : (Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : null);
-      try {
-        const isMutation = !specCommand && !designCommand && !modelTarget && ModelBuilder.isMutationQuery(displayMessage);
-
-        const buildRes = await ModelBuilder.constructFromQuery(displayMessage, {
-          activeObjectId: activeObjStr,
-          selectedComponentId: selectedComponentId
-        });
-
-        if (!isMutation) {
-          closeMolecularWorkspace();
-          setActiveLearningSession(null);
-          setCurrentSpatialObject(buildRes.spatialObject.id);
-          setSelectedComponentId(null);
-          setIsolatedComponentId(null);
-          setHoveredComponentId(null);
-          changeSpatialMode('INSPECTION');
-        } else {
-          setCurrentSpatialObject(buildRes.spatialObject.id);
-        }
-
-        pushRecentAction(isMutation ? 'AUTONOMOUS_MODEL_MUTATE' : 'AUTONOMOUS_MODEL_CONSTRUCT', buildRes.spatialObject.id, buildRes.plan.displayName);
-
-        setSystemState('ONLINE');
-        setMessages(prev => [
-          ...prev,
-          {
-            role: 'assistant',
-            content: buildRes.userExplanation,
-            timestamp: Date.now()
+    if (!answerOnly) {
+      if (!file && editableModel) {
+        try {
+          if (/^(?:open|show) (?:the )?model editor[.!?]*$/i.test(text.trim())) {
+            setShowModelEditor(true); setSystemState('ONLINE');
+            setMessages(prev => [...prev, {role:'assistant', content:'Model editor opened. Select a part or the entire model.', timestamp:Date.now()}]); return;
           }
-        ]);
-
-        if (!localAssemblyRequest && soundEnabled && window.speechSynthesis) {
-          cancelSpeech();
-          const spokenModelResponse = isMutation ? `Updated ${buildRes.plan.displayName}.` : `Constructed ${buildRes.plan.displayName}. Mathematical validation complete.`;
-          const u = new SpeechSynthesisUtterance(spokenModelResponse);
-          u.rate = speechRate;
-          u.pitch = 1.0;
-          trackSpeechCaption(u);
-          window.speechSynthesis.speak(u);
-        }
-        return;
-      } catch (err: any) {
-        const reply = err instanceof Error ? err.message : 'The local assembly could not be opened.';
-        setSpeechCaption(reply);
-        setSystemState('ONLINE');
-        setMessages(prev => [...prev, { role: 'assistant', content: reply, timestamp: Date.now() }]);
-        return;
-      }
-    };
-
-    if (specCommand || designCommand) {
-      await runLocalModelCommand();
-      return;
-    }
-
-    const localAssembly = !file && typeof currentSpatialObject === 'string'
-      ? ModelRegistry.getSpatialObject(currentSpatialObject)
-      : null;
-    const localPartCommand = localAssembly && /^(select|isolate) (?:the )?(.+?)[.!?]*$/i.exec(text.trim());
-    const restoreLocalParts = localAssembly && /^(?:show all parts|clear isolation|unisolate)[.!?]*$/i.test(text.trim());
-    if (localPartCommand || restoreLocalParts) {
-      let reply = 'All assembly parts are visible.';
-      if (localPartCommand && localAssembly) {
-        const [, action, query] = localPartCommand;
-        const key = query.toLowerCase().trim();
-        const matches = localAssembly.components.filter(part => part.name.toLowerCase().includes(key));
-        if (matches.length === 1) {
-          const [part] = matches;
-          setSelectedComponentId(part.id);
-          setIsolatedComponentId(action.toLowerCase() === 'isolate' ? part.id : null);
-          reply = action.toLowerCase() === 'isolate' ? `Isolated ${part.name}.` : `Selected ${part.name}.`;
-        } else {
-          reply = matches.length
-            ? `Which part? ${matches.map(part => part.name).join(', ')}.`
-            : 'No matching part on this assembly. Use the part’s label or choose it in the workspace.';
-        }
-      } else {
-        setIsolatedComponentId(null);
-      }
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: reply, timestamp: Date.now() }]);
-      return;
-    }
-
-    // Direct local controls remain available while any spatial model is open.
-    const hasActiveModel = !!currentSpatialObject || !!activeLearningSession || sessionMolecule.isSessionActive;
-    if (hasActiveModel && /\b(exploded?\s+view|explode\s+(?:the\s+)?model|disassemble|spread\s+out)\b/i.test(lowerCmd)) {
-      setIsExploded(true);
-      setExplodedFactor(1);
-      setIsPresentationMode(false);
-      setSpatialMode('EXPLODED');
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Exploded view enabled. Model components are spread into their assembly positions.', timestamp: Date.now() }]);
-      return;
-    }
-    if (hasActiveModel && /\b(assemble|reassemble|normal\s+view|collapse\s+view|put\s+(?:it\s+)?back\s+together)\b/i.test(lowerCmd)) {
-      setIsExploded(false);
-      setExplodedFactor(0);
-      setIsPresentationMode(false);
-      setSpatialMode('INSPECTION');
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Model reassembled into its normal inspection view.', timestamp: Date.now() }]);
-      return;
-    }
-    if (hasActiveModel && /\b(show\s+)?(x.?ray|glass)\s+view\b/i.test(lowerCmd)) {
-      setXrayEnabled(true);
-      setBlueprintEnabled(false);
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: 'X-ray view enabled.', timestamp: Date.now() }]);
-      return;
-    }
-    if (hasActiveModel && /\b(blueprint|technical drawing)\s+view\b/i.test(lowerCmd)) {
-      setBlueprintEnabled(true);
-      setXrayEnabled(false);
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Blueprint view enabled.', timestamp: Date.now() }]);
-      return;
-    }
-
-    // Direct molecular-structure intent: bypass the finite lesson catalog and resolve
-    // the requested compound through the molecular structure pipeline.
-    if (!file && !localAssemblyRequest) {
-      const structureMatch =
-        /(?:show|see|display|render|build|create|make|visuali[sz]e|load|open)\s+(?:me\s+)?(?:(?:the|a|an)\s+)?(?:(?:3d|molecular|chemical)\s+)*(?:structure|molecule|model)\s+(?:of\s+)?(.+?)[?.!]*$/i.exec(text.trim()) ||
-        /(?:show|see|display|render|build|create|make|visuali[sz]e)\s+(?:me\s+)?(.+?)\s+(?:molecule|structure|molecular model)[?.!]*$/i.exec(text.trim());
-      if (structureMatch && structureMatch[1]) {
-        const requestedCompound = structureMatch[1].trim().replace(/[?.!]+$/, '');
-        const result = await openChemistryStructure(requestedCompound);
-        if (result.mode === 'CANCELLED') {
+          const action = parseModelEditCommand(text, editableModel, activeEditHistory.present, selectedComponentId);
+          if (action) {
+            editGeneratedModel(action); setSystemState('ONLINE');
+            setMessages(prev => [...prev, {role:'assistant', content:'Applied local model edit. Open Edit model for precise values and undo/redo.', timestamp:Date.now()}]); return;
+          }
+        } catch (error) {
           setSystemState('ONLINE');
-          return;
+          setMessages(prev => [...prev,{role:'assistant',content:error instanceof Error ? error.message : 'Model edit rejected.',timestamp:Date.now()}]); return;
         }
+      }
+      const headphoneTarget = hasHeadphoneTarget(text);
+      const namedAudioRequest = !file && /\bjbl[\s-]+500[\s-]+pro\b/i.test(text) &&
+        /\b(show|open|display|model|build|create|generate|render|visuali[sz]e)\b/i.test(text);
+
+      if (namedAudioRequest && !headphoneTarget) {
         setSystemState('ONLINE');
         setMessages(prev => [...prev, {
           role: 'assistant',
-          content: result.mode === 'MOLECULAR'
-            ? `Loaded the molecular structure for ${requestedCompound} in the interactive chemistry workstation.`
-            : result.mode === 'GUIDED'
-              ? `Opened the guided chemistry structure view for ${requestedCompound}. The lesson database supplied the available educational model.`
-              : `I couldn't load a supported 3D structure for ${requestedCompound}. Check the Molecular Builder notice for the exact reason; a precise compound name, SMILES string, or structure identifier may be needed.`,
+          content: 'Which JBL product do you mean? If you mean headphones, say “show me JBL 500 Pro headphones” to open an illustrative over-ear assembly. For the exact product, import its reference model in CAD Reference Lab.',
           timestamp: Date.now()
         }]);
         return;
       }
-    }
+      const specCommand = !file && isAssemblySpecCommand(text);
+      const modelTarget = !file && getModelRequestTarget(text);
+      const designCommand = !file && isLocalDesignRequest(text);
+      const localAssemblyRequest = !file && (specCommand || designCommand || !!modelTarget || headphoneTarget || hasTharRoxxTarget(text)) && ModelBuilder.isAutonomousQuery(text);
 
-    // A model name alone can occur in a question; require an explicit display request.
-    const requestsEngineDisplay = /^(?:please\s+)?(?:show|open|load|display|render|visuali[sz]e|bring up)\b/i.test(lowerCmd)
-      && !/^(?:please\s+)?(?:show|open|load|display|render|visuali[sz]e|bring up)\s+(?:me\s+)?(?:how|what|why|when|where|whether)\b/i.test(lowerCmd);
-    if (!hasActiveModel && requestsEngineDisplay && /\b(v12|twelve[- ]cylinder)\b/i.test(lowerCmd) && /\b(engine|model)\b/i.test(lowerCmd)) {
-      closeMolecularWorkspace();
-      setActiveLearningSession(null);
-      setCurrentSpatialObject('v12_engine');
-      setSelectedComponentId(null);
-      setIsExploded(false);
-      setExplodedFactor(0);
-      setSpatialMode('INSPECTION');
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: 'V12 engine model loaded. You can ask for exploded view, X-ray view, blueprint view, or component isolation.', timestamp: Date.now() }]);
-      return;
-    }
-
-    // 0. Direct Scientific Model Launch Intent
-    if (requestsEngineDisplay && (lowerCmd.includes('four stroke') || lowerCmd.includes('4 stroke') || lowerCmd.includes('4-stroke') || lowerCmd.includes('otto cycle') || (lowerCmd.includes('piston engine') && !lowerCmd.includes('v12')))) {
-      setCurrentSpatialObject('v8_engine_scientific');
-      useScientificStore.getState().setActiveModel('four_stroke_engine_v1');
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: 'Loaded Four-Stroke Kinematic & Thermodynamic Engine. Kinematic crankshaft linkage, reciprocating piston, double-overhead valvetrain, and synchronized P-V indicator diagram online.',
-        timestamp: Date.now()
-      }]);
-      return;
-    }
-
-    if (lowerCmd.includes('human anatomy') || lowerCmd.includes('cardiovascular') || lowerCmd.includes('human heart') || lowerCmd.includes('respiratory atlas')) {
-      setCurrentSpatialObject('human_anatomy_scientific');
-      useScientificStore.getState().setActiveModel('human_cardiovascular_atlas');
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: 'Loaded Human Cardiovascular & Respiratory Atlas. Ventricular myocardium, systemic aortic trunk, trachea, and pulmonic gas exchange lobes initialized.',
-        timestamp: Date.now()
-      }]);
-      return;
-    }
-
-    // 0b. Scientific Action Router Execution for Active Scientific Model
-    const scientificStore = useScientificStore.getState();
-    let curSciModel = scientificStore.activeModel;
-    if (!curSciModel) {
-      if (currentSpatialObject === 'v8_engine_scientific' || currentSpatialObject === 'v8_engine') {
-        scientificStore.setActiveModel('four_stroke_engine_v1');
-        curSciModel = scientificStore.activeModel;
-      } else if (currentSpatialObject === 'human_anatomy_scientific') {
-        scientificStore.setActiveModel('human_cardiovascular_atlas');
-        curSciModel = scientificStore.activeModel;
+      // Voice control is explicit: only a wake-word session can reach this command path.
+      if (lowerCmd === 'turn microphone off' || lowerCmd === 'turn mic off' || lowerCmd === 'disable microphone' || lowerCmd === 'disable mic') {
+        setMicEnabled(false);
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Wake Word listening disabled. The microphone is off.', timestamp: Date.now() }]);
+        return;
       }
-    }
 
-    if (curSciModel && scientificStore.simulation && scientificStore.graph) {
-      const router = new ScientificActionRouter(
-        curSciModel,
-        scientificStore.simulation,
-        scientificStore.graph,
-        {
-          onSelectComponent: (id) => setSelectedComponentId(id),
-          onIsolateSubsystem: (subId) => scientificStore.setIsolatedSubsystemId(subId),
-          onSetExplosion: (factor) => {
-            setIsExploded(factor > 0.1);
-            setExplodedFactor(factor);
-            scientificStore.setExplosionFactor(factor);
+      // Explicit molecule requests use the same validated local/PubChem resolver
+      // regardless of the compound name or whether ADVIS already knows a lesson for it.
+      if (!file && !specCommand && !designCommand && !headphoneTarget && !hasTharRoxxTarget(text)) {
+        const knownModelCompound = modelTarget && resolveChemicalEntity(modelTarget, true);
+        const chemistryTarget = knownModelCompound ? knownModelCompound.name : extractChemistryDisplayTarget(
+          displayMessage,
+          candidate => Boolean(resolveChemicalEntity(candidate, true))
+        );
+        if (chemistryTarget) {
+          const knownEntity = resolveChemicalEntity(chemistryTarget);
+          const structureQuery = knownEntity?.name || chemistryTarget;
+          const result = await openChemistryStructure(structureQuery);
+          if (result.mode === 'CANCELLED') {
+            setSystemState('ONLINE');
+            return;
           }
-        }
-      );
-
-      const parsedAction = router.parseNaturalLanguage(lowerCmd);
-      if (parsedAction) {
-        const res = router.executeAction(parsedAction);
-        if (res.success) {
-          if (parsedAction.type === 'SET_PARAMETER' && parsedAction.parameter === 'rpm' && parsedAction.value) {
-            setV12Rpm(parsedAction.value);
-          } else if (parsedAction.type === 'START_SIMULATION') {
-            setIsKinematicPlaying(true);
-          } else if (parsedAction.type === 'PAUSE_SIMULATION') {
-            setIsKinematicPlaying(false);
-          }
+          const responseText = result.mode === 'MOLECULAR'
+            ? `Loaded ${knownEntity?.name || chemistryTarget} in the interactive chemistry workspace.`
+            : result.mode === 'GUIDED'
+              ? `A validated 3D conformer was unavailable, so I opened the guided teaching view for ${knownEntity?.name || chemistryTarget}.`
+              : `I couldn't load ${knownEntity?.name || chemistryTarget}. ${result.message || 'The chemistry resolver did not return a supported structure.'}`;
+          setSpeechCaption(responseText);
           setSystemState('ONLINE');
-          setMessages(prev => [...prev, { role: 'assistant', content: res.feedback, timestamp: Date.now() }]);
+          setMessages(prev => [...prev, { role: 'assistant', content: responseText, timestamp: Date.now() }]);
           return;
         }
       }
-    }
 
-    // Direct CAD & Kinematic Command Intercepts
-    if (lowerCmd.includes('play the engine') || lowerCmd.includes('play engine') || lowerCmd.includes('start engine') || lowerCmd.includes('run engine')) {
-      setIsKinematicPlaying(true);
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: `Kinematic simulation active. Engine operating at ${v12Rpm} RPM.`, timestamp: Date.now() }]);
-      return;
-    }
-    if (lowerCmd.includes('pause the engine') || lowerCmd.includes('pause engine') || lowerCmd.includes('stop engine')) {
-      setIsKinematicPlaying(false);
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Kinematic simulation paused.', timestamp: Date.now() }]);
-      return;
-    }
-    if (lowerCmd.includes('rpm')) {
-      const rpmMatch = lowerCmd.match(/(\d+)/);
-      if (rpmMatch) {
-        const rpmVal = parseInt(rpmMatch[1], 10);
-        setV12Rpm(rpmVal);
+      const runLocalModelCommand = async () => {
+        const activeObjStr = typeof currentSpatialObject === 'string' ? currentSpatialObject : (Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : null);
+        try {
+          const isMutation = !specCommand && !designCommand && !modelTarget && ModelBuilder.isMutationQuery(displayMessage);
+
+          const buildRes = await ModelBuilder.constructFromQuery(displayMessage, {
+            activeObjectId: activeObjStr,
+            selectedComponentId: selectedComponentId
+          });
+
+          if (!isMutation) {
+            closeMolecularWorkspace();
+            setActiveLearningSession(null);
+            setCurrentSpatialObject(buildRes.spatialObject.id);
+            setSelectedComponentId(null);
+            setIsolatedComponentId(null);
+            setHoveredComponentId(null);
+            changeSpatialMode('INSPECTION');
+          } else {
+            setCurrentSpatialObject(buildRes.spatialObject.id);
+          }
+
+          pushRecentAction(isMutation ? 'AUTONOMOUS_MODEL_MUTATE' : 'AUTONOMOUS_MODEL_CONSTRUCT', buildRes.spatialObject.id, buildRes.plan.displayName);
+
+          setSystemState('ONLINE');
+          setMessages(prev => [
+            ...prev,
+            {
+              role: 'assistant',
+              content: buildRes.userExplanation,
+              timestamp: Date.now()
+            }
+          ]);
+
+          if (!localAssemblyRequest && soundEnabled && window.speechSynthesis) {
+            cancelSpeech();
+            const spokenModelResponse = isMutation ? `Updated ${buildRes.plan.displayName}.` : `Constructed ${buildRes.plan.displayName}. Mathematical validation complete.`;
+            const u = new SpeechSynthesisUtterance(spokenModelResponse);
+            u.rate = speechRate;
+            u.pitch = 1.0;
+            trackSpeechCaption(u);
+            window.speechSynthesis.speak(u);
+          }
+          return;
+        } catch (err: any) {
+          const reply = err instanceof Error ? err.message : 'The local assembly could not be opened.';
+          setSpeechCaption(reply);
+          setSystemState('ONLINE');
+          setMessages(prev => [...prev, { role: 'assistant', content: reply, timestamp: Date.now() }]);
+          return;
+        }
+      };
+
+      if (specCommand || designCommand) {
+        await runLocalModelCommand();
+        return;
+      }
+
+      const localAssembly = !file && typeof currentSpatialObject === 'string'
+        ? ModelRegistry.getSpatialObject(currentSpatialObject)
+        : null;
+      const localPartCommand = localAssembly && /^(select|isolate) (?:the )?(.+?)[.!?]*$/i.exec(text.trim());
+      const restoreLocalParts = localAssembly && /^(?:show all parts|clear isolation|unisolate)[.!?]*$/i.test(text.trim());
+      if (localPartCommand || restoreLocalParts) {
+        let reply = 'All assembly parts are visible.';
+        if (localPartCommand && localAssembly) {
+          const [, action, query] = localPartCommand;
+          const key = query.toLowerCase().trim();
+          const matches = localAssembly.components.filter(part => part.name.toLowerCase().includes(key));
+          if (matches.length === 1) {
+            const [part] = matches;
+            setSelectedComponentId(part.id);
+            setIsolatedComponentId(action.toLowerCase() === 'isolate' ? part.id : null);
+            reply = action.toLowerCase() === 'isolate' ? `Isolated ${part.name}.` : `Selected ${part.name}.`;
+          } else {
+            reply = matches.length
+              ? `Which part? ${matches.map(part => part.name).join(', ')}.`
+              : 'No matching part on this assembly. Use the part’s label or choose it in the workspace.';
+          }
+        } else {
+          setIsolatedComponentId(null);
+        }
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: reply, timestamp: Date.now() }]);
+        return;
+      }
+
+      // Direct local controls remain available while any spatial model is open.
+      const hasActiveModel = !!currentSpatialObject || !!activeLearningSession || sessionMolecule.isSessionActive;
+      if (hasActiveModel && /\b(exploded?\s+view|explode\s+(?:the\s+)?model|disassemble|spread\s+out)\b/i.test(lowerCmd)) {
+        setIsExploded(true);
+        setExplodedFactor(1);
+        setIsPresentationMode(false);
+        setSpatialMode('EXPLODED');
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Exploded view enabled. Model components are spread into their assembly positions.', timestamp: Date.now() }]);
+        return;
+      }
+      if (hasActiveModel && /\b(assemble|reassemble|normal\s+view|collapse\s+view|put\s+(?:it\s+)?back\s+together)\b/i.test(lowerCmd)) {
+        setIsExploded(false);
+        setExplodedFactor(0);
+        setIsPresentationMode(false);
+        setSpatialMode('INSPECTION');
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Model reassembled into its normal inspection view.', timestamp: Date.now() }]);
+        return;
+      }
+      if (hasActiveModel && /\b(show\s+)?(x.?ray|glass)\s+view\b/i.test(lowerCmd)) {
+        setXrayEnabled(true);
+        setBlueprintEnabled(false);
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: 'X-ray view enabled.', timestamp: Date.now() }]);
+        return;
+      }
+      if (hasActiveModel && /\b(blueprint|technical drawing)\s+view\b/i.test(lowerCmd)) {
+        setBlueprintEnabled(true);
+        setXrayEnabled(false);
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Blueprint view enabled.', timestamp: Date.now() }]);
+        return;
+      }
+
+      // Direct molecular-structure intent: bypass the finite lesson catalog and resolve
+      // the requested compound through the molecular structure pipeline.
+      if (!file && !localAssemblyRequest) {
+        const structureMatch =
+          /(?:show|see|display|render|build|create|make|visuali[sz]e|load|open)\s+(?:me\s+)?(?:(?:the|a|an)\s+)?(?:(?:3d|molecular|chemical)\s+)*(?:structure|molecule|model)\s+(?:of\s+)?(.+?)[?.!]*$/i.exec(text.trim()) ||
+          /(?:show|see|display|render|build|create|make|visuali[sz]e)\s+(?:me\s+)?(.+?)\s+(?:molecule|structure|molecular model)[?.!]*$/i.exec(text.trim());
+        if (structureMatch && structureMatch[1]) {
+          const requestedCompound = structureMatch[1].trim().replace(/[?.!]+$/, '');
+          const result = await openChemistryStructure(requestedCompound);
+          if (result.mode === 'CANCELLED') {
+            setSystemState('ONLINE');
+            return;
+          }
+          setSystemState('ONLINE');
+          setMessages(prev => [...prev, {
+            role: 'assistant',
+            content: result.mode === 'MOLECULAR'
+              ? `Loaded the molecular structure for ${requestedCompound} in the interactive chemistry workstation.`
+              : result.mode === 'GUIDED'
+                ? `Opened the guided chemistry structure view for ${requestedCompound}. The lesson database supplied the available educational model.`
+                : `I couldn't load a supported 3D structure for ${requestedCompound}. Check the Molecular Builder notice for the exact reason; a precise compound name, SMILES string, or structure identifier may be needed.`,
+            timestamp: Date.now()
+          }]);
+          return;
+        }
+      }
+
+      // A model name alone can occur in a question; require an explicit display request.
+      const requestsEngineDisplay = /^(?:please\s+)?(?:show|open|load|display|render|visuali[sz]e|bring up)\b/i.test(lowerCmd)
+        && !/^(?:please\s+)?(?:show|open|load|display|render|visuali[sz]e|bring up)\s+(?:me\s+)?(?:how|what|why|when|where|whether)\b/i.test(lowerCmd);
+      if (!hasActiveModel && requestsEngineDisplay && /\b(v12|twelve[- ]cylinder)\b/i.test(lowerCmd) && /\b(engine|model)\b/i.test(lowerCmd)) {
+        closeMolecularWorkspace();
+        setActiveLearningSession(null);
+        setCurrentSpatialObject('v12_engine');
+        setSelectedComponentId(null);
+        setIsExploded(false);
+        setExplodedFactor(0);
+        setSpatialMode('INSPECTION');
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: 'V12 engine model loaded. You can ask for exploded view, X-ray view, blueprint view, or component isolation.', timestamp: Date.now() }]);
+        return;
+      }
+
+      // 0. Direct Scientific Model Launch Intent
+      if (requestsEngineDisplay && (lowerCmd.includes('four stroke') || lowerCmd.includes('4 stroke') || lowerCmd.includes('4-stroke') || lowerCmd.includes('otto cycle') || (lowerCmd.includes('piston engine') && !lowerCmd.includes('v12')))) {
+        setCurrentSpatialObject('v8_engine_scientific');
+        useScientificStore.getState().setActiveModel('four_stroke_engine_v1');
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, {
+          role: 'assistant',
+          content: 'Loaded Four-Stroke Kinematic & Thermodynamic Engine. Kinematic crankshaft linkage, reciprocating piston, double-overhead valvetrain, and synchronized P-V indicator diagram online.',
+          timestamp: Date.now()
+        }]);
+        return;
+      }
+
+      if (lowerCmd.includes('human anatomy') || lowerCmd.includes('cardiovascular') || lowerCmd.includes('human heart') || lowerCmd.includes('respiratory atlas')) {
+        setCurrentSpatialObject('human_anatomy_scientific');
+        useScientificStore.getState().setActiveModel('human_cardiovascular_atlas');
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, {
+          role: 'assistant',
+          content: 'Loaded Human Cardiovascular & Respiratory Atlas. Ventricular myocardium, systemic aortic trunk, trachea, and pulmonic gas exchange lobes initialized.',
+          timestamp: Date.now()
+        }]);
+        return;
+      }
+
+      // 0b. Scientific Action Router Execution for Active Scientific Model
+      const rpmMatch = /^(?:please\s+)?(?:set|change|adjust)\s+(?:the\s+)?(?:engine|rpm|engine speed)\s+to\s+(\d{1,3}(?:,\d{3})+|\d+)\s*(?:rpm)?[.!?]*$/i.exec(lowerCmd);
+      if (rpmMatch && (isV8Active || isV12Active)) {
+        const rpmVal = Math.max(600, Math.min(isV8Active ? 7000 : 8500, Number(rpmMatch[1].replace(/,/g, ''))));
+        if (isV8Active) setV8Rpm(rpmVal);
+        else setV12Rpm(rpmVal);
         setSystemState('ONLINE');
         setMessages(prev => [...prev, { role: 'assistant', content: `Engine rotational velocity adjusted to ${rpmVal} RPM.`, timestamp: Date.now() }]);
         return;
       }
-    }
-    if (lowerCmd.includes('select the crankshaft') || lowerCmd.includes('select crankshaft')) {
-      setSelectedComponentId('v12_crankshaft');
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Selected crankshaft component.', timestamp: Date.now() }]);
-      return;
-    }
-    if (lowerCmd.includes('magnify it') || lowerCmd === 'magnify' || lowerCmd.includes('focus component')) {
-      setIsMagnifierFocused(true);
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Magnifier Mode active. Camera locked onto target component.', timestamp: Date.now() }]);
-      return;
-    }
-    if (lowerCmd.includes('exit magnify') || lowerCmd.includes('unmagnify') || lowerCmd.includes('close magnify')) {
-      setIsMagnifierFocused(false);
-      setSystemState('ONLINE');
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Exited Magnifier Mode.', timestamp: Date.now() }]);
-      return;
-    }
+      const scientificStore = useScientificStore.getState();
+      let curSciModel = scientificStore.activeModel;
+      if (!curSciModel) {
+        if (currentSpatialObject === 'v8_engine_scientific' || currentSpatialObject === 'v8_engine') {
+          scientificStore.setActiveModel('four_stroke_engine_v1');
+          curSciModel = scientificStore.activeModel;
+        } else if (currentSpatialObject === 'human_anatomy_scientific') {
+          scientificStore.setActiveModel('human_cardiovascular_atlas');
+          curSciModel = scientificStore.activeModel;
+        }
+      }
 
-    // Existing local generation and mutation commands.
-    const activeObjStr = typeof currentSpatialObject === 'string' ? currentSpatialObject : (Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : null);
-    if (!file && ModelBuilder.isAutonomousQuery(displayMessage, activeObjStr)) {
-      await runLocalModelCommand();
-      return;
+      if (curSciModel && scientificStore.simulation && scientificStore.graph) {
+        const router = new ScientificActionRouter(
+          curSciModel,
+          scientificStore.simulation,
+          scientificStore.graph,
+          {
+            onSelectComponent: (id) => setSelectedComponentId(id),
+            onIsolateSubsystem: (subId) => scientificStore.setIsolatedSubsystemId(subId),
+            onSetExplosion: (factor) => {
+              setIsExploded(factor > 0.1);
+              setExplodedFactor(factor);
+              scientificStore.setExplosionFactor(factor);
+            }
+          }
+        );
+
+        const parsedAction = router.parseNaturalLanguage(lowerCmd);
+        if (parsedAction) {
+          const res = router.executeAction(parsedAction);
+          if (res.success) {
+            if (parsedAction.type === 'SET_PARAMETER' && parsedAction.parameter === 'rpm' && parsedAction.value) {
+            if (isV8Active) setV8Rpm(Math.max(600, Math.min(7000, parsedAction.value)));
+            else if (isV12Active) setV12Rpm(Math.max(600, Math.min(8500, parsedAction.value)));
+            } else if (parsedAction.type === 'START_SIMULATION') {
+              setIsKinematicPlaying(true);
+            } else if (parsedAction.type === 'PAUSE_SIMULATION') {
+              setIsKinematicPlaying(false);
+            }
+            setSystemState('ONLINE');
+            setMessages(prev => [...prev, { role: 'assistant', content: res.feedback, timestamp: Date.now() }]);
+            return;
+          }
+        }
+      }
+
+      // Direct CAD & Kinematic Command Intercepts
+      if (lowerCmd.includes('play the engine') || lowerCmd.includes('play engine') || lowerCmd.includes('start engine') || lowerCmd.includes('run engine')) {
+        setIsKinematicPlaying(true);
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: `Kinematic simulation active. Engine operating at ${v12Rpm} RPM.`, timestamp: Date.now() }]);
+        return;
+      }
+      if (lowerCmd.includes('pause the engine') || lowerCmd.includes('pause engine') || lowerCmd.includes('stop engine')) {
+        setIsKinematicPlaying(false);
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Kinematic simulation paused.', timestamp: Date.now() }]);
+        return;
+      }
+      if (lowerCmd.includes('select the crankshaft') || lowerCmd.includes('select crankshaft')) {
+        setSelectedComponentId('v12_crankshaft');
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Selected crankshaft component.', timestamp: Date.now() }]);
+        return;
+      }
+      if (lowerCmd.includes('magnify it') || lowerCmd === 'magnify' || lowerCmd.includes('focus component')) {
+        setIsMagnifierFocused(true);
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Magnifier Mode active. Camera locked onto target component.', timestamp: Date.now() }]);
+        return;
+      }
+      if (lowerCmd.includes('exit magnify') || lowerCmd.includes('unmagnify') || lowerCmd.includes('close magnify')) {
+        setIsMagnifierFocused(false);
+        setSystemState('ONLINE');
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Exited Magnifier Mode.', timestamp: Date.now() }]);
+        return;
+      }
+
+      // Existing local generation and mutation commands.
+      const activeObjStr = typeof currentSpatialObject === 'string' ? currentSpatialObject : (Array.isArray(currentSpatialObject) ? currentSpatialObject[0] : null);
+      if (!file && ModelBuilder.isAutonomousQuery(displayMessage, activeObjStr)) {
+        await runLocalModelCommand();
+        return;
+      }
     }
 
     const activeWorkspace = importedCadContext
@@ -1729,7 +1733,10 @@ function AppContent() {
         })
       });
       const data = await res.json();
-      
+      if (!data || typeof data.reply !== 'string' || !data.reply.trim()) {
+        throw new Error('Assistant returned an empty reply');
+      }
+
       const elapsed = Date.now() - startTime;
       const minThinkingTime = 1500;
       
@@ -1737,12 +1744,12 @@ function AppContent() {
         await new Promise(resolve => setTimeout(resolve, minThinkingTime - elapsed));
       }
 
-      if (data.activeProjectId) {
+      if (!answerOnly && data.activeProjectId) {
         setActiveProjectId(data.activeProjectId);
         pushRecentAction('PROJECT_SWITCH', data.activeProjectId, 'Project');
       }
 
-      if (data.molecularAction) {
+      if (!answerOnly && data.molecularAction) {
         if (!sessionMolecule.isSessionActive && activeLearningSession?.context?.entity) {
           sessionMolecule.loadCanonical(activeLearningSession.context.entity);
           setActiveLearningSession(null);
@@ -1754,7 +1761,7 @@ function AppContent() {
         }
       }
 
-      if (data.learnAction) {
+      if (!answerOnly && data.learnAction) {
         const { subject, intent, learnMode } = data.learnAction;
         pushRecentAction('START_LEARNING_SESSION', subject || 'CHEMISTRY', subject);
 
@@ -1773,7 +1780,7 @@ function AppContent() {
         }
       }
       
-      if (data.spatialAction) {
+      if (!answerOnly && data.spatialAction) {
         const action = data.spatialAction;
         
         const actionDesc = data.butlerDecision?.userObjective || action.type;
@@ -2097,6 +2104,13 @@ function AppContent() {
       }
     } catch (e) {
       console.warn('handleSendMessage error:', e);
+      if (answerOnly) {
+        const reply = 'I couldn’t reach the answer service. Try sending your question again.';
+        setMessages(prev => [...prev, { role: 'assistant', content: reply, timestamp: Date.now() }]);
+        setSpeechCaption(reply);
+        setSystemState('ONLINE');
+        return;
+      }
       const q = displayMessage.toLowerCase().trim();
       let offlineReply = 'Offline mode: AI chat requires WiFi, while all 3D models, CAD Lab, lessons, molecular library, hand gestures, and local commands work offline.';
       if (/^(clear chat|clear console|clear history)$/i.test(q)) {

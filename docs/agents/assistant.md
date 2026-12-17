@@ -12,6 +12,8 @@ For a scientific action, also check the construction of `ScientificActionRouter`
 
 When extending actions, test typed and spoken input, local and remote paths, and ambiguous requests. Keep low-confidence actions inert. Run `npm run test:knowledge-engine` and `npm run test:tutor-context` for the relevant contracts. Neither exercises a live Gemini call.
 
+Quark’s Ask and Understand routing starts in `shared/quark-question.mjs`. App and Butler both use it to keep recognized questions, hypotheticals and answer-depth requests read-only. The client also skips action fallback when an answer request fails. Butler uses active model evidence and recent turns for supported follow-ups. Users can prefix a question with “Quick answer:”, “Teach me:”, or “Technical detail:”. Curated answers work without Gemini. Extended explanations depend on provider availability and context. Verify the public response contract with `npm run test:chat-backend` and the Quark composer in `e2e/spatial-os-shell.spec.ts`.
+
 ## Backend
 
 | Concern | Express in `server.js` | Serverless in `api/` |

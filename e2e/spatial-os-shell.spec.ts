@@ -112,6 +112,25 @@ test('engine capability questions do not open spatial models', async ({ page }) 
   }
 });
 
+test('Quark answers an RPM question without running it as a command', async ({ page }) => {
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('What would happen if I set the engine to 3,000 RPM?');
+  await page.getByRole('button', { name: 'Send command' }).click();
+  await expect(page.getByRole('region', { name: 'Recent conversation' }).getByText(/50 revolutions per second/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+});
+
+test('an offline question about a V12 does not open the model', async ({ page }) => {
+  await page.route('**/api/advis', route => route.abort());
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('What can the V12 engine do?');
+  await page.getByRole('button', { name: 'Send command' }).click();
+  await expect(page.getByRole('region', { name: 'Recent conversation' }).getByText(/couldn’t reach the answer service/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+});
+
 
 test('Quark’s command field stays unadorned for pointer and keyboard focus', async ({ page }) => {
   await page.goto('/?mode=workstation');
