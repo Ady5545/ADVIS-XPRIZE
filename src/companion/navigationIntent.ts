@@ -72,9 +72,9 @@ export function resolveNavigationIntent(input: string): NavigationIntent {
   if (/^(?:(?:go|return|back) (?:to )?)?(?:workstation )?home$/.test(text)) return { kind: 'control', command: 'home' };
   const search = text.match(/^(?:find|look for|search(?: the (?:workstation )?catalog)?(?: for)?) (.+)$/);
   if (search) return { kind: 'choices', choices: searchCatalog(search[1]) };
-  const command = text.match(/^(?:open|show|load|launch|browse|navigate to|go to|bring up|take me to) (?:me )?(?:the |a |an )?(.+)$/);
+  const command = text.match(/^(?:open|show|load|display|render|visualize|visualise|launch|browse|navigate to|go to|bring up|take me to) (?:me )?(?:the |a |an )?(.+)$/);
   if (!command) return { kind: 'none' };
-  const exact = catalog().filter(entry => entry.aliases.some(alias => normalize(alias) === command[1]));
+  const exact = catalog().filter(entry => entry.aliases.some(alias => normalize(alias) === command[1] || (entry.kind === 'model' && normalize(alias) === command[1].replace(/ (?:3d )?model$/, ''))));
   if (exact.length === 1) return { kind: 'match', match: exact[0] };
   return exact.length ? { kind: 'choices', choices: exact } : { kind: 'none' };
 }

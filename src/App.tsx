@@ -1,3 +1,6 @@
+import { engineGuide } from './companion/engineGuide';
+import { componentTour, partGuide } from './companion/partGuide';
+import { modelAnswer } from './companion/modelAnswers';
 import React, { useState, useEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OfflineStudioEnvironment } from './OfflineStudioEnvironment';
@@ -37,7 +40,7 @@ import { ScientificModelRegistry } from './scientific/ScientificModelRegistry';
 import { ScientificActionRouter } from './scientific/ScientificActionRouter';
 import { useScientificStore } from './scientific/ScientificStore';
 import { V12EngineController } from './components/v12/V12EngineController';
-import { V8EngineController } from './components/v8/V8EngineController';
+import { V8EngineController, V8_CAMERA_PRESETS } from './components/v8/V8EngineController';
 const LessonRunner = React.lazy(() => import('./learning/LessonRunner').then((m) => ({ default: m.LessonRunner })));
 import type { LessonAction } from './learning/LessonSchema';
 import type { CadAIModelEvidenceContext } from './cad/CadTypes';
@@ -71,7 +74,7 @@ function WorkspaceAnimation({ active }: { active: boolean }) {
 
 const STANDALONE_VIEWS = ['home', 'physics-explainers', 'flow-explainer', 'practice', 'pattern-studio', 'study', 'electronics-bench', 'robot-templates'];
 import { useEngineTelemetry } from './scientific/EngineKinematicsBus';
-import { CameraPreset } from './scientific/V12ScientificConfig';
+import { CameraPreset, V12_CAMERA_PRESETS } from './scientific/V12ScientificConfig';
 import { useV12EngineAudio } from './scientific/V12EngineAudioEngine';
 import { useV8EngineAudio } from './scientific/V8EngineAudioEngine';
 import { playMoleculePresentation, playV12Presentation, stopAllTheatrePresentations } from './theatre/TheatrePresentationController';
@@ -1266,6 +1269,141 @@ function AppContent() {
     }
   }
 
+  const [guideStep, setGuideStep] = useState(-1);
+  useEffect(() => { setGuideStep(-1); }, [currentSpatialObject]);
+
+  function exploreModel(text: string): string | null {
+    const id = typeof currentSpatialObject === 'string' ? currentSpatialObject : '';
+    const model = SPATIAL_LIBRARY[id];
+    const question = readQuarkQuestion(text).answerOnly;
+    const command = text.toLowerCase().trim().replace(/[.!?]+$/, '')
+      .replace(/^(?:(?:can|could|would|will) you )?(?:please )?/, '').replace(/,? please$/, '');
+    if (!question && /^(?:show|hide) (?:all )?labels$/.test(command)) {
+      if (!model?.components.length) return 'Part labels are unavailable here.';
+      setShowLabels(command.startsWith('show'));
+      return command.startsWith('show') ? 'Showing assembly labels.' : 'Assembly labels hidden.';
+    }
+    if (question && /four[- ]stroke|otto cycle/i.test(text) && !/compare|calculate|firing interval/i.test(text)) {
+      return 'Intake draws in the charge as the piston descends. Compression squeezes it on the way up. Expansion after ignition drives the power stroke down. Exhaust pushes the gases out as the piston rises. Two crank revolutions complete one cycle. Open a V8 or V12 and say “walk me through the four-stroke cycle” for illustrative motion.';
+    }
+    const answer = modelAnswer(text, id);
+    if (answer) return answer;
+    if (/^(?:how (?:can|do) i |help me )(?:inspect|examine) (?:the )?crankshaft/.test(command)) {
+      return 'Open a V8 or V12 in Engineering. Say “isolate crankshaft” to inspect it, then “show all parts” to see where it connects.';
+    }
+    if (/^how (?:can|do) i (?:open|start|run) an experiment/.test(command)) return 'Say “open Innovation Lab” to start an experiment, or “open Demonstrations” for a guided example.';
+    if (/^how (?:can|do) i compare/.test(command)) return 'Say “open Compare” to place assemblies side by side, or “compare V8 and V12” for a catalog comparison.';
+    const tour = !question && componentTour(command, id, guideStep);
+    if (tour) {
+      if (tour.partId && tour.step !== undefined) {
+        setGuideStep(tour.step);
+        setSelectedComponentId(tour.partId);
+        setHighlightedComponentId(tour.partId);
+        setIsolatedComponentId(null);
+        setHiddenComponentIds(previous => previous.filter(item => item !== tour.partId));
+      }
+      return tour.reply;
+    }
+    const engine = engineGuide(text, id, guideStep);
+    if (engine) {
+      if (question && (engine.playing !== undefined || engine.angle !== undefined || engine.rpm !== undefined || engine.speed !== undefined || engine.step !== undefined)) return null;
+      if (id === 'v8_engine' || id === 'v12_engine') {
+        if (engine.rpm !== undefined) (isV8Active ? setV8Rpm : setV12Rpm)(engine.rpm);
+        if (engine.playing !== undefined) (isV8Active ? setIsV8KinematicPlaying : setIsKinematicPlaying)(engine.playing);
+        if (engine.speed !== undefined) (isV8Active ? setV8KinematicSpeed : setKinematicSpeed)(engine.speed);
+        if (engine.angle !== undefined) (isV8Active ? handleScrubV8Angle : handleScrubAngle)(engine.angle);
+        if (engine.step !== undefined) setGuideStep(engine.step);
+        if (!question && engine.partId && model?.components.some(part => part.id === engine.partId)) {
+          setFocusedCylinder(1);
+          setBlueprintEnabled(false);
+          setXrayEnabled(true);
+          setSelectedComponentId(engine.partId);
+          setHighlightedComponentId(engine.partId);
+          setIsolatedComponentId(null);
+          setHiddenComponentIds(previous => previous.filter(part => part !== engine.partId));
+        }
+      }
+      return engine.reply;
+    }
+    if (!question) {
+      const view = command.replace(/^(?:show (?:me )?|enable |switch to |use |enter |set )?(?:the )?/, '');
+      const caps = model?.capabilities;
+      if (/^(?:explode|explode the model|explode model|exploded view|disassemble|spread out)$/.test(view)) {
+        if (!caps?.explode) return 'Exploded view is unavailable here. Choose a supported assembly in Engineering.';
+        changeSpatialMode('EXPLODED');
+        setExplodedFactor(1);
+        return 'Exploded view enabled. The separation distances are illustrative.';
+      }
+      if (/^(?:assemble|reassemble|assembled view|inspection(?: mode| view)?|normal view|collapse view|put it back together)$/.test(view)) {
+        if (!model || caps?.inspect === false) return 'Select an inspectable assembly in Engineering first.';
+        changeSpatialMode('INSPECTION');
+        setXrayEnabled(false);
+        setBlueprintEnabled(false);
+        return 'Inspection view with the assembly together.';
+      }
+      const style = /^(?:(disable|hide|turn off) )?(x-?ray|glass|blueprint|section)(?: view| mode)?$/.exec(view);
+      if (style) {
+        const blueprint = style[2] === 'blueprint' || style[2] === 'section';
+        if (!(blueprint ? caps?.blueprint : caps?.transparency)) return 'This model doesn’t support that view.';
+        if (!style[1]) (blueprint ? setXrayEnabled : setBlueprintEnabled)(false);
+        (blueprint ? setBlueprintEnabled : setXrayEnabled)(!style[1]);
+        return style[2] + (style[1] ? ' disabled.' : ' enabled.');
+      }
+      const camera = /^(?:(?:set )?camera(?: preset)?(?: to)? (.+)|(.+) (?:camera|view|camera preset))$/.exec(view);
+      if (camera && !/^(?:show|hide) all/.test(command)) {
+        const presets = id === 'v8_engine' ? V8_CAMERA_PRESETS : id === 'v12_engine' ? V12_CAMERA_PRESETS : [];
+        const name = camera[1] || camera[2];
+        const preset = presets.find(item => [item.id, item.name, item.name.split(' ')[0]].some(alias => alias.toLowerCase() === name));
+        if (!preset) return presets.length ? 'Available cameras include ' + presets.map(item => item.name).join(', ') + '.' : 'This model has no supported camera presets.';
+        handleApplyCameraPreset(preset);
+        return 'Camera set to ' + preset.name + '.';
+      }
+      if (/^(?:open|load|show|display|render) (?:me )?(?:the |a |an )?(?:v\d+|.+ engine|.+ (?:3d )?model)$/.test(command) && !/molecular|structure/.test(command)) {
+        return 'I couldn’t find that model. Try “find engines” or browse Engineering.';
+      }
+    }
+    if (!question && /^(?:show all parts|clear isolation|unisolate)$/.test(command) && model) {
+      setIsolatedComponentId(null);
+      setHiddenComponentIds([]);
+      return 'All parts restored.';
+    }
+    const part = partGuide(command, id, selectedComponentId);
+    if (!part) return !question && /^(?:select|highlight|isolate|label|focus on) /.test(command) && !model
+      ? 'Select a supported assembly first.' : null;
+    if (!part.action) return part.reply;
+    if (question) return null;
+    const target = part.partId;
+    if (part.action === 'restoreAll') {
+      setHiddenComponentIds([]);
+      setIsolatedComponentId(null);
+    } else if (target) {
+      if (part.action === 'focus') {
+        let focused = false;
+        const confirm = () => { focused = true; };
+        window.addEventListener('advis-focus-world-point', confirm);
+        window.dispatchEvent(new CustomEvent('advis-focus-component', { detail: { componentId: target } }));
+        window.removeEventListener('advis-focus-world-point', confirm);
+        if (!focused) return 'I couldn’t locate that part in the rendered assembly.';
+      }
+      if (part.action === 'hide') {
+        setHiddenComponentIds(previous => [...new Set([...previous, target])]);
+        if (selectedComponentId === target) setSelectedComponentId(null);
+        if (isolatedComponentId === target) setIsolatedComponentId(null);
+        setHighlightedComponentId(null);
+      } else {
+        setHiddenComponentIds(previous => previous.filter(item => item !== target));
+        if (part.action === 'isolate') setIsolatedComponentId(target);
+        else if (isolatedComponentId !== target || part.action === 'restore') setIsolatedComponentId(null);
+        if (part.action === 'label') setShowLabels(true);
+        if (part.action !== 'restore') {
+          setSelectedComponentId(target);
+          setHighlightedComponentId(target);
+        }
+      }
+    }
+    return part.reply;
+  }
+
   const handleSendMessage = async (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string} | null) => {
     if ((!text.trim() && !file) || systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING') return;
     
@@ -1285,6 +1423,14 @@ function AppContent() {
       return;
     }
 
+    const exploration = !file && !importedCadContext ? exploreModel(text) : null;
+    if (exploration) {
+      cancelSpeech(false);
+      setMessages(previous => [...previous, { role: 'user', content: text, timestamp: Date.now() },
+        { role: 'assistant', content: exploration, timestamp: Date.now() }]);
+      setSystemState('ONLINE');
+      return;
+    }
     const lowerText = text.toLowerCase().trim();
     const answerOnly = Boolean(file) || readQuarkQuestion(text).answerOnly;
     if (!answerOnly && importedCadContext) {
@@ -1567,7 +1713,7 @@ function AppContent() {
         return;
       }
 
-      if (lowerCmd.includes('human anatomy') || lowerCmd.includes('cardiovascular') || lowerCmd.includes('human heart') || lowerCmd.includes('respiratory atlas')) {
+      if (requestsEngineDisplay && (lowerCmd.includes('human anatomy') || lowerCmd.includes('cardiovascular') || lowerCmd.includes('human heart') || lowerCmd.includes('respiratory atlas'))) {
         setCurrentSpatialObject('human_anatomy_scientific');
         useScientificStore.getState().setActiveModel('human_cardiovascular_atlas');
         setSystemState('ONLINE');
@@ -2141,6 +2287,12 @@ function AppContent() {
       ? [suggestion('lesson', inspectingLessonModel ? 'Return to lesson' : 'Close lesson', inspectingLessonModel ? 'go back' : 'close this')]
       : suggestedModel
         ? [
+            ...(isV8Active || isV12Active ? [
+              suggestion('cycle', guideStep < 0 ? 'Walk through the four strokes' : 'Next stroke', guideStep < 0 ? 'walk me through the four-stroke cycle' : 'next step'),
+              suggestion('crank', 'Inspect the crankshaft', 'select crankshaft'),
+            ] : []),
+            suggestion('compare', 'Compare assemblies', 'open compare'),
+            suggestion('experiment', 'Open an editable experiment', 'open innovation lab'),
             ...(suggestedModel.capabilities?.explode === true ? [suggestion('explode', 'See how the assembly fits together', isExploded ? 'reassemble' : 'explode the model')] : []),
             suggestion('explain', 'Ask what this model supports', 'What can I do with this model?'),
             suggestion('close', 'Close model', 'close this'),
