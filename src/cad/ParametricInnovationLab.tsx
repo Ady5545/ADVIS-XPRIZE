@@ -5,6 +5,7 @@ import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
 import { PlanetaryStudyPreview, type GearPart } from './PlanetaryStudyPreview';
 import { DEFAULT_STUDY_PARAMS, STUDY_STORAGE_KEY, readStudyProject, createStudyProject, type StudyParams } from './StudyProject';
 import { RotateCcw, Lightbulb, Gauge, Cog, Ruler, Download, Undo2, Redo2, Save, Upload, GitCompare } from 'lucide-react';
+import { listenForExperiment } from '../workshop/ExperimentGuide';
 
 export function ParametricInnovationLab() {
   const [params, setParams] = useState<StudyParams>(DEFAULT_STUDY_PARAMS);
@@ -37,6 +38,16 @@ export function ParametricInnovationLab() {
       centerDistanceMm,
     };
   }, [params]);
+
+  React.useLayoutEffect(() => listenForExperiment(() => {
+    const referenceRatio = 1 + (baseline.sunTeeth + 2 * baseline.planetTeeth) / baseline.sunTeeth;
+    return [
+      'With the ring fixed, change one tooth count or the input speed and compare carrier speed to the baseline. Larger ratios reduce speed and increase ideal torque.',
+      'Inputs · sun ' + params.sunTeeth + ' teeth, planet ' + params.planetTeeth + ' teeth, module ' + params.moduleMm + ' mm, ' + params.inputRpm + ' RPM, ' + params.inputTorqueNm + ' N·m.',
+      'Ratio = 1 + ring teeth / sun teeth = ' + derived.ratio.toFixed(3) + '. Carrier speed = input RPM / ratio = ' + derived.carrierRpm.toFixed(1) + ' RPM (baseline ' + (baseline.inputRpm/referenceRatio).toFixed(1) + ' RPM). Ideal torque ' + derived.idealCarrierTorque.toFixed(2) + ' N·m.',
+      'These are calculations without losses or strength validation. Use Undo to reverse a change.',
+    ].join('\n');
+  }), [baseline, derived, params]);
 
   const commitParams = (next: StudyParams) => {
     setHistory((items) => [...items.slice(-49), params]);

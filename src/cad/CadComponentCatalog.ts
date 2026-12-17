@@ -189,6 +189,7 @@ function componentQueryTokens(value: string): string[] {
 export function resolveCadComponentQuery(
   query: string,
   candidates: Array<{ id: string; name: string; sourceName?: string; category?: string }>,
+  requireAllTerms = false,
 ): CadComponentQueryResult {
   const command = query.trim().match(/^(?:please\s+)?(?:(?:select|highlight|focus|find|locate)\s+(?:the\s+)?|show\s+me\s+(?:the\s+)?|take\s+me\s+to\s+(?:the\s+)?|bring\s+me\s+to\s+(?:the\s+)?|zoom\s+to\s+(?:the\s+)?|where\s+is\s+(?:the\s+)?|where(?:'s|\s+is)\s+(?:the\s+)?)(.+?)\s*[?.!]*$/i);
   if (!command) return { status: 'not-command' };
@@ -209,7 +210,7 @@ export function resolveCadComponentQuery(
     const coverage = matchedTokens.length / queryTokens.length;
     const score = (exact ? 100 : 0) + (contains ? 20 : 0) + matchedTokens.length * 10 + coverage * 10;
     return { candidate, score, exact, coverage, matched: matchedTokens.length };
-  }).filter((entry) => entry.exact || (entry.matched > 0 && entry.coverage >= 0.66))
+  }).filter((entry) => entry.exact || (entry.matched > 0 && entry.coverage >= (requireAllTerms ? 1 : 0.66)))
     .sort((a, b) => b.score - a.score);
 
   if (!ranked.length) return { status: 'not-found' };

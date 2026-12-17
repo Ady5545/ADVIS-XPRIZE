@@ -6,7 +6,7 @@ import { AudioSpectrumBar } from './AudioSpectrumBar';
 import { HandTrackingData } from './useHandTracking';
 
 export function InputArea({ onSend, systemState, setSystemState, setView, currentView, audioLevel = 0, wakeWordEnergy = 0, handTracking, micEnabled = false, onToggleMic, voiceError }: { 
-  onSend: (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string} | null) => void, 
+  onSend: (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string, raw?: File} | null) => void,
   systemState: SystemState,
   setSystemState: (state: SystemState) => void,
   setView: (v: string) => void,
@@ -19,7 +19,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
   voiceError?: string | null
 }) {
   const [input, setInput] = useState('');
-  const [attachedFile, setAttachedFile] = useState<{name: string, content: string, isImage?: boolean, mimeType?: string} | null>(null);
+  const [attachedFile, setAttachedFile] = useState<{name: string, content: string, isImage?: boolean, mimeType?: string, raw?: File} | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const handleSend = () => {
     const finalMessage = input.trim();
@@ -34,7 +34,9 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      if (file.type.startsWith('image/')) {
+      if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+        setAttachedFile({ name: file.name, content: '', raw: file, mimeType: 'application/pdf' });
+      } else if (file.type.startsWith('image/')) {
         reader.onload = (event) => {
           setAttachedFile({
             name: file.name,
@@ -50,6 +52,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
             name: file.name,
             content: event.target?.result as string || '',
             isImage: false,
+            raw: file,
             mimeType: file.type
           });
         };
@@ -63,16 +66,16 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
   return (
     <div className="w-full min-w-0 pointer-events-auto flex flex-col gap-2">
       {voiceError && (
-        <div role="status" className="advis-dock-voice-error self-end max-w-full">
+        <div role="status" aria-live="polite" aria-atomic="true" className="advis-dock-voice-error self-end max-w-full">
           {voiceError}
         </div>
       )}
       {attachedFile && (
-        <div className="self-start flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-xs text-blue-800 shadow-sm">
-          <Paperclip size={12} />
+        <div role="status" aria-live="polite" aria-atomic="true" className="self-start flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-xs text-blue-800 shadow-sm">
+          <Paperclip size={12} aria-hidden="true" />
           <span>{attachedFile.name}</span>
-          <button onClick={() => setAttachedFile(null)} className="hover:text-red-400 ml-2">
-            <X size={14} />
+          <button type="button" aria-label={`Remove attachment ${attachedFile.name}`} onClick={() => setAttachedFile(null)} className="hover:text-red-400 ml-2">
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -91,7 +94,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
             ref={fileInputRef} 
             onChange={handleFileSelect} 
             className="hidden" 
-            accept=".txt,.md,.json,.csv,.js,.ts,.html,.css,image/*"
+            accept=".txt,.md,.pdf,.json,.csv,.js,.ts,.html,.css,image/*"
           />
           
           <input
@@ -99,10 +102,11 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && handleSend()}
-            aria-label="Ask ADVIS" placeholder="Ask ADVIS to explore, explain, or investigate…"
+            aria-label="Ask ADVIS" aria-describedby="advis-command-hint" placeholder="Ask ADVIS to explore, explain, or investigate…"
             className="min-w-0 flex-1 bg-transparent border-none outline-none advis-command-input text-slate-800 placeholder-slate-400 text-sm font-mono font-medium"
             disabled={systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING'}
           />
+          <span id="advis-command-hint" className="sr-only">Type a question or command. Press Enter to send. Use Attach a file to include a document or image.</span>
           
           <div className="relative flex shrink-0 items-center justify-center">
             {systemState === 'ONLINE' && wakeWordEnergy > 5 && (
@@ -135,8 +139,8 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
       <AudioSpectrumBar audioLevel={audioLevel} systemState={systemState} />
             <div className="flex justify-between items-center mt-2 px-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-[10px] font-mono tracking-widest">
-          <div className="advis-dock-chip flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
-             {systemState === 'ONLINE' && <><div className={`w-1.5 h-1.5 rounded-full ${micEnabled ? 'bg-cyan-400 animate-pulse' : 'bg-slate-500'}`}></div><span className="text-slate-300">{micEnabled ? 'WAKE WORD ARMED' : 'MIC OFF'}</span></>}
+          <div role="status" aria-live="polite" aria-atomic="true" className="advis-dock-chip flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
+            {systemState === 'ONLINE' && <><div aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${micEnabled ? 'bg-cyan-400 animate-pulse' : 'bg-slate-500'}`}></div><span className="text-slate-700">{micEnabled ? 'WAKE WORD ARMED' : 'MIC OFF'}</span></>}
              {systemState === 'LISTENING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(0,125,166,0.45)] animate-pulse"></div><span className="text-blue-700 font-bold">SAY COMMAND...</span></>}
              {systemState === 'THINKING' && <><div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-bounce"></div><span className="text-amber-700">PROCESSING...</span></>}
              {systemState === 'SEARCHING' && <><div className="w-1.5 h-1.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)] animate-pulse"></div><span className="text-blue-700 font-bold">SEARCHING...</span></>}

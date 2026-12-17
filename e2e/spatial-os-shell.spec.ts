@@ -559,12 +559,14 @@ test('natural language local design generates shaped geometry and retains inspec
   const command=page.getByRole('textbox',{name:'Ask ADVIS'});
   const send=page.getByRole('button',{name:'Send command',exact:true});
   await command.fill('build a blue ceramic mug');await send.click();
+  await page.getByRole('button',{name:'Confirm build',exact:true}).click();
   await expect(page.getByText('Ceramic Mug',{exact:true}).first()).toBeVisible();
   await page.waitForTimeout(1800);
   await page.screenshot({path:info.outputPath('audit-local-mug.png'),timeout:30000});
   await page.getByRole('button',{name:'Exploded View',exact:true}).first().click();
   await expect(page.getByText('EXPLODED',{exact:true}).first()).toBeVisible();
   await command.fill('generate a table lamp');await send.click();
+  await page.getByRole('button',{name:'Confirm build',exact:true}).click();
   await expect(page.getByText('Table Lamp',{exact:true}).first()).toBeVisible();
   await page.waitForTimeout(1800);
   await page.screenshot({path:info.outputPath('audit-local-lamp.png'),timeout:30000});
@@ -580,6 +582,7 @@ test('generated model editor supports reversible dimensions and part appearance'
   await page.getByRole('button', { name: 'Open Quark' }).click();
   await page.getByRole('textbox',{name:'Ask ADVIS'}).fill('build a blue ceramic mug');
   await page.getByRole('button',{name:'Send command'}).click();
+  await page.getByRole('button',{name:'Confirm build',exact:true}).click();
   await expect(page.getByText('Ceramic Mug',{exact:true}).first()).toBeVisible();
   await page.getByRole('button',{name:'Edit model',exact:true}).click();
   const panel=page.getByRole('region',{name:'Model editor'});

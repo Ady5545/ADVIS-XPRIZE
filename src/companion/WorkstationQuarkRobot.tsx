@@ -157,6 +157,12 @@ export function WorkstationQuarkRobot(props: RobotProps) {
   const host = useRef<HTMLSpanElement>(null);
   const [palette, setPalette] = useState<Palette>();
   const reduced = Boolean(useReducedMotion());
+  const [hidden, setHidden] = useState(document.hidden);
+  useEffect(() => {
+    const update = () => setHidden(document.hidden);
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
   useLayoutEffect(() => {
     const theme = getComputedStyle(host.current!);
     const token = (name: string) => theme.getPropertyValue(`--advis-${name}`).trim();
@@ -166,12 +172,12 @@ export function WorkstationQuarkRobot(props: RobotProps) {
   return <span className="wq-robot" ref={host} aria-hidden="true">
     <RobotBoundary>
       {palette ? <Canvas orthographic camera={{ position: [1.2, .82, 7], zoom: 29 }}
-        dpr={[1, 1.5]} frameloop="demand"
+        dpr={navigator.hardwareConcurrency <= 4 ? 1 : [1, 1.5]} frameloop="demand"
         gl={{ alpha: true, powerPreference: 'low-power' }} fallback={<RobotFallback/>}>
         <ambientLight intensity={1.55}/>
         <directionalLight position={[-3, 5, 4]} intensity={2.1}/>
         <directionalLight position={[2, 1, -4]} intensity={1.7} color={palette.ice}/>
-        <QuarkModel {...props} palette={palette} reduced={reduced}/>
+        <QuarkModel {...props} palette={palette} reduced={reduced || hidden}/>
       </Canvas> : <RobotFallback/>}
     </RobotBoundary>
   </span>;

@@ -1,3 +1,4 @@
+import { useLessonEvidence } from './lessonEvidence';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Check, ChevronLeft, ChevronRight, Lightbulb, RotateCcw, X, Download } from 'lucide-react';
@@ -59,6 +60,7 @@ export function LessonRunner({
   const isFinished = Boolean(lesson && progressMatches && progress.currentStepIndex >= lesson.steps.length
     && lesson.steps.every((item) => progress.completedStepIds.includes(item.id)));
   const step: LessonStep | undefined = lesson && progressMatches && !isFinished ? lesson.steps[progress.currentStepIndex] : undefined;
+  useLessonEvidence(open ? lesson?.id : undefined, step?.id, draftChoice);
   const completedCount = lesson ? progress.completedStepIds.filter((id) => lesson.steps.some((candidate) => candidate.id === id)).length : 0;
   const progressPercent = lesson ? Math.round((completedCount / lesson.steps.length) * 100) : 0;
   const submittedChoice = step?.question ? progress.answersByQuestionId[step.question.id] : undefined;
