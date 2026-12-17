@@ -50,10 +50,10 @@ test('rendered Core stays blue and has bright ice highlights', async ({ page }) 
 });
 
 
-test('snow-white workspace controls and dock use textured material with directional depth', async ({ page }) => {
+test('snow-white dock surfaces use textured material with directional depth', async ({ page }) => {
   await page.goto('/?mode=workstation');
   await expect(page.locator('#advis-intro')).toBeHidden();
-  const surfaces = [homeWorkspace(page).getByRole('button', { name: 'Explore', exact: true }).locator('.orb-caption'), page.locator('.advis-command-shell').first()];
+  const surfaces = [page.locator('.advis-command-shell').first(), page.locator('.advis-dock-settings').first()];
   for (const surface of surfaces) {
     await expect(surface).toBeVisible();
     const material = await surface.evaluate(node => {
@@ -64,20 +64,92 @@ test('snow-white workspace controls and dock use textured material with directio
     expect(material.background).toContain('linear-gradient');
     expect(material.shadow).not.toBe('none');
     expect(material.edge).toBe('rgb(255, 255, 255)');
+    const svgData = material.background.match(/data:image\/svg\+xml,[^"]+/)?.[0] ?? '';
+    const decoded = decodeURIComponent(svgData);
+    expect(decoded).toContain('feTurbulence');
+    expect(decoded).toContain('baseFrequency=".065"');
+    expect(decoded).toContain('opacity=".15"');
   }
 });
 
 
-test('frosted group orbs keep stronger texture and crisp readable labels', async ({ page }) => {
+test('orbiting worlds use a single faint track and unboxed focusable labels', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?mode=workstation');
   await expect(page.locator('#advis-intro')).toBeHidden();
-  const card = homeWorkspace(page).getByRole('button', { name: 'Explore', exact: true });
-  await expect(card).toBeVisible();
-  await expect(card).toHaveCSS('font-weight', '700');
-  await expect(card).toHaveAttribute('data-loaded', '');
-  const material = await card.locator('.orb-caption').evaluate(node => getComputedStyle(node).backgroundImage);
-  const decoded = decodeURIComponent(material);
-  expect(decoded).toContain('feTurbulence');
-  expect(decoded).toContain('baseFrequency=".065"');
-  expect(decoded).toContain('opacity=".15"');
+  const home = homeWorkspace(page);
+  const pause = home.getByRole('button', { name: 'Pause orbits', exact: true });
+  if (await pause.isVisible()) await pause.click();
+
+  const orbitPath = page.locator('svg.orb-path');
+  await expect(orbitPath).toHaveCount(1);
+  await expect(orbitPath).toBeVisible();
+  await expect(orbitPath.locator('ellipse')).toHaveCount(1);
+  const track = await orbitPath.evaluate(node => {
+    const css = getComputedStyle(node);
+    const ellipse = node.querySelector('ellipse');
+    const alpha = Number(css.color.match(/[\d.]+\)$/)?.[0]?.slice(0, -1) ?? 1);
+    return {
+      alpha,
+      fill: ellipse?.getAttribute('fill'),
+      stroke: ellipse?.getAttribute('stroke'),
+    };
+  });
+  expect(track.alpha).toBeLessThan(0.5);
+  expect(track.fill).toBe('none');
+  expect(track.stroke).toBe('currentColor');
+
+  const orb = home.getByRole('button', { name: 'Explore', exact: true });
+  await expect(orb).toBeVisible();
+  await expect(orb).toHaveCSS('font-weight', '550');
+  await expect(orb).toHaveAttribute('data-loaded', '');
+
+  const caption = orb.locator('.orb-caption');
+  const subject = caption.locator('.orb-subject');
+  await expect(caption).toBeVisible();
+  await expect(caption).toHaveText(/^Explore\s*Molecules & engineering$/);
+  await expect(subject).toBeVisible();
+  await expect(subject).toHaveText('Molecules & engineering');
+  const restStyle = await caption.evaluate(node => {
+    const css = getComputedStyle(node);
+    return {
+      backgroundImage: css.backgroundImage,
+      backgroundColor: css.backgroundColor,
+      borderWidth: css.borderTopWidth,
+      boxShadow: css.boxShadow,
+      color: css.color,
+      textShadow: css.textShadow,
+      textDecorationLine: css.textDecorationLine,
+      fontSize: parseFloat(css.fontSize),
+    };
+  });
+  expect(restStyle.backgroundImage).toBe('none');
+  expect(restStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  expect(restStyle.borderWidth).toBe('0px');
+  expect(restStyle.boxShadow).toBe('none');
+  expect(restStyle.color).toBe('rgb(9, 44, 70)');
+  expect(restStyle.textShadow).not.toBe('none');
+  expect(restStyle.textDecorationLine).toBe('none');
+  expect(restStyle.fontSize).toBeGreaterThanOrEqual(13);
+
+  await orb.hover();
+  await expect(caption).toHaveCSS('text-decoration-line', 'underline');
+  await expect(caption).toHaveCSS('color', 'rgb(0, 27, 52)');
+
+  await page.mouse.move(0, 0);
+  await expect(caption).toHaveCSS('text-decoration-line', 'none');
+
+  await home.getByRole('button', { name: 'Learn', exact: true }).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(orb).toBeFocused();
+  expect(await orb.evaluate(node => node.matches(':focus-visible'))).toBe(true);
+  await expect(orb).toHaveCSS('outline-style', 'solid');
+  await expect(orb).toHaveCSS('outline-width', '2px');
+  await expect(orb).toHaveCSS('outline-color', 'rgb(18, 81, 125)');
+  await expect(caption).toHaveCSS('text-decoration-line', 'underline');
+  await expect(caption).toHaveCSS('color', 'rgb(0, 27, 52)');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(caption).toBeVisible();
+  await expect(subject).toBeHidden();
 });

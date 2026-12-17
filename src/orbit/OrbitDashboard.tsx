@@ -5,6 +5,12 @@ import { orbitLayout, orbitPoint } from './layout'
 import './orbit.css'
 
 const icons = { explore: Atom, learn: BookOpen, create: Box, technology: Cpu }
+const subjects: Record<OrbId, string> = {
+  explore: 'Molecules & engineering',
+  learn: 'Lessons & practice',
+  create: 'CAD & prototyping',
+  technology: 'Electronics & robotics',
+}
 const parents = orbs.map(({ id }, index) => ({ id, parent: id, moon: false, index, count: orbs.length }))
 const families = orbs.map(orb => {
   const moons = menuItems.filter(item => item.orb === orb.id)
@@ -52,17 +58,8 @@ export function OrbitPath({ layout, focused, showFallbackCore }: { layout: Dashb
   return <>
     <svg className="orb-path" aria-hidden="true" width={layout.rx*2} height={layout.ry*2}
       style={{ top: layout.centerY, transform: `translate(-50%, calc(-50% - ${focused ? 0 : layout.lift}px)) rotate(${focused ? 0 : layout.bank}rad)` }}>
-      <defs>
-        <linearGradient id="orbit-light" x1="0" x2="0" y1="0" y2="1">
-          <stop stopColor="#3975a8" stopOpacity=".35" />
-          <stop offset=".5" stopColor="#ddfaff" stopOpacity=".6" />
-          <stop offset="1" stopColor="white" />
-        </linearGradient>
-      </defs>
-      <g transform={`translate(${layout.rx} ${layout.ry})`} fill="none" stroke="url(#orbit-light)">
-        <ellipse rx={layout.rx} ry={focused ? layout.ry : layout.orbitY} strokeWidth="1.5" />
-        <ellipse rx={layout.rx-6} ry={(focused ? layout.ry : layout.orbitY)-4} strokeDasharray="1 9" />
-      </g>
+      <ellipse cx={layout.rx} cy={layout.ry} rx={layout.rx} ry={focused ? layout.ry : layout.orbitY}
+        fill="none" stroke="currentColor" strokeWidth="1" />
     </svg>
     {showFallbackCore && <div className="orb-fallback-core" aria-hidden="true"
       style={{ top: layout.centerY, width: layout.coreRadius*2 }} />}
@@ -125,6 +122,7 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
       return <button key={target.id} type="button" data-orb={target.parent} data-target={target.id}
         className={`orb-target${target.moon ? ' orb-moon' : ''}${selected ? ' orb-selected' : ''}`}
         aria-label={selected ? 'Back to Core' : info.label}
+        aria-description={!selected && !target.moon ? subjects[target.parent] : undefined}
         aria-expanded={target.moon ? undefined : selected}
         disabled={hidden} aria-hidden={hidden}
         ref={node => {
@@ -146,6 +144,7 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
         }}>
         <span className="orb-placeholder"><Icon /></span>
         <span className="orb-caption">{info.label}
+          {!target.moon && !selected && <span className="orb-subject">{subjects[target.parent]}</span>}
           {selected && <span className="orb-return"><ArrowLeft size={13}/> Back to Core</span>}
         </span>
       </button>

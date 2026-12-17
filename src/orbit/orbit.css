@@ -19,7 +19,7 @@
   position: absolute;
   left: 50%;
   overflow: visible;
-  filter: drop-shadow(0 2px 3px #1474bb80);
+  color: #23557735;
 }
 @media (prefers-reduced-motion: no-preference) {
   .orb-path { transition: transform .6s cubic-bezier(.4,0,.2,1); }
@@ -27,7 +27,7 @@
 }
 
 .orb-target {
-  --orb: #0876df;
+  --orb: #2d678f;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -40,15 +40,11 @@
   cursor: pointer;
   touch-action: manipulation;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 550;
   line-height: 1.25;
   transition: none;
-  box-shadow: 0 12px 28px -7px color-mix(in srgb, var(--orb) 44%, transparent), 0 0 0 1px #ffffffc2;
+  box-shadow: 0 0 0 1px #ffffffc2;
 }
-
-.orb-target[data-orb="learn"] { --orb: #00896f; }
-.orb-target[data-orb="create"] { --orb: #d56803; }
-.orb-target[data-orb="technology"] { --orb: #08768b; }
 
 .orb-target::after {
   content: "";
@@ -58,10 +54,9 @@
 
 .orb-target[data-entering] { pointer-events: none; opacity: 0; }
 .orb-target:disabled { visibility: hidden; pointer-events: none; }
-.orb-target:is(:hover,:focus-visible) {
-  outline: 2px solid var(--orb);
+.orb-target:focus-visible {
+  outline: 2px solid #12517d;
   outline-offset: 4px;
-  box-shadow: 0 0 24px color-mix(in srgb, var(--orb) 45%, transparent), 0 0 0 1px white;
 }
 
 .orb-placeholder {
@@ -84,31 +79,40 @@
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
   width: max-content;
   max-width: min(180px, 28vw);
-  padding: 5px 12px;
-  border: 1px solid white;
-  border-radius: 16px;
-  background-image: var(--advis-frost-grain), linear-gradient(140deg, #fffffff5, #edfaffcd);
-  box-shadow: 0 3px 10px #1b4e721a;
-  color: #112e47;
+  padding: 5px 10px;
+  color: #092c46;
+  letter-spacing: .025em;
+  text-shadow: 0 1px 3px #e2f6ff;
 }
 
-.orb-caption::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--orb);
+.orb-target:is(:hover,:focus-visible) .orb-caption {
+  color: #001b34;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
 }
-.orb-target:is(:hover,:focus-visible) .orb-caption { background: white; color: #002348; }
-.orb-moon .orb-caption { font-size: 13px; }
-.orb-selected .orb-caption { font-size: 16px; flex-direction: column; gap: 3px; padding: 8px 16px; }
-.orb-selected .orb-caption::before { display: none; }
+.orb-target:not(.orb-moon) .orb-caption {
+  flex-direction: column;
+  top: calc(100% + 4px);
+  padding: 2px 0;
+  font: 500 21px/1.1 Cambria, Georgia, serif;
+  letter-spacing: -.015em;
+}
+.orb-subject, .orb-return {
+  font: 450 12px/1.35 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .01em;
+  color: #36556b;
+}
+.orb-subject { display: none; }
+@media (min-width: 1000px) and (min-height: 700px) and (pointer: fine) {
+  .orb-subject { display: block; margin-top: 2px; white-space: nowrap; }
+}
+.orb-moon .orb-caption { font: 550 14px/1.28 "Segoe UI", system-ui, sans-serif; letter-spacing: .005em; }
+.orb-target.orb-selected .orb-caption { font-size: 23px; gap: 4px; }
 .orb-return { display: flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 500; }
 
 .orb-pause {
@@ -154,8 +158,7 @@ html:has(.orb-workspace[inert]) .quark-companion { visibility: hidden; }
     padding: 4px 6px;
     max-width: min(140px, 30vw);
   }
-  .orb-caption::before { display: none; }
-  .orb-selected .orb-caption { font-size: 13px; padding: 5px 8px; }
+  .orb-target:not(.orb-moon) .orb-caption { font-size: 17px; }
   .orb-return { font-size: 11px; }
   .orb-path { opacity: .6; }
 }
@@ -164,9 +167,8 @@ html:has(.orb-workspace[inert]) .quark-companion { visibility: hidden; }
   .orb-moon .orb-caption { max-width: 17vw; }
 }
 @media (forced-colors: active) {
-  .orb-target[data-loaded] { box-shadow: none; }
-.orb-target[data-loaded] .orb-placeholder { visibility: visible; border: 1px solid ButtonText; }
-  .orb-caption { border-color: ButtonText; }
+  .orb-target[data-loaded] .orb-placeholder { visibility: visible; border: 1px solid ButtonText; }
+  .orb-caption { color: ButtonText; background: Canvas; text-shadow: none; }
 }
 
 @media (max-width: 350px) {

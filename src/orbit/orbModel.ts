@@ -3,38 +3,36 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { worldMotion } from './worldMotion'
 import type { OrbId } from '../navigation'
 
-// Simulate broad studio reflectors on polished parts without a per-world
-// environment capture. The atmosphere uses the unperturbed planetary silhouette.
+// Grade the lit surfaces in linear space. A shared graphite-to-ice range
+// preserves relief at navigation scale, with a little of each material's hue.
 export function finishWorld(scene: THREE.Group, id: OrbId) {
-  const glow = { explore: 0x58bbff, learn: 0x71eacf, create: 0xff7032, technology: 0x72eaff }
+  const edge = { explore: 0x8edaff, learn: 0xa0e1df, create: 0xe5d6bd, technology: 0x8ac8fc }
   scene.traverse(mesh => {
     if (!(mesh instanceof THREE.Mesh)) return
     const material = mesh.material as THREE.MeshStandardMaterial
     const terrain = material.name === 'terrain'
-    material.customProgramCacheKey = () => terrain ? 'world-rock' : 'world-studio'
+    if (terrain) material.normalScale.setScalar(.68)
+    material.customProgramCacheKey = () => terrain ? 'orb-surface' : 'orb-structure'
     material.onBeforeCompile = shader => {
-      shader.uniforms.limb = { value: new THREE.Color(glow[id]) }
+      shader.uniforms.limb = { value: new THREE.Color(edge[id]) }
       shader.fragmentShader = 'uniform vec3 limb;\n' + shader.fragmentShader.replace(
         '#include <opaque_fragment>',
-        (terrain ? `
+        `
           vec3 eye = normalize(vViewPosition);
-          float horizon = 1.0 - clamp(dot(normalize(vNormal), eye), 0.0, 1.0);
-          outgoingLight += limb * (0.09 * horizon + 0.62 * pow(horizon, 4.0));
-          float sea = smoothstep(.11,.31,diffuseColor.b-diffuseColor.r);
-          float gleam = max(0., dot(reflect(-eye,normal), normalize(vec3(-.45,.75,.48))));
-          outgoingLight += vec3(.48,.78,1.) * sea * pow(gleam, 50.);
-          float hot = smoothstep(.7,.99,diffuseColor.r) * (1.-smoothstep(.04,.14,diffuseColor.b));
-          outgoingLight += hot * diffuseColor.rgb * .95;
-        ` : `
-          vec3 reflection = reflect(-normalize(vViewPosition),normal);
-          float band = 1. - smoothstep(.015,.15,abs(reflection.y-.42));
-          float edge = pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
-          outgoingLight += (band*.42 + edge*.58) * (metalnessFactor+.065) * vec3(.76,.91,1.);
-          vec3 tint = diffuseColor.rgb;
-          float amber = smoothstep(.8,1.,tint.r)*smoothstep(.45,.65,tint.g)*(1.-smoothstep(.18,.36,tint.b));
-          float led = smoothstep(.49,.68,min(tint.b,tint.g)) * (1.-smoothstep(.06,.19,tint.r));
-          outgoingLight += tint * (amber*.95 + led*.74);
-        `) + '\n#include <opaque_fragment>'
+          float lightness = dot(outgoingLight, vec3(.2126, .7152, .0722));
+          vec3 steel = mix(vec3(.36,.63,.86), vec3(.87,.95,1.), smoothstep(.05,.66,lightness));
+          float value = lightness + .21 * lightness / (.2 + lightness);
+          vec3 surface = steel * value + vec3(.008,.023,.041);
+          outgoingLight = mix(surface, outgoingLight, ${terrain ? '.27' : '.36'});
+          ${terrain ? `
+            float horizon = 1. - clamp(dot(normalize(vNormal),eye),0.,1.);
+            outgoingLight += limb * (.04 * horizon + .38 * pow(horizon,4.));
+          ` : `
+            float edge = pow(1.-abs(dot(eye,normal)),3.);
+            outgoingLight += vec3(.68,.85,1.) * edge * (.08 + metalnessFactor * .54);
+          `}
+          #include <opaque_fragment>
+        `
       )
     }
   })
