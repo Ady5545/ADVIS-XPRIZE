@@ -895,7 +895,7 @@ export function ViewModal({
                   exit={{ opacity: 0, y: -5 }}
                   transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                 >
-                  <React.Suspense fallback={<div className="py-12 text-center text-xs font-mono text-slate-400">Loading module…</div>}>
+                  <React.Suspense fallback={<div data-quark-loading="true" className="py-12 text-center text-xs font-mono text-slate-400">Loading module…</div>}>
                     {renderContent()}
                   </React.Suspense>
                 </motion.div>

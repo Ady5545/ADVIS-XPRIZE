@@ -1,3 +1,10 @@
+import { reviewConstruction, designEvidence } from './companion/buildReview';
+import { QuarkTranscript, WorkspaceBoundary } from './companion/QuarkTranscript';
+import { chemGuide } from './companion/chemGuide';
+import { cadGuide } from './cad/cadGuide';
+import { askExperiment } from './workshop/ExperimentGuide';
+import { askBench } from './companion/benchGuide';
+import { useTutorGuide } from './companion/tutorGuide';
 import { engineGuide } from './companion/engineGuide';
 import { componentTour, partGuide } from './companion/partGuide';
 import { modelAnswer } from './companion/modelAnswers';
@@ -254,6 +261,8 @@ function CameraRig({ isSpatial, isHome = false }: { isSpatial?: boolean; isHome?
 export type SystemState = 'BOOTING' | 'ONLINE' | 'LISTENING' | 'THINKING' | 'SPEAKING' | 'OFFLINE' | 'ERROR' | 'CONNECTING' | 'ONLINE_ACTIVE' | 'SEARCHING' | 'ANALYZING';
 
 export interface ChatMessage {
+  kind?: 'status' | 'review';
+  source?: string;
   role: 'user' | 'assistant';
   content: string;
   timestamp: number;
@@ -812,7 +821,7 @@ function AppContent() {
     // Use the canonical local name when the request is a name/alias. Do not
     // turn a formula into a name: formulas can identify multiple isomers.
     const normalizedInput = normalizeCompoundInput(requested);
-    const localEntity = normalizedInput.kind === 'name' ? resolveChemicalEntity(requested) : null;
+    const localEntity = normalizedInput.kind === 'name' ? resolveChemicalEntity(requested, true) : null;
     const resolverQuery = localEntity?.name || requested;
 
     setChemistryNotice({
@@ -838,6 +847,10 @@ function AppContent() {
       return { opened: true, mode: 'MOLECULAR' };
     }
 
+    if (sessionMolecule.loadFailure.current?.ambiguous) {
+      setChemistryNotice(null);
+      return {opened:false, mode:'ERROR', message:sessionMolecule.loadFailure.current.message};
+    }
     const guidedFallback = buildChemistryLesson(resolverQuery, 'SHOW_STRUCTURE', 'SHOW_ME');
     const fallbackState = guidedFallback.steps[0]?.visualStateId;
     if (fallbackState && fallbackState !== 'unsupported_state') {
@@ -850,7 +863,7 @@ function AppContent() {
       return { opened: true, mode: 'GUIDED' };
     }
 
-    const message = sessionMolecule.moleculeLoadError || 'No supported, validated 3D structure or guided teaching visualization was available for this compound.';
+    const message = sessionMolecule.loadFailure.current?.message || 'No supported, validated 3D structure or guided teaching visualization was available for this compound.';
     setChemistryNotice({
       query: localEntity?.name || requested,
       status: 'ERROR',
@@ -942,14 +955,14 @@ function AppContent() {
   const handleCleanSlate = async () => {
     setMessages([]);
     try {
-      await fetch(advisApiUrl('/api/advis'), {
+      const cleared = await fetch(advisApiUrl('/api/advis'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: "clear chat", mode: "normal", deviceId: safeGetStorage('advis_device_id') })
       });
-      showAnswerCaption("Workspace reset. Active session cleared.");
+      showAnswerCaption(cleared.ok ? "Conversation cleared." : "Local conversation cleared. Server reset unconfirmed.");
     } catch (e: any) {
-      console.warn("clean slate warn:", e.message);
+      showAnswerCaption("Local conversation cleared. Server reset unconfirmed.");
     }
   };
 
@@ -1138,6 +1151,11 @@ function AppContent() {
     previousDestination.current = { view: currentView, model: currentSpatialObject };
   }, [currentView, currentSpatialObject]);
 
+  function destinationReady(view: string) {
+    const surface = findQuarkDestination(view);
+    return surface && !surface.querySelector('[data-quark-loading]');
+  }
+
   useEffect(() => {
     if (!navigationReceipt) return;
     const { view, closedView, model, text } = navigationReceipt;
@@ -1145,12 +1163,12 @@ function AppContent() {
     const report = (content: string) => {
       if (settled) return;
       settled = true;
-      setMessages(previous => [...previous, { role: 'assistant', content, timestamp: Date.now() }]);
+      setMessages(previous => [...previous, { role: 'assistant', kind:'status', content, timestamp: Date.now() }]);
       setNavigationReceipt(current => current === navigationReceipt ? null : current);
     };
     const confirm = () => {
       if (model && currentSpatialObject !== model) return;
-      if (view && (currentView !== view || !findQuarkDestination(view))) return;
+      if (view && (currentView !== view || !destinationReady(view))) return;
       if (closedView && findQuarkDestination(closedView)) return;
       report(text);
     };
@@ -1404,10 +1422,95 @@ function AppContent() {
     return part.reply;
   }
 
-  const handleSendMessage = async (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string} | null) => {
+  const tutor = useTutorGuide(currentSpatialObject, currentView);
+  const [pendingReset, setPendingReset] = useState<string | null>(null);
+  const [pendingBuild, setPendingBuild] = useState<string | null>(null);
+  useEffect(() => {
+    setPendingBuild(null);
+    setPendingReset(null);
+  }, [currentSpatialObject, currentView, sessionMolecule.molecule]);
+  const handleSendMessage = async (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string, raw?: File} | null) => {
     if ((!text.trim() && !file) || systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING') return;
     
+    const command = text.trim().toLowerCase().replace(/[.!?]+$/, '');
+    function respond(content: string, source?: string, kind?: ChatMessage['kind']) {
+      cancelSpeech(false);
+      setMessages(prev => [...prev, {role:'user', content: file ? [text, file.name].filter(Boolean).join(' · ') : text, timestamp:Date.now()},
+        {role:'assistant', content, source, kind, timestamp:Date.now()}]);
+      setSystemState('ONLINE');
+    }
+    if (pendingReset) setPendingReset(null);
+    if (!file && /^(confirm|cancel) reset$/.test(command)) {
+      if (!pendingReset) return respond('No reset is pending.', undefined, 'status');
+      if (command === 'cancel reset') return respond('Cancelled. Nothing was reset.', undefined, 'status');
+      if (pendingReset === 'reset workspace') {
+        navigateQuark('home');
+        return;
+      }
+      if (pendingReset === 'reset model edits') {
+        text = pendingReset;
+      } else {
+        requireBiometric(handleCleanSlate);
+        return;
+      }
+    } else if (!file && /^(clear chat|clear history|clear console|reset workspace|reset model edits)$/.test(command)) {
+      setPendingBuild(null);
+      if (command === 'reset model edits' && !editableModel) return respond('Open an editable generated model first.');
+      setPendingReset(command);
+      return respond(command === 'reset model edits' ? 'Reset all edits on this model? Use “undo model edit” to reverse it.'
+        : command === 'reset workspace' ? 'Close active tools and the model and return home? Unsaved tool state may be lost.'
+        : 'Clear the conversation on this device? This cannot be undone.', undefined, 'review');
+    }
+    const confirmed = !file && command === 'confirm build';
+    if (confirmed || (!file && command === 'cancel build')) {
+      if (!pendingBuild) return respond('There is no pending build.', undefined, 'status');
+      setPendingBuild(null);
+      if (!confirmed) return respond('Build cancelled. No geometry was generated.', undefined, 'status');
+      text = pendingBuild;
+    } else if (pendingBuild) setPendingBuild(null);
+
+    const tutoring = tutor.ask(text, file);
+    if (tutoring) {
+      if (tutoring.study && currentView !== 'study') openQuarkDestination({id:'study', kind:'view', label:'Study to Visual', description:''});
+      return respond(tutoring.reply, tutoring.source);
+    }
     const navigation = !file ? resolveNavigationIntent(text) : null;
+    if (!file && navigation?.kind === 'none') {
+      if (command === 'undo molecule edit' || command === 'undo builder edit') {
+        return respond(sessionMolecule.undoEdit() ? 'Restored the previous molecular graph.' : 'There is no earlier molecule edit in this session.', 'Molecular Builder history', 'status');
+      }
+      if (navigationReceipt?.view && !destinationReady(navigationReceipt.view)) {
+        return respond('The tool is still loading. Ask again once its controls appear.', undefined, 'status');
+      }
+      const bench = askBench(text);
+      if (bench) return respond(bench, 'Active bench or robot playback');
+      if (showInnovationLab || currentView === 'innovation-lab' || currentView === 'cad-lab') {
+        const experiment = askExperiment(text);
+        if (experiment) return respond(experiment, 'Experiment workspace');
+      }
+      const cad = cadGuide(text, importedCadContext, currentView);
+      if (cad) return respond(cad, importedCadContext ? 'CAD Reference Lab · current import' : 'CAD Reference Lab', /^(Selecting|Isolating|Restoring|Leaving|Pick )/.test(cad) ? 'status' : undefined);
+      if (editRecord && /\b(inferred|supplied|assumptions|where did .*dimensions|how was .*built)\b/i.test(text)) {
+        return respond(designEvidence(editRecord.plan), editRecord.plan.explanation.dataSource);
+      }
+      if (editableModel && /^(?:how (?:do|can) i (?:edit|resize|paint|recolor)|edit help|help me edit)/.test(command)) {
+        return respond('Open the model editor or select a part and say “paint selected part blue”. For dimensions try “set model height to 25 cm” on a physical model. Say “undo model edit” or “redo model edit”. Changes last for this session.', 'Generated model editor');
+      }
+    }
+    if (!file && (!navigation || navigation.kind === 'none' || (navigation.kind === 'match' && navigation.match.kind === 'molecule'))) {
+      const chemistry = chemGuide(text, sessionMolecule);
+      if (chemistry) {
+        if (!chemistry.open) return respond(chemistry.reply, chemistry.source, chemistry.status ? 'status' : undefined);
+        resetQuarkLayers();
+        setCurrentView('home');
+        setSystemState('THINKING');
+        const result = await openChemistryStructure(chemistry.open);
+        if (result.mode === 'CANCELLED') { setSystemState('ONLINE'); return; }
+        if (!result.opened) return respond(result.message || 'Structure unavailable.', undefined, 'status');
+        if (result.mode === 'GUIDED') return respond('Showing a guided teaching visualization. Verified 3D coordinates were unavailable.', 'Local chemistry lesson', 'status');
+        return respond(chemistry.reply, [chemistry.source, sessionMolecule.coordinateSource.current].filter(Boolean).join(' · '));
+      }
+    }
     if (navigation && navigation.kind !== 'none') {
       cancelSpeech(false);
       setMessages(previous => [...previous, { role: 'user', content: text, timestamp: Date.now() }]);
@@ -1427,15 +1530,12 @@ function AppContent() {
     if (exploration) {
       cancelSpeech(false);
       setMessages(previous => [...previous, { role: 'user', content: text, timestamp: Date.now() },
-        { role: 'assistant', content: exploration, timestamp: Date.now() }]);
+        { role: 'assistant', kind:readQuarkQuestion(text).answerOnly ? undefined : 'status', content: exploration, timestamp: Date.now() }]);
       setSystemState('ONLINE');
       return;
     }
     const lowerText = text.toLowerCase().trim();
     const answerOnly = Boolean(file) || readQuarkQuestion(text).answerOnly;
-    if (!answerOnly && importedCadContext) {
-      window.dispatchEvent(new CustomEvent('advis:cad-component-query', { detail: { query: text } }));
-    }
     if (!answerOnly && /^(?:please\s+)?open engineering mode[.!?]*$/.test(lowerText)) {
       setIsEngineeringMode(true);
       setSystemState('ONLINE');
@@ -1481,8 +1581,13 @@ function AppContent() {
           }
           const action = parseModelEditCommand(text, editableModel, activeEditHistory.present, selectedComponentId);
           if (action) {
+            if ((action.type === 'undo' && !activeEditHistory.past.length) || (action.type === 'redo' && !activeEditHistory.future.length)) {
+              setMessages(prev => [...prev, {role:'assistant', kind:'status', content:'No model edit to ' + action.type + '.', timestamp:Date.now()}]);
+              setSystemState('ONLINE');
+              return;
+            }
             editGeneratedModel(action); setSystemState('ONLINE');
-            setMessages(prev => [...prev, {role:'assistant', content:'Applied local model edit. Open Edit model for precise values and undo/redo.', timestamp:Date.now()}]); return;
+            setMessages(prev => [...prev, {role:'assistant', kind:'status', content:action.type === 'undo' ? 'Edit undone. Say “redo model edit” to restore it.' : 'Model edited. Say “undo model edit” to reverse it.', timestamp:Date.now()}]); return;
           }
         } catch (error) {
           setSystemState('ONLINE');
@@ -1524,7 +1629,7 @@ function AppContent() {
           candidate => Boolean(resolveChemicalEntity(candidate, true))
         );
         if (chemistryTarget) {
-          const knownEntity = resolveChemicalEntity(chemistryTarget);
+          const knownEntity = resolveChemicalEntity(chemistryTarget, true);
           const structureQuery = knownEntity?.name || chemistryTarget;
           const result = await openChemistryStructure(structureQuery);
           if (result.mode === 'CANCELLED') {
@@ -1548,6 +1653,15 @@ function AppContent() {
         try {
           const isMutation = !specCommand && !designCommand && !modelTarget && ModelBuilder.isMutationQuery(displayMessage);
 
+          if (!confirmed && !isMutation) {
+            const preview = reviewConstruction(displayMessage);
+            if (preview) {
+              setPendingBuild(displayMessage);
+              setMessages(prev => [...prev, {role:'assistant', kind:'review', content:preview + ' Confirm to generate this assembly and replace the current view, or cancel.', source:'Local model planner', timestamp:Date.now()}]);
+              setSystemState('ONLINE');
+              return;
+            }
+          }
           const buildRes = await ModelBuilder.constructFromQuery(displayMessage, {
             activeObjectId: activeObjStr,
             selectedComponentId: selectedComponentId
@@ -1572,7 +1686,8 @@ function AppContent() {
             ...prev,
             {
               role: 'assistant',
-              content: buildRes.userExplanation,
+              content: buildRes.userExplanation + (isMutation ? '' : ' ' + designEvidence(buildRes.plan) + ' Say “go back” for the previous view.'),
+              source: buildRes.plan.explanation.dataSource,
               timestamp: Date.now()
             }
           ]);
@@ -1923,7 +2038,12 @@ function AppContent() {
           sessionMolecule.loadCanonical(activeLearningSession.context.entity);
           setActiveLearningSession(null);
         }
-        sessionMolecule.executeStructuredAction(data.molecularAction);
+        const edit = sessionMolecule.executeStructuredAction(data.molecularAction);
+        if (!edit.success) {
+          setMessages(prev => [...prev, {role:'assistant', kind:'status', content:edit.message || 'Molecule edit unavailable.', timestamp:Date.now()}]);
+          setSystemState('ONLINE');
+          return;
+        }
         if (data.molecularAction.type === 'INITIALIZE_BUILDER' || data.molecularAction.type === 'ADD_ATOM' || data.molecularAction.type === 'RESTORE_LAST' || data.molecularAction.type === 'REMOVE_ATOM' || data.molecularAction.type === 'CHANGE_BOND_ORDER') {
           setCurrentSpatialObject(null);
           setActiveLearningSession(null);
@@ -2131,7 +2251,7 @@ function AppContent() {
       
       setSystemState('ONLINE');
       if (data.reply !== '[LOADING_HOLOGRAM]') {
-        setMessages(prev => [...prev, { role: 'assistant', content: data.reply, timestamp: Date.now() }]);
+        setMessages(prev => [...prev, { role: 'assistant', content: data.reply, source: Array.isArray(data.webResults) ? data.webResults.slice(0, 3).map((item: {url?:string}) => item.url).filter(Boolean).join(' · ') : undefined, timestamp: Date.now() }]);
         showAnswerCaption(data.reply);
       }
     } catch (e) {
@@ -2171,23 +2291,6 @@ function AppContent() {
         setCurrentSpatialObject(null);
         setCurrentView('home');
         offlineReply = 'Workspace reset (offline).';
-      } else {
-        const matchedModel = Object.values(SPATIAL_LIBRARY).find(
-          (m) => q.includes(m.id.toLowerCase()) || q.includes(m.name.toLowerCase())
-        );
-        const matchedMol = Object.entries(CHEMISTRY_DATABASE).find(
-          ([k, m]) => q.includes(k.toLowerCase()) || q.includes(m.name.toLowerCase()) || q.includes(m.formula.toLowerCase())
-        );
-        if (matchedModel) {
-          closeMolecularWorkspace();
-          setActiveLearningSession(null);
-          setCurrentSpatialObject(matchedModel.id);
-          changeSpatialMode('INSPECTION');
-          offlineReply = `Loaded ${matchedModel.name} offline.`;
-        } else if (matchedMol) {
-          void openChemistryStructure(matchedMol[0]);
-          offlineReply = `Loaded ${matchedMol[1].name} (${matchedMol[1].formula}) from local library.`;
-        }
       }
 
       setMessages(prev => [...prev, { role: 'assistant', content: offlineReply, timestamp: Date.now() }]);
@@ -2282,9 +2385,15 @@ function AppContent() {
     id, label, run: () => void handleSendMessage(command),
   });
   const quarkSuggestions = currentView !== 'home'
-    ? [suggestion('back', 'Go back', 'go back'), suggestion('home', 'Return to Workstation home', 'return home')]
+    ? [
+      ...(currentView === 'electronics-bench' ? [suggestion('solver','Solver assumptions','Explain solver assumptions'), suggestion('pins','Check pin activity','Which pins are high?')] : []),
+      ...(currentView === 'robot-templates' ? [suggestion('robot','Explain motion','Explain robot motion')] : []),
+      ...(currentView === 'cad-lab' ? [suggestion('cad','Import guidance','How do I import CAD files?')] : []),
+      ...(currentView === 'innovation-lab' ? [suggestion('experiment','Explain results','Summarize experiment results')] : []),
+      suggestion('back', 'Go back', 'go back'), suggestion('home', 'Return to Workstation home', 'return home')
+    ]
     : showLessonRunner || activeLearningSession
-      ? [suggestion('lesson', inspectingLessonModel ? 'Return to lesson' : 'Close lesson', inspectingLessonModel ? 'go back' : 'close this')]
+      ? [suggestion('hint', 'Give me a hint', 'hint'), suggestion('quiz','Quiz me','quiz me'), suggestion('lesson', inspectingLessonModel ? 'Return to lesson' : 'Close lesson', inspectingLessonModel ? 'go back' : 'close this')]
       : suggestedModel
         ? [
             ...(isV8Active || isV12Active ? [
@@ -2297,7 +2406,9 @@ function AppContent() {
             suggestion('explain', 'Ask what this model supports', 'What can I do with this model?'),
             suggestion('close', 'Close model', 'close this'),
           ]
-        : isSpatial
+        : sessionMolecule.molecule
+          ? [suggestion('bonds', 'Atoms and bonds', 'Describe this molecule'), suggestion('origin','Coordinate source','Where did these coordinates come from?'), suggestion('undo', 'Undo molecule edit','undo molecule edit'), suggestion('close','Close molecule','close this')]
+          : isSpatial
           ? [suggestion('close', 'Close current workspace', 'close this')]
           : [suggestion('start', 'Explore a working V8 engine', 'open V8 engine'), suggestion('find', 'Find electronics tools and models', 'find electronics')];
   const [environmentTransition, setEnvironmentTransition] = useState<'enter' | 'exit' | null>(null);
@@ -2393,7 +2504,8 @@ function AppContent() {
 
       {/* 3D Canvas Layer */}
       <div className="absolute inset-0 z-0 pointer-events-none">
-        <Canvas
+        <WorkspaceBoundary>
+        <Canvas fallback={<p role="status">WebGL unavailable. Quark chat is still available.</p>}
           frameloop="demand"
           dpr={1}
           gl={{ antialias: false, alpha: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }}
@@ -2507,6 +2619,7 @@ function AppContent() {
           
           {/* Core glow is rendered directly; skip the extra full-screen post-processing pass. */}
         </Canvas>
+        </WorkspaceBoundary>
       </div>
 
     {/* Molecular Builder HUD Layer */}
@@ -2566,13 +2679,13 @@ function AppContent() {
           {!micEnabled && !voiceNotice && (
             <p className="wq-voice-help">Turn on Wake Word to let your browser ask for microphone access. Then say “Hey Quark.”</p>
           )}
-          {messages.length > 0 && (
-            <div className="workstation-quark-transcript" tabIndex={0} aria-label="Recent conversation" role="region">
-              {messages.slice(-6).map((message, index) => (
-                <p key={index}><strong>{message.role === 'user' ? 'You' : 'ADVIS'}:</strong> {message.content}</p>
-              ))}
-            </div>
-          )}
+          {messages.length > 0 && <QuarkTranscript messages={messages} />}
+          {pendingReset && <QuarkSuggestions title="Review reset" choices={[
+            suggestion('reset', 'Confirm reset', 'confirm reset'), suggestion('keep', 'Cancel reset', 'cancel reset'),
+          ]} />}
+          {pendingBuild && <QuarkSuggestions title="Review assembly" choices={[
+            suggestion('confirm', 'Confirm build', 'confirm build'), suggestion('cancel', 'Cancel build', 'cancel build'),
+          ]} />}
         <InputArea 
           onSend={handleSendMessage} 
           systemState={isSpeaking && systemState === 'ONLINE' ? 'SPEAKING' : systemState}
@@ -2778,7 +2891,7 @@ function AppContent() {
       {currentView === 'electronics-bench' && <ElectronicsBench onClose={closeQuarkTool} />}
       {currentView === 'robot-templates' && <RobotTemplates onClose={closeQuarkTool} />}
       {currentView === 'study' && (
-        <StudyVisualizer
+        <StudyVisualizer initialFile={tutor.studyFile}
           onClose={closeQuarkTool}
           onOpenPhysics={(initial) => { setPhysicsInitial(initial); setCurrentView('physics-explainers'); }}
           onOpenFlow={(scenarioId) => { setFlowScenarioId(scenarioId); setCurrentView('flow-explainer'); }}

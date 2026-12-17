@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { listenForBenchQuestions } from '../companion/benchGuide';
 import {
   CIRCUIT_VALUE_LIMITS, MAX_CIRCUIT_IMPORT_CHARS, buildNetlist, netAtHole, parseCircuit, serializeCircuit, validateCircuit,
 } from './CircuitModel';
@@ -98,6 +99,32 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
   const [traceEnabled, setTraceEnabled] = useState(false);
   const [boardView,setBoardView]=useState<'2d'|'3d'>('2d');
   const copperTrace = useMemo(() => traceConnectedNet(circuit, cursor), [circuit, cursor]);
+  const part = circuit.components.find(component => component.id === selectedId);
+  const benchGuidance = result.diagnostics.map(diagnostic => diagnostic.message).join(' ') ||
+    (circuit.components.length === 0 ? 'Start with the LED example or place a source and build a closed loop.' :
+      result.solved ? 'The DC solver found an operating point. Use the probes to compare two nodes.' :
+        'The bench has no solved operating point. Check for a source and a closed loop.');
+
+  useEffect(() => listenForBenchQuestions(text => {
+    if (!dialogRef.current?.open || /\b(program|sketch|pins?|hex|robot)\b/i.test(text)) return null;
+    if (/\b(?:solver|assumptions?|limits?)\b/i.test(text)) return result.assumptions.join(' ');
+    if (/\b(?:identify|which part|this component|selected part|this part)\b/i.test(text)) {
+      return part ? part.id + ' · ' + PART_INFO[part.type].name + '. ' + part.pins.map((hole,i) => PART_INFO[part.type].pins[i] + ' at ' + hole).join(', ') + '.' : 'Select a component in the parts list first.';
+    }
+    if (/\b(?:set up|start|wire|build|connect)\b.*\b(?:led|circuit|resistor|battery)\b/i.test(text)) return 'Load an LED example below the board, or connect a DC source through a series resistor and the LED back to the negative terminal. Inspect each hole to check its voltage. This is an ideal DC model.';
+    if (/\b(?:errors?|diagnostics?|troubleshoot|wrong)\b/i.test(text)) return error || benchGuidance;
+    if (/\b(?:voltage|current)\b/i.test(text) && (!part || /what is (?:voltage|current)/i.test(text))) {
+      return 'Voltage is potential difference. Current is charge flow per second. Hole ' + cursor + ' relative to its circuit reference: ' + voltageAt(cursor) + '. Select a part for simulated current.';
+    }
+    if (/\b(?:current|voltage|reading)\b/i.test(text) && part) {
+      if (!result.solved) return benchGuidance;
+      const current = formatQuantity(result.componentCurrentsA[part.id], 'A');
+      if (/\bvoltage\b/i.test(text)) return 'Terminal potentials relative to their reference: ' + part.pins.map(hole => hole + ' ' + voltageAt(hole)).join(', ') + '. Subtract only within the same reference network.';
+      return current === '—' ? `The solver has no current reading for ${part.id}.` : `The simulated current through ${part.id} is ${current}.`;
+    }
+    if (/\b(?:led|circuit|bench|ground|short|breadboard|resistor|battery|power)\b/i.test(text)) return benchGuidance;
+    return null;
+  }), [benchGuidance, part, result, cursor, error, netlist]);
 
   // A modal <dialog> supplies the focus trap, Escape handling and focus restore.
   useEffect(() => {
@@ -269,6 +296,11 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
           </div>
           <button type="button" className="advis-button min-h-11" onClick={onClose}>Close</button>
         </header>
+
+        <details className="advis-surface p-2">
+          <summary className="cursor-pointer font-semibold">Quark circuit guide</summary>
+          <p className="mt-1 text-sm">{benchGuidance}</p>
+        </details>
 
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="min-w-0 space-y-2">

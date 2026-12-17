@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, Play, Pause, StepForward, RotateCcw, X, AlertTriangle } from 'lucide-react';
 import { FourStrokeEngineModel } from '../scientific/FourStrokeEngineModel';
 import { SimulationEngine } from '../scientific/SimulationEngine';
+import { listenForExperiment } from '../workshop/ExperimentGuide';
 
 const PARAMETER_KEYS = ['rpm', 'throttle', 'compressionRatio', 'sparkAdvance'] as const;
 
@@ -64,6 +65,16 @@ export function CadVirtualExperimentPanel({ onClose }: { onClose: () => void }) 
     { key: 'exhaustValveLift', label: 'Exhaust valve lift', unit: 'model units', precision: 2 },
     { key: 'cylinderPressure', label: 'Cycle indicator', unit: 'relative index · not pressure', precision: 2 },
   ];
+
+  useEffect(() => listenForExperiment(() => {
+    const readings = outputs.map(({key,label,unit,precision}) => label + ': ' +
+      (Number.isFinite(variables[key]) ? variables[key].toFixed(precision) + ' ' + unit : 'unavailable'));
+    return [
+      'Set RPM for crank speed. Use Step or Play to watch the piston and valves over 720°. The cycle indicator is illustrative, not measured pressure.',
+      'Inputs · ' + PARAMETER_KEYS.map(key => key + ' ' + parameters[key] + ' ' + (definitions[key]?.unit ?? '')).join(', '),
+      engineError || ((isRunning ? 'Running' : 'Current frame') + ' · ' + phaseName + '. ' + readings.join(', ')),
+    ].join('\n');
+  }), [isRunning, parameters, phaseName, variables, engineError]);
 
   return (
     <section data-cad-experiment="true" className="flex max-h-[46dvh] min-h-[280px] shrink-0 flex-col overflow-hidden rounded-xl border border-emerald-300/25 bg-[#07101e] text-slate-100">

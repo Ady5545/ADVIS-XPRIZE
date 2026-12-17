@@ -27,9 +27,11 @@ export function WorkstationQuark({ children, status, micArmed, reviewTranscript,
   useLayoutEffect(() => {
     if (!open || !focusOnOpen.current) return;
     focusOnOpen.current = false;
-    (panel.current?.querySelector<HTMLElement>('[data-quark-voice-review]')
+    const focusTarget = panel.current?.querySelector<HTMLElement>('[data-quark-voice-review]')
       ?? panel.current?.querySelector<HTMLElement>('textarea:enabled, input[type="text"]:enabled')
-      ?? panel.current?.querySelector<HTMLElement>('.wq-collapse'))?.focus({ preventScroll: true });
+      ?? panel.current?.querySelector<HTMLElement>('.wq-collapse');
+    if (focusTarget) focusTarget.focus({ preventScroll: true });
+    else panel.current?.focus({ preventScroll: true });
   }, [open, reviewTranscript]);
 
   function close() {
@@ -47,7 +49,7 @@ export function WorkstationQuark({ children, status, micArmed, reviewTranscript,
         event.stopPropagation();
         close();
       }}>
-      <section className="wq-panel" id={panelId} ref={panel} aria-label="Quark commands"
+      <section className="wq-panel" id={panelId} ref={panel} aria-label="Quark commands" tabIndex={-1}
         inert={!open} aria-hidden={!open}>
         <header className="wq-header">
           <div><strong>Quark</strong><span role="status">{status}{micArmed ? ' · Wake mic armed' : ''}</span></div>

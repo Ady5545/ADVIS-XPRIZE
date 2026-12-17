@@ -8,8 +8,9 @@ import {
 import { OfflineStudioEnvironment } from '../OfflineStudioEnvironment';
 import * as THREE from 'three';
 import type { CadAIModelEvidenceContext, CadMeshData, CadModelComponent, CadModelData } from './CadTypes';
+import { inspectCad, type CadGuideEvent } from './cadGuide';
 import { resolveCadExplosionOffset, type CadVector3 } from './CadExplosionMath';
-import { buildCadPartsCatalogue, identifyCadComponent, resolveCadComponentQuery, serialiseCadPartsCatalogueCsv, type CadPartsCatalogueRow } from './CadComponentCatalog';
+import { buildCadPartsCatalogue, identifyCadComponent, serialiseCadPartsCatalogueCsv, type CadPartsCatalogueRow } from './CadComponentCatalog';
 import { measureCadAngle, measureCadDistance, type CadPoint3 } from './CadMeasurement';
 
 type TransformMode = 'translate' | 'rotate' | 'scale';
@@ -646,25 +647,46 @@ export function CadModelCanvas({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleComponentQuery = (event: Event) => {
-      const query = (event as CustomEvent<{ query?: string }>).detail?.query;
-      if (!query) return;
-      const result = resolveCadComponentQuery(query, components.map((part, index) => {
+      const detail = (event as CustomEvent<CadGuideEvent>).detail;
+      if (!detail?.query || detail.reply) return;
+      // Resolve against the live assembly, not the 60-part chat context sample.
+      const parts = visibleComponents.map((part, index) => {
         const identity = componentIdentityMap.get(part.id) || identifyCadComponent(part, index);
         return {
-          id: part.id,
-          name: identity.displayName,
-          sourceName: identity.sourceName,
-          category: identity.category,
+          id: part.id, name: identity.displayName, sourceName: identity.sourceName,
+          category: identity.category, identificationConfidence: identity.confidence,
+          segmentation: part.segmentation, vertices: part.mesh.vertexCount ?? Math.floor(part.mesh.positions.length / 3),
+          triangles: part.mesh.triangleCount ?? Math.floor(part.mesh.indices.length / 3),
         };
-      }));
-      if (result.status === 'matched') {
-        selectComponent(result.componentId);
+      });
+      const result = inspectCad(detail.query, {
+        source: model.name, parts, selected: aiModelEvidence.selectedComponent,
+        units: isExactCadFormat ? 'mm (CAD workspace)' : 'source units (unverified)',
+        last: measurementRecords[measurementRecords.length - 1],
+        bounds: id => meshBounds(visibleComponents.find(part => part.id === id)!.mesh).getSize(new THREE.Vector3()).toArray(),
+      });
+      if (!result) return;
+      detail.reply = result.reply;
+      if (result.selection) {
+        const id = result.selection;
+        selectComponent(id);
+        setHiddenIds(previous => previous.filter(value => value !== id));
+        setIsolateId(previous => result.isolate || previous === id ? id : null);
         setMeasurementMode(null);
-      } else if (result.status === 'ambiguous') {
-        setSelectionSuggestions(result.candidates);
-        setComponentsOpen(false);
-        setCatalogueOpen(false);
-        setMeasurementMode(null);
+        setMeasurementDraft([]);
+      } else if (result.choices) {
+        setSelectionSuggestions(result.choices);
+      } else if (result.restore) {
+        setIsolateId(null);
+        setHiddenIds([]);
+      } else if (result.measure) {
+        setMeasurementMode(result.measure === 'stop' ? null : result.measure);
+        setMeasurementDraft([]);
+        if (result.measure !== 'stop') {
+          setComponentsOpen(false);
+          setCatalogueOpen(false);
+          setEditing(false);
+        }
       }
     };
     const handleExternalSelection = (event: Event) => {
@@ -683,7 +705,7 @@ export function CadModelCanvas({
       window.removeEventListener('advis:cad-component-query', handleComponentQuery);
       window.removeEventListener('advis:cad-select-component', handleExternalSelection);
     };
-  }, [components, componentIdentityMap, selectComponent]);
+  }, [components, componentIdentityMap, selectComponent, visibleComponents, aiModelEvidence, model.name, measurementRecords, isExactCadFormat]);
 
   useEffect(() => () => {
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('advis:cad-model-context-change', { detail: null }));
