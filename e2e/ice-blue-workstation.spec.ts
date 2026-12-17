@@ -16,6 +16,38 @@ test('ice-blue adult workstation retains workspace navigation and readable palet
 });
 
 
+test('planet terrain retains distinct family colors in the rendered dashboard', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?mode=workstation');
+  const planets = homeWorkspace(page).locator('.orb-target:not(.orb-moon)[data-loaded]');
+  await expect(planets).toHaveCount(4);
+  const captures = await page.screenshot();
+  const colors = await planets.evaluateAll(async (nodes, base64) => {
+    const bitmap = await createImageBitmap(await (await fetch('data:image/png;base64,' + base64)).blob());
+    const canvas = document.createElement('canvas');
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(bitmap, 0, 0, innerWidth, innerHeight);
+    bitmap.close();
+    return Object.fromEntries(nodes.map(node => {
+      // Sample below the landmark, inside the planet's silhouette.
+      const { x, y, width: d } = node.getBoundingClientRect();
+      const pixels = ctx.getImageData(x + d * .3, y + d * .56, d * .4, d * .22).data;
+      const rgb = [0, 0, 0];
+      for (let i = 0; i < pixels.length; i += 4) {
+        for (let c = 0; c < 3; c++) rgb[c] += pixels[i + c] / (pixels.length / 4);
+      }
+      return [node.getAttribute('data-orb'), rgb];
+    }));
+  }, captures.toString('base64'));
+  expect(colors.explore[2]).toBeGreaterThan(colors.explore[0] + 25);
+  expect(colors.learn[1]).toBeGreaterThan(colors.learn[2] + 5);
+  expect(colors.create[0]).toBeGreaterThan(colors.create[2] + 25);
+  expect(colors.technology[2]).toBeGreaterThan(colors.technology[1] + 10);
+});
+
 test('rendered Core stays blue and has bright ice highlights', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?mode=workstation');

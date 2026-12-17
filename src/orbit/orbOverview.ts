@@ -1,12 +1,29 @@
 import * as THREE from 'three'
 import type { OrbId } from '../navigation'
 
-export const ORB_EDGE_COLORS: Record<OrbId, number> = {
-  explore: 0x8edaff,
-  learn: 0xa0e1df,
-  create: 0xe5d6bd,
-  technology: 0x8ac8fc,
+// Mineral hues are used on terrain only. Leave the landmark materials intact.
+export const ORB_PIGMENTS: Record<OrbId, number> = {
+  explore: 0x398edd,
+  learn: 0x229773,
+  create: 0xdc7339,
+  technology: 0x7974c3,
 }
+
+// Use identical lighting at both detail levels so inspection preserves the palette.
+export const worldFinish = `
+  vec3 eye = normalize(vViewPosition);
+  float lightness = dot(outgoingLight, vec3(.2126, .7152, .0722));
+  vec3 lit = outgoingLight * (1. + .105 / (.17 + lightness));
+  vec3 mineral = pigment * (lightness * 1.6 + .10);
+  vec3 color = mix(lit, mineral, .35 * terrainWeight);
+  outgoingLight = mix(vec3(lightness), color, .91) + vec3(.009,.012,.016);
+  float horizon = 1. - clamp(dot(normalize(vNormal), eye), 0., 1.);
+  vec3 rim = mix(vec3(.83,.88,.93), pigment, .48);
+  outgoingLight += rim * (.035 * horizon + .21 * pow(horizon, 4.)) * terrainWeight;
+  float edge = pow(1. - abs(dot(eye, normal)), 3.);
+  outgoingLight += vec3(.83,.87,.91) * edge * (.06 + metalnessFactor * .43) * (1. - terrainWeight);
+  #include <opaque_fragment>
+`
 
 export function createOverviewMaterial(id: OrbId): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({
@@ -16,12 +33,12 @@ export function createOverviewMaterial(id: OrbId): THREE.MeshStandardMaterial {
   })
   material.customProgramCacheKey = () => 'orb-overview'
   material.onBeforeCompile = shader => {
-    shader.uniforms.limb = { value: new THREE.Color(ORB_EDGE_COLORS[id]) }
+    shader.uniforms.pigment = { value: new THREE.Color(ORB_PIGMENTS[id]) }
     shader.vertexShader = 'attribute float _surface;\nvarying float vSurface;\n' + shader.vertexShader.replace(
       '#include <color_vertex>',
       '#include <color_vertex>\nvSurface = _surface;\n'
     )
-    shader.fragmentShader = 'uniform vec3 limb;\nvarying float vSurface;\n' + shader.fragmentShader
+    shader.fragmentShader = 'uniform vec3 pigment;\nvarying float vSurface;\n' + shader.fragmentShader
       .replace(
         '#include <roughnessmap_fragment>',
         `
@@ -41,18 +58,8 @@ export function createOverviewMaterial(id: OrbId): THREE.MeshStandardMaterial {
       .replace(
         '#include <opaque_fragment>',
         `
-          vec3 eye = normalize(vViewPosition);
-          float lightness = dot(outgoingLight, vec3(.2126, .7152, .0722));
-          vec3 steel = mix(vec3(.36,.63,.86), vec3(.87,.95,1.), smoothstep(.05,.66,lightness));
-          float value = lightness + .21 * lightness / (.2 + lightness);
-          vec3 surface = steel * value + vec3(.008,.023,.041);
-          outgoingLight = mix(surface, outgoingLight, mix(.36, .27, ovTerrain));
-          float horizon = 1. - clamp(dot(normalize(vNormal), eye), 0., 1.);
-          float edgeGlow = pow(1. - abs(dot(eye, normal)), 3.);
-          vec3 terrainRim = limb * (.04 * horizon + .38 * pow(horizon, 4.));
-          vec3 structRim = vec3(.68, .85, 1.) * edgeGlow * (.08 + metalnessFactor * .54);
-          outgoingLight += mix(structRim, terrainRim, ovTerrain);
-          #include <opaque_fragment>
+          float terrainWeight = ovTerrain;
+          ${worldFinish}
         `
       )
   }

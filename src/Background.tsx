@@ -35,9 +35,9 @@ export function Background({ active, systemState, dashboard = false }: { active:
         bgGrad.addColorStop(0.5, 'rgba(35, 8, 17, 0.92)');
         bgGrad.addColorStop(1, '#a9cce5');
       } else if (drafting) {
-        bgGrad.addColorStop(0, '#c6e0f1');
-        bgGrad.addColorStop(.37, '#e5f0f7');
-        bgGrad.addColorStop(1, '#f6f9fb');
+        bgGrad.addColorStop(0, '#c8e5f7');
+        bgGrad.addColorStop(.37, '#edf4f7');
+        bgGrad.addColorStop(1, '#fffaf1');
       } else {
         bgGrad.addColorStop(0, 'rgba(47, 160, 225, 0.22)'); // Cyan focal glow
         bgGrad.addColorStop(0.34, 'rgba(91, 186, 233, 0.34)');
