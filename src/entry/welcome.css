@@ -2,7 +2,7 @@ html[data-advis-entry='welcome'],
 html[data-advis-entry='welcome'] > body,
 html[data-advis-entry='welcome'] #root { overflow: hidden; overscroll-behavior: none; }
 .qw-shell {
-  --ice: #006e92; --ink: #102436; --muted: #304f65; --orbit-signal: #2f849b; --qw-brand-width: clamp(90px, 9vw, 124px);
+  --ice: #006e92; --qw-small-accent: #005674; --ink: #102436; --muted: #304f65; --orbit-signal: #2f849b; --qw-brand-width: clamp(90px, 9vw, 124px);
   --qw-ease: cubic-bezier(.19,.78,.24,1);
   position: relative; isolation: isolate; height: 100vh; height: 100dvh; overflow: hidden auto; overscroll-behavior: none;
   color: var(--ink); color-scheme: light; font: 1rem/1.4 var(--advis-font-sans, system-ui, sans-serif);
@@ -18,11 +18,11 @@ html[data-advis-entry='welcome'] #root { overflow: hidden; overscroll-behavior: 
 .qw-mast-caption { color:var(--muted); margin-inline-start:88px; border-inline-start:1px solid #63869d; padding-inline-start:clamp(14px,2.6vw,38px); }
 .qw-home-link { grid-area:1/1; position:relative; justify-self:start; align-self:center; margin-inline-start:calc(var(--qw-brand-width) + clamp(14px, 2.6vw, 38px)); display:inline-flex; gap:8px; align-items:center; min-height:44px; padding:0 8px; text-decoration:none; color:var(--ink); font-size:.85rem; font-weight:650; }
 .qw-home-link .qw-arrow { transform: rotate(-45deg); }
-.qw-home-link:hover { color:var(--ice); }
+.qw-home-link:hover { color:var(--qw-small-accent); }
 .qw-path:focus-visible, .qw-home-link:focus-visible, .qw-pause:focus-visible { outline:3px solid #00577a; outline-offset:3px; }
 .qw-main { grid-area:2/1; display:grid; align-content:center; align-items:center; grid-template-columns: 1fr 1.04fr; grid-template-areas:'greeting mascot' 'choices choices'; gap:clamp(22px,4.7dvh,50px) clamp(22px,5.6vw,80px); padding-block: clamp(20px,3.8dvh,48px); }
 .qw-greeting { grid-area:greeting; }
-.qw-kicker { display:flex; gap:10px; align-items:center; margin:0 0 clamp(13px,2.4dvh,25px); color:var(--ice); }
+.qw-kicker { display:flex; gap:10px; align-items:center; margin:0 0 clamp(13px,2.4dvh,25px); color:var(--qw-small-accent); }
 .qw-kicker > span { height:1px; width:28px; background:var(--ice); }
 .qw-greeting h1 { margin:0; line-height:.98; letter-spacing:-.069em; font-size:clamp(3rem, min(6.4vw, 9.5dvh), 6.4rem); font-weight:625; }
 .qw-greeting h1 em { font-family:Georgia, 'Times New Roman', serif; font-weight:400; color:var(--ice); letter-spacing:-.055em; }
@@ -33,7 +33,7 @@ html[data-advis-entry='welcome'] #root { overflow: hidden; overscroll-behavior: 
 .qw-orbit-chart { position:absolute; inset:0; z-index:-1; width:100%; height:100%; pointer-events:none; }
 .qw-orb-window { display:grid; place-items:center; width:100%; }
 .qw-quark { display:block; width:min(75%, 34.5dvh, 336px); height:auto; overflow:visible; }
-.qw-character figcaption { position:absolute; bottom:12px; display:flex; align-items:center; gap:7px; color:#2b526b; font-size:.58rem; }
+.qw-character figcaption { position:absolute; bottom:12px; display:flex; align-items:center; gap:7px; color:#203a50; font-size:.58rem; }
 .qw-character figcaption b { color:#174261; }
 .qw-field, .qw-orbit, .qw-dock, .qw-float, .qw-body { transform-box:view-box; transform-origin:200px 153px; }
 .qw-field { animation:qw-register .72s var(--qw-ease) both; }
@@ -62,11 +62,11 @@ html[data-advis-entry='welcome'] #root { overflow: hidden; overscroll-behavior: 
 .qw-portal-tile { min-width:0; width:100%; align-self:center; justify-self:end; }
 .qw-portal-art { display:block; width:100%; height:auto; }
 .qw-footer { grid-area:3/1; display:flex; align-items:center; justify-content:space-between; border-top:1px solid #49749460; min-height:49px; }
-.qw-footer > span { display:inline-flex; align-items:center; gap:9px; color:#3d6278; font-size:.58rem; }
+.qw-footer > span { display:inline-flex; align-items:center; gap:9px; color:var(--muted); font-size:.58rem; }
 .qw-footer i { width:24px; height:7px; background:repeating-linear-gradient(90deg, #4b778d 0 1px,transparent 1px 4px); }
 .qw-pause { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 5px; border:0; color:#264b62; font-family:inherit; font-size:.76rem; line-height:1.25; font-weight:600; cursor:pointer; background:transparent; }
 .qw-pause svg { flex:none; }
-.qw-pause:hover { color:var(--ice); }
+.qw-pause:hover { color:var(--qw-small-accent); }
 .qw-greeting, .qw-character, .qw-path { animation:qw-arrive .56s var(--qw-ease) both; }
 .qw-character { animation-delay:.06s; }
 .qw-workstation { animation-delay:.12s; }
