@@ -1,3 +1,4 @@
+import { overviewGeometry } from './overview.mjs'
 // Build-only dependencies and reproducible command in docs/agents/spatial.md.
 import { createRequire } from 'node:module'
 import { writeFile } from 'node:fs/promises'
@@ -105,6 +106,19 @@ async function build(world){
     triangles+=b.indices.length/3
     scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim)))
   }
+  if(world.moon){
+    // Keep the detailed scene as the default for the gallery and focused navigation.
+    const g=overviewGeometry(batches,batches.get('terrain').terrainPixels)
+    const attr=(array,type='VEC3')=>doc.createAccessor().setType(type).setBuffer(buffer).setArray(array)
+    const prim=doc.createPrimitive()
+      .setAttribute('POSITION',attr(g.attributes.position.array))
+      .setAttribute('NORMAL',attr(g.attributes.normal.array))
+      .setAttribute('COLOR_0',attr(Uint8Array.from(g.attributes.color.array,v=>Math.round(255*v))).setNormalized(true))
+      .setAttribute('_SURFACE',attr(g.attributes.aSurface.array,'SCALAR'))
+      .setIndices(attr(new Uint16Array(g.index.array),'SCALAR'))
+    doc.createScene('overview').addChild(doc.createNode('moon-overview').setMesh(doc.createMesh('overview').addPrimitive(prim)))
+    g.dispose()
+  }
   const bytes=await io.writeBinary(doc)
   const report=await validateBytes(bytes)
   if(report.issues.numErrors)throw Error(JSON.stringify(report.issues.messages.slice(0,3)))
@@ -112,4 +126,4 @@ async function build(world){
   await writeFile(new URL('../../public/models/solar/'+file+'.glb',import.meta.url),bytes)
   console.log(file,triangles,bytes.length,[...batches.keys()].join(' '))
 }
-for(const world of worlds())await build(world)
+for(const world of worlds())if(world.moon || !process.argv.includes("--moons"))await build(world)

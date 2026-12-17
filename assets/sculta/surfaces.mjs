@@ -209,6 +209,9 @@ export function surface(g,{id,moon,parent}){
     pixels.data.set([...rgb,255],4*(row*w+col))
   }
   ctx.putImageData(pixels,0,0)
+  const sample=moon && createCanvas(64,32).getContext('2d')
+  if(sample)sample.drawImage(canvas,0,0,64,32)
+  const terrainPixels=sample && sample.getImageData(0,0,64,32).data
   const image=canvas.toBuffer('image/jpeg',94)
   // Texture V runs downward. Fold the slope into tangent space, with U wrapping.
   const slope=new Vector3()
@@ -221,5 +224,5 @@ export function surface(g,{id,moon,parent}){
   }
   ctx.putImageData(pixels,0,0)
   const normalMap=canvas.toBuffer('image/jpeg',92)
-  return {positions,normals,indices,uv,image,normalMap}
+  return {positions,normals,indices,uv,image,normalMap,terrainPixels}
 }

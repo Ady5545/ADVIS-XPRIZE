@@ -67,7 +67,8 @@ for (const group of Object.keys(homeGroups) as (keyof typeof homeGroups)[]) {
 test('all four planets and their fourteen moons load the 3D models', async ({ page }) => {
   await page.goto('/?mode=workstation');
   const home = homeWorkspace(page);
-  await expect(home.locator('.orb-target[data-loaded]')).toHaveCount(4);
+  await expect(home.locator('.orb-target[data-loaded]')).toHaveCount(18);
+  await expect(home.locator('.orb-moon[data-loaded]')).toHaveCount(14);
   for (const [group, tools] of Object.entries(homeGroups)) {
     await home.getByRole('button', { name: group, exact: true }).click();
     for (const name of tools) {
