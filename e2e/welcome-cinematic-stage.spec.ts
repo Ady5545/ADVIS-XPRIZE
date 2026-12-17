@@ -124,3 +124,47 @@ test('headline relief stays in reduced motion while the dome sweep does not', as
   await page.emulateMedia({ forcedColors: 'active' });
   expect(await heading.evaluate(el => getComputedStyle(el).textShadow)).toBe('none');
 });
+
+for (const skip of [false, true]) {
+  test(`Welcome effects start after First Light ${skip ? 'is skipped' : 'releases the screen'}`, async ({ page }) => {
+    // Keep the opaque splash open long enough for Welcome to mount under it,
+    // without replacing or manually toggling the real intro dismissal path.
+    await page.addInitScript(() => {
+      const setTimeout = window.setTimeout.bind(window);
+      window.setTimeout = (handler: TimerHandler, delay?: number, ...args: unknown[]) =>
+        setTimeout(handler, delay === 2000 && typeof handler === 'function' &&
+          String(handler).includes('sequenceFinished') ? 4000 : delay, ...args);
+    });
+    await page.goto('/?mode=welcome');
+    const intro = page.locator('#advis-intro');
+    const dome = page.locator('.qw-character');
+    await expect(intro).toBeVisible();
+    await expect(dome).toBeAttached();
+    const readEffects = () => dome.evaluate(el => ({
+      lens: getComputedStyle(el, '::after').animationName,
+      arrival: getComputedStyle(el).animationName,
+    }));
+    expect(await readEffects()).toEqual({ lens: 'none', arrival: 'none' });
+    if (skip) await page.getByRole('button', { name: /Skip intro/ }).click();
+    await expect(intro).toBeHidden();
+    expect(await readEffects()).toEqual({ lens: 'qw-lens-sweep', arrival: 'qw-arrive' });
+    await expect(page.getByRole('link', { name: 'Science Workstation', exact: true })).toBeInViewport();
+  });
+}
+
+test('Pause settles Welcome immediately and Resume does not replay the entrance', async ({ page }) => {
+  await page.goto('/?mode=welcome');
+  await expect(page.locator('.qw-shell')).toBeAttached();
+  await page.evaluate(() => {
+    (document.getElementById('advis-intro-skip') as HTMLButtonElement).click();
+    Array.from(document.querySelectorAll('.qw-pause'), button => (button as HTMLButtonElement).click());
+  });
+  const dome = page.locator('.qw-character');
+  const greeting = page.locator('.qw-greeting');
+  await expect(greeting).toHaveCSS('opacity', '1');
+  expect(await dome.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none');
+  await page.getByRole('button', { name: 'Resume motion' }).click();
+  await expect(greeting).toHaveCSS('animation-name', 'none');
+  expect(await dome.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none');
+  await expect(page.locator('.qw-float')).toHaveCSS('animation-play-state', 'running');
+});

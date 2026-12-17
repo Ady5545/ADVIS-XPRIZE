@@ -98,6 +98,12 @@ html[data-advis-entry='welcome'] #root { overflow: hidden; overscroll-behavior: 
 @keyframes qw-dock { from { opacity:.2; transform:translateY(18px) scale(.88); } to { opacity:1; transform:none; } }
 @keyframes qw-hover { 0%,100% { transform:none; } 50% { transform:translateY(-7px) rotate(-1.25deg); } }
 @keyframes qw-blink { 0%, 33%, 38%, 100% { transform:scaleY(1); } 35% { transform:scaleY(.13); } }
+/* The one-shot Welcome movement belongs to the revealed page, not the opaque
+   First Light overlay. An early Pause settles it without replaying on Resume. */
+html:has(#advis-intro:not([hidden])) .qw-shell :is(.qw-greeting,.qw-character,.qw-path,.qw-field,.qw-dock),
+html:has(#advis-intro:not([hidden])) .qw-shell .qw-character::after,
+.qw-shell[data-entry-settled] :is(.qw-greeting,.qw-character,.qw-path,.qw-field,.qw-dock),
+.qw-shell[data-entry-settled] .qw-character::after { animation-name:none; }
 .qw-shell[data-paused] *, .qw-shell[data-paused] *::before, .qw-shell[data-paused] *::after { animation-play-state:paused; transition:none; }
 .qw-shell[data-paused] .qw-float, .qw-shell[data-paused] .qw-eyes rect { animation-play-state:paused; }
 .qw-shell[data-paused] .qw-body, .qw-shell[data-paused] .qw-path:is(:hover,:focus-visible) :is(.qw-art-piece,.qw-art-cap,.qw-arrow) { transform:none; }
