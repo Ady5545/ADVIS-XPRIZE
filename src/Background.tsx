@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import type { SystemState } from './App';
 
-export function Background({ active, systemState }: { active: boolean; systemState: SystemState }) {
+export function Background({ active, systemState, dashboard = false }: { active: boolean; systemState: SystemState; dashboard?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const lights = useRef<HTMLDivElement>(null);
   const error = systemState === 'ERROR';
+  const drafting = dashboard && !error;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -33,6 +34,10 @@ export function Background({ active, systemState }: { active: boolean; systemSta
         bgGrad.addColorStop(0, 'rgba(110, 0, 35, 0.46)');
         bgGrad.addColorStop(0.5, 'rgba(35, 8, 17, 0.92)');
         bgGrad.addColorStop(1, '#a9cce5');
+      } else if (drafting) {
+        bgGrad.addColorStop(0, '#c6e0f1');
+        bgGrad.addColorStop(.37, '#e5f0f7');
+        bgGrad.addColorStop(1, '#f6f9fb');
       } else {
         bgGrad.addColorStop(0, 'rgba(47, 160, 225, 0.22)'); // Cyan focal glow
         bgGrad.addColorStop(0.34, 'rgba(91, 186, 233, 0.34)');
@@ -42,7 +47,7 @@ export function Background({ active, systemState }: { active: boolean; systemSta
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      if (!error) {
+      if (!error && !drafting) {
         const aperture = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.min(w, h) * 0.38);
         aperture.addColorStop(0, 'rgba(55, 157, 216, 0.20)');
         aperture.addColorStop(0.60, 'rgba(85, 183, 232, 0.10)');
@@ -52,11 +57,11 @@ export function Background({ active, systemState }: { active: boolean; systemSta
       }
 
       // 3. Faint Scientific Precision Coordinate Grid
-      const gridSize = 46;
+      const gridSize = drafting ? 64 : 46;
       ctx.lineWidth = 1;
       ctx.strokeStyle = error
         ? 'rgba(239, 68, 68, 0.025)' 
-        : 'rgba(239, 251, 255, 0.27)'; // Very faint cyan-slate grid
+        : drafting ? 'rgba(39, 80, 110, .045)' : 'rgba(239, 251, 255, 0.27)'; // Very faint cyan-slate grid
 
       ctx.beginPath();
       for (let x = 0; x < w; x += gridSize) {
@@ -73,7 +78,7 @@ export function Background({ active, systemState }: { active: boolean; systemSta
       const majorGrid = gridSize * 4;
       ctx.strokeStyle = error
         ? 'rgba(239, 68, 68, 0.06)' 
-        : 'rgba(246, 254, 255, 0.64)';
+        : drafting ? 'rgba(39, 80, 110, .16)' : 'rgba(246, 254, 255, 0.64)';
       ctx.lineWidth = 1;
 
       for (let x = majorGrid; x < w; x += majorGrid) {
@@ -101,7 +106,7 @@ export function Background({ active, systemState }: { active: boolean; systemSta
     window.addEventListener('resize', draw);
     draw();
     return () => window.removeEventListener('resize', draw);
-  }, [error]);
+  }, [error, drafting]);
 
   // Animate only the small light sprites. Compositor keyframes preserve the
   // original independent paths without painting a full-screen canvas per frame.
@@ -123,14 +128,14 @@ export function Background({ active, systemState }: { active: boolean; systemSta
 
   useEffect(() => {
     lights.current?.getAnimations({ subtree: true }).forEach(animation => {
-      if (active) animation.play();
+      if (active && !drafting) animation.play();
       else animation.pause();
     });
-  }, [active]);
+  }, [active, drafting]);
 
   return <>
     <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />
-    <div ref={lights} aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
+    <div ref={lights} hidden={drafting} aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
       {Array.from({ length: 8 }, (_, i) => (
         <span key={i} className="absolute left-0 top-0 h-0.5 w-0.5 rounded-full"
           style={{ background: error ? '#ff5b754d' : '#f6fefff2', boxShadow: error ? 'none' : '0 0 10px #1eafec80' }} />
