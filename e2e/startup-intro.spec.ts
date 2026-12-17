@@ -7,7 +7,7 @@ test('First Light hands off to Quark with two usable entry paths', async ({ page
   await expect(page.locator('#advis-intro')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'welcome');
   await expect(page.getByRole('heading', { name: /Welcome to ADVIS/ })).toBeVisible();
-  await expect(page.getByText('Your science guide')).toBeVisible();
+  await expect(page.locator('.qw-character').getByText('Your science guide', { exact: true })).toBeVisible();
   const workstation = page.getByRole('link', { name: /Science Workstation/ });
   const junior = page.getByRole('link', { name: /ADVIS Junior/ });
   await expect(workstation).toHaveAttribute('href', /\?marker=keep&mode=workstation#bookmark$/);
