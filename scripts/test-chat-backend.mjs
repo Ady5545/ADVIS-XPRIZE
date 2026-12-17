@@ -24,12 +24,12 @@ function createResponse() {
   };
 }
 
-async function post(message) {
+async function post(message, butlerContext) {
   const req = {
     method: "POST",
     headers: {},
     socket: { remoteAddress: "127.0.0.1" },
-    body: { message, mode: "normal", deviceId: "chat-backend-test" }
+    body: { message, mode: "normal", deviceId: "chat-backend-test", butlerContext }
   };
   const res = createResponse();
   await advisHandler(req, res);
@@ -71,7 +71,7 @@ try {
   const advancedQuestion = await post("Explain why water is bent.");
   assert.equal(advancedQuestion.statusCode, 200);
   assert.equal(advancedQuestion.body.status, "online");
-  assert.equal(advancedQuestion.body.molecularAction?.type, "EXPLAIN_GEOMETRY");
+  assert.equal(advancedQuestion.body.molecularAction, undefined);
   assert.match(advancedQuestion.body.reply, /104\.5°/);
 
   const engineQuestion = await post("What all can the V12 engine do?");
@@ -79,6 +79,35 @@ try {
   assert.equal(engineQuestion.body.responseSource, "local_knowledge");
   assert.equal(engineQuestion.body.spatialAction, undefined);
   assert.match(engineQuestion.body.reply, /kinematic cycle/);
+
+  const rpmQuestion = await post("What would happen if I set the engine to 3,000 RPM?");
+  assert.equal(rpmQuestion.body.spatialAction, undefined);
+  assert.match(rpmQuestion.body.reply, /50 revolutions per second/);
+
+  const capabilityFollowUp = await post("What can I do with this model?", {
+    activeSpatialObject: "v12_engine",
+    activeModelEvidence: { id: "v12_engine", name: "V12 Engine", capabilities: { inspect: true, explode: true, measure: false } }
+  });
+  assert.match(capabilityFollowUp.body.reply, /V12 Engine/);
+  assert.match(capabilityFollowUp.body.reply, /explode the assembly/);
+  assert.doesNotMatch(capabilityFollowUp.body.reply, /measure dimensions/);
+
+  const historyFollowUp = await post("What about its RPM?", {
+    recentConversation: [
+      { role: "user", content: "What can the V8 engine do?" },
+      { role: "assistant", content: "You can inspect the V8 and scrub its crank angle." }
+    ]
+  });
+  assert.match(historyFollowUp.body.reply, /crankshaft/);
+  assert.equal(historyFollowUp.body.spatialAction, undefined);
+
+  const unclear = await post("What can I do with this model?");
+  assert.match(unclear.body.reply, /Which model/);
+
+  const explicit = await post("Open the V12 engine");
+  assert.equal(explicit.body.spatialAction?.objectId, "v12_engine");
+  const polite = await post("Could you open the V8 engine?");
+  assert.equal(polite.body.spatialAction?.objectId, "v8_engine");
 
   const healthCheck = await health();
   assert.equal(healthCheck.statusCode, 200);

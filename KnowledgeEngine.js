@@ -214,6 +214,7 @@ function normalize(value) {
 function isKnowledgeQuestion(message) {
   const text = normalize(message);
   if (!text || text.length < 4) return false;
+  if (/^(?:can|could|would|will) you (?:please )?(?:explain|describe|define|tell me|teach me)\b/.test(text)) return true;
   if (/^(how do i|how can i|where am i|where is my|what is my|what are my|what should i|should i|can you|do you|are you|will you|write|draft|plan|design)\b/.test(text)) return false;
   if (/\b(what do you think|what is your opinion|can you build|can you make|write me|draft me|design me)\b/.test(text)) return false;
   return /^(what|why|how|explain|define|describe|tell me|difference|compare|give me|can you explain|who is|who was|when is|when was|when did|where is|where was|is|are|does|do)\b/.test(text);
@@ -241,6 +242,51 @@ function getLocalKnowledgeReply(message) {
     reply: entry.reply,
     source: "ADVIS local knowledge base"
   };
+}
+
+function getContextualKnowledgeReply(question, context, history) {
+  if (/\bv8\b/i.test(question) && /\bv12\b/i.test(question) && /\b(?:compare|difference|differ|versus|vs)\b/i.test(question)) {
+    return "A V8 has eight cylinders, typically four per bank. A V12 has twelve, typically six per bank. In an evenly firing four-stroke engine, the V8 fires every 90° of crank rotation and the V12 every 60°. Actual power, size, and balance depend on the engine design.";
+  }
+  const rpm = /\b(\d{1,3}(?:,\d{3})+|\d+)\s*rpm\b/i.exec(question);
+  if (rpm && /\b(?:mean|means|how fast|what if|what would happen if|convert)\b/i.test(question)) {
+    const rate = Number(rpm[1].replaceAll(",", ""));
+    if (Number.isSafeInteger(rate)) {
+      const perSecond = Number((rate / 60).toFixed(2));
+      return `${rate.toLocaleString("en-US")} RPM is ${perSecond} revolutions per second${rate % 60 ? " (rounded)" : ""}. In an engine, RPM describes crankshaft speed. The effect on torque, power, or durability depends on the engine and its operating conditions.`;
+    }
+  }
+  const model = context?.activeModelEvidence;
+  if (/^(?:what can (?:i|we) do with|what does) (?:it|this|that)(?: model)?(?: support)?[?.!]*$/i.test(question)) {
+    if (Array.isArray(context?.activeSpatialObject) && context.activeSpatialObject.length > 1) {
+      return "Which of the open models do you mean? Give me its name so I can describe its controls.";
+    }
+    if (model?.name) {
+      const labels = {
+        inspect: "inspect the model", componentHierarchy: "browse its parts", hideShow: "hide and show parts",
+        isolate: "isolate components", explode: "explode the assembly", transparency: "use transparency",
+        blueprint: "use blueprint view", sectionPlane: "use a section plane", measure: "measure dimensions",
+        kinematics: "inspect its motion", guidedLessons: "open guided lessons", parameterEditing: "edit parameters",
+        validatedSimulation: "run a validated simulation", saveProject: "save a project",
+        exportGlb: "export GLB", exportStep: "export STEP"
+      };
+      const available = Object.entries(labels).filter(([key]) => model.capabilities?.[key] === true).map(([, label]) => label);
+      return available.length
+        ? `For ${model.name}, you can ${new Intl.ListFormat("en").format(available)}.`
+        : `I don’t have confirmed controls for ${model.name} in this view.`;
+    }
+    const recentQuestion = history?.filter(turn => turn.role === "user").at(-1)?.content || "";
+    const engines = [...new Set(recentQuestion.match(/\bv(?:8|12)\b/gi)?.map(name => name.toLowerCase()))];
+    if (engines.length === 1) return getLocalKnowledgeReply(`What can the ${engines[0]} engine do?`)?.reply;
+    return "Which model do you mean? Give me its name or select it in the workspace.";
+  }
+  if (/^what about (?:its|the) rpm[?.!]*$/i.test(question)) {
+    const recentQuestion = history?.filter(turn => turn.role === "user").at(-1)?.content || "";
+    if (model?.capabilities?.kinematics === true || /\bv(?:8|12)\b/i.test(recentQuestion)) {
+      return "RPM means revolutions per minute of the crankshaft. Raising RPM speeds up the model’s cycle playback. RPM alone does not determine torque or power.";
+    }
+  }
+  return null;
 }
 
 function shouldSearchWeb(message) {
@@ -372,6 +418,7 @@ module.exports = {
   LOCAL_KNOWLEDGE,
   isKnowledgeQuestion,
   getLocalKnowledgeReply,
+  getContextualKnowledgeReply,
   shouldSearchWeb,
   parseBingRss,
   searchWeb,
