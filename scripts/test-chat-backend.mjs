@@ -24,12 +24,12 @@ function createResponse() {
   };
 }
 
-async function post(message, butlerContext) {
+async function post(message, butlerContext, deviceId = "chat-backend-test") {
   const req = {
     method: "POST",
     headers: {},
     socket: { remoteAddress: "127.0.0.1" },
-    body: { message, mode: "normal", deviceId: "chat-backend-test", butlerContext }
+    body: { message, mode: "normal", deviceId, butlerContext }
   };
   const res = createResponse();
   await advisHandler(req, res);
@@ -101,6 +101,15 @@ try {
   assert.match(historyFollowUp.body.reply, /crankshaft/);
   assert.equal(historyFollowUp.body.spatialAction, undefined);
 
+  const isolatedHistoryFollowUp = await post("What about its RPM?", {
+    recentConversation: [
+      { role: "user", content: "What can the V8 engine do?" },
+      { role: "assistant", content: "You can inspect the V8 and scrub its crank angle." }
+    ]
+  }, "isolated-follow-up-test");
+  assert.match(isolatedHistoryFollowUp.body.reply, /crankshaft/);
+  assert.equal(isolatedHistoryFollowUp.body.spatialAction, undefined);
+
   const unclear = await post("What can I do with this model?");
   assert.match(unclear.body.reply, /Which model/);
 
@@ -108,6 +117,12 @@ try {
   assert.equal(explicit.body.spatialAction?.objectId, "v12_engine");
   const polite = await post("Could you open the V8 engine?");
   assert.equal(polite.body.spatialAction?.objectId, "v8_engine");
+  const politeWithCourtesy = await post("Could you open the V8 engine, please?");
+  assert.equal(politeWithCourtesy.body.spatialAction?.objectId, "v8_engine");
+
+  const politeExplanation = await post("Could you explain what would happen if I set it to 3,000 RPM?");
+  assert.equal(politeExplanation.body.spatialAction, undefined);
+  assert.match(politeExplanation.body.reply, /50 revolutions per second/);
 
   const healthCheck = await health();
   assert.equal(healthCheck.statusCode, 200);
