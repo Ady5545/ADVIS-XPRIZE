@@ -2308,7 +2308,7 @@ function AppContent() {
         }}
       />
       
-      {!isEngineeringMode && <Background active={animateWorkspace && !focusMotion} systemState={systemState} />}
+      {!isEngineeringMode && <Background dashboard={dashboardVisible} active={animateWorkspace && !focusMotion} systemState={systemState} />}
       
       
       {/* Learn Engine Layer */}
