@@ -12,6 +12,10 @@ Follow the live input path in `src/` in this order.
 
 ### Dashboard rendering
 
+Planet focus uses a reversible 800 ms clock in `OrbitScene.tsx`. The filaments in `CoreTransfer.tsx` reach the planet before `focusProgress` brings its family forward. WebGL models and native buttons share the eased positions.
+
+Opening a moon captures its detailed landmark once with the existing renderer (`moonPortrait.ts`). `WorkspaceTransition.tsx` keeps the portrait across dashboard unmount and uses `WorkspaceMotif.tsx` for the three diagram layers. Navigation starts immediately. The overlay ignores pointer events and is hidden from assistive technology. Returning measures the restored button again. Reduced motion and WebGL fallback bypass both transfers. Run `npx playwright test e2e/workspace-transition.spec.ts e2e/home-moons.spec.ts --workers=1` for launch and return coverage.
+
 The Sculta build embeds a single-mesh overview in the second scene of each moon GLB. Rebuild these with `node assets/sculta/build-worlds.mjs --moons` using the regular Sculta build dependencies. The default scene retains the detailed animated landmarks.
 
 The workstation overview shows all four planets and their fourteen tool moons. A planet opens its family. A moon opens the tool directly and receives focus again on return. Keep the accessible tool names available even when the visual captions are hidden. On compact screens and under reduced motion the orbital positions are stationary. Use `npx playwright test e2e/home-moons.spec.ts --workers=1` to check hit targets, direct opening, return focus and orbit pause/resume. Also check `e2e/launchpad-layout.spec.ts` for the expanded families, Escape and idle rendering.

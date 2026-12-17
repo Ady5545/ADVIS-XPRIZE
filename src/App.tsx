@@ -13,6 +13,7 @@ import { InputArea } from './InputArea';
 import { directStarts, menuItems, orbs, type OrbId } from './navigation';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { OrbitDashboard, OrbitPath, useOrbitDashboard } from './orbit/OrbitDashboard';
+import { useWorkspaceTransition, WorkspaceTransition } from './orbit/WorkspaceTransition';
 import { CoreFrame, OrbitScene } from './orbit/OrbitScene';
 import WebGL from 'three/examples/jsm/capabilities/WebGL.js';
 import { Background } from './Background';
@@ -1252,6 +1253,7 @@ function AppContent() {
     && !showLessonRunner && !showInnovationLab && !isEngineeringMode;
   const shouldReduceMotion = useReducedMotion();
   const dashboard = useOrbitDashboard(focusedOrb, !!shouldReduceMotion || !webgl, handTracking.state === 'TRACKING');
+  const transition = useWorkspaceTransition(dashboard, currentView, dashboardVisible);
   const startFromDashboard = (id: string) => {
     const item = directStarts.find(start => start.id === id);
     if (!item) return false;
@@ -2371,6 +2373,7 @@ function AppContent() {
             <CoreFrame dashboard={dashboardVisible ? dashboard : null}>
               <HologramCore
                 planet={dashboardVisible}
+                transfer={dashboardVisible && !dashboard.reduced ? dashboard.motion : undefined}
                 still={dashboardVisible && !!shouldReduceMotion}
                 systemState={systemState}
                 audioLevel={audioLevel}
@@ -2462,7 +2465,7 @@ function AppContent() {
           <WorkspaceHeader focused={focusedOrb} cvEnabled={cvEnabled}
             onDashboard={() => setFocusedOrb(null)} onOpenView={setCurrentView}
             onQuickStart={startFromDashboard} onMenuChange={dashboard.setMenu} />
-          <OrbitDashboard dashboard={dashboard} onFocus={setFocusedOrb} onOpen={setCurrentView} />
+          <OrbitDashboard dashboard={dashboard} onFocus={setFocusedOrb} onOpen={id => { transition.depart(id); setCurrentView(id); }} />
         </>
       )}
 
@@ -2658,6 +2661,7 @@ function AppContent() {
       />
     )}
 
+    {transition.passage && <WorkspaceTransition key={transition.passage.id + transition.passage.returning} passage={transition.passage} />}
     <HolographicCursor handTracking={handTracking} isSpatial={isSpatial} />
     <SpeechCaptionOverlay text={speechCaption} isSpeaking={systemState === 'SPEAKING'} isSpatial={isSpatial} />
     {chemistryNotice && (

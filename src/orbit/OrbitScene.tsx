@@ -3,7 +3,9 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Hud, PerspectiveCamera } from '@react-three/drei'
 import * as THREE from 'three'
 import { orbs } from '../navigation'
-import { type Pose } from './layout'
+import { CoreTransfer } from './CoreTransfer'
+import { moonPortrait } from './moonPortrait'
+import { focusProgress, type Pose } from './layout'
 import { placeDashboard, type Dashboard } from './OrbitDashboard'
 import { disposeOrb, loadOrb } from './orbModel'
 
@@ -11,6 +13,7 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
   const { motion, targets, layout, focused, reduced, menu, paused, tracking } = dashboard
   const [models] = useState(() => new Map<string, THREE.Group>())
   const invalidate = useThree(state => state.invalidate)
+  const gl = useThree(state => state.gl)
   const layer = useRef<THREE.Group>(null)
   const pending = useRef(new Set<string>())
   const lastPose = useRef({ angle: NaN, zoom: NaN, layout, targets, count: 0 })
@@ -20,8 +23,9 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
 
   useEffect(() => {
     motion.wake = () => invalidate()
-    return () => { motion.wake = undefined }
-  }, [motion, invalidate])
+    motion.portrait = id => moonPortrait(gl, models.get(id))
+    return () => { motion.wake = undefined; motion.portrait = undefined }
+  }, [motion, invalidate, models, gl])
 
   useEffect(() => {
     const parent = layer.current!
@@ -56,14 +60,14 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
   useFrame((_, delta) => {
     const still = layout.compact || reduced
     const step = Math.min(delta,.05)
-    const home = !focused && !motion.zoom
+    const home = !focused && !motion.zoom && !motion.landing
     if (still) motion.angle = 0
     else if (home && !motion.hover && !motion.keyboard && !tracking && !paused && !menu && !document.hidden) {
       motion.angle += step * Math.PI / 90
     }
     if (focused) motion.selected = focused
     motion.zoom = reduced ? Number(!!focused)
-      : THREE.MathUtils.clamp(motion.zoom + (focused ? 1 : -1)*step/.62,0,1)
+      : THREE.MathUtils.clamp(motion.zoom + (focused ? 1 : -1)*Math.min(delta,.12)/.80,0,1)
 
     // Hover and focus levels. Only the home view reacts; a settled focused view stays still.
     const live = !focused && !menu
@@ -131,7 +135,7 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
     last.layout = layout
     last.targets = targets
     last.count = models.size
-    const zoom = THREE.MathUtils.smootherstep(motion.zoom,0,1)
+    const zoom = focusProgress(motion.zoom)
     placeDashboard(dashboard, motion.angle, zoom, poses.current)
     for (const target of targets) {
       const button = motion.buttons.get(target.id)
@@ -161,15 +165,17 @@ export function OrbitScene({ dashboard }: { dashboard: Dashboard }) {
     <directionalLight position={[-4, 7, 5]} color="#fff0d9" intensity={3.15} />
     <directionalLight position={[3, 2, -4]} color="#88dfff" intensity={2.2} />
     <Bodies dashboard={dashboard}/>
+    <CoreTransfer dashboard={dashboard}/>
   </Hud>
 }
 
 export function CoreFrame({ dashboard, children }: { dashboard: Dashboard | null; children: React.ReactNode }) {
   const core = useRef<THREE.Group>(null)
-  useFrame(({size},dt) => {
+  useFrame(({size}) => {
     if (!core.current) return
-    const target = !dashboard ? 1 : dashboard.focused ? 0 : dashboard.layout.coreRadius / (size.height*.185)
-    const scale = !dashboard || dashboard.reduced ? target : THREE.MathUtils.damp(core.current.scale.x,target,10,dt)
+    const raw = dashboard?.reduced ? Number(!!dashboard.focused) : dashboard?.motion.zoom ?? 0
+    const remaining = 1 - THREE.MathUtils.smootherstep(raw,.12,.52)
+    const scale = dashboard ? remaining * (1 + .055*Math.sin(Math.PI*Math.min(1,raw/.24))) * dashboard.layout.coreRadius / (size.height*.185) : 1
     core.current.visible = scale > .01
     core.current.scale.setScalar(Math.max(.001,scale))
     core.current.position.y = dashboard ? (size.height/2-dashboard.layout.centerY)*12.426/size.height : 0
