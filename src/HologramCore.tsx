@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { planetFragment, planetVertex, ringFragment, ringVertex } from './orbit/corePlanet';
+import { planetFragment, planetVertex } from './orbit/corePlanet';
 import * as THREE from 'three';
 import type { SystemState } from './App';
 import { useGestureEngine } from './GestureContext';
@@ -51,6 +51,7 @@ export function HologramCore({
   const network = useMemo(createSignalNetwork, []);
   const uniforms = useMemo(() => ({
     globe: { value: 0 },
+    aperture: { value: 0 },
     breath: { value: 0 }, cycle: { value: 0 },
     phase: { value: 0 }, energy: { value: 0 }, voice: { value: 0 },
     opacity: { value: 1 }, errorMix: { value: 0 }, pointScale: { value: 1 },
@@ -61,7 +62,6 @@ export function HologramCore({
     const layer = { uniforms, transparent: true, depthWrite: false, toneMapped: false };
     const threads = { ...layer, vertexShader: signalVertex, fragmentShader: signalFragment, blending: THREE.AdditiveBlending };
     return {
-      ring: new THREE.ShaderMaterial({ ...layer, vertexShader: ringVertex, fragmentShader: ringFragment, side: THREE.DoubleSide, forceSinglePass: true }),
       planet: new THREE.ShaderMaterial({ ...layer, vertexShader: planetVertex, fragmentShader: planetFragment }),
       heart: new THREE.ShaderMaterial({ ...layer, vertexShader: heartVertex, fragmentShader: heartFragment }),
       links: new THREE.ShaderMaterial(threads),
@@ -76,7 +76,7 @@ export function HologramCore({
   }, [network, materials]);
 
   useFrame((state, delta) => {
-    const time = state.clock.getElapsedTime();
+    const time = still ? 0 : state.clock.getElapsedTime();
 
     if (previousStateRef.current !== systemState) {
       previousStateRef.current = systemState;
@@ -131,7 +131,7 @@ export function HologramCore({
     const breath = still ? 0 : -Math.cos(Math.PI*half);
     uniforms.breath.value = breath;
     uniforms.cycle.value = still ? 0 : rhythm.cycle;
-    const amplitude = planet ? .018 : state.size.width < 720 ? .085 : .125;
+    const amplitude = planet ? .008 : state.size.width < 720 ? .085 : .125;
     const expansion = 1 + breath*amplitude*(.88 + .2*theatre.breathing);
     const authoredCore = (still ? 1 : THREE.MathUtils.lerp(1, theatre.coreScale, .25))
       * (1 + curBass*.16 + voice*.055);
@@ -152,25 +152,28 @@ export function HologramCore({
     if (!body.visible) return;
     const speed = rhythm.speed * theatre.ringSpeed;
     uniforms.globe.value = planet ? 1 : 0;
+    const processing = systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING';
+    const aperture = systemState === 'LISTENING' ? .092 : processing ? -.095 : 0;
+    uniforms.aperture.value = still ? aperture : THREE.MathUtils.damp(uniforms.aperture.value, aperture, 5, dt);
     if (lattice.current) {
       if (planet) {
         lattice.current.rotation.y += dt * (.095 + speed*.13);
         lattice.current.rotation.x += dt * (.042 + curTreble*.09);
-        lattice.current.scale.setScalar(1.02 + .04*breath + .05*voice);
+        lattice.current.scale.setScalar(.78 + .024*breath + .045*voice);
       } else {
         lattice.current.rotation.set(0, 0, 0);
         lattice.current.scale.setScalar(1);
       }
     }
     body.rotation.y += dt * (planet ? .034 : .14 + speed*.24);
-    if (planet) body.rotation.set(.29, body.rotation.y, .32, 'ZXY');
+    if (planet) body.rotation.set(.015, body.rotation.y, .38, 'ZXY');
     else {
       if (body.rotation.order !== 'XYZ') body.rotation.set(0, body.rotation.y, 0, 'XYZ');
       body.rotation.x += dt * (.074 + curTreble*.17);
     }
     body.scale.setScalar(1.67 * authoredCore * collapse);
     uniforms.phase.value += dt * (.9 + speed*1.18);
-    uniforms.voice.value = THREE.MathUtils.damp(uniforms.voice.value, voice, 9, delta);
+    uniforms.voice.value = still ? 0 : THREE.MathUtils.damp(uniforms.voice.value, voice, 9, delta);
     uniforms.energy.value = activity + eventPulseRef.current*.4 + theatre.particleEnergy*.15;
     uniforms.opacity.value = Math.min(1, hologramIntensity) * opacityFactor;
     uniforms.errorMix.value = THREE.MathUtils.damp(uniforms.errorMix.value, systemState === 'ERROR' ? 1 : 0, 4, delta);
@@ -181,14 +184,9 @@ export function HologramCore({
     <group ref={groupRef}>
       <group ref={signal}>
         {planet && (
-          <>
-            <mesh material={materials.planet} renderOrder={0}>
-              <sphereGeometry args={[.95, 96, 64]} />
-            </mesh>
-            <mesh material={materials.ring} rotation-x={Math.PI / 2} renderOrder={1}>
-              <ringGeometry args={[1.075, 1.33, 144]} />
-            </mesh>
-          </>
+          <mesh material={materials.planet} renderOrder={4}>
+            <sphereGeometry args={[.95, 96, 64]} />
+          </mesh>
         )}
         <mesh material={materials.heart} renderOrder={1}>
           <planeGeometry args={[2.6, 2.6]} />
