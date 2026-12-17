@@ -9,6 +9,7 @@ import { createSignalNetwork, heartFragment, heartVertex, signalFragment, signal
 
 interface HologramProps {
   planet?: boolean;
+  transfer?: { zoom: number };
   systemState: SystemState;
   audioLevel: number;
   bass?: number;
@@ -23,6 +24,7 @@ interface HologramProps {
 
 export function HologramCore({
   planet = false,
+  transfer,
   systemState,
   audioLevel,
   bass = 0,
@@ -174,7 +176,8 @@ export function HologramCore({
     body.scale.setScalar(1.67 * authoredCore * collapse);
     uniforms.phase.value += dt * (.9 + speed*1.18);
     uniforms.voice.value = still ? 0 : THREE.MathUtils.damp(uniforms.voice.value, voice, 9, delta);
-    uniforms.energy.value = activity + eventPulseRef.current*.4 + theatre.particleEnergy*.15;
+    const flash = transfer ? Math.sin(Math.PI * Math.min(1, transfer.zoom / .36)) : 0;
+    uniforms.energy.value = activity + .92*flash + eventPulseRef.current*.4 + theatre.particleEnergy*.15;
     uniforms.opacity.value = Math.min(1, hologramIntensity) * opacityFactor;
     uniforms.errorMix.value = THREE.MathUtils.damp(uniforms.errorMix.value, systemState === 'ERROR' ? 1 : 0, 4, delta);
     uniforms.pointScale.value = Math.min(1.4, state.size.height/780, state.size.width/750);

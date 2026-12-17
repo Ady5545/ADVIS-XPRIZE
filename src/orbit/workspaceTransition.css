@@ -1,0 +1,94 @@
+.workspace-flight {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  pointer-events: none;
+  overflow: hidden;
+  color: #105e91;
+}
+.workspace-flight[data-family="learn"] { color: #12634f; }
+.workspace-flight[data-family="create"] { color: #904323; }
+.workspace-flight[data-family="technology"] { color: #544989; }
+.workspace-flight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 42%, #f4fbff 8%, #e2f0f9e6 42%, #d6ecf699);
+  animation-name: flight-wash;
+}
+.flight-path {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: var(--diameter);
+  height: var(--diameter);
+  translate: -50% -50%;
+  animation-name: flight-travel;
+}
+.flight-landmark, .flight-path svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.flight-landmark { width: 135%; aspect-ratio: 1; }
+.flight-landmark canvas { width: 100%; transform: scaleY(-1); }
+.flight-landmark:empty {
+  width: 72%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 33% 27%, white, currentColor 58%, #082c48);
+}
+.flight-path svg { width: 460%; overflow: visible; }
+.flight-path svg > g > g { animation-name: flight-inner; }
+.flight-path svg > g > g:nth-child(2) { animation-name: flight-middle; }
+.flight-path svg > g > g:nth-child(3) { animation-name: flight-outer; }
+.workspace-flight::before, .flight-path, .flight-path svg > g > g {
+  animation-duration: var(--duration);
+  animation-delay: var(--delay);
+  animation-direction: var(--direction);
+  animation-timing-function: cubic-bezier(.22,.72,.27,1);
+  animation-fill-mode: both;
+  transform-origin: center;
+}
+.workspace-flight[data-direction="return"] {
+  animation: flight-landing var(--duration) ease-out var(--delay) both;
+}
+@keyframes flight-landing {
+  0%, 54% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes flight-travel {
+  0% { transform: translate(var(--travel-x),var(--travel-y)) scale(var(--origin-scale)); opacity: 1; }
+  55% { transform: none; opacity: 1; }
+  90%, 100% { transform: scale(1.45); opacity: 0; }
+}
+@keyframes flight-wash {
+  0% { opacity: .82; }
+  24%, 48% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes flight-inner {
+  0%, 15% { transform: scale(.42); opacity: 0; }
+  44%, 100% { transform: none; opacity: .92; }
+}
+@keyframes flight-middle {
+  0%, 25% { transform: scale(.48); opacity: 0; }
+  55%, 100% { transform: none; opacity: .82; }
+}
+@keyframes flight-outer {
+  0%, 35% { transform: scale(.55); opacity: 0; }
+  63%, 100% { transform: none; opacity: .68; }
+}
+/* Reveal the actual sheet from the same point as the landmark. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.workspace-flight[data-direction="open"]) [data-advis-module-dialog] {
+    animation: unfold-sheet 560ms cubic-bezier(.22,.72,.27,1) both;
+  }
+}
+@keyframes unfold-sheet {
+  0%, 20% { clip-path: inset(38% 46% 46% round 48px); }
+  100% { clip-path: inset(0 round 16px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-flight { display: none; }
+}

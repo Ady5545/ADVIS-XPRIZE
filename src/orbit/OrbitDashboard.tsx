@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Atom, BookOpen, Box, Cpu, Pause, Play } from 'lucide-react'
 import { menuItems, orbs, type OrbId } from '../navigation'
-import { moonRadius, orbitLayout, orbitPoses, trackOf, type Pose, type Target } from './layout'
+import { focusProgress, moonRadius, orbitLayout, orbitPoses, trackOf, type Pose, type Target } from './layout'
 import './orbit.css'
 
 const icons = { explore: Atom, learn: BookOpen, create: Box, technology: Cpu }
@@ -41,6 +41,8 @@ export function useOrbitDashboard(focused: OrbId | null, reduced: boolean, track
     hover: '', keyboard: false, returnTo: '', wake: undefined as (() => void) | undefined,
     // Live home-moon state: drift clock, family expansion, hover level, hover grace.
     time: byOrb(0), open: byOrb(0), grace: byOrb(0), hot: {} as Record<string, number>,
+    landing: false,
+    portrait: undefined as ((id: string) => HTMLCanvasElement | undefined) | undefined,
     tracks: new Map<OrbId, HTMLDivElement>(),
   }).current
   useEffect(() => {
@@ -124,7 +126,7 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
   useLayoutEffect(() => {
     // Provides a complete stationary layout before WebGL starts, or if it fails.
     // Start transitions at the current pose, without a frame at the end pose.
-    placeDashboard(dashboard, layout.compact ? 0 : motion.angle, reduced ? Number(!!focused) : motion.zoom)
+    placeDashboard(dashboard, layout.compact ? 0 : motion.angle, reduced ? Number(!!focused) : focusProgress(motion.zoom))
     if (motion.returnTo) {
       motion.buttons.get(motion.returnTo)?.focus({ preventScroll: true })
       motion.returnTo = ''
