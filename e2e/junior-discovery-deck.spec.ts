@@ -78,6 +78,11 @@ test('Young Quark guides a child through a world and gives a clue without gradin
   await expect(ask).toBeFocused();
   await page.getByRole('button',{name:/Which has more/}).click();
   await ask.click();
+  await dialog.getByText('Talk to Quark', {exact:true}).click();
+  await dialog.getByRole('textbox', {name:'Ask about this activity'}).fill('Can I have a clue?');
+  await dialog.getByRole('button', {name:'Ask', exact:true}).click();
+  await expect(dialog.getByRole('status')).not.toBeEmpty();
+  await expect(page.locator('.jr-correct')).toHaveCount(0);
   await dialog.getByText('Show me a hint').click();
   await expect(page.locator('.jr-bench-guide [data-mood=hint]')).toBeVisible();
   await expect(page.locator('.jr-correct')).toHaveCount(0);

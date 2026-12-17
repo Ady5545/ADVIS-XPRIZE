@@ -22,3 +22,8 @@
   font-size:.78rem; font-weight:800; line-height:1.25;
   color:#51368e; border-bottom:2px solid #c7b5ee;
 }
+.jr-quark-talk { margin-block:12px; padding:12px; border:1px solid #e1d9ef; border-radius:16px; text-align:start }
+.jr-quark-talk summary { cursor:pointer; font-weight:800; color:#51368e }
+.jr-quark-talk label { display:grid; gap:4px; margin-top:12px }
+.jr-quark-talk input { width:100%; font:inherit; min-height:44px; padding:8px; border:1px solid #9782b4; border-radius:8px }
+.jr-quark-talk [role=status]:not(:empty) { margin-top:12px }
