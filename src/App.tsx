@@ -2371,7 +2371,7 @@ function AppContent() {
             <CoreFrame dashboard={dashboardVisible ? dashboard : null}>
               <HologramCore
                 planet={dashboardVisible}
-                still={stillDashboard}
+                still={dashboardVisible && !!shouldReduceMotion}
                 systemState={systemState}
                 audioLevel={audioLevel}
                 bass={bass}
