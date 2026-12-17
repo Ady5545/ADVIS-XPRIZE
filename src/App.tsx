@@ -12,6 +12,9 @@ import { getCanonicalMoleculeName } from './scientific/ScientificCatalog';
 import * as THREE from 'three';
 import { HologramCore } from './HologramCore';
 import { WorkstationQuark } from './companion/WorkstationQuark';
+import { QuarkSurface, findQuarkDestination } from './companion/QuarkSurface';
+import { QuarkSuggestions } from './companion/QuarkSuggestions';
+import { resolveNavigationIntent, type NavigationMatch } from './companion/navigationIntent';
 import { InputArea } from './InputArea';
 import { Sidebar, menuItems } from './Sidebar';
 import { Background } from './Background';
@@ -381,7 +384,7 @@ function AppContent() {
   const [systemState, setSystemState] = useState<SystemState>('ONLINE');
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredChatHistory());
   const {
-    caption: speechCaption, showTextCaption: setSpeechCaption, speak, playRecording,
+    caption: speechCaption, showTextCaption: setSpeechCaption, playRecording,
     stop: cancelSpeech, isSpeaking, isSpeechPending, isMuted, captionsOnly, toggleMuted, toggleCaptionsOnly,
   } = useResponseCaption();
   const [voiceDraft, setVoiceDraft] = useState<string | null>(null);
@@ -941,34 +944,16 @@ function AppContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: "clear chat", mode: "normal", deviceId: safeGetStorage('advis_device_id') })
       });
-      playAnswer("Workspace reset. Active session cleared.");
+      showAnswerCaption("Workspace reset. Active session cleared.");
     } catch (e: any) {
       console.warn("clean slate warn:", e.message);
     }
   };
 
-  const playAnswer = (reply: string) => {
+  const showAnswerCaption = (reply: string) => {
     const text = reply.replace(/[*_~`#]/g, '').trim();
     if (!text) return;
-    if (!soundEnabled || typeof SpeechSynthesisUtterance === 'undefined') {
-      setSpeechCaption(text);
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(text);
-    const englishLocale = navigator.languages?.find(locale => /^en(?:-|$)/i.test(locale)) || 'en-US';
-    const englishVoices = (window.speechSynthesis?.getVoices() ?? []).filter(
-      voice => /^en(?:-|$)/i.test(voice.lang),
-    );
-    const matchingLocale = (voice: SpeechSynthesisVoice) => voice.lang.toLowerCase() === englishLocale.toLowerCase();
-    const voice = englishVoices.find(option => option.localService && matchingLocale(option))
-      ?? englishVoices.find(option => option.localService && option.default)
-      ?? englishVoices.find(option => option.localService)
-      ?? englishVoices.find(matchingLocale);
-    if (voice) utterance.voice = voice;
-    utterance.rate = speechRate;
-    utterance.pitch = 1.07;
-    utterance.lang = voice?.lang ?? englishLocale;
-    speak(utterance);
+    setSpeechCaption(text);
   };
 
   const sessionActiveRef = useRef(false);
@@ -990,38 +975,11 @@ function AppContent() {
         setIsPresentationMode(false);
         setPresentationStep(0);
         
-        playAnswer("Spatial environment reset initiated.");
+        showAnswerCaption("Spatial environment reset initiated.");
       }
       lastProcessedGestureRef.current = currentGesture;
     }
-  }, [handTracking.gesture, systemState, soundEnabled, speechRate]);
-
-  useEffect(() => {
-    // Prime speech synthesis voices in Chrome
-    if (window.speechSynthesis) {
-      window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => {
-        window.speechSynthesis.getVoices();
-      };
-      
-      // Unlock speech synthesis on first user interaction (fixes Chrome blocking async speech)
-      const unlockSpeech = () => {
-        const u = new SpeechSynthesisUtterance('');
-        u.volume = 0;
-        window.speechSynthesis.speak(u);
-        window.removeEventListener('click', unlockSpeech);
-        window.removeEventListener('touchstart', unlockSpeech);
-        window.removeEventListener('keydown', unlockSpeech);
-      };
-      window.addEventListener('click', unlockSpeech);
-      window.addEventListener('touchstart', unlockSpeech);
-      window.addEventListener('keydown', unlockSpeech);
-    }
-  }, []);
-
-
-
-
+  }, [handTracking.gesture, systemState]);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -1160,9 +1118,173 @@ function AppContent() {
 
 
 
+  const [navigationChoices, setNavigationChoices] = useState<NavigationMatch[]>([]);
+  const [navigationReceipt, setNavigationReceipt] = useState<{ view?: string; closedView?: string; model?: string; text: string } | null>(null);
+  const [lessonSuggestion, setLessonSuggestion] = useState<string | null>(null);
+  const navigationHistory = useRef<{ view: string; model: string | string[] | null }[]>([]);
+  const previousDestination = useRef({ view: currentView, model: currentSpatialObject });
+  const restoringDestination = useRef(false);
+  const sameModel = (left: string | string[] | null, right: string | string[] | null) => left === right
+    || (Array.isArray(left) && Array.isArray(right) && left.length === right.length && left.every((id, index) => id === right[index]));
+
+  React.useLayoutEffect(() => {
+    const previous = previousDestination.current;
+    if (previous.view === currentView && sameModel(previous.model, currentSpatialObject)) return;
+    if (restoringDestination.current) restoringDestination.current = false;
+    else navigationHistory.current = [...navigationHistory.current.slice(-19), previous];
+    previousDestination.current = { view: currentView, model: currentSpatialObject };
+  }, [currentView, currentSpatialObject]);
+
+  useEffect(() => {
+    if (!navigationReceipt) return;
+    const { view, closedView, model, text } = navigationReceipt;
+    let settled = false;
+    const report = (content: string) => {
+      if (settled) return;
+      settled = true;
+      setMessages(previous => [...previous, { role: 'assistant', content, timestamp: Date.now() }]);
+      setNavigationReceipt(current => current === navigationReceipt ? null : current);
+    };
+    const confirm = () => {
+      if (model && currentSpatialObject !== model) return;
+      if (view && (currentView !== view || !findQuarkDestination(view))) return;
+      if (closedView && findQuarkDestination(closedView)) return;
+      report(text);
+    };
+    confirm();
+    if (settled) return;
+    const observer = new MutationObserver(confirm);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'data-advis-module-surface'] });
+    const timeout = window.setTimeout(() => report('I couldn’t confirm that navigation finished.'), 8000);
+    return () => { observer.disconnect(); window.clearTimeout(timeout); };
+  }, [currentSpatialObject, currentView, navigationReceipt]);
+
+  function closeLesson() {
+    setShowLessonRunner(false);
+    setRequestedLessonId(null);
+    setInspectingLessonModel(false);
+    setLessonSuggestion(null);
+  }
+
+  function resetQuarkLayers() {
+    setShowInnovationLab(false);
+    setShowModelEditor(false);
+    closeLesson();
+    closeMolecularWorkspace();
+    setActiveLearningSession(null);
+    setSelectedComponentId(null);
+    changeSpatialMode('INSPECTION');
+  }
+
+  function openQuarkDestination(match: NavigationMatch) {
+    setNavigationChoices([]);
+    if (match.id === 'home' && match.kind === 'view') {
+      navigateQuark('home');
+    } else if (match.kind === 'model') {
+      resetQuarkLayers();
+      setCurrentView('home');
+      handleOpenLessonModel(match.id);
+      setNavigationReceipt({ model: match.id, text: `Selected ${match.label} for inspection.` });
+    } else if (match.kind === 'molecule') {
+      resetQuarkLayers();
+      setCurrentView('home');
+      void openChemistryStructure(match.label).then(result => {
+        if (result.mode === 'CANCELLED') return;
+        const surface = result.mode === 'GUIDED' ? 'guided visualization' : 'molecular workspace';
+        setNavigationReceipt({ text: result.opened
+          ? `${match.label} is open in the ${surface}.`
+          : `I couldn’t open ${match.label}. ${result.message ?? ''}`.trim() });
+      });
+    } else {
+      setShowInnovationLab(false);
+      setShowModelEditor(false);
+      closeLesson();
+      setActiveLearningSession(null);
+      if (chemistryNotice?.status === 'RESOLVING') dismissChemistryNotice();
+      setCurrentView(match.id);
+      setNavigationReceipt({ view: match.id, text: `${match.label} is open.` });
+    }
+  }
+
+  function closeQuarkTool() {
+    if (currentView === 'home') return;
+    restoringDestination.current = true;
+    setCurrentView('home');
+  }
+
+  function navigateQuark(command: 'back' | 'close' | 'home') {
+    setNavigationChoices([]);
+    if (command === 'home') {
+      resetQuarkLayers();
+      setCurrentSpatialObject(null);
+      setCurrentView('home');
+      setNavigationReceipt({ view: 'home', text: 'Workstation home is open.' });
+      return;
+    }
+    if (showModelEditor) {
+      setShowModelEditor(false);
+      setNavigationReceipt({ text: 'Model editor closed.' });
+    } else if (showInnovationLab) {
+      setShowInnovationLab(false);
+      setNavigationReceipt({ text: 'Innovation workshop closed.' });
+    } else if (currentView === 'home' && inspectingLessonModel && command === 'back') {
+      setInspectingLessonModel(false);
+      setNavigationReceipt({ text: 'Back to the lesson.' });
+    } else if (currentView === 'home' && showLessonRunner) {
+      closeLesson();
+      setNavigationReceipt({ text: 'Lesson closed.' });
+    } else if (currentView === 'home' && activeLearningSession) {
+      setActiveLearningSession(null);
+      setNavigationReceipt({ text: 'Lesson closed.' });
+    } else if (currentView === 'home' && (sessionMolecule.isSessionActive || chemistryNotice)) {
+      closeMolecularWorkspace();
+      setNavigationReceipt({ text: 'Molecular workspace closed.' });
+    } else {
+      let previous = command === 'back' ? navigationHistory.current.pop() : undefined;
+      while (previous?.view === currentView && sameModel(previous.model, currentSpatialObject)) {
+        previous = navigationHistory.current.pop();
+      }
+      if (previous) {
+        restoringDestination.current = true;
+        setCurrentView(previous.view);
+        setCurrentSpatialObject(previous.model);
+        changeSpatialMode('INSPECTION');
+        setNavigationReceipt({
+          view: previous.model && previous.view === 'home' ? undefined : previous.view,
+          text: previous.model && previous.view === 'home' ? 'Back to the previous model.' : 'Back to the previous destination.',
+        });
+      } else if (currentView !== 'home') {
+        closeQuarkTool();
+        setNavigationReceipt({ closedView: currentView, text: 'Tool closed.' });
+      } else if (currentSpatialObject) {
+        setCurrentSpatialObject(null);
+        changeSpatialMode('INSPECTION');
+        setNavigationReceipt({ view: 'home', text: 'Model closed.' });
+      } else {
+        setNavigationReceipt({ text: 'You’re already at Workstation home.' });
+      }
+    }
+  }
+
   const handleSendMessage = async (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string} | null) => {
     if ((!text.trim() && !file) || systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING') return;
     
+    const navigation = !file ? resolveNavigationIntent(text) : null;
+    if (navigation && navigation.kind !== 'none') {
+      cancelSpeech(false);
+      setMessages(previous => [...previous, { role: 'user', content: text, timestamp: Date.now() }]);
+      if (navigation.kind === 'match') openQuarkDestination(navigation.match);
+      else if (navigation.kind === 'control') navigateQuark(navigation.command);
+      else {
+        setNavigationChoices(navigation.choices);
+        setNavigationReceipt({ text: navigation.choices.length
+          ? 'Choose a match from the Workstation catalog.'
+          : 'I couldn’t find a matching model or tool in the Workstation catalog.' });
+      }
+      setSystemState('ONLINE');
+      return;
+    }
+
     const lowerText = text.toLowerCase().trim();
     const answerOnly = Boolean(file) || readQuarkQuestion(text).answerOnly;
     if (!answerOnly && importedCadContext) {
@@ -1179,11 +1301,7 @@ function AppContent() {
       return;
     }
     
-    try {
-      if (window.speechSynthesis) {
-        cancelSpeech();
-      }
-    } catch(e) {}
+    cancelSpeech(false);
     
     let displayMessage = text;
     if (file && !file.isImage) {
@@ -1313,7 +1431,7 @@ function AppContent() {
             }
           ]);
 
-          if (!localAssemblyRequest) playAnswer(buildRes.userExplanation);
+          if (!localAssemblyRequest) showAnswerCaption(buildRes.userExplanation);
           return;
         } catch (err: any) {
           const reply = err instanceof Error ? err.message : 'The local assembly could not be opened.';
@@ -1868,7 +1986,7 @@ function AppContent() {
       setSystemState('ONLINE');
       if (data.reply !== '[LOADING_HOLOGRAM]') {
         setMessages(prev => [...prev, { role: 'assistant', content: data.reply, timestamp: Date.now() }]);
-        playAnswer(data.reply);
+        showAnswerCaption(data.reply);
       }
     } catch (e) {
       console.warn('handleSendMessage error:', e);
@@ -1908,18 +2026,6 @@ function AppContent() {
         setCurrentView('home');
         offlineReply = 'Workspace reset (offline).';
       } else {
-        const viewMap: Array<[RegExp, string]> = [
-          [/\b(cad|step|brep)\b/, 'cad-lab'],
-          [/\b(innovation|parametric)\b/, 'innovation-lab'],
-          [/\b(lesson|lessons|learn)\b/, 'lessons'],
-          [/\b(compare|comparator)\b/, 'compare'],
-          [/\b(demo|demonstration)\b/, 'demonstration'],
-          [/\b(molecule|chemistry)\b/, 'molecules'],
-          [/\b(engineering|catalog)\b/, 'engineering'],
-          [/\b(gesture|hand)\b/, 'gestures'],
-          [/\b(setting|preferences)\b/, 'settings'],
-        ];
-        const matchedView = viewMap.find(([rx]) => rx.test(q));
         const matchedModel = Object.values(SPATIAL_LIBRARY).find(
           (m) => q.includes(m.id.toLowerCase()) || q.includes(m.name.toLowerCase())
         );
@@ -1935,9 +2041,6 @@ function AppContent() {
         } else if (matchedMol) {
           void openChemistryStructure(matchedMol[0]);
           offlineReply = `Loaded ${matchedMol[1].name} (${matchedMol[1].formula}) from local library.`;
-        } else if (matchedView) {
-          setCurrentView(matchedView[1]);
-          offlineReply = `Opened ${matchedView[1]} offline.`;
         }
       }
 
@@ -1984,7 +2087,7 @@ function AppContent() {
       {(isSpeaking || isSpeechPending) && <button type="button" onClick={() => cancelSpeech()}>Stop speaking</button>}
       <button type="button" aria-pressed={isMuted} onClick={toggleMuted}>Mute Quark</button>
       <button type="button" aria-pressed={captionsOnly} onClick={toggleCaptionsOnly}>Captions only</button>
-      <button type="button" disabled={!latestAnswer || busy} onClick={() => latestAnswer && playAnswer(latestAnswer)}>Replay answer</button>
+      <button type="button" disabled={!latestAnswer || busy} onClick={() => latestAnswer && showAnswerCaption(latestAnswer)}>Show latest answer</button>
       <button type="button" disabled={busy} onClick={() => {
         const intro = 'Hi, I’m Quark. Pick something you’re curious about. We can follow a piston through one turn, or look at what holds a molecule together.';
         if (soundEnabled) playRecording(`${import.meta.env.BASE_URL}audio/quark-intro.mp3`, intro);
@@ -2025,6 +2128,26 @@ function AppContent() {
     CONNECTING: 'Connecting', BOOTING: 'Starting', ERROR: 'Error',
   } as Partial<Record<SystemState, string>>)[isSpeaking && systemState === 'ONLINE' ? 'SPEAKING' : systemState] ?? 'Idle';
   const isSpatial = !!currentSpatialObject || !!activeLearningSession || (sessionMolecule.isSessionActive && !!sessionMolecule.molecule);
+  const lessonTip = showLessonRunner ? lessonSuggestion : activeLearningSession
+    ? activeLearningSession.steps[activeLearningSession.currentStepIndex]?.title
+    : null;
+  const suggestedModel = typeof currentSpatialObject === 'string' ? SPATIAL_LIBRARY[currentSpatialObject] : undefined;
+  const suggestion = (id: string, label: string, command: string) => ({
+    id, label, run: () => void handleSendMessage(command),
+  });
+  const quarkSuggestions = currentView !== 'home'
+    ? [suggestion('back', 'Go back', 'go back'), suggestion('home', 'Return to Workstation home', 'return home')]
+    : showLessonRunner || activeLearningSession
+      ? [suggestion('lesson', inspectingLessonModel ? 'Return to lesson' : 'Close lesson', inspectingLessonModel ? 'go back' : 'close this')]
+      : suggestedModel
+        ? [
+            ...(suggestedModel.capabilities?.explode === true ? [suggestion('explode', 'See how the assembly fits together', isExploded ? 'reassemble' : 'explode the model')] : []),
+            suggestion('explain', 'Ask what this model supports', 'What can I do with this model?'),
+            suggestion('close', 'Close model', 'close this'),
+          ]
+        : isSpatial
+          ? [suggestion('close', 'Close current workspace', 'close this')]
+          : [suggestion('start', 'Explore a working V8 engine', 'open V8 engine'), suggestion('find', 'Find electronics tools and models', 'find electronics')];
   const [environmentTransition, setEnvironmentTransition] = useState<'enter' | 'exit' | null>(null);
   const previousSpatialRef = useRef(isSpatial);
 
@@ -2043,26 +2166,6 @@ function AppContent() {
   return (
     <GestureProvider handTracking={handTracking} isSpatial={isSpatial}>
       <div ref={containerRef} className={`relative w-screen h-screen overflow-hidden font-sans transition-colors duration-500 ${isEngineeringMode ? 'bg-[var(--advis-canvas-raised)] text-slate-900 selection:bg-cyan-500/20' : 'bg-[var(--advis-canvas)] text-slate-800 selection:bg-cyan-500/20'}`}>
-      {isSpatial && (
-        <div className="wq-spatial-voice">
-          {voiceReview}
-          {isSpeaking || isSpeechPending ? voiceControls : (
-            <details>
-              <summary>Quark voice</summary>
-              {voiceControls}
-              <div className="wq-shortcuts">
-                <button type="button" aria-pressed={micEnabled} onClick={toggleWakeWord}>Wake Word</button>
-                {micArmed && <span role="status">Wake mic armed</span>}
-              </div>
-            </details>
-          )}
-        </div>
-      )}
-      {isSpatial && voiceNotice && (
-        <div role="status" className="advis-dock-voice-error fixed right-4 top-4 z-[40] max-w-[min(22rem,calc(100vw-2rem))] pointer-events-none">
-          {voiceNotice}
-        </div>
-      )}
 
       {/* Low-profile environment transition: reinforces the camera hand-off without blocking input. */}
       <AnimatePresence>
@@ -2222,7 +2325,7 @@ function AppContent() {
               handTracking={handTracking}
               setPresentationStep={setPresentationStep}
               setMessages={setMessages}
-              soundEnabled={soundEnabled}
+              soundEnabled={false}
               showLabels={showLabels}
               componentTransforms={componentTransforms}
               generatedEdits={generatedEdits}
@@ -2287,15 +2390,27 @@ function AppContent() {
         </div>
       </div>
       
-      <div hidden={isSpatial}>
-        <WorkstationQuark status={voiceOnline ? quarkStatus : 'Offline'} micArmed={micArmed} reviewTranscript={voiceDraft !== null && !isSpatial} shortcuts={[
-          { label: 'Browse engineering systems', run: () => setCurrentView('engineering') },
-          { label: 'Open molecular library', run: () => setCurrentView('molecules') },
-          { label: 'Open Learning Studio', run: () => setCurrentView('lessons') },
-          { label: 'Load a V8 engine', run: () => inspectFromLaunchpad('v8_engine') },
+      <QuarkSurface view={currentView} lesson={showLessonRunner && !inspectingLessonModel} workshop={showInnovationLab}>
+        <WorkstationQuark layered={currentView !== 'home' || showLessonRunner || showInnovationLab} status={voiceOnline ? quarkStatus : 'Offline'} micArmed={micArmed} reviewTranscript={voiceDraft !== null} shortcuts={[
+          { label: 'Browse engineering systems', run: () => void handleSendMessage('Open Engineering') },
+          { label: 'Open molecular library', run: () => void handleSendMessage('Open Molecular Library') },
+          { label: 'Open Learning Studio', run: () => void handleSendMessage('Open Learning Studio') },
+          { label: 'Load a V8 engine', run: () => void handleSendMessage('Open V8 engine') },
         ]}>
           {voiceReview}
           {voiceControls}
+          {navigationChoices.length > 0 ? (
+            <QuarkSuggestions title="Catalog matches" onDismiss={() => setNavigationChoices([])}
+              choices={navigationChoices.map(match => ({
+                id: `${match.kind}:${match.id}`, label: match.label, description: match.description,
+                run: () => openQuarkDestination(match),
+              }))} />
+          ) : (
+            <>
+              {lessonTip && <p className="wq-voice-help" role="status">{lessonTip}</p>}
+              <QuarkSuggestions title="Suggested next steps" choices={quarkSuggestions} />
+            </>
+          )}
           {!micEnabled && !voiceNotice && (
             <p className="wq-voice-help">Turn on Wake Word to let your browser ask for microphone access. Then say “Hey Quark.”</p>
           )}
@@ -2317,10 +2432,11 @@ function AppContent() {
           handTracking={handTracking}
           micEnabled={micEnabled}
           onToggleMic={toggleWakeWord}
-          voiceError={isSpatial ? null : voiceNotice}
+          voiceError={voiceNotice}
         />
         </WorkstationQuark>
-      </div>
+        <SpeechCaptionOverlay text={speechCaption?.text ?? ''} visibleText={speechCaption?.visibleText ?? ''} isSpeaking={speechCaption?.spoken ?? false} reduceMotion={Boolean(shouldReduceMotion)} isSpatial={isSpatial} />
+      </QuarkSurface>
     </div>
 
     {/* Camera Permission State Notification */}
@@ -2423,7 +2539,8 @@ function AppContent() {
           open={showLessonRunner}
           inspecting={inspectingLessonModel}
           onInspectionChange={setInspectingLessonModel}
-          onClose={() => { setShowLessonRunner(false); setRequestedLessonId(null); setInspectingLessonModel(false); }}
+          onClose={closeLesson}
+          onSuggestion={setLessonSuggestion}
           initialLessonId={requestedLessonId ?? (currentSpatialObject === 'hydrogen_atom' ? 'hydrogen-atom-probability-cloud' : 'v8-four-stroke-explorer')}
           selectedComponentId={selectedComponentId}
           onOpenModel={handleOpenLessonModel}
@@ -2499,28 +2616,28 @@ function AppContent() {
     )}
 
     <HolographicCursor handTracking={handTracking} isSpatial={isSpatial} />
-    <SpeechCaptionOverlay text={speechCaption?.text ?? ''} visibleText={speechCaption?.visibleText ?? ''} isSpeaking={speechCaption?.spoken ?? false} reduceMotion={Boolean(shouldReduceMotion)} isSpatial={isSpatial} />
     {chemistryNotice && (
       <ChemistryRequestIndicator notice={chemistryNotice} onDismiss={dismissChemistryNotice} />
     )}
     <React.Suspense fallback={null}>
-      {currentView === 'physics-explainers' && <PhysicsExplainerWorkspace initial={physicsInitial} onClose={() => { setPhysicsInitial(undefined); setCurrentView('home'); }} />}
-      {currentView === 'pattern-studio' && <PatternStudio onClose={() => setCurrentView('home')} />}
-      {currentView === 'electronics-bench' && <ElectronicsBench onClose={() => setCurrentView('home')} />}
-      {currentView === 'robot-templates' && <RobotTemplates onClose={() => setCurrentView('home')} />}
+      <div data-quark-native={STANDALONE_VIEWS.includes(currentView) && currentView !== 'home' ? currentView : undefined}>
+      {currentView === 'physics-explainers' && <PhysicsExplainerWorkspace initial={physicsInitial} onClose={() => { setPhysicsInitial(undefined); closeQuarkTool(); }} />}
+      {currentView === 'pattern-studio' && <PatternStudio onClose={closeQuarkTool} />}
+      {currentView === 'electronics-bench' && <ElectronicsBench onClose={closeQuarkTool} />}
+      {currentView === 'robot-templates' && <RobotTemplates onClose={closeQuarkTool} />}
       {currentView === 'study' && (
         <StudyVisualizer
-          onClose={() => setCurrentView('home')}
+          onClose={closeQuarkTool}
           onOpenPhysics={(initial) => { setPhysicsInitial(initial); setCurrentView('physics-explainers'); }}
           onOpenFlow={(scenarioId) => { setFlowScenarioId(scenarioId); setCurrentView('flow-explainer'); }}
         />
       )}
       {currentView === 'flow-explainer' && (
-        <FlowExplainerWorkspace initialScenarioId={flowScenarioId} onClose={() => { setFlowScenarioId(undefined); setCurrentView('home'); }} />
+        <FlowExplainerWorkspace initialScenarioId={flowScenarioId} onClose={() => { setFlowScenarioId(undefined); closeQuarkTool(); }} />
       )}
       {currentView === 'practice' && (
         <PracticeIndex
-          onClose={() => setCurrentView('home')}
+          onClose={closeQuarkTool}
           onOpenLesson={(lessonId) => { setRequestedLessonId(lessonId); setCurrentView('home'); setShowLessonRunner(true); }}
           explainers={{
             'beam-moving-load': { label: 'Beam explainer', onOpen: () => { setPhysicsInitial({ modelId: 'physics-simply-supported-beam', parameters: {} }); setCurrentView('physics-explainers'); } },
@@ -2529,12 +2646,13 @@ function AppContent() {
           }}
         />
       )}
+      </div>
     </React.Suspense>
     {!STANDALONE_VIEWS.includes(currentView) && (
       <React.Suspense fallback={null}>
         <ViewModal 
           currentView={currentView} 
-          setView={setCurrentView} 
+          setView={view => view === 'home' ? closeQuarkTool() : setCurrentView(view)}
           messages={messages} 
           hologramIntensity={hologramIntensity} 
           setHologramIntensity={setHologramIntensity} 
@@ -2728,7 +2846,7 @@ function AppContent() {
     )}
 
     {showInnovationLab && (
-      <div className="fixed inset-0 z-[95] bg-white/92 backdrop-blur-2xl p-3 md:p-6 flex flex-col">
+      <div data-quark-innovation-dialog className="fixed inset-0 z-[95] bg-white/92 backdrop-blur-2xl p-3 md:p-6 flex flex-col">
         <div className="flex items-center justify-between gap-3 mb-3 border-b border-blue-100 pb-3">
           <div className="font-mono text-xs md:text-sm tracking-[0.16em] font-semibold text-blue-800">ADVIS // INNOVATION WORKSHOP</div>
           <button type="button" onClick={() => setShowInnovationLab(false)} aria-label="Close innovation workshop" className="flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-blue-800 hover:bg-blue-50">

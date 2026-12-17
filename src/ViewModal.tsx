@@ -833,6 +833,7 @@ export function ViewModal({
     switch (currentView) {
       case 'molecules': return 'MOLECULAR LIBRARY';
       case 'engineering': return 'ENGINEERING CATALOG';
+      case 'cad-lab': return 'CAD REFERENCE LAB';
       case 'compare': return 'SCIENTIFIC COMPARATOR';
       case 'demonstration': return 'SCIENTIFIC DEMONSTRATIONS';
       case 'lessons': return 'INTERACTIVE LESSONS';

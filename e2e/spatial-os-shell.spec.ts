@@ -121,11 +121,13 @@ test('Quark answers an RPM question without running it as a command', async ({ p
   await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
 });
 
-test('Quark reviews voice input and controls answer playback', async ({ page }) => {
+test('Quark reviews voice input, captions answers and plays only the recorded intro', async ({ page }) => {
   test.setTimeout(90_000);
   await page.addInitScript(() => {
     let starts = 0;
-    let utterance: SpeechSynthesisUtterance | null = null;
+    let spokenAnswers = 0;
+    let paused = 0;
+    const recordings: string[] = [];
     let emit: (text: string) => void;
     Object.defineProperty(navigator, 'permissions', {
       value: { query: async () => new EventTarget() },
@@ -148,21 +150,24 @@ test('Quark reviews voice input and controls answer playback', async ({ page }) 
     Object.defineProperty(window, 'speechSynthesis', {
       value: {
         getVoices: () => [],
-        speak: (next: SpeechSynthesisUtterance) => {
-          if (!next.text) return;
-          utterance = next;
-          next.dispatchEvent(new Event('start'));
-          next.dispatchEvent(Object.assign(new Event('boundary'), {
-            name: 'word', charIndex: 0, charLength: 4,
-          }));
-        },
-        cancel: () => { utterance = null; },
+        speak: () => { spokenAnswers++; },
+        cancel: () => {},
+      },
+    });
+    Object.defineProperty(window, 'Audio', {
+      value: class {
+        onplaying?: () => void;
+        constructor(source: string) { recordings.push(source); }
+        async play() { this.onplaying?.(); }
+        pause() { paused++; }
       },
     });
     Object.assign(window, {
       voiceTest: {
         starts: () => starts, emit: (text: string) => emit(text),
-        end: () => { utterance?.dispatchEvent(new Event('end')); utterance = null; },
+        spokenAnswers: () => spokenAnswers,
+        recordings: () => recordings,
+        paused: () => paused,
       },
     });
   });
@@ -186,17 +191,22 @@ test('Quark reviews voice input and controls answer playback', async ({ page }) 
   await page.getByRole('button', { name: 'Send transcript' }).click();
   await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
   const stop = page.getByRole('button', { name: 'Stop speaking' });
-  await expect(stop).toBeVisible();
   const caption = page.getByRole('status', { name: 'ADVIS spoken response' });
-  await expect(caption.locator('p')).toHaveText('That');
+  await expect(caption.locator('p')).toHaveText('That means 50 revolutions per second.');
+  await expect(stop).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show latest answer' }).click();
+  await expect(caption.locator('p')).toHaveText('That means 50 revolutions per second.');
+  expect(await page.evaluate('window.voiceTest.spokenAnswers()')).toBe(0);
+  expect(await page.evaluate('window.voiceTest.recordings()')).toEqual([]);
+
+  const intro = page.getByRole('button', { name: 'Hear Quark’s intro' });
+  await intro.click();
+  await expect(stop).toBeVisible();
+  expect(await page.evaluate('window.voiceTest.recordings()')).toEqual([expect.stringMatching(/audio\/quark-intro\.mp3$/)]);
   await stop.click();
   await expect(stop).toHaveCount(0);
-  await page.getByRole('button', { name: 'Replay answer' }).click();
-  await expect(stop).toBeVisible();
-  await page.evaluate('window.voiceTest.end()');
-  await expect(stop).toHaveCount(0);
-  await expect(caption).toHaveCount(0);
-  await page.getByRole('button', { name: 'Replay answer' }).click();
+  expect(await page.evaluate('window.voiceTest.paused()')).toBe(1);
+  await intro.click();
   await expect(stop).toBeVisible();
   const mute = page.getByRole('button', { name: 'Mute Quark' });
   await mute.click();
@@ -206,12 +216,48 @@ test('Quark reviews voice input and controls answer playback', async ({ page }) 
   const captions = page.getByRole('button', { name: 'Captions only' });
   await captions.click();
   await expect(captions).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Replay answer' }).click();
-  await expect(caption.locator('p')).toHaveText('That means 50 revolutions per second.');
+  await intro.click();
+  await expect(caption.locator('p')).toContainText('Hi, I’m Quark.');
+  expect(await page.evaluate('window.voiceTest.recordings()')).toHaveLength(2);
+  expect(await page.evaluate('window.voiceTest.spokenAnswers()')).toBe(0);
   await expect(stop).toHaveCount(0);
   expect(requestCount).toBe(1);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await expect(page.getByText(/Wake word listening is paused/)).toBeVisible();
+});
+
+test('Quark navigates actual Workstation modules and goes back from a native dialog', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  const composer = page.getByRole('textbox', { name: 'Ask ADVIS' });
+  const send = async (command: string) => {
+    await composer.fill(command);
+    await page.getByRole('region', { name: 'Quark commands' }).getByRole('button', { name: 'Send command', exact: true }).click();
+  };
+  await send('Open CAD Reference Lab');
+  const cad = page.getByRole('dialog', { name: /CAD Reference Lab/i });
+  await expect(cad.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
+  await expect(cad.getByText('CAD Reference Lab is open.', { exact: false })).toBeVisible();
+  await send('Could you open Electronics Bench?');
+  const bench = page.getByRole('dialog', { name: /Electronics Bench/i });
+  await expect(bench.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
+  await send('go back');
+  await expect(cad.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
+  await send('close this');
+  await expect(cad).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+  await send('search the catalog for engines');
+  const choices = page.getByRole('region', { name: 'Catalog matches' });
+  await expect(choices.getByRole('button', { name: /V8/i }).first()).toBeVisible();
+  await expect(choices.getByRole('button', { name: /V12/i }).first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+  await choices.getByRole('button', { name: /Cross-Plane V8 Powertrain/i }).click();
+  await expect(page.getByRole('region', { name: 'Suggested next steps' }).getByRole('button', { name: 'Close model' })).toBeVisible();
+  await send('return home');
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+  await send('find water');
+  await expect(choices.getByRole('button', { name: /^Water\b/i }).first()).toBeVisible();
 });
 
 test('an offline question about a V12 does not open the model', async ({ page }) => {
