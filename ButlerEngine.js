@@ -625,7 +625,7 @@ async function processButlerTurn(params) {
   }
 
   // Step 4: Handle "let's work on the engine" / Engineering Switch
-  const engineRequest = /^(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:open|show|load|display|switch to|(?:let's |lets )?work on)\s+(?:me\s+)?(?:(?:a|the)\s+)?(?:(v8|v12)\s*)?(?:engine(?: model)?|3d model)?[.?!]*$/i.exec(lowerMessage);
+  const engineRequest = /^(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:open|show|load|display|switch to|(?:let's |lets )?work on)\s+(?:me\s+)?(?:(?:a|the)\s+)?(?:(v8|v12)\s*)?(?:engine(?: model)?|3d model)?(?:,?\s+please)?[.?!]*$/i.exec(lowerMessage);
   if (!answerOnly && engineRequest && /\b(v8|v12|engine)\b/.test(lowerMessage)) {
     const targetObj = engineRequest[1] ? `${engineRequest[1].toLowerCase()}_engine` : resolvedRef.resolvedTarget || "v12_engine";
     const modelName = targetObj === "v8_engine" ? "V8 engine" : targetObj === "v12_engine" ? "V12 engine" : "engine";
