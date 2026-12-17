@@ -403,7 +403,7 @@ function AppContent() {
   const [hologramIntensity, setHologramIntensity] = useState(1);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [themeColor, setThemeColor] = useState('#006e92');
-  const [speechRate, setSpeechRate] = useState(1.05);
+  const [speechRate, setSpeechRate] = useState(1);
 
   const sessionMolecule = useSessionMolecule();
   const chemistryRequestSequenceRef = useRef(0);
@@ -955,9 +955,19 @@ function AppContent() {
       return;
     }
     const utterance = new SpeechSynthesisUtterance(text);
+    const englishLocale = navigator.languages?.find(locale => /^en(?:-|$)/i.test(locale)) || 'en-US';
+    const englishVoices = (window.speechSynthesis?.getVoices() ?? []).filter(
+      voice => /^en(?:-|$)/i.test(voice.lang),
+    );
+    const matchingLocale = (voice: SpeechSynthesisVoice) => voice.lang.toLowerCase() === englishLocale.toLowerCase();
+    const voice = englishVoices.find(option => option.localService && matchingLocale(option))
+      ?? englishVoices.find(option => option.localService && option.default)
+      ?? englishVoices.find(option => option.localService)
+      ?? englishVoices.find(matchingLocale);
+    if (voice) utterance.voice = voice;
     utterance.rate = speechRate;
-    utterance.pitch = 0.95;
-    utterance.lang = 'en-US';
+    utterance.pitch = 1.07;
+    utterance.lang = voice?.lang ?? englishLocale;
     speak(utterance);
   };
 
@@ -1975,6 +1985,9 @@ function AppContent() {
       <button type="button" aria-pressed={isMuted} onClick={toggleMuted}>Mute Quark</button>
       <button type="button" aria-pressed={captionsOnly} onClick={toggleCaptionsOnly}>Captions only</button>
       <button type="button" disabled={!latestAnswer || busy} onClick={() => latestAnswer && playAnswer(latestAnswer)}>Replay answer</button>
+      <button type="button" disabled={busy} onClick={() => playAnswer(
+        'Hi, I’m Quark. Pick something you’re curious about. We can follow a piston through one turn, or look at what holds a molecule together.',
+      )}>Preview voice</button>
     </div>
   );
   const voiceReview = voiceDraft !== null && (
