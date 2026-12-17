@@ -117,7 +117,8 @@ export function CoreTransfer({ dashboard }: { dashboard: Dashboard }) {
     // Raw zoom is the only clock: the same raw value always draws the same frame.
     const uniforms = material.uniforms
     uniforms.envelope.value = envelope
-    uniforms.reach.value = smootherstep(raw, START, .3)
+    // Carry the full fade window past the tip so the strand meets the surface.
+    uniforms.reach.value = 1.14 * smootherstep(raw, START, PEAK)
     uniforms.tail.value = smootherstep(raw, .26, END)
     uniforms.phase.value = raw * 3.2
     const key = last.current
@@ -140,7 +141,7 @@ export function CoreTransfer({ dashboard }: { dashboard: Dashboard }) {
     threads.forEach((thread, i) => {
       // Leave the Core's rim and land on the planet's near face, depth-tested against it.
       p0.set(cx + ux*core*.55 + nx*thread.lane*core*.34, cy + uy*core*.55 + ny*thread.lane*core*.34, core*.35)
-      p3.set(px - ux*radius*.85 + nx*thread.lane*radius*.45, py - uy*radius*.85 + ny*thread.lane*radius*.45, planet.z + radius*.3)
+      p3.set(px - ux*radius*.48 + nx*thread.lane*radius*.45, py - uy*radius*.48 + ny*thread.lane*radius*.45, planet.z + radius*.3)
       const length = Math.max(1, Math.hypot(p3.x - p0.x, p3.y - p0.y))
       const breath = 1 + .1*Math.sin(raw*7 + i*1.7)
       const bow1 = thread.bend*breath*length, bow2 = thread.bend2*breath*length, lift = thread.lift*length
