@@ -63,3 +63,24 @@ test('Junior uses Quark and the original ADVIS mark through a completed activity
   await expect(page.locator('.jr-finish [data-mascot=quark][data-mood=finish]')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Try it away from the screen' })).toBeVisible();
 });
+
+test('Young Quark guides a child through a world and gives a clue without grading', async ({page},info) => {
+  await page.setViewportSize({width:360,height:800});
+  await page.goto('/?junior=1');
+  const ask = page.getByRole('button',{name:'Ask Quark'});
+  const dialog = page.getByRole('dialog',{name:'Quark'});
+  await expect(ask).toHaveCount(1);
+  await ask.click();
+  await dialog.screenshot({path:info.outputPath('young-quark.png'),animations:'disabled'});
+  await dialog.getByText('Go to Maths World').click();
+  await ask.click();
+  await page.keyboard.press('Escape');
+  await expect(ask).toBeFocused();
+  await page.getByRole('button',{name:/Which has more/}).click();
+  await ask.click();
+  await dialog.getByText('Show me a hint').click();
+  await expect(page.locator('.jr-bench-guide [data-mood=hint]')).toBeVisible();
+  await expect(page.locator('.jr-correct')).toHaveCount(0);
+  await page.getByRole('button',{name:'Classroom'}).click();
+  await expect(ask).toHaveCount(0);
+});

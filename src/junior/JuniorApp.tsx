@@ -1,11 +1,10 @@
-import { QuarkCompanion } from '../companion/QuarkCompanion';
 import React,{useEffect,useRef,useState} from 'react';
 import { flushSync } from 'react-dom';
 import { LESSONS, retryHint, STORAGE_KEY, advanceProgress, readProgress, writeProgress } from './learning.mts';
 import type { Lesson, Progress } from './learning.mts';
 import { Art, Mascot, ActivityVisual } from './Art';
 import Wordmark from '../brand/Wordmark';
-import { QuarkBadge } from './YoungQuark';
+import { AskQuark, JuniorRobot, QuarkBadge } from './YoungQuark';
 import { CountWatch } from './CountWatch';
 import { PairingHint } from './PairingHint';
 import { StoryOrder } from './StoryOrder';
@@ -121,6 +120,23 @@ export default function JuniorApp(){
   const pairHint = mode==='solo' && lesson?.id==='compare' && hint && !revealed &&
     current?.visual.kind==='groups' && current.visual.groups.length===2 ? current.visual : null;
 
+  const guide = useRef<HTMLDialogElement>(null);
+  const [guideOpen,setGuideOpen] = useState(false);
+  function askQuark() {
+    flushSync(()=>setGuideOpen(true));
+    guide.current?.showModal();
+  }
+  const firstLesson = LESSONS.find(item => item.world===world && !progress[item.id]?.complete)
+    ?? LESSONS.find(item => item.world===world);
+  const guideText = finished ? 'You did it! Want to play again?'
+    : current ? revealed ? current.explanation : countWatch ? 'Touch one star at a time. Say each number as you go.'
+    : selected!==null ? retryHint(current,selected) : hint ? current.hint : 'Look at the picture first. Would you like a clue?'
+    : world ? 'Let’s try ' + firstLesson?.title + ' together!'
+    : 'I’m Quark! Shall we play with numbers or tell a story?';
+  function guideAction(label:string, act:()=>void) {
+    return <button type="button" className="jr-primary" onClick={()=>{guide.current?.close();act();}}>{label}</button>;
+  }
+
   return <div className={'junior-root'+(mode==='classroom'?' jr-classroom':'')+ (mode==='classroom'&&lesson&&!finished&&classroomScreen==='project'?' jr-classroom-lesson':'')+(countWatch&&!finished?' jr-count-screen':'')} data-testid="junior-root" ref={root}>
     <header className="jr-header">
       <button type="button" className="jr-brand" onClick={goHome} aria-label="Junior home"><span className="jr-brand-mark" aria-hidden="true"><QuarkBadge/></span><span className="jr-lockup"><Wordmark/><b>junior</b></span></button>
@@ -131,14 +147,17 @@ export default function JuniorApp(){
       <button type="button" className="jr-secondary jr-exit" onClick={returnToAdvis}>Exit to ADVIS <span aria-hidden="true">↗</span></button>
     </header>
     <main className="jr-main">
-      {mode==='solo'&&<QuarkCompanion mode="junior" juniorStage={finished?'complete':lesson?'activity':'explore'}/>}
+      <AskQuark.Provider value={mode==='solo' ? askQuark : null}>
       {!world&&!lesson?<DiscoveryDeck
         classroom={mode==='classroom'} heading={heading} progress={progress} completed={completed}
         onWorld={value=>{setWorld(value);setNotice('');}}
         onResume={value=>{setWorld(value.world);openLesson(value);}}
         onClear={clearProgress}
       />:world&&!lesson?<section className={'jr-world-page jr-library jr-library-'+world}>
-        <button type="button" className="jr-secondary jr-library-back" onClick={goHome}>← All worlds</button>
+        <div className="jr-world-tools">
+          <button type="button" className="jr-secondary jr-library-back" onClick={goHome}>← All worlds</button>
+          {mode==='solo' && <Mascot/>}
+        </div>
         <div className="jr-library-header">
           <div>
             <span className="jr-eyebrow">Grade 1 · {mode==='classroom'?'Classroom':'My learning'}</span>
@@ -206,6 +225,25 @@ export default function JuniorApp(){
           </div>
         </article>}
       </section>:null}
+      </AskQuark.Provider>
+      {mode==='solo' && guideOpen && <dialog onClose={()=>setGuideOpen(false)} className="jr-quark-help" ref={guide} aria-labelledby="jr-help-title" aria-describedby="jr-help-text">
+        <JuniorRobot mood={finished?'finish':current?'hint':'welcome'}/>
+        <h2 id="jr-help-title">Quark</h2>
+        <p id="jr-help-text">{guideText}</p>
+        {!world ? <>
+          {guideAction('Go to Maths World',()=>setWorld('maths'))}
+          {guideAction('Go to Story World',()=>setWorld('story'))}
+        </> : !lesson ? <>
+          {firstLesson && guideAction(firstLesson.title,()=>openLesson(firstLesson))}
+          {guideAction('All worlds',goHome)}
+        </> : <>
+          {finished ? guideAction('Play again',()=>openLesson(lesson,true))
+            : !revealed && !countWatch && !hint && guideAction('Show me a hint',()=>{setSelected(null);setHint(true);})}
+          {!finished && localVoiceAvailable && current && <button type="button" className="jr-secondary" onClick={()=>speak(current.prompt)}>Read the question</button>}
+          {guideAction('Back to activities',goWorld)}
+        </>}
+        <button type="button" className="jr-secondary" onClick={()=>guide.current?.close()}>Close Quark</button>
+      </dialog>}
       {notice&&<p className="jr-notice" role="status">{notice}</p>}
     </main>
   </div>;
