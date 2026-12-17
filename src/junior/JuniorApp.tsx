@@ -1,3 +1,4 @@
+import { QuarkTalk } from './QuarkTalk';
 import React,{useEffect,useRef,useState} from 'react';
 import { flushSync } from 'react-dom';
 import { LESSONS, retryHint, STORAGE_KEY, advanceProgress, readProgress, writeProgress } from './learning.mts';
@@ -226,10 +227,13 @@ export default function JuniorApp(){
         </article>}
       </section>:null}
       </AskQuark.Provider>
-      {mode==='solo' && guideOpen && <dialog onClose={()=>setGuideOpen(false)} className="jr-quark-help" ref={guide} aria-labelledby="jr-help-title" aria-describedby="jr-help-text">
+      {mode==='solo' && guideOpen && <dialog onClose={()=>{window.speechSynthesis?.cancel();setGuideOpen(false);}} className="jr-quark-help" ref={guide} aria-labelledby="jr-help-title" aria-describedby="jr-help-text">
         <JuniorRobot mood={finished?'finish':current?'hint':'welcome'}/>
         <h2 id="jr-help-title">Quark</h2>
         <p id="jr-help-text">{guideText}</p>
+        <QuarkTalk hint={!revealed && !countWatch ? current?.hint : undefined}
+          explanation={revealed ? current?.explanation : undefined}
+          describe={guideText} speak={localVoiceAvailable ? speak : undefined}/>
         {!world ? <>
           {guideAction('Go to Maths World',()=>setWorld('maths'))}
           {guideAction('Go to Story World',()=>setWorld('story'))}
