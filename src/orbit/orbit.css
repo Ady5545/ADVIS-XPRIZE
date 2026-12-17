@@ -26,12 +26,17 @@
   .orb-path ellipse { transition: ry .6s cubic-bezier(.4,0,.2,1); }
 }
 
+.orb-workspace [data-family="explore"] { --ink: #185587; }
+.orb-workspace [data-family="learn"] { --ink: #12634f; }
+.orb-workspace [data-family="create"] { --ink: #904323; }
+.orb-workspace [data-family="technology"] { --ink: #544989; }
+
 .orb-track {
   position: absolute;
   top: 50%;
   left: 50%;
   pointer-events: none;
-  color: #23557733;
+  color: color-mix(in srgb, var(--ink) 28%, transparent);
 }
 .orb-track svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .orb-track path { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -129,7 +134,7 @@
   letter-spacing: .01em;
   color: #36556b;
 }
-.orb-subject { display: none; }
+.orb-subject { display: none; color: var(--ink); }
 @media (min-width: 1000px) and (min-height: 700px) and (pointer: fine) {
   .orb-subject { display: block; margin-top: 2px; white-space: nowrap; }
 }

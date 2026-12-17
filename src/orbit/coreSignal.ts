@@ -58,7 +58,7 @@ export function createSignalNetwork() {
 }
 
 export const signalVertex = /* glsl */ `
-  uniform float phase, energy, voice, pointScale, breath, cycle;
+  uniform float phase, energy, voice, pointScale, breath, cycle, globe;
   attribute float strength;
   varying float light;
   varying float radius;
@@ -80,6 +80,9 @@ export const signalVertex = /* glsl */ `
     float depth = clamp(.5 + .45*(mv.z-modelViewMatrix[3].z)/length(modelViewMatrix[0].xyz),0.,1.);
     float spark = pow(max(0., sin(phase*2.25 + strength*37.)), 8.);
     light = (.19+.81*depth)*(.24+strength*strength+.58*spark) * (.86+.12*breath+.79*pulse);
+    // Thin the network over sunlit panels, keeping brighter filaments on the night side.
+    vec2 offset = (mv.xy-modelViewMatrix[3].xy)/length(modelViewMatrix[0].xyz);
+    light *= 1. - globe*.63*smoothstep(-.18,.65,dot(offset,vec2(-.74,.68)));
     gl_Position = projectionMatrix * mv;
     gl_PointSize = max(1.5, (2.8+7.*strength*strength+spark*3.+pulse*2.)*pointScale);
   }
@@ -88,7 +91,7 @@ export const signalVertex = /* glsl */ `
 export const signalFragment = /* glsl */ `
   varying float light;
   varying float radius;
-  uniform float opacity, energy, errorMix, pointScale, phase;
+  uniform float opacity, energy, errorMix, pointScale, phase, globe;
   void main() {
     vec3 color = mix(vec3(.16,.85,1.),vec3(.86,1.,1.),smoothstep(.68,1.05,light));
     color = mix(color,vec3(1.,.18,.23),errorMix);
@@ -101,7 +104,7 @@ export const signalFragment = /* glsl */ `
       float glint = pow(max(0.,cos(28.*radius - phase*3. + light*4.)), 14.);
       float power = (.84+.86*glint) * (.175+.022*energy) * min(1.,pointScale+.12) * smoothstep(.05,.74,radius);
     #endif
-    gl_FragColor = vec4(color, opacity*light*power);
+    gl_FragColor = vec4(color, opacity*light*power*(1. - .49*globe));
   }
 `;
 
@@ -119,7 +122,7 @@ export const heartVertex = /* glsl */ `
 
 export const heartFragment = /* glsl */ `
   varying vec2 coord;
-  uniform float phase, energy, voice, opacity, errorMix, breath;
+  uniform float phase, energy, voice, opacity, errorMix, breath, globe;
   void main() {
     vec2 p = coord;
     float r = length(p);
@@ -133,6 +136,8 @@ export const heartFragment = /* glsl */ `
     float hot = exp(-d*(7.4-voice*2.-breath*1.55))* (1.+.16*ripple);
     col += vec3(.06,.69,1.)*exp(-r*(4.2-.78*breath)) + vec3(1.,1.,.95)*hot*(1.65+energy*.3);
     col = mix(col,col.bgr,errorMix);
+    // Let the shell show through the peripheral filaments around the bright heart.
+    alpha *= 1. - globe*smoothstep(.08,.62+.09*voice,r);
     gl_FragColor = vec4(col,alpha*opacity);
   }
 `;
