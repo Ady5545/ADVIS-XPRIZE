@@ -104,7 +104,7 @@ test('adult navigation returns to a saved workstation lesson',async({page})=>{
   await page.getByRole('dialog',{name:'Enter ADVIS Junior?'}).getByRole('button',{name:'Open Junior'}).click();
   await expect(page.getByRole('heading',{name:/little discoveries/i})).toBeVisible();
   await page.getByRole('button',{name:/Exit to ADVIS/}).click();
-  await expect(page.getByRole('textbox',{name:'Ask ADVIS'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Open Quark'})).toBeVisible();
   expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe(saved);
   await page.getByRole('navigation',{name:'Workspace navigation'}).getByRole('button',{name:'Lessons',exact:true}).click();
   await page.getByRole('searchbox',{name:'Search lessons'}).fill('hydrogen');
@@ -115,8 +115,10 @@ for (const width of [360, 390]) {
   test(`mobile Junior navigation preserves a cancelled draft at ${width}px`, async ({page}) => {
     await page.setViewportSize({width, height:844});
     await page.goto('/?mode=workstation');
+    await page.getByRole('button',{name:'Open Quark'}).click();
     const draft = page.getByRole('textbox',{name:'Ask ADVIS'});
     await draft.fill('Unsent workstation question');
+    await draft.press('Escape');
     const nav = page.getByRole('navigation',{name:'Mobile primary navigation'});
     await nav.getByRole('button',{name:'More destinations'}).click();
     const enter = nav.getByRole('button',{name:'ADVIS Junior'});
@@ -126,7 +128,7 @@ for (const width of [360, 390]) {
     if (width === 360) await page.keyboard.press('Escape');
     else await switchDialog.getByRole('button',{name:'Stay here'}).click();
     await expect(switchDialog).toBeHidden();
-    await expect(draft).toHaveValue('Unsent workstation question');
+    await expect(page.locator('.wq-panel input[type=text]')).toHaveValue('Unsent workstation question');
     await enter.click();
     await switchDialog.getByRole('button',{name:'Open Junior'}).click();
     await page.getByRole('button',{name:/Maths World/}).click();
