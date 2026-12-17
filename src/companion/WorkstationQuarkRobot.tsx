@@ -1,4 +1,4 @@
-import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei/core/RoundedBox.js';
 import { useReducedMotion } from 'framer-motion';
@@ -154,8 +154,19 @@ class RobotBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 export function WorkstationQuarkRobot(props: RobotProps) {
-  const host = useRef<HTMLSpanElement>(null);
-  const [palette, setPalette] = useState<Palette>();
+  // QuarkSurface attaches its portal after child layout effects. Read from
+  // the connected document so Three never receives empty material colors.
+  const [palette] = useState<Palette>(() => {
+    const theme = getComputedStyle(document.documentElement);
+    const token = (name: string, fallback: string) =>
+      theme.getPropertyValue('--advis-' + name).trim() || fallback;
+    return {
+      armor: token('white', '#ffffff'),
+      ice: token('canvas', '#a9cce5'),
+      ink: token('text', '#102436'),
+      blue: token('red', '#006e92'),
+    };
+  });
   const reduced = Boolean(useReducedMotion());
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
@@ -163,22 +174,16 @@ export function WorkstationQuarkRobot(props: RobotProps) {
     document.addEventListener('visibilitychange', update);
     return () => document.removeEventListener('visibilitychange', update);
   }, []);
-  useLayoutEffect(() => {
-    const theme = getComputedStyle(host.current!);
-    const token = (name: string) => theme.getPropertyValue(`--advis-${name}`).trim();
-    setPalette({ armor: token('white'), ice: token('canvas'), ink: token('text'), blue: token('red') });
-  }, []);
-
-  return <span className="wq-robot" ref={host} aria-hidden="true">
+  return <span className="wq-robot" aria-hidden="true">
     <RobotBoundary>
-      {palette ? <Canvas orthographic camera={{ position: [1.2, .82, 7], zoom: 29 }}
+      <Canvas orthographic camera={{ position: [1.2, .82, 7], zoom: 29 }}
         dpr={navigator.hardwareConcurrency <= 4 ? 1 : [1, 1.5]} frameloop="demand"
         gl={{ alpha: true, powerPreference: 'low-power' }} fallback={<RobotFallback/>}>
         <ambientLight intensity={1.55}/>
         <directionalLight position={[-3, 5, 4]} intensity={2.1}/>
         <directionalLight position={[2, 1, -4]} intensity={1.7} color={palette.ice}/>
         <QuarkModel {...props} palette={palette} reduced={reduced || hidden}/>
-      </Canvas> : <RobotFallback/>}
+      </Canvas>
     </RobotBoundary>
   </span>;
 }
