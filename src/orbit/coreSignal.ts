@@ -80,9 +80,8 @@ export const signalVertex = /* glsl */ `
     float depth = clamp(.5 + .45*(mv.z-modelViewMatrix[3].z)/length(modelViewMatrix[0].xyz),0.,1.);
     float spark = pow(max(0., sin(phase*2.25 + strength*37.)), 8.);
     light = (.19+.81*depth)*(.24+strength*strength+.58*spark) * (.86+.12*breath+.79*pulse);
-    // Thin the network over sunlit panels, keeping brighter filaments on the night side.
-    vec2 offset = (mv.xy-modelViewMatrix[3].xy)/length(modelViewMatrix[0].xyz);
-    light *= 1. - globe*.63*smoothstep(-.18,.65,dot(offset,vec2(-.74,.68)));
+    // Let only the interior network show through the opening.
+    light *= 1. - globe*smoothstep(.96,1.08,radius);
     gl_Position = projectionMatrix * mv;
     gl_PointSize = max(1.5, (2.8+7.*strength*strength+spark*3.+pulse*2.)*pointScale);
   }
@@ -104,7 +103,7 @@ export const signalFragment = /* glsl */ `
       float glint = pow(max(0.,cos(28.*radius - phase*3. + light*4.)), 14.);
       float power = (.84+.86*glint) * (.175+.022*energy) * min(1.,pointScale+.12) * smoothstep(.05,.74,radius);
     #endif
-    gl_FragColor = vec4(color, opacity*light*power*(1. - .49*globe));
+    gl_FragColor = vec4(color, opacity*light*power*(1. - .48*globe));
   }
 `;
 
@@ -135,9 +134,19 @@ export const heartFragment = /* glsl */ `
     float d = length(vec2(cos(axis)*.72,sin(axis)*1.32))*r;
     float hot = exp(-d*(7.4-voice*2.-breath*1.55))* (1.+.16*ripple);
     col += vec3(.06,.69,1.)*exp(-r*(4.2-.78*breath)) + vec3(1.,1.,.95)*hot*(1.65+energy*.3);
+    if (globe > .5) {
+      // Nested dipole curves trace the field around the nucleus in the cutaway.
+      vec2 q = mat2(.929,-.370,.370,.929)*p;
+      float flux = r*r*r / max(.002,q.x*q.x);
+      float line = abs(fract(flux*5.8)-.5);
+      float width = max(.018,fwidth(flux)*3.);
+      float field = (1.-smoothstep(.0,width,line)) * (1.-smoothstep(.14,.38,width));
+      float beam = pow(.5+.5*cos(atan(q.y,abs(q.x))*4.-phase*1.45+flux*8.),4.);
+      col += vec3(.22,.81,1.) * field * (.32+.62*beam) * smoothstep(.12,.26,r);
+    }
     col = mix(col,col.bgr,errorMix);
-    // Let the shell show through the peripheral filaments around the bright heart.
-    alpha *= 1. - globe*smoothstep(.08,.62+.09*voice,r);
+    // Keep the light inside the silhouette of the dashboard globe.
+    alpha = mix(alpha,1.-smoothstep(.88,.95,r),globe);
     gl_FragColor = vec4(col,alpha*opacity);
   }
 `;

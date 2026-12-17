@@ -1,8 +1,9 @@
+// A continuous surface in object space keeps the curved opening and grain
+// attached to the rotating globe, with no UV seam or repeated panel texture.
 export const planetVertex = /* glsl */ `
-  varying vec2 mapUv;
-  varying vec3 surfaceNormal, eye;
+  varying vec3 local, surfaceNormal, eye;
   void main() {
-    mapUv = uv;
+    local = normal;
     surfaceNormal = normalMatrix * normal;
     vec4 view = modelViewMatrix * vec4(position, 1.);
     eye = -view.xyz;
@@ -11,89 +12,55 @@ export const planetVertex = /* glsl */ `
 `;
 
 export const planetFragment = /* glsl */ `
-  uniform float phase, energy, voice, opacity, errorMix, breath;
-  varying vec2 mapUv;
-  varying vec3 surfaceNormal, eye;
+  uniform float phase, energy, voice, opacity, errorMix, breath, aperture;
+  varying vec3 local, surfaceNormal, eye;
 
-  // Vary panel widths by latitude to keep the polar caps legible.
-  float hash(vec2 p) {
-    vec3 a = fract(p.xyx * vec3(.1031,.1030,.0973));
-    a += dot(a, a.yzx + 33.33);
-    return fract((a.x + a.y) * a.z);
+  // Brushed flow lines fade out before they become smaller than a pixel.
+  float sweep(float x, float frequency) {
+    float a = x*frequency;
+    return sin(a)*(1.-smoothstep(1.,3.1,fwidth(a)));
   }
+
   void main() {
+    vec3 p = normalize(local);
     vec3 n = normalize(surfaceNormal);
     vec3 v = normalize(eye);
-    vec3 sun = normalize(vec3(-.74,.68,.54));
-    float light = smoothstep(-.35,1.,dot(n,sun));
-    float limb = 1. - clamp(dot(n,v),0.,1.);
-    float signal = .11*breath + .26*energy + .45*voice;
-    float row = floor(mapUv.y * 14.);
-    float sectors = 6. + 2.*floor(9.*sin((row+.5)*3.141593/14.));
-    vec2 grid = vec2(mapUv.x*sectors + hash(vec2(row,5.)), mapUv.y*14.);
-    vec2 cell = floor(grid);
-    vec2 p = fract(grid);
-    vec2 edge = min(p,1.-p);
-    float id = hash(cell);
-    float bevel = min(min(edge.x,edge.y), .71*(edge.x+edge.y-.083));
-    float aa = clamp(fwidth(bevel)*.55,.008,.075);
-    float plate = smoothstep(.031-aa,.031+aa,bevel);
-    float border = 1.-smoothstep(.0,.016+aa,abs(bevel-.065));
-    vec3 metal = mix(vec3(.028,.095,.215),vec3(.135,.395,.61),id);
-    metal += vec3(.21,.23,.24)*smoothstep(.78,.98,id);
-    vec3 color = metal*(.39+.82*light);
-    color += vec3(.52,.71,.85)*pow(max(0.,dot(n,normalize(sun+v))),18.)*(.28+.38*id);
-    color += border*vec3(.16,.27,.32)*light;
-    float pulse = pow(max(0.,cos(12.56637*mapUv.x - phase + row)),6.);
-    vec3 cyan = vec3(.12,.81,1.);
-    vec3 seam = vec3(.009,.037,.095)+cyan*(.22+pulse*.42+signal)*step(.62,id);
-    color = mix(seam,color,plate);
-    // Recessed equatorial conduit and short illuminated panel insets.
-    float lat = abs(mapUv.y-.5);
-    color *= .38+.62*smoothstep(.012,.018,lat);
-    color += cyan*(1.-smoothstep(.001,.005,abs(lat-.011)))*(.68+signal);
-    float slot = (1.-smoothstep(.014,.055,abs(p.y-.19))) * step(.19,p.x)*step(p.x,.61);
-    color += slot*step(.54,id)*mix(cyan,vec3(1.,.74,.37),step(.91,id))*(.8+signal);
-    color += vec3(.24,.64,1.) * pow(limb,2.4) * (.81+signal);
-    color += vec3(.78,.89,1.) * pow(limb,7.) * (.73+signal);
-    gl_FragColor = vec4(mix(color,color.bgr,errorMix),opacity);
-  }
-`;
+    vec3 sun = normalize(vec3(-.65,.78,.34));
+    float day = smoothstep(-.48,1.,dot(n,sun));
+    float facing = clamp(dot(n,v),0.,1.);
+    float limb = 1.-facing;
+    float pulse = .5+.5*breath;
+    float activity = .12*pulse + .24*energy + .48*voice;
 
-export const ringVertex = /* glsl */ `
-  varying vec2 disc;
-  varying vec3 viewPoint, centre;
-  varying float radius;
-  void main() {
-    disc = position.xy;
-    viewPoint = (modelViewMatrix * vec4(position,1.)).xyz;
-    centre = modelViewMatrix[3].xyz;
-    radius = .95 * length(modelViewMatrix[0].xyz);
-    gl_Position = projectionMatrix * vec4(viewPoint,1.);
-  }
-`;
-
-export const ringFragment = /* glsl */ `
-  uniform float opacity, voice, errorMix;
-  varying vec2 disc;
-  varying vec3 viewPoint, centre;
-  varying float radius;
-  void main() {
-    // The hologram is transparent, so mask the far arc against the globe analytically.
-    vec3 ray = normalize(viewPoint);
-    float t = dot(centre,ray);
-    if (length(viewPoint) > t && length(centre-t*ray) < radius) discard;
-    float r = length(disc);
-    float angle = atan(disc.y,disc.x);
-    float aa = max(.003,fwidth(r)*.55);
-    float rail = 1.-smoothstep(.018-aa,.018+aa,abs(r-1.19));
-    float trim = 1.-smoothstep(.0,.009+aa,abs(r-1.235));
-    float orbit = 1.-smoothstep(.0,.007+aa,abs(r-1.30));
-    float section = smoothstep(-.97,-.89,cos(angle*12.));
-    float lamp = smoothstep(.59,.63,cos(angle*6.))*section;
-    vec3 color = mix(vec3(.08,.25,.42),vec3(.6,.89,1.),lamp);
-    color += vec3(.14,.64,.85)*(trim+voice*.25);
-    float alpha = rail*section*.97 + trim*.7 + orbit*.48;
-    gl_FragColor = vec4(mix(color,color.bgr,errorMix),opacity*alpha);
+    // A changing section cut exposes the independently animated signal layer.
+    float axis = p.y + .17*p.x*p.z + .055*(p.x*p.x-p.z*p.z);
+    float opening = .19 + .14*facing*facing + .016*breath + .065*voice + aperture;
+    float d = abs(axis) - opening;
+    float aa = max(.003, fwidth(d)*.6);
+    float shell = smoothstep(-aa,aa,d);
+    float slope = abs(axis) + .07*p.x*p.x + .085*p.z*p.x + .045*p.z;
+    float flow = slope + .013*sin(9.*slope+3.*p.x) + .008*sin(12.*p.z+2.*p.y);
+    float grain = .032*sweep(flow,88.) + .024*sweep(flow,157.) + .017*sweep(flow,245.);
+    vec3 satin = mix(vec3(.021,.056,.143), vec3(.10,.38,.62), day);
+    satin += vec3(.29,.41,.46) * pow(max(0.,dot(n,normalize(sun+v))), 7.);
+    satin += vec3(.06,.12,.16)*pow(max(0.,dot(n,normalize(vec3(.67,-.84,.12)))),4.);
+    satin *= 1. + grain + .068*sweep(flow,24.);
+    float strata = flow + .04*sin(5.*p.x+2.*p.z);
+    satin += vec3(.075,.14,.19)*pow(.5+.5*sweep(strata,32.),8.)*(.25+.75*day);
+    // A narrow rim catches the light from the inner emitter.
+    vec3 ice = vec3(.23,.82,1.);
+    satin *= .63+.37*smoothstep(.0,.095,d);
+    satin += ice*(.19+activity)*exp(-max(0.,d)*12.);
+    satin += vec3(.49,.83,1.)*(1.-smoothstep(.002,.013+aa,abs(d-.009)));
+    satin += vec3(.18,.53,.81)*pow(limb,2.6) + vec3(.48,.79,.93)*pow(limb,6.);
+    // The translucent inner envelope is visible between the two lips.
+    float inset = .036+.05*limb+.036*abs(p.x);
+    float lip = smoothstep(-inset-aa,-inset+aa,d);
+    float trail = pow(.5+.5*cos(6.*p.x-phase*1.35+axis*4.),5.);
+    vec3 haze = ice*(.24+activity+.27*trail)*exp(-abs(d+inset)*40.);
+    float veil = .02 + .64*pow(limb,2.) + .34*exp(-abs(d+inset)*18.) + .68*lip;
+    vec3 windowColor = vec3(.01,.08,.20) + haze + ice*.39*limb;
+    vec3 color = mix(windowColor,satin,shell);
+    gl_FragColor = vec4(mix(color,color.bgr,errorMix),opacity*mix(min(1.,veil),1.,shell));
   }
 `;
