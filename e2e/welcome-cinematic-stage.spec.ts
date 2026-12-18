@@ -46,11 +46,11 @@ test('desktop: a left-aligned heading opens a staggered atlas with opposing 37°
     return {
       count: rects.length, left: Math.min(...rects.map(r => r.left)), right: Math.max(...rects.map(r => r.right)),
       bottom: Math.max(...rects.map(r => r.bottom)),
-      allUprightAndBold: styles.every(s => s.fontStyle === 'normal' && Number(s.fontWeight) >= 700),
+      allAdvisMedium: styles.every(s => s.fontStyle === 'normal' && s.fontWeight === '500' && s.fontFamily.startsWith('Inter,')),
     };
   });
   expect(text.count).toBeGreaterThan(0);
-  expect(text.allUprightAndBold).toBe(true);
+  expect(text.allAdvisMedium).toBe(true);
   expect(text.right).toBeLessThan(atlas.x);
   expect(cx(west)).toBeLessThan(cx(east));
   expect(cy(west)).toBeLessThan(cy(east) - 60);
@@ -115,7 +115,7 @@ test('headline relief stays in reduced motion while the Quark inset sweep does n
   });
   expect(await checkSweep()).toEqual({ name: 'qw-lens-sweep', repeats: '1', pointer: 'none' });
   const shadow = await heading.evaluate(el => getComputedStyle(el).textShadow);
-  expect(shadow).not.toBe('none');
+  expect(shadow.split(/,(?![^()]*\))/)).toHaveLength(2);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect((await checkSweep()).name).toBe('none');
   expect(await heading.evaluate(el => getComputedStyle(el).textShadow)).toBe(shadow);
