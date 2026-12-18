@@ -5,6 +5,40 @@
   color: var(--advis-text);
 }
 
+/* First Light releases the root before this one-shot reveal. Removing the
+   attribute restores the ordinary, interactive dashboard immediately. */
+.orb-target[data-forming] { pointer-events: none; visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-dashboard-entrance] .orb-path ellipse {
+    animation: orbit-reveal var(--dashboard-duration) both;
+  }
+  html[data-dashboard-entrance] .orb-target:not(.orb-moon) .orb-caption {
+    animation: orbit-label var(--dashboard-duration) both;
+  }
+  html[data-dashboard-entrance] :is(.advis-wh, .orb-pause, .quark-companion) {
+    animation: orbit-controls var(--dashboard-duration) both;
+  }
+  html[data-dashboard-entrance] .absolute:has(> .group > .advis-command-shell) {
+    animation: orbit-controls var(--dashboard-duration) both, orbit-dock var(--dashboard-duration) both;
+  }
+}
+@keyframes orbit-reveal {
+  0%, 10% { opacity: 0; }
+  50%, 100% { opacity: 1; }
+}
+@keyframes orbit-label {
+  0%, 61% { opacity: 0; translate: 0 4px; }
+  84%, 100% { opacity: 1; translate: 0 0; }
+}
+@keyframes orbit-controls {
+  0%, 68% { opacity: 0; }
+  98%, 100% { opacity: 1; }
+}
+@keyframes orbit-dock {
+  0%, 68% { transform: translateY(10px); }
+  100% { transform: translateY(0); }
+}
+
 .orb-fallback-core {
   position: absolute;
   left: 50%;

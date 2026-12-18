@@ -13,6 +13,7 @@ import { InputArea } from './InputArea';
 import { directStarts, menuItems, orbs, type OrbId } from './navigation';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { OrbitDashboard, OrbitPath, useOrbitDashboard } from './orbit/OrbitDashboard';
+import { useDashboardEntrance } from './orbit/dashboardEntrance';
 import { useWorkspaceTransition, WorkspaceTransition } from './orbit/WorkspaceTransition';
 import { CoreFrame, OrbitScene } from './orbit/OrbitScene';
 import WebGL from 'three/examples/jsm/capabilities/WebGL.js';
@@ -1253,6 +1254,7 @@ function AppContent() {
     && !showLessonRunner && !showInnovationLab && !isEngineeringMode;
   const shouldReduceMotion = useReducedMotion();
   const dashboard = useOrbitDashboard(focusedOrb, !!shouldReduceMotion || !webgl, handTracking.state === 'TRACKING');
+  useDashboardEntrance(dashboard, dashboardVisible);
   const transition = useWorkspaceTransition(dashboard, currentView, dashboardVisible);
   const startFromDashboard = (id: string) => {
     const item = directStarts.find(start => start.id === id);

@@ -12,6 +12,8 @@ Follow the live input path in `src/` in this order.
 
 ### Dashboard rendering
 
+`src/orbit/dashboardEntrance.ts` observes First Light's natural `data-exit` once on workstation mount. The dashboard Core starts at the SVG nucleus, then `layout.ts` staggers each family on its live orbit. Buttons and WebGL use the same poses. The full reveal takes 1500 ms, internal navigation uses 800 ms from `advis:ready`, and compact layouts use 700 ms. Skip, reduced motion, fallback graphics and restored spatial views bypass it. Input ends the reveal without swallowing the action. Keep the intro timer and readiness logic independent. Check with `npx playwright test e2e/dashboard-entrance.spec.ts e2e/startup-intro.spec.ts`.
+
 Planet focus uses a reversible 800 ms clock in `OrbitScene.tsx`. The filaments in `CoreTransfer.tsx` reach the planet before `focusProgress` brings its family forward. WebGL models and native buttons share the eased positions.
 
 Opening a moon captures its detailed landmark once with the existing renderer (`moonPortrait.ts`). `WorkspaceTransition.tsx` keeps the portrait across dashboard unmount and uses `WorkspaceMotif.tsx` for the three diagram layers. Navigation starts immediately. The overlay ignores pointer events and is hidden from assistive technology. Returning measures the restored button again. Reduced motion and WebGL fallback bypass both transfers. Run `npx playwright test e2e/workspace-transition.spec.ts e2e/home-moons.spec.ts --workers=1` for launch and return coverage.
