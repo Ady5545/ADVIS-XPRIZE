@@ -4,6 +4,7 @@ import { Hud, PerspectiveCamera } from '@react-three/drei'
 import * as THREE from 'three'
 import { orbs } from '../navigation'
 import { CoreTransfer } from './CoreTransfer'
+import { entranceProgress } from './dashboardEntrance'
 import { moonPortrait } from './moonPortrait'
 import { focusProgress, type Pose } from './layout'
 import { placeDashboard, type Dashboard } from './OrbitDashboard'
@@ -16,7 +17,7 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
   const gl = useThree(state => state.gl)
   const layer = useRef<THREE.Group>(null)
   const pending = useRef(new Set<string>())
-  const lastPose = useRef({ angle: NaN, zoom: NaN, layout, targets, count: 0 })
+  const lastPose = useRef({ angle: NaN, zoom: NaN, layout, targets, count: 0, entering: false })
   const poses = useRef(new Map<string, Pose>())
   const overview = useRef(new Map<string, boolean>())
   const active = useRef(new Set<string>())
@@ -75,7 +76,9 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
     const ease = (value: number, goal: number, lambda: number) => settle || Math.abs(goal - value) < .004
       ? goal : THREE.MathUtils.damp(value, goal, lambda, step)
     const grace = motion.grace
-    let moved = false
+    const entering = !!motion.entrance
+    let moved = entering || lastPose.current.entering
+    lastPose.current.entering = entering
     active.current.clear()
     for (const target of targets) {
       if (motion.hover === target.id || (motion.keyboard && motion.buttons.get(target.id) === document.activeElement)) {
@@ -148,7 +151,7 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
       // screen coordinates directly, including during a zoom or resize.
       model.position.set(point.x/point.scale, -point.y/point.scale, point.z)
       model.scale.setScalar(point.size/(2*point.scale))
-      model.rotation.y = -point.x/layout.distance * .48
+      model.rotation.y = -point.x/layout.distance * .48 - (1 - (point.deployment ?? 1)) * .24
       model.rotation.x = -point.y/layout.distance * .48
     }
   })
@@ -176,9 +179,13 @@ export function CoreFrame({ dashboard, children }: { dashboard: Dashboard | null
     const raw = dashboard?.reduced ? Number(!!dashboard.focused) : dashboard?.motion.zoom ?? 0
     const remaining = 1 - THREE.MathUtils.smootherstep(raw,.12,.52)
     const scale = dashboard ? remaining * (1 + .055*Math.sin(Math.PI*Math.min(1,raw/.24))) * dashboard.layout.coreRadius / (size.height*.185) : 1
+    const entrance = dashboard?.motion.entrance
+    const blend = entrance ? 1 - THREE.MathUtils.smootherstep(entranceProgress(entrance), 0, .32) : 0
+    const radius = entrance ? 1 + (entrance.scale - 1)*blend : 1
+    const offset = entrance ? entrance.offset * blend : 0
     core.current.visible = scale > .01
-    core.current.scale.setScalar(Math.max(.001,scale))
-    core.current.position.y = dashboard ? (size.height/2-dashboard.layout.centerY)*12.426/size.height : 0
+    core.current.scale.setScalar(Math.max(.001,scale * radius))
+    core.current.position.y = dashboard ? (size.height/2-dashboard.layout.centerY-offset)*12.426/size.height : 0
   })
   return <group ref={core}>{children}</group>
 }

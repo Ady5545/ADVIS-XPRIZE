@@ -3,6 +3,7 @@ import { ArrowLeft, Atom, BookOpen, Box, Cpu, Pause, Play } from 'lucide-react'
 import { menuItems, orbs, type OrbId } from '../navigation'
 import { focusProgress, moonRadius, orbitLayout, orbitPoses, trackOf, type Pose, type Target } from './layout'
 import './orbit.css'
+import { entranceProgress, type Entrance } from './dashboardEntrance'
 
 const icons = { explore: Atom, learn: BookOpen, create: Box, technology: Cpu }
 const subjects: Record<OrbId, string> = {
@@ -42,6 +43,7 @@ export function useOrbitDashboard(focused: OrbId | null, reduced: boolean, track
     // Live home-moon state: drift clock, family expansion, hover level, hover grace.
     time: byOrb(0), open: byOrb(0), grace: byOrb(0), hot: {} as Record<string, number>,
     landing: false,
+    entrance: null as Entrance | null,
     portrait: undefined as ((id: string) => HTMLCanvasElement | undefined) | undefined,
     tracks: new Map<OrbId, HTMLDivElement>(),
   }).current
@@ -60,7 +62,8 @@ export type Dashboard = ReturnType<typeof useOrbitDashboard>
 
 export function motionState(dashboard: Dashboard) {
   const { motion, layout, reduced } = dashboard
-  return { time: motion.time, open: motion.open, hot: motion.hot, still: layout.compact || reduced }
+  return { time: motion.time, open: motion.open, hot: motion.hot, still: layout.compact || reduced,
+    entrance: entranceProgress(motion.entrance) }
 }
 
 export function positionButton(button: HTMLButtonElement, point: Pose) {
@@ -95,11 +98,14 @@ export function placeDashboard(dashboard: Dashboard, angle: number, zoom: number
   for (const target of targets) {
     const element = motion.buttons.get(target.id)
     if (!element) continue
-    positionButton(element, poses.get(target.id)!)
+    const point = poses.get(target.id)!
+    positionButton(element, point)
+    element.toggleAttribute('data-forming', !!motion.entrance && point.size < 12)
     element.toggleAttribute('data-entering', entering(target, focused, zoom))
   }
   for (const [orb, element] of motion.tracks) {
-    positionTrack(element, orb, poses.get(orb)!, motion.open[orb], 1 - zoom)
+    const parent = poses.get(orb)!
+    positionTrack(element, orb, parent, motion.open[orb], (1 - zoom) * (parent.deployment ?? 1))
   }
   return poses
 }
