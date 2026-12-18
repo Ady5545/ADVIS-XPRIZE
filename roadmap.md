@@ -46,6 +46,10 @@ A short hover or keyboard focus expands a moon caption with one sentence about t
 
 The drafting field, planets and moons share a warm upper-left light. Soft shadows follow the projected models, distant orbits recede and the Core casts a cool reflection that fades on focus. Reduced motion retains the same depth cues in a still composition.
 
+## Implemented locally — Intelligent orbital highlighting
+
+Typed and spoken questions can briefly highlight a relevant planet and moon. The existing preview explains the suggested tool. The user stays in control of opening it. Suggestions use local rules and require no extra assistant requests.
+
 ## Following milestones
 
 Work in priority order. Check the outcome of each milestone before adding another layer of motion or controls.

@@ -4,7 +4,7 @@ import { createOverviewMaterial, ORB_PIGMENTS, worldFinish } from './orbOverview
 import { worldMotion } from './worldMotion'
 import type { OrbId } from '../navigation'
 
-export function finishWorld(scene: THREE.Group, id: OrbId, coreLight = new THREE.Vector3()) {
+export function finishWorld(scene: THREE.Group, id: OrbId, coreLight = new THREE.Vector4(0,0,0,0)) {
   scene.traverse(mesh => {
     if (!(mesh instanceof THREE.Mesh)) return
     const material = mesh.material as THREE.MeshStandardMaterial
@@ -14,7 +14,7 @@ export function finishWorld(scene: THREE.Group, id: OrbId, coreLight = new THREE
     material.onBeforeCompile = shader => {
       shader.uniforms.pigment = { value: new THREE.Color(ORB_PIGMENTS[id]) }
       shader.uniforms.coreLight = { value: coreLight }
-      shader.fragmentShader = 'uniform vec3 pigment, coreLight;\n' + shader.fragmentShader.replace(
+      shader.fragmentShader = 'uniform vec3 pigment; uniform vec4 coreLight;\n' + shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
           float terrainWeight = ${terrain ? '1.' : '0.'};
@@ -29,7 +29,7 @@ export function finishWorld(scene: THREE.Group, id: OrbId, coreLight = new THREE
 export async function loadOrb(id: OrbId, moon?: string) {
   const file = moon ? 'moons/' + moon : id === 'technology' ? 'technology-orb' : id
   const { scene, scenes } = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'models/solar/' + file + '.glb')
-  const coreLight = new THREE.Vector3()
+  const coreLight = new THREE.Vector4(0,0,0,0)
   finishWorld(scene, id, coreLight)
   const group = new THREE.Group()
   group.userData.coreLight = coreLight

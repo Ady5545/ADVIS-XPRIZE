@@ -21,6 +21,11 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
   const poses = useRef(new Map<string, Pose>())
   const overview = useRef(new Map<string, boolean>())
   const active = useRef(new Set<string>())
+  const { guide, arrived } = dashboard
+  useEffect(() => {
+    lastPose.current.angle = NaN
+    invalidate()
+  }, [guide, arrived, invalidate])
 
   useEffect(() => {
     motion.wake = () => invalidate()
@@ -62,7 +67,7 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
     const still = layout.compact || reduced
     const step = Math.min(delta,.05)
     const home = !focused && !motion.zoom && !motion.landing
-    if (!still && home && !motion.hover && !motion.keyboard && !tracking && !paused && !menu && !document.hidden) {
+    if (!guide && !still && home && !motion.hover && !motion.keyboard && !tracking && !paused && !menu && !document.hidden) {
       motion.angle += step * Math.PI / 90
     }
     if (focused) motion.selected = focused
@@ -94,7 +99,7 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
       hotMax[target.parent] = Math.max(hotMax[target.parent] ?? 0, hot)
       if (hot !== before) moved = true
     }
-    const drifting = home && !tracking && !paused && !menu && !document.hidden && !still
+    const drifting = !guide && home && !tracking && !paused && !menu && !document.hidden && !still
     for (const { id } of orbs) {
       const before = motion.open[id]
       motion.grace[id] = Math.max(0, grace[id] - (live ? step : grace[id]))
@@ -114,6 +119,14 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
     for (const target of targets) {
       const model = models.get(target.id)
       if (!model) continue
+      const light = model.userData.coreLight as THREE.Vector4
+      const goal = !guide ? 0 : guide.parent !== target.parent ? -.13 :
+        target.id === guide.parent ? .42 : arrived && target.id === guide.moon ? 1 : 0
+      const intensity = reduced || paused ? goal : ease(light.w, goal, 7)
+      if (light.w !== intensity) {
+        light.w = intensity
+        moved = travelling = true
+      }
       const pointed = active.current.has(target.id) && !menu
       let visible = !focused || focused === target.id
       if (target.moon) {
@@ -149,11 +162,13 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
       // View-space direction to the Core and signed depth, shared by both LODs.
       const dy = point.y + layout.height/2 - layout.centerY
       const falloff = (1 - zoom) / Math.max(layout.coreRadius, Math.hypot(point.x, dy))
-      model.userData.coreLight.set(-point.x*falloff, dy*falloff, point.z/(layout.distance*.29))
+      const light = model.userData.coreLight as THREE.Vector4
+      light.set(-point.x*falloff, dy*falloff, point.z/(layout.distance*.29), light.w)
       // Undo the shared projection for WebGL. The native buttons use the
       // screen coordinates directly, including during a zoom or resize.
       model.position.set(point.x/point.scale, -point.y/point.scale, point.z)
-      model.scale.setScalar(point.size/(2*point.scale))
+      const magnification = target.moon && !reduced && !paused ? 1 + .12*Math.max(0, light.w) : 1
+      model.scale.setScalar(magnification*point.size/(2*point.scale))
       model.rotation.y = -point.x/layout.distance * .48 - (1 - (point.deployment ?? 1)) * .24
       model.rotation.x = -point.y/layout.distance * .48
     }
