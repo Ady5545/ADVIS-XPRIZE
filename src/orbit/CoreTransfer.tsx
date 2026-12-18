@@ -127,7 +127,7 @@ export function CoreTransfer({ dashboard }: { dashboard: Dashboard }) {
     uniforms.tint.value.copy(cyan).lerp(family[id!], .4)
 
     // Same projection undo as Bodies: world = projected point / perspective scale.
-    const planet = orbitPoint(layout, target as NonNullable<typeof target>, motion.angle, id, focusProgress(raw))
+    const planet = orbitPoint(layout, target as NonNullable<typeof target>, layout.compact ? 0 : motion.angle, id, focusProgress(raw))
     const px = planet.x / planet.scale, py = -planet.y / planet.scale
     const radius = planet.size / (2*planet.scale)
     const cx = 0, cy = layout.height/2 - layout.centerY, core = layout.coreRadius

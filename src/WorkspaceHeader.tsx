@@ -83,9 +83,10 @@ export function WorkspaceHeader({
   const toolButton = (item: (typeof menuItems)[number]) => {
     const Icon = item.icon;
     return (
-      <button key={item.id} type="button" className="advis-wh-tool" onClick={() => choose(() => onOpenView(item.id))}>
+      <button key={item.id} type="button" className="advis-wh-tool" aria-label={item.label}
+        aria-description={item.description} onClick={() => choose(() => onOpenView(item.id))}>
         <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
-        <span>{item.label}</span>
+        <span>{item.label}{item.description && <small aria-hidden="true">{item.description}</small>}</span>
       </button>
     );
   };
@@ -153,7 +154,7 @@ export function WorkspaceHeader({
 
         {menu === 'tools' && (
           <div ref={panelRef} id="advis-wh-tools" role="region" aria-label="Tool directory" className="advis-wh-panel pointer-events-auto">
-            {orbs.map((orb) => (
+            {[...orbs].sort((a, b) => Number(b.id === focused) - Number(a.id === focused)).map((orb) => (
               <section key={orb.id} className="advis-wh-group" data-focused={focused === orb.id || undefined}>
                 <h2>{orb.label}</h2>
                 {menuItems.filter((item) => item.orb === orb.id).map(toolButton)}
