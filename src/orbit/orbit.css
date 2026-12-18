@@ -1,3 +1,18 @@
+.core-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #103b59;
+  font: 600 12px/1.25 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .01em;
+}
+.core-feedback[data-state="LISTENING"] { color: #096250; }
+.core-feedback[data-state="SPEAKING"] { color: #433875; }
+.core-feedback[data-state="ERROR"] { color: #932e22; }
+@media (prefers-reduced-motion: reduce) {
+  .orb-workspace ~ div:has(.core-feedback) .animate-pulse { animation: none; }
+}
+
 .orb-workspace {
   position: absolute;
   inset: 0;

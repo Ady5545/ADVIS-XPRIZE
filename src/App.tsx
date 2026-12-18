@@ -14,6 +14,7 @@ import { directStarts, menuItems, orbs, type OrbId } from './navigation';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { OrbitDashboard, OrbitPath, useOrbitDashboard } from './orbit/OrbitDashboard';
 import { useDashboardEntrance } from './orbit/dashboardEntrance';
+import { CoreFeedback, useCoreFeedback } from './orbit/CoreFeedback';
 import { useWorkspaceTransition, WorkspaceTransition } from './orbit/WorkspaceTransition';
 import { CoreFrame, OrbitScene } from './orbit/OrbitScene';
 import WebGL from 'three/examples/jsm/capabilities/WebGL.js';
@@ -1255,6 +1256,7 @@ function AppContent() {
   const shouldReduceMotion = useReducedMotion();
   const dashboard = useOrbitDashboard(focusedOrb, !!shouldReduceMotion || !webgl, handTracking.state === 'TRACKING');
   useDashboardEntrance(dashboard, dashboardVisible);
+  const feedback = useCoreFeedback(dashboardVisible, systemState, voiceError);
   const transition = useWorkspaceTransition(dashboard, currentView, dashboardVisible);
   const startFromDashboard = (id: string) => {
     const item = directStarts.find(start => start.id === id);
@@ -2142,7 +2144,8 @@ function AppContent() {
     } catch (e) {
       console.warn('handleSendMessage error:', e);
       const q = displayMessage.toLowerCase().trim();
-      let offlineReply = 'Offline mode: AI chat requires WiFi, while all 3D models, CAD Lab, lessons, molecular library, hand gestures, and local commands work offline.';
+      const unavailable = 'Offline mode: AI chat requires WiFi, while all 3D models, CAD Lab, lessons, molecular library, hand gestures, and local commands work offline.';
+      let offlineReply = unavailable;
       if (/^(clear chat|clear console|clear history)$/i.test(q)) {
         setMessages([]);
         setSystemState('ONLINE');
@@ -2204,6 +2207,7 @@ function AppContent() {
         }
       }
 
+      if (dashboardVisible && offlineReply === unavailable) feedback.requestFailed();
       setMessages(prev => [...prev, { role: 'assistant', content: offlineReply, timestamp: Date.now() }]);
       setSystemState('ONLINE');
       sessionActiveRef.current = false;
@@ -2228,7 +2232,7 @@ function AppContent() {
   useSpeechRecognition(systemState, setSystemState, handleSendMessage, sessionActiveRef, setWakeWordEnergy, micEnabled, setMicEnabled, setVoiceError);
 
   const focusMotion = dashboardVisible && focusedOrb && !cvEnabled ? dashboard.motion : null;
-  const stillDashboard = dashboardVisible && !!shouldReduceMotion && !cvEnabled && systemState === 'ONLINE';
+  const stillDashboard = dashboardVisible && !!shouldReduceMotion && !cvEnabled;
   const animateWorkspace = !stillDashboard && (currentView === 'home' || currentView === 'compare')
     && !showInnovationLab && (!showLessonRunner || inspectingLessonModel);
   const [environmentTransition, setEnvironmentTransition] = useState<'enter' | 'exit' | null>(null);
@@ -2377,7 +2381,7 @@ function AppContent() {
                 planet={dashboardVisible}
                 transfer={dashboardVisible && !dashboard.reduced ? dashboard.motion : undefined}
                 still={dashboardVisible && !!shouldReduceMotion}
-                systemState={systemState}
+                systemState={feedback.state}
                 audioLevel={audioLevel}
                 bass={bass}
                 treble={treble}
@@ -2473,6 +2477,7 @@ function AppContent() {
 
       <div className={`absolute bottom-0 left-0 right-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isSpatial ? 'transform translate-y-full opacity-0 pointer-events-none' : 'transform translate-y-0 opacity-100 pointer-events-auto'}`}>
         <InputArea 
+          dashboardStatus={dashboardVisible ? <CoreFeedback state={feedback.state} error={feedback.error} armed={micEnabled} /> : undefined}
           onSend={handleSendMessage} 
           systemState={systemState}
           setSystemState={setSystemState}
