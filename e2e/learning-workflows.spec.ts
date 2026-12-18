@@ -8,8 +8,9 @@ async function openWorkspace(page: Page, name: string) {
 }
 
 test('guided selection requires a learner action and the inspection coach preserves the step', async ({ page }) => {
-  test.setTimeout(120_000);
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // Two V8 inspection sessions can take several minutes in software WebGL.
+  test.setTimeout(600_000);
+  await page.setViewportSize({ width: 1120, height: 720 });
   await trackCanvasDraws(page);
   const scene = page.locator('canvas[data-engine^="three.js"]');
   await page.goto('/?mode=workstation');
@@ -24,7 +25,7 @@ test('guided selection requires a learner action and the inspection coach preser
   await lesson.getByRole('button', { name: 'Inspect model', exact: true }).click();
   const coach = page.getByRole('complementary', { name: 'Lesson model inspection' });
   await expect(coach).toBeVisible();
-  await expect.poll(() => drawsAcrossFrames(scene)).toBeGreaterThan(0);
+  await expect.poll(() => drawsAcrossFrames(scene), {timeout: 45_000}).toBeGreaterThan(0);
   await expect(lesson).toHaveCount(0);
   await coach.getByRole('button', { name: 'Return to lesson', exact: true }).click();
   await expect(lesson.getByRole('heading', { name: 'Find the engine block', exact: true })).toBeVisible();

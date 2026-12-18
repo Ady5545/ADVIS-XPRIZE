@@ -117,7 +117,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
       )}
       <div className="relative group">
         <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500/20 via-cyan-400/10 to-cyan-500/20 rounded-xl blur opacity-50 group-hover:opacity-75 transition duration-500"></div>
-        <div className="advis-command-shell relative flex items-center gap-2 bg-white/88 backdrop-blur-2xl border border-blue-100 rounded-2xl p-2 shadow-[0_18px_55px_rgba(45,87,147,0.14)]">
+        <div className="advis-command-shell relative flex items-center gap-2 bg-white/88 backdrop-blur-2xl border rounded-2xl p-2 shadow-[0_18px_55px_rgba(45,87,147,0.14)]">
           
           <button type="button" aria-label="Attach a file" title="Attach a file"
             onClick={() => fileInputRef.current?.click()}

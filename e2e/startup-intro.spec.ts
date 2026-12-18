@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-test('First Light hands off to Quark with two usable entry paths', async ({ page }) => {
+test('First Light hands off to Quark with Home and two usable entry paths', async ({ page }) => {
   await page.goto('/?marker=keep#bookmark', { waitUntil: 'commit' });
   await expect(page.locator('#advis-intro')).toBeVisible();
   await expect(page.locator('#advis-intro')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'welcome');
   await expect(page.getByRole('heading', { name: /Welcome to ADVIS/ })).toBeVisible();
-  await expect(page.getByText('Your science guide')).toBeVisible();
+  await expect(page.getByText('Your science guide', { exact: true })).toBeVisible();
   const workstation = page.getByRole('link', { name: /Science Workstation/ });
   const junior = page.getByRole('link', { name: /ADVIS Junior/ });
   await expect(workstation).toHaveAttribute('href', /\?marker=keep&mode=workstation#bookmark$/);
@@ -15,6 +15,8 @@ test('First Light hands off to Quark with two usable entry paths', async ({ page
   await expect(page.locator('#advis-startup-orb, #advis-intro:not([hidden]), #root[inert]')).toHaveCount(0);
   await expect(page.locator('#advis-startup-fallback')).toBeHidden();
 
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', {name:'Home', exact:true})).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(workstation).toBeFocused();
   await expect(page.locator('.qw-shell')).toHaveAttribute('data-direction', 'workstation');
@@ -127,6 +129,7 @@ test('First Light shows a static, skippable brand reveal for reduced motion', as
 
 
 test('refresh replays First Light and restores the selected V12 catalog model', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.goto('/?mode=workstation');
   await expect(page.locator('#advis-intro')).toBeHidden();
   await page.getByRole('button', { name: /Quick starts/i }).click();
@@ -138,7 +141,7 @@ test('refresh replays First Light and restores the selected V12 catalog model', 
   await page.reload({ waitUntil: 'commit' });
   await expect(page.locator('html')).toHaveAttribute('data-advis-intro-variant', 'first-light');
   await expect(page.locator('#advis-intro')).toBeVisible();
-  await expect(page.locator('#advis-intro')).toBeHidden();
+  await expect(page.locator('#advis-intro')).toBeHidden({timeout: 45_000});
   await expect(page.locator('html')).toHaveAttribute('data-advis-entry', 'workstation');
   await expect(v12Control).toBeVisible();
   await expect(page.getByRole('heading', { name: /Welcome to ADVIS/ })).toHaveCount(0);

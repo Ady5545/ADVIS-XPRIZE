@@ -32,7 +32,8 @@ const assemblyObj = [
 ].join('\n');
 
 test('CAD Lab native fullscreen fits the viewport and restores the imported workspace', async ({ page }) => {
-  test.setTimeout(120_000);
+  // Fullscreen import, editing and restore run in software WebGL on CPU-only hosts.
+  test.setTimeout(300_000);
   await page.setViewportSize(viewport);
   await page.goto('/?mode=workstation');
 
