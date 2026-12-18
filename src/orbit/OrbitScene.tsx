@@ -62,8 +62,7 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
     const still = layout.compact || reduced
     const step = Math.min(delta,.05)
     const home = !focused && !motion.zoom && !motion.landing
-    if (still) motion.angle = 0
-    else if (home && !motion.hover && !motion.keyboard && !tracking && !paused && !menu && !document.hidden) {
+    if (!still && home && !motion.hover && !motion.keyboard && !tracking && !paused && !menu && !document.hidden) {
       motion.angle += step * Math.PI / 90
     }
     if (focused) motion.selected = focused
@@ -139,7 +138,7 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
     last.targets = targets
     last.count = models.size
     const zoom = focusProgress(motion.zoom)
-    placeDashboard(dashboard, motion.angle, zoom, poses.current)
+    placeDashboard(dashboard, still ? 0 : motion.angle, zoom, poses.current)
     for (const target of targets) {
       const button = motion.buttons.get(target.id)
       const model = models.get(target.id)

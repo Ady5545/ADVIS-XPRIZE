@@ -14,11 +14,29 @@ test('moons stay separated over a full orbit of the Core', () => {
   });
   const moons = targets.filter(t => t.moon);
   const clock = (t: number) => ({ explore: t, learn: t, create: t, technology: t });
-  for (const layout of [orbitLayout(1440, 900), orbitLayout(1280, 720), orbitLayout(1024, 768)]) {
+  for (const layout of [orbitLayout(1440, 900), orbitLayout(1280, 720), orbitLayout(1024, 768), orbitLayout(960, 600)]) {
     let clearance = Infinity;
+    let labelClearance = Infinity;
     for (let t = 0; t < 180; t += .5) {
       const poses = orbitPoses(layout, targets, t * Math.PI / 90, null, 0,
         { still: false, hot: {}, open: clock(0), time: clock(t) });
+      for (const id of ids) {
+        const p = poses.get(id)!;
+        const wide = layout.width >= 1000 && layout.height >= 700;
+        const x = p.x + p.captionShift!;
+        const y = p.y + p.size/2 + p.captionGap!;
+        const half = wide ? 72 : 58;
+        const height = wide ? 46 : 28;
+        const distance = (cx: number, cy: number) => Math.hypot(
+          Math.max(0, Math.abs(cx - x) - half), Math.max(0, y - cy, cy - y - height));
+        labelClearance = Math.min(labelClearance, layout.width/2 - Math.abs(x) - half,
+          y + layout.height/2 - 70, layout.height/2 - y - height - 134,
+          distance(0, layout.centerY - layout.height/2) - layout.coreRadius);
+        for (const moon of moons) {
+          const q = poses.get(moon.id)!;
+          labelClearance = Math.min(labelClearance, distance(q.x, q.y) - q.size/2);
+        }
+      }
       for (const a of moons) for (const b of moons) {
         if (a.parent !== b.parent || a.index <= b.index) continue;
         const p = poses.get(a.id)!, q = poses.get(b.id)!;
@@ -26,6 +44,7 @@ test('moons stay separated over a full orbit of the Core', () => {
       }
     }
     expect(clearance, String(layout.width)).toBeGreaterThanOrEqual(0);
+    expect(labelClearance, String(layout.width)).toBeGreaterThanOrEqual(0);
   }
 });
 const centers = (items: Locator) => items.evaluateAll(nodes => nodes.map(node => {
@@ -146,6 +165,11 @@ test('home moons move relative to their planet and respect pause and resume', as
   await home.getByRole('button', { name: 'Pause orbits' }).click();
   await expect(home.getByRole('button', { name: 'Resume orbits' })).toBeVisible();
   const paused = await centers(family);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(home.getByRole('button', { name: 'Resume orbits' })).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(home.getByRole('button', { name: 'Resume orbits' })).toBeVisible();
+  await expect.poll(() => centers(family)).toEqual(paused);
   await page.waitForTimeout(900);
   expect(await centers(family)).toEqual(paused);
   const stopped = await offsets();
