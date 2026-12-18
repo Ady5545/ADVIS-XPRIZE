@@ -2,9 +2,9 @@
 
 XPRIZE Connect, XP17 and XP18 | Affan and Aadyant | Delhi World Public School | Learning
 
-848 words. About 7:02 at 130 words per minute, including 9 seconds of holds, 9 seconds of slide changes and 12.5 seconds for 25 handoffs. Aim for 8:00 or less.
+867 words. About 7:11 at 130 words per minute, including 9 seconds of holds, 9 seconds of slide changes and 12 seconds for 24 handoffs. Aim for 8:00 or less.
 
-Affan  365 words  (2:48)   |   Aadyant  481 words  (3:42)   |   Together  2 words  (0:01)
+Affan  365 words  (2:48)   |   Aadyant  500 words  (3:50)   |   Together  2 words  (0:01)
 
 Read only the speaker lines. Bracketed cues are silent. The classroom and trial scores are illustrative. The competition is a proposal.
 
@@ -12,15 +12,15 @@ Read only the speaker lines. Bracketed cues are silent. The classroom and trial 
 
 [Slide 1. Approx. 0:00. Title, school and domain. Show a cutaway of a bicycle pump with the outlet open.]
 
-**Aadyant:** Imagine you're in ninth grade. Your teacher draws a bicycle pump on the board. You know the names of all the parts. You even know which way to draw the arrows.
+**Aadyant:** Hello everyone. We're Affan and Aadyant from Delhi World Public School, and we welcome you to the No-Lab Science Prize, a prize to put an experiment in every student's hands.
+
+**Aadyant:** So we ask you: imagine you're in ninth grade. Your teacher draws a bicycle pump on the board. You know the names of all the parts. You even know which way to draw the arrows.
 
 **Affan:** Then she asks, "What if I block the outlet and push the handle down? Will it get harder to push? Why?"
 
 [Pause for two seconds.]
 
 **Affan:** You can label the whole diagram without knowing the answer. And in this classroom, there's no pump to try it on.
-
-**Aadyant:** We're Affan and Aadyant from Delhi World Public School. We're proposing the No-Lab Science Prize.
 
 ## 2. What if?
 
