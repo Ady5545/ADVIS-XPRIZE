@@ -2,27 +2,20 @@ import { QuarkArtwork } from './brand/QuarkArtwork';
 import React, { useState, useEffect } from 'react';
 import { 
   X, 
-  Atom, 
-  Cpu, 
   GraduationCap, 
   Hand, 
   Activity, 
   Settings2, 
   Play, 
-  Eye, 
   Sparkles, 
   CheckCircle2, 
-  ChevronRight, 
-  Layers, 
-  Sliders,
   GitCompare,
   PlayCircle,
-  Wrench,
   Info
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChatMessage } from './App';
-import { getEngineeringCatalog, getEngineeringCategories, MOLECULAR_CATALOG, MOLECULAR_CATEGORIES, filterEngineeringCatalog, filterMolecularCatalog } from './scientific/ScientificCatalog';
+import { AcademicCatalog } from './scientific/AcademicCatalog';
 import { SPATIAL_LIBRARY } from './SpatialLibrary';
 import { HandTrackingData } from './useHandTracking';
 import { LearningSession } from './LearnEngine/LearnTypes';
@@ -105,357 +98,22 @@ export function ViewModal({
   isExploded?: boolean,
   selectedComponentId?: string | null
 }) {
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
-  const [selectedGeometry, setSelectedGeometry] = useState<string>('ALL');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [activeTabPerCard, setActiveTabPerCard] = useState<Record<string, 'structure' | 'operation' | 'analysis'>>({});
-
-  useEffect(() => {
-    setSelectedCategory('ALL');
-    setSelectedGeometry('ALL');
-    setSearchQuery('');
-  }, [currentView]);
-
+  const academic = currentView === 'molecules' || currentView === 'engineering';
   const renderContent = () => {
     switch (currentView) {
-      case 'molecules': {
-        const categories = MOLECULAR_CATEGORIES;
-        const molecules = filterMolecularCatalog(selectedCategory, searchQuery).filter(
-          ({ entity }) => selectedGeometry === 'ALL' || entity.geometry === selectedGeometry,
-        );
-
-        return (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-200 pb-3">
-              <div>
-                <h3 className="text-blue-700 font-bold tracking-wider text-base flex items-center gap-2">
-                  <Atom size={20} className="text-blue-700" />
-                  INTERACTIVE MOLECULAR REFERENCE SYSTEM
-                </h3>
-                <p className="text-xs text-blue-700 font-mono">
-                  {MOLECULAR_CATALOG.length} chemistry records · {MOLECULAR_CATALOG.filter((entry) => entry.hasLocalModel).length} ADVIS local 3D teaching models.
-                </p>
-              </div>
-              <input
-                type="text"
-                placeholder="Search formula or name (e.g. H2O, SF6, Benzene)..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="px-3 py-1.5 bg-white/88 border border-slate-200 rounded text-xs font-mono text-blue-800 placeholder:text-blue-900 focus:outline-none focus:border-blue-300 w-full md:w-72"
-              />
-            </div>
-
-            {/* Category Filter Chips */}
-            <div className="flex gap-2 overflow-x-auto pb-1 hide-scrollbar">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1 rounded text-xs font-mono whitespace-nowrap transition-all border cursor-pointer ${
-                    selectedCategory === cat 
-                      ? 'bg-cyan-500/20 text-blue-700 border-blue-300 font-bold' 
-                      : 'bg-slate-50/85 text-slate-500 border-slate-200 hover:text-blue-700'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 overflow-y-auto max-h-[60vh] pr-1 custom-scrollbar">
-              {molecules.map(({ id: key, entity: item, hasLocalModel }) => {
-                return (
-                  <article
-                    aria-label={item.name}
-                    key={key} 
-                    className="bg-white/88 p-4 rounded-xl border border-slate-200 hover:border-blue-200 transition-all flex flex-col justify-between group hover:bg-blue-50/70 shadow-[0_0_20px_rgba(6,182,212,0.05)]"
-                  >
-                    <div>
-                      {/* Top Header */}
-                      <div className="flex justify-between items-start mb-2.5">
-                        <div>
-                          <div className="text-slate-800 font-bold font-mono text-sm group-hover:text-blue-800 transition-colors">
-                            {item.name}
-                          </div>
-                          <div className="text-xs font-mono text-blue-700 font-bold tracking-wider">
-                            {item.formula}
-                          </div>
-                          <div className="mt-1 flex flex-wrap gap-1.5 text-[9px] font-mono">
-                            <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-slate-600">{item.category}</span>
-                            <span className="rounded border border-blue-100 bg-blue-50/70 px-1.5 py-0.5 text-blue-700">{hasLocalModel ? 'ADVIS LOCAL 3D MODEL' : 'STRUCTURE LOOKUP ON OPEN'}</span>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 border border-slate-200 text-blue-700 font-bold">
-                          {item.hybridization || 'sp³'}
-                        </span>
-                      </div>
-                      
-                      {/* Scientific Metrics Table */}
-                      <div className="space-y-1 my-2.5 text-[11px] font-mono bg-white/90 p-2.5 rounded-lg border border-slate-200">
-                        <div className="flex justify-between text-blue-700">
-                          <span>VSEPR Geometry:</span>
-                          <span className="text-blue-800 font-bold">{item.geometry}</span>
-                        </div>
-                        <div className="flex justify-between gap-2 text-blue-700">
-                          <span className="shrink-0">Bond Angle:</span>
-                          <span className="min-w-0 text-right text-blue-800 font-bold">{item.bondAngles || 'N/A'}</span>
-                        </div>
-                        <div className="flex justify-between text-blue-700">
-                          <span>Valence Electrons:</span>
-                          <span className="text-blue-800 font-bold">{item.valenceElectrons} e⁻</span>
-                        </div>
-                        <div className="flex justify-between text-blue-700">
-                          <span>Lone Pairs:</span>
-                          <span className="text-blue-800 font-bold">{item.lonePairs ?? 0}</span>
-                        </div>
-                        <div className="flex justify-between text-blue-700">
-                          <span>Net Polarity:</span>
-                          <span className="text-blue-800 font-bold">
-                            {item.dipoleMoment !== undefined && parseFloat(item.dipoleMoment) > 0 ? `Polar (${item.dipoleMoment})` : 'Non-Polar'}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Lewis Structure Preview */}
-                      {item.lewisStructure && (
-                        <div className="my-2 p-2 rounded bg-blue-50/80 border border-slate-200 text-[10px] font-mono">
-                          <span className="text-blue-700 block mb-0.5">Lewis Representation:</span>
-                          <span className="text-blue-800 font-bold block truncate">{typeof item.lewisStructure === 'string' ? item.lewisStructure : (item.lewisStructure?.diagram || item.lewisStructure?.description || "Available")}</span>
-                        </div>
-                      )}
-                      
-                      <p className="text-[11px] text-blue-700 font-sans leading-relaxed line-clamp-3 mb-3">
-                        {item.description}
-                      </p>
-                    </div>
-
-                    {/* Action Bar */}
-                    <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-200">
-                      <button
-                        type="button"
-                        aria-label={`Inspect ${item.name} 3D model`}
-                        onClick={() => {
-                          if (onSelectMolecule) onSelectMolecule(item.name);
-                          setView('home');
-                        }}
-                        className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-cyan-500/20 hover:bg-cyan-500/40 text-slate-800 text-xs font-mono rounded border border-blue-200 hover:border-cyan-300 transition-all font-bold cursor-pointer"
-                      >
-                        <Eye size={13} />
-                        <span>Inspect 3D</span>
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (onLoadMoleculeBuilder) onLoadMoleculeBuilder(item.name);
-                          setView('home');
-                        }}
-                        className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white hover:bg-blue-50 text-blue-700 text-xs font-mono rounded border border-slate-200 hover:border-blue-300 transition-all font-medium cursor-pointer"
-                      >
-                        <Wrench size={13} />
-                        <span>In Builder</span>
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-              {molecules.length === 0 && (
-                <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white/70 px-4 py-8 text-center text-xs font-mono text-slate-500">
-                  No chemistry records match this search. Try another name, formula, property, or category.
-                </div>
-              )}
-            </div>
-          </div>
-        );
-      }
-
-      case 'engineering': {
-        const engineeringCatalog = getEngineeringCatalog();
-        const categories = getEngineeringCategories(engineeringCatalog);
-        const models = filterEngineeringCatalog(selectedCategory, searchQuery, engineeringCatalog);
-        const inspectableCount = engineeringCatalog.filter(
-          ({ model }) => model.modelStatus === 'AVAILABLE' || model.modelStatus === 'FALLBACK',
-        ).length;
-
-        return (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-200 pb-3">
-              <div>
-                <h3 className="text-blue-700 font-bold tracking-wider text-base flex items-center gap-2">
-                  <Cpu size={20} className="text-blue-700" />
-                  ENGINEERING INSPECTION SYSTEM
-                </h3>
-                <p className="text-xs text-blue-700 font-mono">
-                  {engineeringCatalog.length} spatial models across {categories.length - 1} categories · {inspectableCount} directly inspectable now.
-                </p>
-              </div>
-              <input
-                type="text"
-                placeholder="Search models, disciplines, components, or specifications..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="px-3 py-1.5 bg-white/88 border border-slate-200 rounded text-xs font-mono text-blue-800 placeholder:text-blue-900 focus:outline-none focus:border-blue-300 w-full md:w-72"
-              />
-            </div>
-
-            <div className="flex gap-2 overflow-x-auto pb-1 hide-scrollbar">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1 rounded text-xs font-mono whitespace-nowrap transition-all border cursor-pointer ${
-                    selectedCategory === cat 
-                      ? 'bg-cyan-500/20 text-blue-700 border-blue-300 font-bold' 
-                      : 'bg-slate-50/85 text-slate-500 border-slate-200 hover:text-blue-700'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 overflow-y-auto max-h-[60vh] pr-1 custom-scrollbar">
-              {models.map(({ id, model }) => {
-                const cardTab = activeTabPerCard[id] || 'structure';
-                const specs = model.educationalInformation?.specifications || {};
-                const specEntries = Object.entries(specs);
-                const modelCanOpen = model.modelStatus === 'AVAILABLE' || model.modelStatus === 'FALLBACK';
-                const modelStatusLabel = model.modelStatus.replace(/_/g, ' ');
-
-                return (
-                  <div 
-                    key={id} 
-                    className="bg-white/88 p-4 rounded-xl border border-slate-200 hover:border-blue-200 transition-all flex flex-col justify-between group hover:bg-blue-50/70 shadow-[0_0_20px_rgba(6,182,212,0.05)]"
-                  >
-                    <div>
-                      {/* Title Header */}
-                      <div className="flex justify-between items-start mb-2">
-                        <div>
-                          <div className="text-slate-800 font-bold font-mono text-sm group-hover:text-blue-800 transition-colors">
-                            {model.name}
-                          </div>
-                          <div className="text-[10px] font-mono text-blue-700 uppercase tracking-wider font-bold">
-                            {model.category}
-                          <div className="mt-1 text-[9px] font-mono font-semibold tracking-wider text-slate-500">{modelStatusLabel}</div>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 border border-slate-200 text-blue-700 font-bold">
-                          {model.components?.length ?? 0} Parts
-                        </span>
-                      </div>
-
-                      {/* Subsystem mini tabs */}
-                      <div className="grid grid-cols-3 gap-1 bg-white p-1 rounded-lg border border-slate-200 text-[9px] font-bold mb-2.5">
-                        <button
-                          onClick={() => setActiveTabPerCard(prev => ({ ...prev, [id]: 'structure' }))}
-                          className={`py-0.5 rounded text-center cursor-pointer transition-all ${
-                            cardTab === 'structure' ? 'bg-cyan-500/30 text-slate-800 border border-blue-200' : 'text-blue-700'
-                          }`}
-                        >
-                          Hierarchy
-                        </button>
-                        <button
-                          onClick={() => setActiveTabPerCard(prev => ({ ...prev, [id]: 'operation' }))}
-                          className={`py-0.5 rounded text-center cursor-pointer transition-all ${
-                            cardTab === 'operation' ? 'bg-cyan-500/30 text-slate-800 border border-blue-200' : 'text-blue-700'
-                          }`}
-                        >
-                          Operation
-                        </button>
-                        <button
-                          onClick={() => setActiveTabPerCard(prev => ({ ...prev, [id]: 'analysis' }))}
-                          className={`py-0.5 rounded text-center cursor-pointer transition-all ${
-                            cardTab === 'analysis' ? 'bg-cyan-500/30 text-slate-800 border border-blue-200' : 'text-blue-700'
-                          }`}
-                        >
-                          Specs
-                        </button>
-                      </div>
-
-                      {/* Tab Content */}
-                      {cardTab === 'structure' && (
-                        <div className="space-y-1 my-2 text-[10px] font-mono bg-white/90 p-2 rounded border border-slate-200 min-h-[90px]">
-                          <div className="text-[9px] text-blue-700 uppercase font-bold mb-1">Assembly Hierarchy:</div>
-                          {model.components?.slice(0, 3).map((c, i) => (
-                            <div key={i} className="truncate flex items-center justify-between text-blue-800">
-                              <span>• {c.name}</span>
-                              <span className="text-blue-700 text-[9px]">[{c.shape}]</span>
-                            </div>
-                          ))}
-                          {(model.components?.length || 0) > 3 && (
-                            <div className="text-blue-700 text-[9px] pt-0.5">
-                              +{(model.components?.length || 0) - 3} additional sub-elements
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {cardTab === 'operation' && (
-                        <div className="my-2 p-2 rounded bg-white/90 border border-slate-200 min-h-[90px]">
-                          <p className="text-[11px] text-blue-700 font-sans leading-relaxed line-clamp-4">
-                            {model.educationalInformation?.workingPrinciple || model.description}
-                          </p>
-                        </div>
-                      )}
-
-                      {cardTab === 'analysis' && (
-                        <div className="space-y-1 my-2 text-[10px] font-mono bg-white/90 p-2 rounded border border-slate-200 min-h-[90px]">
-                          {specEntries.length > 0 ? (
-                            specEntries.slice(0, 3).map(([k, v]) => (
-                              <div key={k} className="flex justify-between text-blue-700">
-                                <span className="truncate max-w-[100px]">{k}:</span>
-                                <span className="text-blue-800 font-bold truncate max-w-[120px]">{v}</span>
-                              </div>
-                            ))
-                          ) : (
-                            <div className="text-blue-700 text-[10px] py-4 text-center">Nominal CAD spec</div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Action Bar */}
-                    <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-200">
-                      <button
-                        type="button"
-                        disabled={!modelCanOpen}
-                        aria-label={`Inspect ${model.name} 3D model`}
-                        title={modelCanOpen ? `Inspect ${model.name}` : `This model is ${modelStatusLabel.toLowerCase()} and cannot be opened yet.`}
-                        onClick={() => {
-                          if (onSelectSpatialObject) onSelectSpatialObject(id, 'INSPECTION');
-                          setView('home');
-                        }}
-                        className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-cyan-500/20 hover:bg-cyan-500/40 text-slate-800 text-xs font-mono rounded border border-blue-200 hover:border-cyan-300 transition-all font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <Eye size={13} />
-                        <span>Inspect 3D</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!modelCanOpen}
-                        aria-label={`Explode ${model.name} model`}
-                        title={modelCanOpen ? `Explode ${model.name}` : `This model is ${modelStatusLabel.toLowerCase()} and cannot be opened yet.`}
-                        onClick={() => {
-                          if (onSelectSpatialObject) onSelectSpatialObject(id, 'EXPLODED');
-                          setView('home');
-                        }}
-                        className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white hover:bg-blue-50 text-blue-700 text-xs font-mono rounded border border-slate-200 hover:border-blue-300 transition-all font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <Layers size={13} />
-                        <span>Explode</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-              {models.length === 0 && (
-                <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white/70 px-4 py-8 text-center text-xs font-mono text-slate-500">
-                  No engineering models match this search. Try another component, system name, discipline, or specification.
-                </div>
-              )}
-            </div>
-          </div>
-        );
-      }
-
+      case 'molecules':
+      case 'engineering':
+        return <AcademicCatalog key={currentView} kind={currentView}
+          onInspect={(id, mode) => {
+            if (currentView === 'molecules') onSelectMolecule?.(id);
+            else onSelectSpatialObject?.(id, mode);
+            setView('home');
+          }}
+          onBuild={name => {
+            onLoadMoleculeBuilder?.(name);
+            setView('home');
+          }}
+        />;
       case 'cad-lab':
         return (
           <CADLab />
@@ -861,6 +519,7 @@ export function ViewModal({
         <motion.div
           role="dialog"
           data-advis-module-dialog
+          data-academic={academic ? currentView : undefined}
           aria-modal="true"
           aria-labelledby="advis-module-title"
           initial={{ opacity: 0, scale: 0.97, y: 12 }}
@@ -870,9 +529,12 @@ export function ViewModal({
           className={`advis-surface w-full max-w-5xl pointer-events-auto border-cyan-200/20 rounded-2xl shadow-[0_20px_70px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden ${currentView === 'compare' ? 'max-h-[50vh]' : 'max-h-[90vh]'}`}
         >
           <div className="flex items-center justify-between gap-4 border-b border-sky-200/15 bg-white/35 p-4 sm:p-5">
-            <h2 id="advis-module-title" className="text-base font-semibold tracking-wide text-slate-800 sm:text-lg">
+            {academic ? <div className="academic-mast">
+              <span>Explore</span>
+              {currentView === 'molecules' ? 'Molecular Atlas' : 'Engineering Archive'}
+            </div> : <h2 id="advis-module-title" className="text-base font-semibold tracking-wide text-slate-800 sm:text-lg">
               {getModuleTitle()}
-            </h2>
+            </h2>}
             <button
               type="button"
               aria-label="Close module"

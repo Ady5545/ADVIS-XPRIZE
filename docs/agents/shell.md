@@ -2,6 +2,8 @@
 
 ## Entry modes
 
+The workstation's Molecular Atlas and Engineering Archive share `src/scientific/AcademicCatalog.tsx` and `academic.css` inside ViewModal. The catalog index labels the dialog. Select a row to update the plate and notes, or use its arrow to open the full workspace directly. Keep previews lazy and derive entries from ScientificCatalog. Check both with `npx playwright test e2e/spatial-os-shell.spec.ts -g "Molecular Library|Engineering catalog"`.
+
 `index.html` mounts `src/main.tsx`. It resolves one mode, dynamically imports its root and signals `advis:ready` from Ready. For a stuck intro check the boot flag, event and failed chunks before changing animation timing. Use `entryHref` in `src/entry/modes.ts` to retain base path, unrelated params and hash. Mode changes load a new document.
 
 | URL query | Loaded code under `src/` | Responsibility |

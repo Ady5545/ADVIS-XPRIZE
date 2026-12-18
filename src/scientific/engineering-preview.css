@@ -1,0 +1,321 @@
+/* Scoped styles for EngineeringPreview on a parent pale drafting field.
+ * Uses semantic .ep-* classes to remain independent of global utility overrides. */
+
+.ep-root {
+  --ep-navy-950: #0c1830;
+  --ep-navy-900: #132546;
+  --ep-navy-800: #1d3563;
+  --ep-indigo-700: #3730a3;
+  --ep-indigo-600: #4338ca;
+  --ep-indigo-500: #4f46e5;
+  --ep-indigo-300: #a5b4fc;
+  --ep-ink: #0f1f3d;
+  --ep-ink-muted: #334a70;
+  --ep-bar-text: #eef2ff;
+  --ep-bar-muted: #c7d2fe;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: transparent;
+  color: var(--ep-ink);
+  font-family: var(--advis-font-sans, Inter, ui-sans-serif, system-ui, -apple-system, sans-serif);
+  container-type: inline-size;
+  overflow: hidden;
+  user-select: none;
+}
+
+.ep-root *,
+.ep-root *::before,
+.ep-root *::after {
+  box-sizing: border-box;
+}
+
+.ep-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.ep-viewport canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  background: transparent !important;
+  outline: none;
+  touch-action: none;
+}
+
+.ep-caption {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 100%;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(99, 102, 241, 0.42);
+  border-left: 3px solid var(--ep-indigo-500);
+  background: rgba(15, 30, 58, 0.92);
+  color: var(--ep-bar-text);
+  box-shadow: 0 6px 18px rgba(12, 24, 48, 0.18);
+  pointer-events: auto;
+}
+
+.ep-caption-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ep-caption-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ep-caption-detail {
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: var(--ep-bar-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ep-caption-clear {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(165, 180, 252, 0.3);
+  border-radius: 5px;
+  background: rgba(30, 53, 99, 0.72);
+  color: var(--ep-bar-text);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.ep-caption-clear:hover {
+  background: var(--ep-indigo-600);
+  border-color: var(--ep-indigo-300);
+}
+
+.ep-caption-clear:focus-visible {
+  outline: 2px solid var(--ep-indigo-300);
+  outline-offset: 2px;
+}
+
+.ep-toolbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 6px;
+  margin: 0 6px 6px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(99, 102, 241, 0.34);
+  background: linear-gradient(180deg, rgba(19, 37, 70, 0.95) 0%, rgba(12, 24, 48, 0.98) 100%);
+  box-shadow: 0 8px 20px rgba(12, 24, 48, 0.16), inset 0 1px 0 rgba(199, 210, 254, 0.14);
+}
+
+.ep-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ep-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 28px;
+  min-width: 28px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(129, 140, 248, 0.25);
+  background: rgba(29, 53, 99, 0.72);
+  color: var(--ep-bar-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.ep-btn-icon {
+  padding: 0;
+  width: 28px;
+}
+
+.ep-btn:hover:not(:disabled) {
+  background: #27447c;
+  border-color: rgba(165, 180, 252, 0.56);
+  color: #ffffff;
+}
+
+.ep-btn[aria-pressed='true'] {
+  background: var(--ep-indigo-600);
+  border-color: var(--ep-indigo-300);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(165, 180, 252, 0.28);
+}
+
+.ep-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ep-btn:focus-visible {
+  outline: 2px solid var(--ep-indigo-300);
+  outline-offset: 2px;
+}
+
+.ep-btn svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.ep-fallback {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: transparent;
+}
+
+.ep-fallback-card {
+  width: min(100%, 340px);
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px dashed rgba(30, 58, 138, 0.34);
+  background: rgba(248, 250, 255, 0.78);
+  color: var(--ep-ink);
+  text-align: left;
+  display: grid;
+  gap: 5px;
+}
+
+.ep-fallback-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ep-indigo-700);
+}
+
+.ep-fallback-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ep-ink);
+}
+
+.ep-fallback-copy {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ep-ink-muted);
+}
+
+.ep-status-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  pointer-events: none;
+}
+
+.ep-status-pill {
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(55, 48, 163, 0.25);
+  background: rgba(248, 250, 255, 0.9);
+  color: var(--ep-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@container (max-width: 380px) {
+  .ep-toolbar {
+    margin: 0 4px 4px;
+    padding: 3px 5px;
+    gap: 3px 4px;
+    border-radius: 8px;
+  }
+
+  .ep-btn {
+    min-height: 26px;
+    min-width: 26px;
+    padding: 0 5px;
+    font-size: 10.5px;
+    gap: 3px;
+  }
+
+  .ep-btn-icon {
+    width: 26px;
+  }
+
+  .ep-btn svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .ep-caption {
+    left: 6px;
+    right: 6px;
+    bottom: 4px;
+    padding: 4px 7px;
+  }
+
+  .ep-caption-title {
+    font-size: 11px;
+  }
+
+  .ep-caption-detail {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ep-btn,
+  .ep-caption-clear {
+    transition: none;
+  }
+}
