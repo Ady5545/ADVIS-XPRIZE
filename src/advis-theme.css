@@ -420,7 +420,7 @@ input::placeholder, textarea::placeholder {
 button {
   color-scheme: light;
 }
-button:not(:where(.advis-wh *, .orb-workspace *, .quark-companion *, .academic *)):not([class*="bg-"]):not([style*="background"]):not(.advis-button):not(.advis-icon-button) {
+button:not(:where(.advis-wh *, .orb-workspace *, .quark-companion *)):not([class*="bg-"]):not([style*="background"]):not(.advis-button):not(.advis-icon-button) {
   color: var(--advis-text) !important;
   background-color: transparent !important;
 }
