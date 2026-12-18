@@ -5,6 +5,7 @@ import { focusProgress, moonRadius, orbitLayout, orbitPoses, trackOf, type Pose,
 import './orbit.css'
 import { entranceProgress, type Entrance } from './dashboardEntrance'
 import { MoonPreview, useMoonPreview } from './MoonPreview'
+import { useGuidance } from './guidance'
 
 const icons = { explore: Atom, learn: BookOpen, create: Box, technology: Cpu }
 const subjects: Record<OrbId, string> = {
@@ -33,11 +34,14 @@ function measureLayout() {
   return orbitLayout(innerWidth, innerHeight, matchMedia('(pointer: coarse)').matches)
 }
 
-export function useOrbitDashboard(focused: OrbId | null, reduced: boolean, tracking: boolean) {
+export function useOrbitDashboard(focused: OrbId | null, reduced: boolean, tracking: boolean, visible = true) {
   const [paused, setPaused] = useState(false)
   const [menu, setMenu] = useState(false)
   const [layout, setLayout] = useState(measureLayout)
+  const guidance = useGuidance(visible && !menu, focused, reduced || paused)
   const motion = useRef({
+    filament: null as SVGPathElement | null,
+    branch: null as SVGPathElement | null,
     buttons: new Map<string, HTMLButtonElement>(),
     angle: 0, zoom: focused ? 1 : 0, selected: focused,
     hover: '', keyboard: false, returnTo: '', wake: undefined as (() => void) | undefined,
@@ -57,7 +61,7 @@ export function useOrbitDashboard(focused: OrbId | null, reduced: boolean, track
     return () => window.removeEventListener('resize', resize)
   }, [])
   const targets = allTargets
-  return { motion, layout, targets, focused, menu, setMenu, reduced, paused, setPaused, tracking }
+  return { motion, layout, targets, focused, menu, setMenu, reduced, paused, setPaused, tracking, ...guidance }
 }
 
 export type Dashboard = ReturnType<typeof useOrbitDashboard>
@@ -116,6 +120,20 @@ function positionShadow(node: HTMLSpanElement, point: Pose, distance: number, mo
 export function placeDashboard(dashboard: Dashboard, angle: number, zoom: number, poses?: Map<string, Pose>) {
   const { motion, layout, targets, focused } = dashboard
   poses = orbitPoses(layout, targets, angle, focused ?? motion.selected, zoom, motionState(dashboard), poses)
+  const guide = dashboard.guide
+  if (guide) {
+    const parent = poses.get(guide.parent)!
+    const moon = guide.moon && poses.get(guide.moon)
+    // Keep the suggested moon reachable even on the far side of its orbit.
+    if (moon && moon.behind) {
+      moon.z = parent.z + parent.size
+      moon.scale = 1 / (1 - moon.z/layout.distance)
+      moon.behind = false
+    }
+    const y = layout.centerY - layout.height/2
+    motion.filament?.setAttribute('d', `M0 ${y} Q${parent.x*.45} ${y} ${parent.x} ${parent.y}`)
+    if (moon) motion.branch?.setAttribute('d', `M${parent.x} ${parent.y} L${moon.x} ${moon.y}`)
+  }
   for (const target of targets) {
     const element = motion.buttons.get(target.id)
     if (!element) continue
@@ -137,6 +155,13 @@ export function OrbitPath({ dashboard, showFallbackCore }: { dashboard: Dashboar
   const { layout, focused, motion, targets } = dashboard
   return <>
     <div className="orb-environment" aria-hidden="true">
+      {dashboard.guide && !dashboard.reduced && !dashboard.paused &&
+        <svg className="orb-guide" width="100%" height="100%" key={dashboard.guide.moon ?? dashboard.guide.parent}>
+          <g transform={`translate(${layout.width/2} ${layout.height/2})`}>
+            {!focused && <path pathLength="1" ref={node => { motion.filament = node }} />}
+            {dashboard.guide.moon && <path pathLength="1" ref={node => { motion.branch = node }} />}
+          </g>
+        </svg>}
       <div className="orb-core-light" style={{ top: layout.centerY, width: layout.coreRadius * 4.6, opacity: focused ? 0 : 1 }} />
       {targets.map(({ id }) => <span key={id} data-shadow={id} className="orb-shadow" ref={node => {
         if (node) motion.shadows.set(id, node)
@@ -161,6 +186,8 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
   const { layout, motion, targets, focused, reduced, menu, paused, setPaused, setMenu } = dashboard
   const previous = useRef(focused)
   const { preview, show, dismiss } = useMoonPreview(focused, menu)
+  const { guide, arrived, suggest } = dashboard
+  const suggested = arrived ? guide?.moon : undefined
   useLayoutEffect(() => {
     // Provides a complete stationary layout before WebGL starts, or if it fails.
     // Start transitions at the current pose, without a frame at the end pose.
@@ -172,7 +199,7 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
       motion.buttons.get(focused ?? previous.current!)?.focus({preventScroll:true})
       previous.current = focused
     }
-  }, [focused, layout, motion, targets, reduced])
+  }, [focused, layout, motion, targets, reduced, guide, paused])
 
   useEffect(() => {
     motion.hover = ''
@@ -201,6 +228,8 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
   const tracked = !layout.compact && !reduced
   return <section className="orb-workspace" aria-label="ADVIS home workspace" inert={menu}
     data-focused={focused ? '' : undefined}>
+    <span role="status" className="orb-suggestion-status">{guide && arrived &&
+      `Suggested tool: ${menuItems.find(item => item.id === suggested)?.label ?? orbs.find(orb => orb.id === guide.parent)?.label}`}</span>
     {tracked && families.map(orb => <div key={orb.id} className="orb-track" data-family={orb.id} aria-hidden="true"
       ref={node => {
         if (node) motion.tracks.set(orb.id, node)
@@ -220,6 +249,7 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
       const description = 'description' in info ? info.description : undefined
       const hidden = !!focused && (target.moon ? target.parent !== focused : !selected)
       return <button key={target.id} type="button" data-family={target.parent} data-orb={target.parent} data-target={target.id}
+        data-guided={guide?.parent === target.id || suggested === target.id ? '' : undefined}
         className={`orb-target${target.moon ? ' orb-moon' : ''}${selected ? ' orb-selected' : ''}`}
         aria-label={selected ? 'Back to Core' : info.label}
         aria-description={target.moon ? description : !selected ? subjects[target.parent] : undefined}
@@ -230,6 +260,7 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
           else motion.buttons.delete(target.id)
         }}
         onPointerEnter={event => {
+          if (guide) suggest('')
           motion.hover = target.id
           motion.wake?.()
           if (target.moon && event.pointerType !== 'touch' && !motion.entrance) show(target.id)
@@ -240,6 +271,7 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
           motion.wake?.()
         }}
         onFocus={event => {
+          if (guide) suggest('')
           motion.keyboard = event.currentTarget.matches(':focus-visible')
           if (target.moon && motion.keyboard && !motion.returnTo) show(target.id, true)
           motion.wake?.()
@@ -255,7 +287,7 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
           }
         }}>
         <span className="orb-placeholder"><Icon /></span>
-        {preview === target.id && description ?
+        {(preview || suggested) === target.id && description ?
           <MoonPreview name={info.label} description={description} layout={layout}/> :
           <span className="orb-caption">{info.label}
           {!target.moon && !selected && <span className="orb-subject">{subjects[target.parent]}</span>}

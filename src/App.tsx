@@ -1254,7 +1254,7 @@ function AppContent() {
   const dashboardVisible = currentView === 'home' && !isSpatial && !sessionMolecule.isSessionActive
     && !showLessonRunner && !showInnovationLab && !isEngineeringMode;
   const shouldReduceMotion = useReducedMotion();
-  const dashboard = useOrbitDashboard(focusedOrb, !!shouldReduceMotion || !webgl, handTracking.state === 'TRACKING');
+  const dashboard = useOrbitDashboard(focusedOrb, !!shouldReduceMotion || !webgl, handTracking.state === 'TRACKING', dashboardVisible);
   useDashboardEntrance(dashboard, dashboardVisible);
   const feedback = useCoreFeedback(dashboardVisible, systemState, voiceError);
   const transition = useWorkspaceTransition(dashboard, currentView, dashboardVisible);
@@ -1291,6 +1291,7 @@ function AppContent() {
     if ((!text.trim() && !file) || systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING') return;
     
     const lowerText = text.toLowerCase().trim();
+    dashboard.suggest('')
     if (dashboardVisible && !file) {
       const name = lowerText.match(/^(?:open|show(?: me)?|go to) (?:the )?(.+?)[.!?]?$/)?.[1];
       const orb = orbs.find(item => item.label.toLowerCase() === name?.replace(/ orb$/, ''));
@@ -1301,6 +1302,9 @@ function AppContent() {
         setSystemState('ONLINE');
         return;
       }
+    }
+    if (dashboardVisible && !file && !dashboard.motion.hover && !dashboard.motion.keyboard && !dashboard.motion.entrance) {
+      dashboard.suggest(lowerText)
     }
     if (importedCadContext) {
       window.dispatchEvent(new CustomEvent('advis:cad-component-query', { detail: { query: text } }));
