@@ -4,7 +4,7 @@ import { createOverviewMaterial, ORB_PIGMENTS, worldFinish } from './orbOverview
 import { worldMotion } from './worldMotion'
 import type { OrbId } from '../navigation'
 
-export function finishWorld(scene: THREE.Group, id: OrbId) {
+export function finishWorld(scene: THREE.Group, id: OrbId, coreLight = new THREE.Vector3()) {
   scene.traverse(mesh => {
     if (!(mesh instanceof THREE.Mesh)) return
     const material = mesh.material as THREE.MeshStandardMaterial
@@ -13,7 +13,8 @@ export function finishWorld(scene: THREE.Group, id: OrbId) {
     material.customProgramCacheKey = () => terrain ? 'orb-surface' : 'orb-structure'
     material.onBeforeCompile = shader => {
       shader.uniforms.pigment = { value: new THREE.Color(ORB_PIGMENTS[id]) }
-      shader.fragmentShader = 'uniform vec3 pigment;\n' + shader.fragmentShader.replace(
+      shader.uniforms.coreLight = { value: coreLight }
+      shader.fragmentShader = 'uniform vec3 pigment, coreLight;\n' + shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
           float terrainWeight = ${terrain ? '1.' : '0.'};
@@ -28,8 +29,10 @@ export function finishWorld(scene: THREE.Group, id: OrbId) {
 export async function loadOrb(id: OrbId, moon?: string) {
   const file = moon ? 'moons/' + moon : id === 'technology' ? 'technology-orb' : id
   const { scene, scenes } = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'models/solar/' + file + '.glb')
-  finishWorld(scene, id)
+  const coreLight = new THREE.Vector3()
+  finishWorld(scene, id, coreLight)
   const group = new THREE.Group()
+  group.userData.coreLight = coreLight
   scene.rotation.x = .245
   scene.rotation.y = id === 'explore' ? -.13 : -.085
   scene.scale.setScalar(id === 'create' && !moon ? .904 : .95)
@@ -37,7 +40,7 @@ export async function loadOrb(id: OrbId, moon?: string) {
   const overview = scenes[1]?.getObjectByName('moon-overview')
   if (moon && overview instanceof THREE.Mesh) {
     overview.material.dispose()
-    overview.material = createOverviewMaterial(id)
+    overview.material = createOverviewMaterial(id, coreLight)
     overview.visible = false
     overview.rotation.copy(scene.rotation)
     overview.scale.copy(scene.scale)
