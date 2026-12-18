@@ -4,6 +4,7 @@ import { menuItems, orbs, type OrbId } from '../navigation'
 import { focusProgress, moonRadius, orbitLayout, orbitPoses, trackOf, type Pose, type Target } from './layout'
 import './orbit.css'
 import { entranceProgress, type Entrance } from './dashboardEntrance'
+import { MoonPreview, useMoonPreview } from './MoonPreview'
 
 const icons = { explore: Atom, learn: BookOpen, create: Box, technology: Cpu }
 const subjects: Record<OrbId, string> = {
@@ -72,6 +73,12 @@ export function positionButton(button: HTMLButtonElement, point: Pose) {
   // Avoid relayout for subpixel scale changes as an orb travels in depth.
   const size = Math.round(point.size)+'px'
   if (button.style.width !== size) button.style.width = size
+  if (point.base !== undefined) {
+    const gap = Math.round(point.captionGap ?? 4) + 'px'
+    const shift = Math.round(point.captionShift ?? 0) + 'px'
+    if (button.style.getPropertyValue('--label-gap') !== gap) button.style.setProperty('--label-gap', gap)
+    if (button.style.getPropertyValue('--label-shift') !== shift) button.style.setProperty('--label-shift', shift)
+  }
   button.toggleAttribute('data-behind', !!point.behind)
 }
 
@@ -129,10 +136,11 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
 }) {
   const { layout, motion, targets, focused, reduced, menu, paused, setPaused, setMenu } = dashboard
   const previous = useRef(focused)
+  const { preview, show, dismiss } = useMoonPreview(focused, menu)
   useLayoutEffect(() => {
     // Provides a complete stationary layout before WebGL starts, or if it fails.
     // Start transitions at the current pose, without a frame at the end pose.
-    placeDashboard(dashboard, layout.compact ? 0 : motion.angle, reduced ? Number(!!focused) : focusProgress(motion.zoom))
+    placeDashboard(dashboard, layout.compact || reduced ? 0 : motion.angle, reduced ? Number(!!focused) : focusProgress(motion.zoom))
     if (motion.returnTo) {
       motion.buttons.get(motion.returnTo)?.focus({ preventScroll: true })
       motion.returnTo = ''
@@ -153,15 +161,18 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
   }, [motion, setMenu])
 
   useEffect(() => {
-    if (!focused || menu) return
+    if ((!focused && !preview) || menu) return
     function escape(event: KeyboardEvent) {
       if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open],.quark-panel:not([hidden])')) {
-        onFocus(null)
+        if (preview) {
+          event.preventDefault()
+          dismiss()
+        } else onFocus(null)
       }
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
-  }, [focused, menu, onFocus])
+  }, [focused, menu, onFocus, preview, dismiss])
 
   const tracked = !layout.compact && !reduced
   return <section className="orb-workspace" aria-label="ADVIS home workspace" inert={menu}
@@ -182,21 +193,34 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
       const selected = focused === target.id
       const info = target.moon ? menuItems.find(item => item.id === target.id)! : families.find(orb => orb.id === target.id)!
       const Icon = 'icon' in info ? info.icon : icons[target.parent]
+      const description = 'description' in info ? info.description : undefined
       const hidden = !!focused && (target.moon ? target.parent !== focused : !selected)
       return <button key={target.id} type="button" data-family={target.parent} data-orb={target.parent} data-target={target.id}
         className={`orb-target${target.moon ? ' orb-moon' : ''}${selected ? ' orb-selected' : ''}`}
         aria-label={selected ? 'Back to Core' : info.label}
-        aria-description={!selected && !target.moon ? subjects[target.parent] : undefined}
+        aria-description={target.moon ? description : !selected ? subjects[target.parent] : undefined}
         aria-expanded={target.moon ? undefined : selected}
         disabled={hidden} aria-hidden={hidden}
         ref={node => {
           if (node) motion.buttons.set(target.id,node)
           else motion.buttons.delete(target.id)
         }}
-        onPointerEnter={() => { motion.hover = target.id; motion.wake?.() }}
-        onPointerLeave={() => { if (motion.hover === target.id) motion.hover = ''; motion.wake?.() }}
-        onFocus={event => { motion.keyboard = event.currentTarget.matches(':focus-visible'); motion.wake?.() }}
-        onBlur={() => { motion.keyboard = false; motion.wake?.() }}
+        onPointerEnter={event => {
+          motion.hover = target.id
+          motion.wake?.()
+          if (target.moon && event.pointerType !== 'touch' && !motion.entrance) show(target.id)
+        }}
+        onPointerLeave={event => {
+          if (motion.hover === target.id) motion.hover = ''
+          if (!event.currentTarget.matches(':focus-visible')) dismiss()
+          motion.wake?.()
+        }}
+        onFocus={event => {
+          motion.keyboard = event.currentTarget.matches(':focus-visible')
+          if (target.moon && motion.keyboard && !motion.returnTo) show(target.id, true)
+          motion.wake?.()
+        }}
+        onBlur={() => { motion.keyboard = false; dismiss(); motion.wake?.() }}
         onClick={event => {
           if (event.detail) motion.keyboard = false
           if (target.moon) {
@@ -207,10 +231,12 @@ export function OrbitDashboard({ dashboard, onFocus, onOpen }: {
           }
         }}>
         <span className="orb-placeholder"><Icon /></span>
-        <span className="orb-caption">{info.label}
+        {preview === target.id && description ?
+          <MoonPreview name={info.label} description={description} layout={layout}/> :
+          <span className="orb-caption">{info.label}
           {!target.moon && !selected && <span className="orb-subject">{subjects[target.parent]}</span>}
           {selected && <span className="orb-return"><ArrowLeft size={13}/> Back to Core</span>}
-        </span>
+        </span>}
       </button>
     })}
     {!layout.compact && !reduced && !focused &&

@@ -13,26 +13,31 @@ export function orbitLayout(width: number, height: number, touch = false) {
   const landscape = height < 510
   const top = narrow && !landscape ? 93 : 76
   const bottom = landscape ? 139 : narrow ? 115 : 145
-  const centerY = (height + top - bottom) / 2 - 11
+  const centerY = Math.max(landscape ? 130 : 0, (height + top - bottom) / 2 - 11)
   const space = Math.max(120, height - top - bottom - 30)
-  const diameter = Math.max(48, Math.min(narrow ? 86 : 132, width * .19, space * .205))
+  const diameter = Math.max(48, Math.min(narrow ? 86 : 132, width * (narrow ? .19 : .125), space * .205))
   const ry = Math.max(40, (space - diameter) / 2 - 6)
   const rx = landscape ? Math.min(width*.39, width/2-60)
     : narrow ? Math.min(width*.35, width/2-58)
-    : Math.min(width*.36, height*.83)
-  const compact = narrow || landscape || touch
-  const coreRadius = Math.min(height*.159, width*.164, ry*.56)
+    : Math.min(width*.36, height*.83, width/2 - diameter*1.24 - 14)
+  // Near-square tablet windows lack a clear lane between the upper orbit
+  // and the Core for a moving caption. Use the stationary family layout.
+  const compact = narrow || landscape || touch || (width < 1320 && width < height * 1.33)
+  const coreRadius = Math.min(height*.159, width*.164, ry*(compact ? .56 : .49))
   // Bank the track while keeping its lowest point clear of the command dock.
   const bank = landscape ? 0 : -Math.min(.16, .35*ry/rx, narrow ? .07 : .16)
   const depth = landscape ? 0 : narrow ? .16 : .29
-  const verticalRoom = ry - (narrow ? 3 : diameter*.09)
+  const verticalRoom = ry - (narrow ? 3 : diameter*.09 + 7)
   const orbitY = Math.sqrt(Math.max(0, verticalRoom**2 - (rx*Math.sin(bank))**2)) / Math.cos(bank)
   // Leave space for captions below the closest orb as it crosses the dock.
-  const lift = compact ? 0 : Math.min(diameter*.29, centerY-verticalRoom-diameter*.4-74)
+  const lift = compact ? 0 : Math.min(diameter*.29, centerY-verticalRoom-diameter*.4-81)
+  // Share the upward correction between Core and ellipse. Keeping the Core
+  // at its old height puts the nearest moon track across its lower rim.
+  const coreLift = lift * .78
   const distance = Math.max(width, height) * 1.25
   return {
-    width, height, centerY, diameter, rx, ry, coreRadius, compact, landscape, narrow,
-    bank, depth, orbitY, distance, lift,
+    width, height, centerY: centerY - coreLift, diameter, rx, ry, coreRadius, compact, landscape, narrow,
+    bank, depth, orbitY, distance, lift: lift - coreLift,
   }
 }
 export type Layout = ReturnType<typeof orbitLayout>
@@ -79,11 +84,16 @@ export function orbitPoint(layout: Layout, target: Target, angle: number, focus:
     x = Math.sign(dx)*rx*expand
     if (target.count === 5) y = (target.index === 1 || target.index === 4 ? -.48 : .8)*ry*expand
   }
+  // Odd families have a moon directly above the focused planet. Its long
+  // caption needs extra room at laptop zoom levels and on short tablets.
+  if (!landscape && target.moon && target.count % 2 && target.index === 0) {
+    y = -Math.min(centerY - 78 - size/2, Math.max(ry, focusedSize/2 + size/2 + 48)) * expand
+  }
   return { x, y: y+centerY-height/2, z, scale, size }
 }
 
 export type Point = ReturnType<typeof orbitPoint>
-export type Pose = Point & { behind?: boolean; base?: number; deployment?: number }
+export type Pose = Point & { behind?: boolean; base?: number; deployment?: number; captionGap?: number; captionShift?: number }
 
 // Live per-frame state shared by the DOM fallback pass and the WebGL frame loop.
 export interface MoonState {
@@ -128,9 +138,40 @@ function moonArc(layout: Layout, target: Target, parent: Point, base: number, si
   const offset = (target.index - (target.count-1)/2) * gap
   const minY = 78 - layout.height/2 + size/2 + (target.count-1)*gap/2
   const center = Math.max(parent.y, minY)
-  const radius = Math.min(maxX - Math.abs(parent.x), base*.83 + 5)
+  const radius = Math.min(maxX - Math.abs(parent.x), base*.83 + 12)
   const bend = Math.min(1, Math.abs(offset) / (2*gap))
-  return { x: parent.x - dir*(radius - bend*bend*size*.58), y: center + offset }
+  return { x: parent.x - dir*(radius - bend*bend*size*.32), y: center + offset }
+}
+
+function planetLabel(layout: Layout, id: OrbId, parent: Point, base: number, state: MoonState) {
+  const moon = Math.max(12, base*.145)
+  const halfLabel = Math.min(72, layout.width*.14)
+  if (state.still) {
+    // The bowed column is on the outer side of each stationary planet.
+    const inset = layout.landscape ? 0 : Math.max(0, halfLabel + moon - base*.83)
+    return { gap: 4, shift: -Math.sign(parent.x)*inset }
+  }
+  // Reserve the projected ellipse rather than chasing individual moons.
+  const { tilt, roll } = tracks[id]
+  const radius = moonRadius(base, state.open[id])
+  const extent = radius * Math.hypot(Math.sin(roll), tilt*Math.cos(roll))
+  const below = Math.max(base/2, extent + moon) + 4
+  const height = layout.width >= 1000 && layout.height >= 700 ? 46 : 28
+  const above = layout.centerY - layout.height/2 - parent.y
+  // Round the corner of the family envelope before the caption reaches
+  // the Core. Keep the label on the same side throughout the upper arc.
+  if (layout.orbitY > layout.coreRadius + height + layout.diameter*.52 + 12) {
+    return { shift: 0, gap: below - base/2 }
+  }
+  const reach = radius + moon + halfLabel + 8
+  const clearance = layout.coreRadius + halfLabel + (parent.x > 0 ? reach : 0)
+  const side = smooth((above/layout.orbitY - .24)/.21) *
+    smooth((clearance + 58 - Math.abs(parent.x))/45) *
+    smooth((layout.width/2 + parent.x - halfLabel - reach - 8)/40)
+  return {
+    shift: -reach * smooth(side*2),
+    gap: below - base/2 - (below + height/2)*smooth(side*2-1),
+  }
 }
 
 /**
@@ -153,7 +194,9 @@ export function orbitPoses(layout: Layout, targets: readonly Target[], angle: nu
       parent = orbitPoint(layout, target, angle - (1 - arrival)*.28, focus, zoom)
       parent.size *= arrival
       base = orbitPoint(layout, target, angle, null, 0).size
-      out.set(target.id, { ...parent, base, deployment })
+      const label = planetLabel(layout, target.parent, parent, base, state)
+      out.set(target.id, { ...parent, base, deployment,
+        captionGap: 4 + (label.gap - 4)*(1-zoom), captionShift: label.shift*(1-zoom) })
       continue
     }
     const hot = state.hot[target.id] ?? 0

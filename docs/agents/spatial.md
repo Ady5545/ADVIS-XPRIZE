@@ -12,6 +12,10 @@ Follow the live input path in `src/` in this order.
 
 ### Dashboard rendering
 
+Adaptive layout in `src/orbit/layout.ts` reserves each moon track's projected extent for planet captions. Narrow, short, touch and constrained near-square windows use stationary families. Their displayed angle is zero while the animation clock retains the desktop angle. Keep button, WebGL and Core transfer projections aligned. Run `npx playwright test e2e/home-moons.spec.ts e2e/moon-previews.spec.ts --workers=1` for orbital clearance, resize, preview placement and pause checks.
+
+Each moon's `description` in `src/navigation.ts` supplies its accessible description, dashboard preview and touch directory copy. `src/orbit/MoonPreview.tsx` chooses a side on display and resize, then follows the existing native button transform. Hover waits 260 ms and keyboard focus is immediate. Escape dismisses the preview before backing out of a planet. On touch, use All tools for descriptions, with the focused family first. Tapping a moon still opens it directly. Check `e2e/moon-previews.spec.ts`.
+
 `src/orbit/dashboardEntrance.ts` observes First Light's natural `data-exit` once on workstation mount. The dashboard Core starts at the SVG nucleus, then `layout.ts` staggers each family on its live orbit. Buttons and WebGL use the same poses. The full reveal takes 1500 ms, internal navigation uses 800 ms from `advis:ready`, and compact layouts use 700 ms. Skip, reduced motion, fallback graphics and restored spatial views bypass it. Input ends the reveal without swallowing the action. Keep the intro timer and readiness logic independent. Check with `npx playwright test e2e/dashboard-entrance.spec.ts e2e/startup-intro.spec.ts`.
 
 Planet focus uses a reversible 800 ms clock in `OrbitScene.tsx`. The filaments in `CoreTransfer.tsx` reach the planet before `focusProgress` brings its family forward. WebGL models and native buttons share the eased positions.
