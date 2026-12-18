@@ -16,18 +16,18 @@ async function yaw(anchor: Locator) {
   });
 }
 
-test('desktop: an upright centered headline leads into Quark between two opposing 37° wings', async ({ page }) => {
+test('desktop: a left-aligned heading opens a staggered atlas with opposing 37° portals', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openWelcome(page);
   const title = page.locator('.qw-greeting h1');
   const left = page.locator('a.qw-workstation');
   const right = page.locator('a.qw-junior');
-  const [frame, figure, west, east] = await Promise.all([
-    page.locator('.qw-frame'), page.locator('.qw-character'), left, right,
+  const [atlas, figure, west, east] = await Promise.all([
+    page.locator('.qw-atlas'), page.locator('.qw-character'), left, right,
   ].map(async locator => (await locator.boundingBox())!));
-  const cx = (box: typeof frame) => box.x + box.width / 2;
-  const cy = (box: typeof frame) => box.y + box.height / 2;
+  const cx = (box: typeof atlas) => box.x + box.width / 2;
+  const cy = (box: typeof atlas) => box.y + box.height / 2;
 
   // Measure the visible glyph lines, including marked-up words, not the block-wide h1.
   const text = await title.evaluate(el => {
@@ -51,20 +51,18 @@ test('desktop: an upright centered headline leads into Quark between two opposin
   });
   expect(text.count).toBeGreaterThan(0);
   expect(text.allUprightAndBold).toBe(true);
-  expect(Math.abs((text.left + text.right) / 2 - cx(frame))).toBeLessThan(frame.width * 0.035);
-  expect(text.bottom).toBeLessThan(Math.min(cy(figure), cy(west), cy(east)));
-  expect(Math.abs(cx(figure) - cx(frame))).toBeLessThan(frame.width * 0.035);
-  expect(cx(west)).toBeLessThan(figure.x);
-  expect(cx(east)).toBeGreaterThan(figure.x + figure.width);
-  expect(cy(west)).toBeGreaterThan(figure.y);
-  expect(cy(west)).toBeLessThan(figure.y + figure.height);
-  expect(cy(east)).toBeGreaterThan(figure.y);
-  expect(cy(east)).toBeLessThan(figure.y + figure.height);
+  expect(text.right).toBeLessThan(atlas.x);
+  expect(cx(west)).toBeLessThan(cx(east));
+  expect(cy(west)).toBeLessThan(cy(east) - 60);
+  expect(cx(figure)).toBeGreaterThan(cx(west));
+  expect(figure.y + figure.height).toBeLessThan(east.y);
+  await expect(page.locator('.qw-atlas-chart')).toHaveAttribute('aria-hidden', 'true');
+  await left.click({ trial: true });
+  await right.click({ trial: true });
 
   const [a, b] = await Promise.all([yaw(left), yaw(right)]);
-  expect(Math.abs(a)).toBeCloseTo(37, 0);
-  expect(Math.abs(b)).toBeCloseTo(37, 0);
-  expect(a * b).toBeLessThan(0);
+  expect(a).toBeCloseTo(37, 0);
+  expect(b).toBeCloseTo(-37, 0);
 });
 
 for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
@@ -100,14 +98,14 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
   });
 }
 
-test('headline relief stays in reduced motion while the dome sweep does not', async ({ page }) => {
+test('headline relief stays in reduced motion while the Quark inset sweep does not', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openWelcome(page);
   const heading = page.getByRole('heading', { name: /Where does curiosity lead/ });
-  const dome = page.locator('.qw-character');
+  const inset = page.locator('.qw-character');
   await expect(heading).toHaveCount(1);
-  const checkSweep = () => dome.evaluate(el => {
+  const checkSweep = () => inset.evaluate(el => {
     const glass = getComputedStyle(el, '::after');
     return {
       name: glass.animationName,
@@ -137,10 +135,10 @@ for (const skip of [false, true]) {
     });
     await page.goto('/?mode=welcome');
     const intro = page.locator('#advis-intro');
-    const dome = page.locator('.qw-character');
+    const inset = page.locator('.qw-character');
     await expect(intro).toBeVisible();
-    await expect(dome).toBeAttached();
-    const readEffects = () => dome.evaluate(el => ({
+    await expect(inset).toBeAttached();
+    const readEffects = () => inset.evaluate(el => ({
       lens: getComputedStyle(el, '::after').animationName,
       arrival: getComputedStyle(el).animationName,
     }));
@@ -159,12 +157,12 @@ test('Pause settles Welcome immediately and Resume does not replay the entrance'
     (document.getElementById('advis-intro-skip') as HTMLButtonElement).click();
     Array.from(document.querySelectorAll('.qw-pause'), button => (button as HTMLButtonElement).click());
   });
-  const dome = page.locator('.qw-character');
+  const inset = page.locator('.qw-character');
   const greeting = page.locator('.qw-greeting');
   await expect(greeting).toHaveCSS('opacity', '1');
-  expect(await dome.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none');
+  expect(await inset.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none');
   await page.getByRole('button', { name: 'Resume motion' }).click();
   await expect(greeting).toHaveCSS('animation-name', 'none');
-  expect(await dome.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none');
+  expect(await inset.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none');
   await expect(page.locator('.qw-float')).toHaveCSS('animation-play-state', 'running');
 });

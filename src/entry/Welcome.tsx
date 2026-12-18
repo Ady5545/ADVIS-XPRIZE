@@ -98,14 +98,24 @@ function PortalArt({ direction }: { direction: Direction }) {
   );
 }
 
-function OrbitChart() {
-  return <svg className="qw-orbit-chart" viewBox="0 0 560 305" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-    <g stroke="#1b7094" strokeWidth=".8" opacity=".58">
-      {[0,1,2,3,4,5,6,7,8,9].map(i => <path key={i} d={`M-30 ${208+i*11}C80 ${205+i*11} 97 ${133+i*9} 160 ${147+i*7}S272 ${252+i*7} 358 ${168+i*9} 460 ${133+i*7} 600 ${163+i*12}`} />)}
-    </g>
-    <g fill="#0a587e" opacity=".8"><circle cx="40" cy="50" r="1.4"/><circle cx="105" cy="80" r="1.8"/><circle cx="77" cy="37" r="1"/><circle cx="421" cy="56" r="1.5"/><circle cx="490" cy="99" r="1.1"/><circle cx="454" cy="87" r="1.8"/><circle cx="370" cy="41" r=".9"/></g>
-    <g stroke="#317ba0" opacity=".5"><path d="m40 50 37-13 28 43M421 56l33 31 36 12" strokeWidth=".65"/><path d="M123 40h7m-3.5-3.5v7m319 85h7m-3.5-3.5v7"/></g>
-  </svg>;
+const contour = 'M-49 171C-4 107 119 82 188 28 254-23 327-48 420-15c101 35 66 106 15 159-52 53-126 41-154 119-21 58 50 88 5 142-44 53-160 44-244-8C-37 348-97 244-49 171Z';
+
+function AtlasChart() {
+  return (
+    <svg className="qw-atlas-chart" viewBox="0 0 900 640" fill="none" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <g stroke="currentColor" strokeWidth="1.15" opacity=".53">
+        {[0, 1, 2, 3, 4, 5, 6].map(i => (
+          <path key={i} d={contour} transform={`translate(${140 + i * 21} ${12 + i * 20}) scale(${1.2 - i * .13} ${.96 - i * .105})`}/>
+        ))}
+        {[0, 1, 2, 3, 4, 5, 6].map(i => (
+          <path key={i} d={contour} transform={`translate(${922 - i * 25} ${615 - i * 18}) rotate(173) scale(${1.37 - i * .13} ${1.1 - i * .10})`}/>
+        ))}
+      </g>
+      <path className="qw-atlas-route" d="M440 247C575 274 500 322 426 357s-43 81 32 102" strokeWidth="2"/>
+      <circle className="qw-atlas-point qw-atlas-point-west" cx="440" cy="247" r="8"/>
+      <circle className="qw-atlas-point qw-atlas-point-east" cx="458" cy="459" r="8"/>
+    </svg>
+  );
 }
 
 export default function Welcome({ homeHref, workstationHref, juniorHref }: { homeHref: string; workstationHref: string; juniorHref: string }) {
@@ -129,30 +139,32 @@ export default function Welcome({ homeHref, workstationHref, juniorHref }: { hom
         <div className="qw-main">
           <section className="qw-greeting" aria-labelledby="qw-title">
             <p className="qw-kicker"><span aria-hidden="true"/> A welcome from Quark</p>
-            <h1 id="qw-title"><span className="qw-sr">Welcome to ADVIS. </span>Where does curiosity <span className="qw-heading-accent">lead?</span></h1>
+            <h1 id="qw-title"><span className="qw-sr">Welcome to ADVIS. </span><span className="qw-title-line">Where does</span>{' '}<span className="qw-title-line">curiosity</span>{' '}<span className="qw-title-line qw-heading-accent">lead?</span></h1>
             <p className="qw-intro">Step inside a working model, or play through a story. Pick a door. I’ll meet you there.</p>
           </section>
-          <figure className="qw-character">
-            <OrbitChart/>
-            <div className="qw-orb-window"><Quark/></div>
-            <figcaption><b>Quark</b><span aria-hidden="true"> / </span><span className="qw-role">Your science guide</span></figcaption>
-          </figure>
-          <nav className="qw-paths" aria-label="Choose an ADVIS workspace">
-            {paths.map(({ direction, label, name, description, action }) => (
-              <a key={direction} className={'qw-path qw-' + direction} href={direction === 'junior' ? juniorHref : workstationHref}
-                aria-labelledby={'qw-title-' + direction} aria-describedby={'qw-desc-' + direction}
-                onPointerEnter={event => { if (event.pointerType !== 'touch') setHovered(direction); }}
-                onPointerLeave={() => setHovered(null)} onFocus={() => setFocused(direction)} onBlur={() => setFocused(null)}>
-                <div className="qw-card-copy">
-                  <span className="qw-card-label">{label}</span>
-                  <span className="qw-card-name" id={'qw-title-' + direction}>{name}</span>
-                  <span className="qw-card-description" id={'qw-desc-' + direction}>{description}</span>
-                  <span className="qw-action" aria-hidden="true">{action} <Arrow size={15}/></span>
-                </div>
-                <div className="qw-portal-tile" aria-hidden="true"><PortalArt direction={direction}/></div>
-              </a>
-            ))}
-          </nav>
+          <div className="qw-atlas">
+            <AtlasChart/>
+            <figure className="qw-character">
+              <div className="qw-orb-window"><Quark/></div>
+              <figcaption><b>Quark</b><span aria-hidden="true"> / </span><span className="qw-role">Your science guide</span></figcaption>
+            </figure>
+            <nav className="qw-paths" aria-label="Choose an ADVIS workspace">
+              {paths.map(({ direction, label, name, description, action }) => (
+                <a key={direction} className={'qw-path qw-' + direction} href={direction === 'junior' ? juniorHref : workstationHref}
+                  aria-labelledby={'qw-title-' + direction} aria-describedby={'qw-desc-' + direction}
+                  onPointerEnter={event => { if (event.pointerType !== 'touch') setHovered(direction); }}
+                  onPointerLeave={() => setHovered(null)} onFocus={() => setFocused(direction)} onBlur={() => setFocused(null)}>
+                  <div className="qw-card-copy">
+                    <span className="qw-card-label">{label}</span>
+                    <span className="qw-card-name" id={'qw-title-' + direction}>{name}</span>
+                    <span className="qw-card-description" id={'qw-desc-' + direction}>{description}</span>
+                    <span className="qw-action" aria-hidden="true">{action} <Arrow size={15}/></span>
+                  </div>
+                  <div className="qw-portal-tile" aria-hidden="true"><PortalArt direction={direction}/></div>
+                </a>
+              ))}
+            </nav>
+          </div>
         </div>
         <a className="qw-home-link" href={homeHref}>Home <Arrow size={14}/></a>
         <footer className="qw-footer">
