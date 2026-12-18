@@ -12,25 +12,20 @@ type CompanionAction = {
   feedback: string;
 };
 
-const introductions: Record<EntryMode, string> = {
+type CompanionMode = Exclude<EntryMode, 'junior'>;
+
+const introductions: Record<CompanionMode, string> = {
   welcome: 'Hi, I’m Quark. Pick a place to begin and I’ll point you to the right tools.',
   home: 'Let’s get you moving. Start a short lesson or open the scientific workspace.',
   learn: 'Try changing the light angle, then check how the shadow changes. Your lesson stays on this device.',
   workstation: 'Pick a space or a ready-made model. I’ll open it for you.',
-  junior: 'Choose a world, try a step, and ask me to show a hint whenever you get stuck.',
-};
-
-const juniorIntroductions = {
-  explore: 'Choose a world to find a short activity. Maths World has numbers and patterns; Story World has pictures and words.',
-  activity: 'Try an answer first. If you get stuck, tap “I need a hint” and I’ll show the activity’s own clue.',
-  complete: 'Nice work finishing that activity. You can pick another or play it again.',
 };
 
 function route(mode: Exclude<EntryMode, 'junior'>) {
   return entryHref(new URL(window.location.href), mode);
 }
 
-function actionsFor(mode: EntryMode, juniorStage: keyof typeof juniorIntroductions): CompanionAction[] {
+function actionsFor(mode: CompanionMode): CompanionAction[] {
   if (mode === 'welcome') return [
     { label: 'Enter Science Workstation', href: route('workstation'), feedback: 'Opening the Science Workstation.' },
     { label: 'Explore ADVIS Junior', href: entryHref(new URL(window.location.href), 'junior'), feedback: 'Opening ADVIS Junior.' },
@@ -43,24 +38,11 @@ function actionsFor(mode: EntryMode, juniorStage: keyof typeof juniorIntroductio
     { label: 'Open Spatial Workstation', href: route('workstation'), feedback: 'Opening the Spatial Workstation.' },
     { label: 'Back to the learning desk', href: route('home'), feedback: 'Opening the learning desk.' },
   ];
-  if (mode === 'workstation') return [
+  return [
     { label: 'Explore engineering systems', selector: 'button[aria-label="Explore systems"]', feedback: 'Opening engineering systems.' },
     { label: 'Browse the molecular library', selector: 'button[aria-label="Molecular library"]', feedback: 'Opening the molecular library.' },
     { label: 'Open Learning Studio', selector: 'button[aria-label="Learning Studio"]', feedback: 'Opening Learning Studio.' },
     { label: 'Load a V8 engine', selector: '.advis-launchpad-quick-item', matchText: 'V8 Engine', feedback: 'Loading the V8 engine model.' },
-  ];
-
-  if (juniorStage === 'explore') return [
-    { label: 'Go to Maths World', selector: '.jr-destination-maths', feedback: 'Maths World is open. Choose an activity to begin.' },
-    { label: 'Go to Story World', selector: '.jr-destination-story', feedback: 'Story World is open. Choose an activity to begin.' },
-  ];
-  if (juniorStage === 'activity') return [
-    { label: 'Show me a hint', selector: '.jr-actions button', matchText: 'hint', feedback: 'Here’s the activity hint. Read it, then try again.' },
-    { label: 'Back to activities', selector: '.jr-activity-top .jr-secondary', feedback: 'Choose another activity from this world.' },
-  ];
-  return [
-    { label: 'Choose another activity', selector: '.jr-finish .jr-primary', feedback: 'Pick another activity from this world.' },
-    { label: 'Play this activity again', selector: '.jr-finish .jr-secondary', feedback: 'Starting the activity again.' },
   ];
 }
 
@@ -78,15 +60,12 @@ function nextPaint() {
   return new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
 
-export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
-  mode: EntryMode;
-  juniorStage?: keyof typeof juniorIntroductions;
-}) {
+export function QuarkCompanion({ mode }: { mode: CompanionMode }) {
   const [open, setOpen] = useState(false);
   const [actionMessage, setActionMessage] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const actions = actionsFor(mode, juniorStage);
+  const actions = actionsFor(mode);
 
   function close() {
     setOpen(false);
@@ -132,10 +111,10 @@ export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
     setActionMessage(action.feedback);
   }
 
-  const message = mode === 'junior' ? juniorIntroductions[juniorStage] : introductions[mode];
+  const message = introductions[mode];
 
   return (
-    <aside className="quark-companion" data-junior={mode === 'junior'} aria-label="Quark"
+    <aside className="quark-companion" aria-label="Quark"
       onKeyDown={event => {
         if (event.key !== 'Escape' || !open) return;
         event.stopPropagation();
@@ -143,13 +122,13 @@ export function QuarkCompanion({ mode, juniorStage = 'explore' }: {
       }}>
       <button ref={trigger} type="button" className="quark-launcher" aria-expanded={open}
         aria-controls={panelId} onClick={() => { setActionMessage(''); setOpen(!open); }}>
-        <QuarkArtwork junior={mode === 'junior'} />
+        <QuarkArtwork />
         <span>Quark</span>
       </button>
       <section id={panelId} hidden={!open} className="quark-panel" aria-label="Quark help">
         <div className="quark-panel-heading">
           <div className="quark-panel-identity">
-            <QuarkArtwork junior={mode === 'junior'} />
+            <QuarkArtwork />
             <strong>Quark <span className="quark-panel-kicker">YOUR SCIENCE GUIDE</span></strong>
           </div>
           <button className="quark-close" type="button" aria-label="Close Quark" onClick={close}>×</button>

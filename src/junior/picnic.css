@@ -1,0 +1,13 @@
+.jr-picnic ol {
+  display:flex; gap:5px; justify-content:center;
+  list-style:none; margin:10px auto 0; padding:10px 5px 15px;
+  border:4px solid #98491e; border-radius:10px 10px 32px 32px;
+  background:repeating-linear-gradient(45deg,#ffbc55 0 9px,#ffe096 9px 18px);
+  box-shadow:inset 0 -7px #d77a36;
+}
+.jr-picnic li { position:relative; display:grid; place-items:center; background:#fffbed; width:30%; height:76px; border-radius:13px; font-size:1.7rem; }
+.jr-picnic li span { position:absolute; top:-7px; left:-3px; background:#583086; color:white; font-size:.85rem; width:21px; line-height:21px; border-radius:50%; }
+.junior-root .jr-picnic .jr-art { width:46px; height:46px; margin:0 auto; }
+.junior-root .jr-picnic button { min-width:62px; font-size:.94rem; padding:4px; }
+.junior-root .jr-picnic button:disabled { opacity:.65; }
+.jr-projection .jr-picnic ol { margin-top:12px; }

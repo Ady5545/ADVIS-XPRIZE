@@ -1,0 +1,169 @@
+.jr-pipes {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  color: #163c2b;
+  font-weight: 700;
+  text-align: center;
+}
+
+.jr-pipes-svg {
+  display: block;
+  width: min(100%, 290px);
+  height: auto;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.jr-pipes-cell-interactive {
+  cursor: pointer;
+}
+
+.jr-pipes-status {
+  display: block;
+  max-width: 42ch;
+  min-height: 1.35em;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #edf7f1;
+  border: 1.5px solid #b6d8c0;
+  color: #164431;
+  font-size: 0.92rem;
+  font-weight: 760;
+  line-height: 1.3;
+}
+
+.jr-pipes-controls {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.jr-pipes-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.jr-pipes-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  gap: 6px;
+  width: 100%;
+}
+
+.junior-root .jr-pipes-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 2px solid #266047;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #163c2b;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  box-shadow: 0 2px 0 #c1decb;
+  touch-action: manipulation;
+}
+
+.junior-root .jr-pipes-controls button.jr-pipes-tile-btn[aria-pressed='true'] {
+  background: #1d4e89;
+  border-color: #12335c;
+  color: #ffffff;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.junior-root .jr-pipes-controls button.jr-pipes-test {
+  background: #175c47;
+  border-color: #0e3d2f;
+  color: #ffffff;
+}
+
+.junior-root .jr-pipes-controls button:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: default;
+}
+
+.jr-projection .jr-pipes {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.jr-projection .jr-pipes-svg {
+  width: auto;
+  max-width: 100%;
+  max-height: 225px;
+}
+
+@media (hover: hover) {
+  .junior-root .jr-pipes-controls button:not(:disabled):not(.jr-pipes-test):not([aria-pressed='true']):hover {
+    background: #eef8f2;
+    border-color: #175c47;
+  }
+
+  .junior-root .jr-pipes-controls button.jr-pipes-test:not(:disabled):hover {
+    background: #124a39;
+  }
+
+  .jr-pipes-cell-interactive:hover {
+    filter: brightness(0.98);
+  }
+}
+
+@media (max-width: 380px) {
+  .jr-pipes-actions button span { display:none; }
+  .jr-pipes-svg {
+    width: min(100%, 248px);
+  }
+
+  .jr-pipes-tiles,
+  .jr-pipes-actions {
+    gap: 5px;
+  }
+
+  .junior-root .jr-pipes-controls button {
+    font-size: 0.84rem;
+    padding: 5px 5px;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 820px) {
+  .jr-classroom-lesson .jr-activity .jr-projection:has(.jr-pipes) h1 {
+    font-size: clamp(1.65rem, 2.6vw, 2rem);
+    margin-bottom: 6px;
+  }
+
+  .jr-projection .jr-pipes[data-revealed] {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+  }
+
+  .jr-classroom-lesson .jr-projection .jr-pipes-svg {
+    max-height: 188px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-pipes *,
+  .jr-pipes *::before,
+  .jr-pipes *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

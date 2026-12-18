@@ -1,0 +1,152 @@
+.jr-scenes {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  color: #1f3554;
+  font-weight: 700;
+  text-align: center;
+}
+
+.jr-scenes-svg {
+  display: block;
+  width: min(100%, 380px);
+  height: auto;
+  border-radius: 18px;
+  border: 2px solid #d5c7e8;
+  background: #f3f9ff;
+  touch-action: manipulation;
+}
+
+.jr-scenes-status {
+  display: block;
+  max-width: 46ch;
+  overflow-wrap: anywhere;
+  font-size: 0.94rem;
+  font-weight: 780;
+  line-height: 1.35;
+  color: #273e61;
+  background: #f3effc;
+  border: 1.5px solid #d4c6eb;
+  border-radius: 12px;
+  padding: 5px 12px;
+}
+
+.jr-scenes-controls {
+  width: 100%;
+  max-width: 480px;
+  display: grid;
+  gap: 8px;
+}
+
+.jr-scenes-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(48px, 1fr));
+  gap: 6px;
+}
+
+.jr-scenes-row.jr-scenes-pair,
+.jr-scenes-row:has(> button:nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(48px, 1fr));
+}
+
+.jr-scenes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.junior-root .jr-scenes-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 10px;
+  border: 2px solid #6b5799;
+  border-radius: 15px;
+  background: #ffffff;
+  color: #2e2454;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 780;
+  line-height: 1.15;
+  text-align: center;
+  box-shadow: 0 2px 0 #dfd6ef;
+  touch-action: manipulation;
+}
+
+.junior-root .jr-scenes-actions button {
+  flex: 1 1 5.5rem;
+}
+
+.junior-root .jr-scenes-controls button[aria-pressed='true'] {
+  background: #4e3796;
+  border-color: #34216e;
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  box-shadow: none;
+}
+
+.junior-root .jr-scenes-controls button:disabled {
+  opacity: 0.52;
+  box-shadow: none;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .junior-root .jr-scenes-controls button:not(:disabled):not([aria-pressed='true']):hover {
+    background: #f4effd;
+    border-color: #4e3796;
+  }
+}
+
+.jr-projection .jr-scenes {
+  width: 100%;
+}
+
+.jr-projection .jr-scenes-svg {
+  width: min(100%, 420px);
+  max-height: 220px;
+}
+
+@media (max-width: 420px) {
+  .jr-scenes-controls,
+  .jr-scenes-row,
+  .jr-scenes-actions {
+    gap: 6px;
+  }
+  .junior-root .jr-scenes-controls button {
+    padding: 6px 6px;
+    font-size: 0.84rem;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 820px) {
+  .jr-classroom-lesson .jr-activity .jr-projection:has(.jr-scenes) h1 {
+    font-size: clamp(1.6rem, 2.5vw, 1.95rem);
+    margin-bottom: 6px;
+  }
+  .jr-projection .jr-scenes-svg {
+    width: min(100%, 360px);
+    max-height: 190px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jr-scenes-svg {
+    transition: border-color 0.18s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-scenes *,
+  .jr-scenes *::before,
+  .jr-scenes *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

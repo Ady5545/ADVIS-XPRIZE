@@ -1,0 +1,54 @@
+.junior-root:not(.jr-classroom-lesson) {
+  scrollbar-width:none;
+  scroll-padding-top:calc(var(--jr-nav-height, 0px) + 10px);
+}
+.junior-root:not(.jr-classroom-lesson)::-webkit-scrollbar { display:none }
+.junior-root:not(.jr-classroom-lesson) > .jr-header { position:sticky; top:0; z-index:20; }
+.jr-scrolled > .jr-header { box-shadow:0 5px 14px #40245122 }
+.jr-vine {
+  position:fixed; --travel:calc(var(--progress,0) * 100%); z-index:15; right:4px; width:40px;
+  top:calc(var(--jr-nav-height) + 10px); bottom:12px;
+  cursor:pointer; touch-action:none; user-select:none; border-radius:24px;
+}
+.jr-vine:focus-visible { outline:3px solid #592aaa; outline-offset:1px }
+.jr-vine::before,.jr-vine::after {
+  content:''; position:absolute; left:50%; transform:translateX(-50%);
+  border-radius:12px; pointer-events:none;
+}
+.jr-vine::before {
+  top:15px; bottom:15px; width:9px;
+  background:radial-gradient(circle,#8870b4 1.5px,transparent 2px) center top/100% 12px #fffaf1;
+  box-shadow:0 0 0 2px #684fa256;
+}
+.jr-vine::after {
+  top:17px; height:calc((100% - 34px)*var(--progress,0)); width:5px; background:#248776;
+}
+.jr-vine span {
+  position:absolute; z-index:1; width:100%; height:48px; top:var(--travel);
+  transform:translateY(calc(-1 * var(--travel))); display:grid; place-items:center;
+  pointer-events:none; filter:drop-shadow(0 2px 2px #37245545);
+}
+.jr-vine svg { width:100%; max-height:48px; overflow:visible; }
+.jr-vine:active { cursor:grabbing }
+.jr-sparks { position:fixed; inset:0; z-index:30; overflow:hidden; pointer-events:none }
+.jr-sparks i { position:absolute; width:14px; height:14px; clip-path:polygon(50% 0,64% 35%,100% 50%,64% 65%,50% 100%,36% 65%,0 50%,36% 35%) }
+.jr-sparks i:nth-child(3n) { border-radius:50%; clip-path:none; width:9px; height:9px }
+@media(max-width:1280px) { .jr-vine { width:26px; right:0 } }
+@media(max-width:720px) {
+  .jr-deck-guide { margin-right:12px }
+  .jr-vine { width:24px; right:0 }
+  .jr-vine::before { width:6px }
+  .jr-vine svg { width:24px }
+}
+@media(prefers-reduced-motion:no-preference){
+  .junior-root:not(.jr-classroom) .jr-vine:is(:hover,:focus-visible,:active,.jr-flying) :is(.jr-sprite-left,.jr-sprite-right) {
+    transform-box:fill-box; transform-origin:center;
+    animation:jr-flutter .16s ease-in-out alternate 6;
+  }
+  @keyframes jr-flutter { to { transform:scaleX(.66) } }
+}
+@media(forced-colors:active){
+  .junior-root:not(.jr-classroom-lesson) { scrollbar-width:auto }
+  .junior-root:not(.jr-classroom-lesson)::-webkit-scrollbar { display:block }
+  .jr-vine,.jr-sparks { display:none }
+}

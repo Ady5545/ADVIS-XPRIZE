@@ -10,6 +10,7 @@ type Heading = RefObject<HTMLHeadingElement | null>;
 type ProjectionProps = {
   lesson: Lesson;
   step: Step;
+  order: readonly number[];
   revealed: boolean;
   heading: Heading;
   onReveal: () => void;
@@ -85,7 +86,7 @@ export function ProjectorControl() {
 }
 
 export function ClassroomProjection({
-  lesson, step, revealed, heading, onReveal, onNext, finalStep, readAloud, voiceNotice,
+  lesson, step, order, revealed, heading, onReveal, onNext, finalStep, readAloud, voiceNotice,
 }: ProjectionProps) {
   const feedback = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => { heading.current?.closest('.jr-activity')?.scrollTo(0, 0); }, [heading, step]);
@@ -103,7 +104,8 @@ export function ClassroomProjection({
     {voiceNotice && <p role="status">{voiceNotice}</p>}
     <ActivityVisual visual={step.visual} paired={revealed && lesson.id === 'compare'} revealed={revealed} interactive={false}/>
     <div className="jr-answers" role="group" aria-label="Answer choices">
-      {step.choices.map((choice, i) => {
+      {order.map(i => {
+        const choice=step.choices[i];
         const correct = revealed && i === step.correct;
         return <button type="button" key={choice} className={'jr-answer'+(correct?' jr-correct':'')} disabled>
           {choice}{correct && <span className="jr-correct-label">Answer</span>}
@@ -135,7 +137,7 @@ export function ClassroomPrep({ lesson, heading, onProject, onChoose, finished }
   return <section className="jr-prep" aria-labelledby="jr-prep-title">
     <div className="jr-prep-header">
       <div>
-        <span className="jr-eyebrow">Grade 1 · Not for projection</span>
+        <span className="jr-eyebrow">Class {lesson.grade} · Not for projection</span>
         <h1 id="jr-prep-title" ref={heading} tabIndex={-1}>Teacher preparation</h1>
         <p role="note"><strong>Keep screen sharing off.</strong> Return to the projection before sharing with the class.</p>
       </div>

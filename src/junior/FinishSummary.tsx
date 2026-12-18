@@ -1,5 +1,5 @@
 import React, { type RefObject } from 'react';
-import { Mascot } from './Art';
+import { Art, Mascot } from './Art';
 import type { Lesson } from './learning.mts';
 import './returnFinish.css';
 
@@ -21,12 +21,14 @@ type Props = {
   lesson: Lesson;
   classroom: boolean;
   heading: RefObject<HTMLHeadingElement | null>;
+  following: Lesson | null | undefined;
+  onNext: () => void;
   onPrep: () => void;
   onChoose: () => void;
   onReplay: () => void;
 };
 
-export function FinishSummary({ lesson, classroom, heading, onPrep, onChoose, onReplay }: Props) {
+export function FinishSummary({ lesson, classroom, heading, following, onNext, onPrep, onChoose, onReplay }: Props) {
   return <section className="jr-finish jr-recap">
     <Mascot mood="finish"/>
     <span className="jr-eyebrow">{classroom ? 'SESSION COMPLETE' : 'ACTIVITY COMPLETE'}</span>
@@ -49,8 +51,14 @@ export function FinishSummary({ lesson, classroom, heading, onPrep, onChoose, on
         <p>{lesson.competency}</p>
       </details>
     </>}
+    {following&&<button type="button" className="jr-primary jr-up-next" onClick={onNext}
+      aria-label="Next activity" aria-description={following.title}>
+      <span className="jr-up-art" aria-hidden="true"><Art token={following.art}/></span>
+      <span>Next activity<small>{following.title}</small></span>
+      <span aria-hidden="true">→</span>
+    </button>}
     <div className="jr-actions">
-      <button type="button" className="jr-primary" onClick={onChoose}>Choose another activity</button>
+      <button type="button" className={following?'jr-secondary':'jr-primary'} onClick={onChoose}>Choose another activity</button>
       <button type="button" className="jr-secondary" onClick={onReplay}>Play again</button>
     </div>
   </section>;

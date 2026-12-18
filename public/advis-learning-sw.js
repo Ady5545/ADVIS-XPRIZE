@@ -1,9 +1,14 @@
 /* A.D.V.I.S. learning-shell cache: no telemetry, account data, or API responses are stored. */
 'use strict';
 
-const CACHE_PREFIX = 'advis-learning-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v4';
-const ASSET_CACHE_NAME = 'advis-static-assets-v1';
+// The production build embeds the exact dependency lists. No client-provided URLs.
+const packs = /* PACKS */ null;
+const scope = self.registration.scope;
+const prefix = 'advis-pack:' + new URL(scope).pathname + ':';
+const buildPrefix = prefix + (packs?.build || 'dev') + ':';
+const CACHE_NAME = buildPrefix + 'runtime';
+const ASSET_CACHE_NAME = buildPrefix + 'models';
+const pending = new Map();
 const MAX_CACHED_ASSETS = 300;
 const MAX_3D_ASSETS = 40;
 const NO_CACHE_PATHS = [
@@ -29,53 +34,76 @@ async function trimCache(cache, maxEntries = MAX_CACHED_ASSETS) {
   await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)));
 }
 
-self.addEventListener('install', (event) => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const root = self.registration.scope;
-    try {
-      const response = await fetch(root, { cache: 'reload' });
-      if (response.ok) await cache.put(root, response.clone());
-    } catch {
-      // The worker still activates if network is unavailable during installation.
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+
+function warm(mode) {
+  if (pending.has(mode)) return pending.get(mode);
+  const task = (async () => {
+    if (mode === 'workstation') await warm('junior');
+    const cache = await caches.open(buildPrefix + mode);
+    const urls = packs[mode];
+    // Commit the navigation response last. Interrupted builds can resume on the next visit.
+    for (let i = 0; i < urls.length; i += 4) {
+      await Promise.all(urls.slice(i, i+4).map(async path => {
+        const url = new URL(path, scope);
+        if (!url.href.startsWith(scope) || !(isShellAsset(url) || isStaticModelAsset(url))) throw Error('Invalid pack asset');
+        if (await cache.match(url.href)) return;
+        const res = await fetch(url.href);
+        if (!res.ok || res.type !== 'basic' || res.headers.get('content-type')?.includes('text/html')) throw Error('Missing asset');
+        await cache.put(url.href, res);
+      }));
     }
-    await self.skipWaiting();
-  })());
+    if (!await cache.match(scope)) {
+      const shell = mode === 'workstation'
+        ? await (await caches.open(buildPrefix + 'junior')).match(scope)
+        : await fetch(scope, {cache:'reload'});
+      if (!shell?.ok) throw Error('Missing shell');
+      await cache.put(scope, shell);
+    }
+    // Keep the preceding working generation and never evict a pack needed
+    // by an older tab. A Workstation generation depends on its Junior assets.
+    if ((await self.clients.matchAll()).length <= 1) {
+      const names = (await caches.keys()).filter(name => name.startsWith(prefix));
+      const keep = new Set([buildPrefix]);
+      for (const pack of ['junior','workstation']) {
+        for (const name of [...names].reverse()) {
+          if (name.startsWith(buildPrefix) || !name.endsWith(':'+pack)) continue;
+          if (await (await caches.open(name)).match(scope)) {
+            keep.add(name.slice(0,-pack.length));
+            break;
+          }
+        }
+      }
+      await Promise.all(names.filter(name=>![...keep].some(key=>name.startsWith(key))).map(name=>caches.delete(name)));
+    }
+  })().finally(() => pending.delete(mode));
+  pending.set(mode, task);
+  return task;
+}
+
+self.addEventListener('message', event => {
+  const { type, mode } = event.data || {};
+  if (!packs || type !== 'advis:warm' || !['junior','workstation'].includes(mode)) return;
+  event.waitUntil(warm(mode).then(
+    () => event.ports?.[0]?.postMessage(true),
+    () => event.ports?.[0]?.postMessage(false)
+  ));
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil((async () => {
-    const names = await caches.keys();
-    await Promise.all(names
-      .filter((name) => (name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME) || (name.startsWith('advis-static-assets-') && name !== ASSET_CACHE_NAME))
-      .map((name) => caches.delete(name)));
-    await self.clients.claim();
-    try {
-      const res = await fetch(self.registration.scope + 'precache-manifest.json', { cache: 'no-cache' });
-      if (!res.ok) return;
-      const urls = await res.json();
-      if (!Array.isArray(urls)) return;
-      const shellCache = await caches.open(CACHE_NAME);
-      const assetCache = await caches.open(ASSET_CACHE_NAME);
-      for (let i = 0; i < urls.length; i += 4) {
-        await Promise.all(urls.slice(i, i + 4).map(async (rawUrl) => {
-          try {
-            const url = new URL(rawUrl, self.location.origin);
-            const targetCache = isStaticModelAsset(url) ? assetCache : shellCache;
-            if (await targetCache.match(url.href)) return;
-            const assetRes = await fetch(url.href);
-            if (assetRes.ok && assetRes.type === 'basic') await targetCache.put(url.href, assetRes);
-          } catch {
-            // Skip individual offline precache failures without blocking activation.
-          }
-        }));
-      }
-      await Promise.all([trimCache(shellCache, MAX_CACHED_ASSETS), trimCache(assetCache, MAX_3D_ASSETS)]);
-    } catch {
-      // Precache manifest is optional (e.g. dev mode).
-    }
-  })());
-});
+// A previous tab may still request hashed chunks from an older build.
+// Only look up exact URLs in our own scope or the two pre-split legacy caches.
+async function saved(url, mode) {
+  const names = (await caches.keys()).reverse();
+  const current = buildPrefix + (mode || (packs?.junior.includes(new URL(url).pathname) ? 'junior' : 'workstation'));
+  const candidates = [current, ...names.filter(name => name.startsWith(prefix)
+    && (!mode || name.endsWith(':'+mode))), 'advis-learning-shell-v4', 'advis-static-assets-v1'];
+  for (const name of new Set(candidates)) {
+    if (!names.includes(name)) continue;
+    const response = await (await caches.open(name)).match(url);
+    if (response) return response;
+  }
+}
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -86,14 +114,10 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
       try {
-        const response = await fetch(request);
-        if (response.ok) await cache.put(self.registration.scope, response.clone());
-        return response;
+        return await fetch(request);
       } catch {
-        return (await cache.match(request)) ||
-          (await cache.match(self.registration.scope)) ||
+        return (await saved(scope, url.searchParams.get('junior') === '1' ? 'junior' : 'workstation')) ||
           new Response(
             '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A.D.V.I.S. offline</title><main style="font:16px system-ui;max-width:40rem;margin:10vh auto;padding:1rem"><h1>A.D.V.I.S. is offline</h1><p>The cached application shell may still load. AI answers and uncached assets need a network connection. Reconnect and reload to restore all features.</p></main></html>',
             { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
@@ -106,7 +130,7 @@ self.addEventListener('fetch', (event) => {
   if (isStaticModelAsset(url)) {
     event.respondWith((async () => {
       const cache = await caches.open(ASSET_CACHE_NAME);
-      const cached = await cache.match(request);
+      const cached = await saved(url.href) || await cache.match(request);
       if (cached) return cached;
       try {
         const response = await fetch(request);
@@ -134,7 +158,8 @@ self.addEventListener('fetch', (event) => {
     const buildPath = new URL('assets/', self.registration.scope).pathname;
     const hashedBundle = url.pathname.startsWith(buildPath)
       && /-[a-zA-Z0-9_-]{8,}\.(?:js|css)$/.test(url.pathname);
-    const cached = await cache.match(request) || (hashedBundle && await cache.match(url.href));
+    const cached = await cache.match(request) || await saved(url.href);
+    if (cached && hashedBundle) return cached;
     const network = fetch(request).then(async (response) => {
       if (response.ok && response.type === 'basic') {
         try {
