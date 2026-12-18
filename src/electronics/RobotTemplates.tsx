@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { listenForBenchQuestions } from '../companion/benchGuide';
+import { listenForBenchQuestions, usePublishBenchState } from '../companion/benchGuide';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useReducedMotion } from 'framer-motion';
@@ -129,6 +129,7 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
         !canPlay ? 'There is no playable signal. Load a valid program or send a trace from the Electronics bench.' :
           `${source} drives this example. Use Step to watch how the pin signals change the robot’s pose.`;
 
+  usePublishBenchState(manualMode ? 'manual' : canPlay && !pending ? 'playable' : 'blocked');
   useEffect(() => listenForBenchQuestions(text => {
     if (!dialogRef.current?.open || !/\b(?:robot|arm|rover|drone|motor|pins?|arduino|sketch|hex|motion|trace|program|playback|error)\b/i.test(text)) return null;
     if (/\bpins?\b/i.test(text) && pose && !manualMode && !pending) {

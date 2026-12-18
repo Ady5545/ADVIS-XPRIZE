@@ -3,7 +3,8 @@ import { QuarkTranscript, WorkspaceBoundary } from './companion/QuarkTranscript'
 import { chemGuide } from './companion/chemGuide';
 import { cadGuide } from './cad/cadGuide';
 import { askExperiment } from './workshop/ExperimentGuide';
-import { askBench } from './companion/benchGuide';
+import { askBench, useBenchState } from './companion/benchGuide';
+import { contextSuggestions } from './companion/contextSuggestions';
 import { useTutorGuide } from './companion/tutorGuide';
 import { engineGuide } from './companion/engineGuide';
 import { componentTour, partGuide } from './companion/partGuide';
@@ -2353,7 +2354,7 @@ function AppContent() {
     }}>
       <label>
         <span>Quark heard</span>
-        <textarea data-quark-voice-review value={voiceDraft} rows={2} onChange={event => setVoiceDraft(event.target.value)} />
+        <input type="text" data-quark-voice-review value={voiceDraft} onChange={event => setVoiceDraft(event.target.value)} />
       </label>
       <div className="wq-shortcuts">
         <button type="submit" disabled={busy || !voiceDraft.trim()}>Send transcript</button>
@@ -2384,33 +2385,19 @@ function AppContent() {
   const suggestion = (id: string, label: string, command: string) => ({
     id, label, run: () => void handleSendMessage(command),
   });
-  const quarkSuggestions = currentView !== 'home'
-    ? [
-      ...(currentView === 'electronics-bench' ? [suggestion('solver','Solver assumptions','Explain solver assumptions'), suggestion('pins','Check pin activity','Which pins are high?')] : []),
-      ...(currentView === 'robot-templates' ? [suggestion('robot','Explain motion','Explain robot motion')] : []),
-      ...(currentView === 'cad-lab' ? [suggestion('cad','Import guidance','How do I import CAD files?')] : []),
-      ...(currentView === 'innovation-lab' ? [suggestion('experiment','Explain results','Summarize experiment results')] : []),
-      suggestion('back', 'Go back', 'go back'), suggestion('home', 'Return to Workstation home', 'return home')
-    ]
-    : showLessonRunner || activeLearningSession
-      ? [suggestion('hint', 'Give me a hint', 'hint'), suggestion('quiz','Quiz me','quiz me'), suggestion('lesson', inspectingLessonModel ? 'Return to lesson' : 'Close lesson', inspectingLessonModel ? 'go back' : 'close this')]
-      : suggestedModel
-        ? [
-            ...(isV8Active || isV12Active ? [
-              suggestion('cycle', guideStep < 0 ? 'Walk through the four strokes' : 'Next stroke', guideStep < 0 ? 'walk me through the four-stroke cycle' : 'next step'),
-              suggestion('crank', 'Inspect the crankshaft', 'select crankshaft'),
-            ] : []),
-            suggestion('compare', 'Compare assemblies', 'open compare'),
-            suggestion('experiment', 'Open an editable experiment', 'open innovation lab'),
-            ...(suggestedModel.capabilities?.explode === true ? [suggestion('explode', 'See how the assembly fits together', isExploded ? 'reassemble' : 'explode the model')] : []),
-            suggestion('explain', 'Ask what this model supports', 'What can I do with this model?'),
-            suggestion('close', 'Close model', 'close this'),
-          ]
-        : sessionMolecule.molecule
-          ? [suggestion('bonds', 'Atoms and bonds', 'Describe this molecule'), suggestion('origin','Coordinate source','Where did these coordinates come from?'), suggestion('undo', 'Undo molecule edit','undo molecule edit'), suggestion('close','Close molecule','close this')]
-          : isSpatial
-          ? [suggestion('close', 'Close current workspace', 'close this')]
-          : [suggestion('start', 'Explore a working V8 engine', 'open V8 engine'), suggestion('find', 'Find electronics tools and models', 'find electronics')];
+  const benchState = useBenchState();
+  const quarkSuggestions = contextSuggestions({
+    view: currentView, bench: benchState,
+    cad: importedCadContext?.selectedComponent ? 'selected' : importedCadContext ? 'loaded' : 'import',
+    workshop: showInnovationLab,
+    lesson: showLessonRunner ? (inspectingLessonModel ? 'inspect' : 'step') : activeLearningSession ? 'chemistry' : null,
+    model: suggestedModel, selectedId: selectedComponentId,
+    filtered: !!isolatedComponentId || hiddenComponentIds.length > 0,
+    exploded: isExploded, guideStep, playing: isV8Active ? isV8KinematicPlaying : isKinematicPlaying,
+    editable: !!editableModel, canUndo: activeEditHistory.past.length > 0, editor: showModelEditor,
+    molecule: !!sessionMolecule.molecule, moleculeEdited: sessionMolecule.actionHistory.length > 1,
+    spatial: isSpatial,
+  }).map(([label, command]) => suggestion(command, label, command));
   const [environmentTransition, setEnvironmentTransition] = useState<'enter' | 'exit' | null>(null);
   const previousSpatialRef = useRef(isSpatial);
 
@@ -2654,16 +2641,16 @@ function AppContent() {
           )}
         </div>
       </div>
-      
-      <QuarkSurface view={currentView} lesson={showLessonRunner && !inspectingLessonModel} workshop={showInnovationLab}>
-        <WorkstationQuark layered={currentView !== 'home' || showLessonRunner || showInnovationLab} status={voiceOnline ? quarkStatus : 'Offline'} micArmed={micArmed} reviewTranscript={voiceDraft !== null} shortcuts={[
-          { label: 'Browse engineering systems', run: () => void handleSendMessage('Open Engineering') },
-          { label: 'Open molecular library', run: () => void handleSendMessage('Open Molecular Library') },
-          { label: 'Open Learning Studio', run: () => void handleSendMessage('Open Learning Studio') },
-          { label: 'Load a V8 engine', run: () => void handleSendMessage('Open V8 engine') },
-        ]}>
+    </div>
+
+      <QuarkSurface blocked={barnDoorActive || biometricActive} view={currentView} lesson={showLessonRunner && !inspectingLessonModel} workshop={showInnovationLab}>
+        <WorkstationQuark layered={isSpatial || currentView !== 'home' || showLessonRunner || showInnovationLab} status={voiceOnline ? quarkStatus : 'Offline'} micArmed={micArmed} reviewTranscript={voiceDraft !== null}>
           {voiceReview}
-          {voiceControls}
+          <details className="wq-audio" key={currentView + String(!!(pendingBuild || pendingReset || navigationChoices.length || voiceReview))}>
+            <summary>Voice</summary>
+            {voiceControls}
+            {!micEnabled && !voiceNotice && <p>Wake Word asks for microphone access so you can say “Hey Quark.”</p>}
+          </details>
           {navigationChoices.length > 0 ? (
             <QuarkSuggestions title="Catalog matches" onDismiss={() => setNavigationChoices([])}
               choices={navigationChoices.map(match => ({
@@ -2675,9 +2662,6 @@ function AppContent() {
               {lessonTip && <p className="wq-voice-help" role="status">{lessonTip}</p>}
               <QuarkSuggestions title="Suggested next steps" choices={quarkSuggestions} />
             </>
-          )}
-          {!micEnabled && !voiceNotice && (
-            <p className="wq-voice-help">Turn on Wake Word to let your browser ask for microphone access. Then say “Hey Quark.”</p>
           )}
           {messages.length > 0 && <QuarkTranscript messages={messages} />}
           {pendingReset && <QuarkSuggestions title="Review reset" choices={[
@@ -2702,7 +2686,6 @@ function AppContent() {
         </WorkstationQuark>
         <SpeechCaptionOverlay text={speechCaption?.text ?? ''} visibleText={speechCaption?.visibleText ?? ''} isSpeaking={speechCaption?.spoken ?? false} reduceMotion={Boolean(shouldReduceMotion)} isSpatial={isSpatial} />
       </QuarkSurface>
-    </div>
 
     {/* Camera Permission State Notification */}
     {cameraPermissionError && (

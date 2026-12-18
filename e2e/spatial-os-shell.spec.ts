@@ -174,8 +174,8 @@ test('Quark reviews voice input, captions answers and plays only the recorded in
   let requestCount = 0;
   await page.route('**/api/advis', async route => {
     requestCount++;
-    expect(route.request().postDataJSON().message).toBe('What does 3,000 RPM mean?');
-    await route.fulfill({ json: { reply: 'That means 50 revolutions per second.', status: 'online' } });
+    expect(route.request().postDataJSON().message).toBe('Why does sunlight look white?');
+    await route.fulfill({ json: { reply: 'Sunlight combines many visible wavelengths.', status: 'online' } });
   });
   await page.goto('/?mode=workstation');
   await page.getByRole('button', { name: 'Open Quark' }).click();
@@ -187,15 +187,16 @@ test('Quark reviews voice input, captions answers and plays only the recorded in
   await expect(review).toHaveValue('Open the V8 engine.');
   await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
   expect(requestCount).toBe(0);
-  await review.fill('What does 3,000 RPM mean?');
+  await review.fill('Why does sunlight look white?');
   await page.getByRole('button', { name: 'Send transcript' }).click();
   await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
   const stop = page.getByRole('button', { name: 'Stop speaking' });
   const caption = page.getByRole('status', { name: 'ADVIS spoken response' });
-  await expect(caption.locator('p')).toHaveText('That means 50 revolutions per second.');
+  await expect(caption.locator('p')).toHaveText('Sunlight combines many visible wavelengths.');
   await expect(stop).toHaveCount(0);
+  await page.locator('.wq-audio summary').click();
   await page.getByRole('button', { name: 'Show latest answer' }).click();
-  await expect(caption.locator('p')).toHaveText('That means 50 revolutions per second.');
+  await expect(caption.locator('p')).toHaveText('Sunlight combines many visible wavelengths.');
   expect(await page.evaluate('window.voiceTest.spokenAnswers()')).toBe(0);
   expect(await page.evaluate('window.voiceTest.recordings()')).toEqual([]);
 
@@ -242,6 +243,8 @@ test('Quark navigates actual Workstation modules and goes back from a native dia
   await send('Could you open Electronics Bench?');
   const bench = page.getByRole('dialog', { name: /Electronics Bench/i });
   await expect(bench.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
+  await expect(bench.getByRole('button', { name: 'Wire an LED', exact: true })).toBeVisible();
+  await expect(bench.getByRole('button', { name: 'Load a V8 engine' })).toHaveCount(0);
   await send('go back');
   await expect(cad.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
   await send('close this');
@@ -250,7 +253,9 @@ test('Quark navigates actual Workstation modules and goes back from a native dia
   await send('search the catalog for engines');
   const choices = page.getByRole('region', { name: 'Catalog matches' });
   await expect(choices.getByRole('button', { name: /V8/i }).first()).toBeVisible();
+  await choices.getByRole('button', { name: /More/ }).click();
   await expect(choices.getByRole('button', { name: /V12/i }).first()).toBeVisible();
+  await choices.getByRole('button', { name: /More/ }).click();
   await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
   await choices.getByRole('button', { name: /Cross-Plane V8 Powertrain/i }).click();
   await expect(page.getByRole('region', { name: 'Suggested next steps' }).getByRole('button', { name: 'Close model' })).toBeVisible();
@@ -665,4 +670,27 @@ test('explicit pipe constraints and surface presets work in the model editor',as
   await page.getByRole('button',{name:'Edit model',exact:true}).click();
   await expect.poll(async()=>Number(await panel.getByLabel('Height (Y)',{exact:true}).inputValue())).toBeCloseTo(.25,4);
   expect(remote).toBe(0);expect(errors).toEqual([]);
+});
+
+test('Quark pages long replies without nested scrolling or losing Send', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.route('**/api/advis', route => route.fulfill({json: {reply: 'Light travels through space. '.repeat(80)}}));
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', {name:'Open Quark'}).click();
+  const panel = page.locator('.wq-panel');
+  const input = panel.getByRole('textbox', {name:'Ask ADVIS'});
+  await input.fill('Hello');
+  await input.press('Enter');
+  const next = panel.getByRole('button', {name:'Next page'});
+  await next.click();
+  await expect(panel.getByRole('button', {name:'Previous page'})).toBeEnabled();
+  for (const [width, height] of [[320,568], [360,640], [640,320], [1280,720]]) {
+    await page.setViewportSize({width,height});
+    await expect(next).toBeVisible();
+    await expect.poll(() => panel.evaluate(node => {
+      const send = node.querySelector('.advis-command-send')!.getBoundingClientRect();
+      return send.bottom <= node.getBoundingClientRect().bottom && node.scrollHeight <= node.clientHeight + 1 &&
+        !Array.from(node.querySelectorAll('*')).some(el => el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY));
+    })).toBe(true);
+  }
 });
