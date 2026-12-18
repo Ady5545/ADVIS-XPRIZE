@@ -1,0 +1,49 @@
+.jr-flight,.jr-plane,.jr-motion-switch { display:none }
+@media(prefers-reduced-motion:no-preference){
+  .jr-flight {display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+  .jr-balloon,.jr-pinwheel {position:absolute;width:clamp(44px,5vw,84px);display:none}
+  .jr-balloon {left:1%;top:24%;animation:jr-sail 13s ease-in-out infinite alternate}
+  .jr-pinwheel {right:2.6%;bottom:-12px}
+  .jr-pinwheel>g {transform-origin:50px 50px;animation:jr-spin 12s linear infinite}
+  .jr-flight i {position:absolute;background:#fff; width:18px;aspect-ratio:1;clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);animation:jr-glint 4s ease-in-out infinite alternate}
+  .jr-flight i:nth-of-type(1){top:22%;left:3%;animation-delay:-1s}
+  .jr-flight i:nth-of-type(2){top:47%;right:4%;animation-delay:-3s}
+  .jr-flight i:nth-of-type(3){top:69%;left:2%;animation-delay:-2s}
+  .jr-flight i:nth-of-type(4){top:83%;right:7%;animation-delay:-.5s}
+  .jr-flight i:nth-of-type(5){top:35%;right:6%;animation-delay:-2.5s}
+  .jr-flight i:nth-of-type(6){top:91%;left:5%;animation-delay:-1.5s}
+  .junior-root:not(.jr-classroom) .jr-header .jr-brand {order:-2}
+  .jr-plane {display:block;order:-1;width:min(15%,180px);min-width:0;max-height:58px;pointer-events:none}
+  .jr-plane path:first-child {animation:jr-trail 3s linear infinite}
+  .jr-plane g {animation:jr-glide 5s ease-in-out infinite alternate}
+  .junior-root .jr-motion-switch {display:grid;place-items:center;flex:none;width:48px;height:48px;padding:0;border-radius:50%;color:#54349a}
+  .jr-motion-switch svg {width:32px;height:32px;background:#efeaff;border-radius:50%;padding:7px}
+  .jr-motion-switch:hover svg {background:#ffdf89}
+  .junior-root:not(.jr-classroom) .jr-garden>g {animation:jr-soar 4s ease-in-out infinite alternate}
+  .junior-root:not(.jr-classroom) .jr-garden>g:last-child {animation-delay:-3s}
+  .junior-root:not(.jr-classroom) .jr-garden>g>g {transform-box:fill-box;transform-origin:center;animation:jr-wings 1.3s ease-in-out infinite alternate}
+  .junior-root:not(.jr-classroom) .jr-garden>path {animation:jr-trail 5s linear infinite}
+  .junior-root:not(.jr-classroom) .jr-plate .jr-bob {animation:jr-soar 3s ease-in-out infinite alternate}
+  .junior-root:not(.jr-classroom) .jr-plate .jr-drift {animation:jr-drift 8s ease-in-out infinite alternate}
+  .junior-root:not(.jr-classroom) .jr-plate .jr-flash {animation:jr-glint 2.8s ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}
+  .junior-root:not(.jr-classroom) .jr-plate .jr-ball {animation:jr-bob 2.2s ease-in-out infinite alternate}
+  .junior-root:not(.jr-classroom) .jr-plate .jr-ball:nth-of-type(2){animation-delay:-.8s}
+  .junior-root:not(.jr-classroom) .jr-plate .jr-ball:nth-of-type(3){animation-delay:-1.6s}
+  @media(min-width:1250px){.jr-balloon,.jr-pinwheel{display:block}}
+  @media(max-width:960px){.jr-plane{display:none}.junior-root:not(.jr-classroom) .jr-header{gap:5px;padding-inline:12px}}
+  @media(max-width:720px){
+    .junior-root:not(.jr-classroom) .jr-header{gap:4px;padding-inline:10px}
+    .junior-root:not(.jr-classroom) .jr-exit{padding-inline:6px}
+  }
+  @media(max-width:355px){.junior-root:not(.jr-classroom) .jr-brand-mark{display:none}}
+}
+.jr-paused :is(.jr-flight,.jr-plane,.jr-garden,.jr-plate) * {animation-play-state:paused!important}
+@keyframes jr-glide {from{transform:translate(-10px,5px) rotate(-2deg)}to{transform:translate(4px,-5px)}}
+@keyframes jr-sail {0%{transform:translateY(0) rotate(-6deg)}50%{transform:translate(8px,10vh) rotate(5deg)}100%{transform:translate(0,24vh) rotate(-4deg)}}
+@keyframes jr-spin {to{transform:rotate(360deg)}}
+@keyframes jr-trail {to{stroke-dashoffset:-44}}
+@keyframes jr-soar {from{translate:0 4px}to{translate:0 -5px}}
+@keyframes jr-wings {from{scale:.8 1}to{scale:1 1}}
+@keyframes jr-drift {from{translate:-10px 0}to{translate:18px 0}}
+@keyframes jr-glint {from{opacity:.32;scale:.65}to{opacity:1;scale:1.08}}
+@keyframes jr-bob {to{translate:0 -10px}}

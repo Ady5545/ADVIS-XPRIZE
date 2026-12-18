@@ -1,3 +1,4 @@
+import { useLessonEvidence } from './lessonEvidence';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Check, ChevronLeft, ChevronRight, Lightbulb, RotateCcw, X, Download } from 'lucide-react';
@@ -15,6 +16,7 @@ export interface LessonRunnerProps {
   selectedComponentId?: string | null;
   onOpenModel: (modelId: string) => void;
   onOpenExplainer?: (modelId: string) => void;
+  onSuggestion?: (suggestion: string | null) => void;
   onAction: (action: LessonAction) => void;
 }
 
@@ -27,6 +29,7 @@ export function LessonRunner({
   selectedComponentId,
   onOpenModel,
   onOpenExplainer,
+  onSuggestion,
   onAction,
 }: LessonRunnerProps) {
   const [lessonId, setLessonId] = useState(initialLessonId || LEARNING_LESSONS[0]?.id || '');
@@ -57,6 +60,7 @@ export function LessonRunner({
   const isFinished = Boolean(lesson && progressMatches && progress.currentStepIndex >= lesson.steps.length
     && lesson.steps.every((item) => progress.completedStepIds.includes(item.id)));
   const step: LessonStep | undefined = lesson && progressMatches && !isFinished ? lesson.steps[progress.currentStepIndex] : undefined;
+  useLessonEvidence(open ? lesson?.id : undefined, step?.id, draftChoice);
   const completedCount = lesson ? progress.completedStepIds.filter((id) => lesson.steps.some((candidate) => candidate.id === id)).length : 0;
   const progressPercent = lesson ? Math.round((completedCount / lesson.steps.length) * 100) : 0;
   const submittedChoice = step?.question ? progress.answersByQuestionId[step.question.id] : undefined;
@@ -64,6 +68,11 @@ export function LessonRunner({
   const stepCompleted = Boolean(step && progress.completedStepIds.includes(step.id));
   const selectionRequirementMet = Boolean(step?.completionRule.type === 'SELECT_COMPONENT' && selectedComponentId === step.completionRule.componentId);
   const canAdvance = Boolean(step && canAdvanceLessonStep(step, progress, selectedComponentId));
+
+  useEffect(() => {
+    onSuggestion?.(step ? canAdvance ? 'Continue to the next lesson step.' : step.learnerTask
+      : isFinished ? 'The lesson is complete. Review your results or choose another lesson.' : null);
+  }, [step, canAdvance, isFinished, onSuggestion]);
 
   useEffect(() => {
     if (!open || !lesson || !progressMatches) return;
@@ -202,7 +211,7 @@ export function LessonRunner({
   );
 
   return (
-    <div className="absolute inset-0 z-[90] pointer-events-auto flex items-center justify-center bg-white/65 backdrop-blur-sm p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Guided learning lesson" onKeyDown={(event) => event.stopPropagation()}>
+    <div data-quark-lesson-dialog className="absolute inset-0 z-[90] pointer-events-auto flex items-center justify-center bg-white/65 backdrop-blur-sm p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Guided learning lesson" onKeyDown={(event) => event.stopPropagation()}>
       <section className="w-full max-w-3xl max-h-[92vh] overflow-hidden rounded-2xl border border-blue-200/40 bg-white text-slate-800 shadow-[0_20px_70px_rgba(45,87,147,0.14)] flex flex-col">
         <header className="px-4 sm:px-6 py-4 border-b border-blue-200/20 flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl border border-blue-200/30 bg-blue-50/60 flex items-center justify-center shrink-0"><BookOpen size={19} className="text-blue-700" /></div>

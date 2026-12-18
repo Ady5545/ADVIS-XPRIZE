@@ -1,3 +1,4 @@
+import { useLessonEvidence } from '../learning/lessonEvidence';
 import { useState } from 'react';
 import type { PracticeRow } from './practiceRows';
 import { buildRecallQueue, missedRecallItems, startRecallRound, updateRecallRound, type RecallAction, type RecallRound } from './recall';
@@ -5,6 +6,9 @@ import { buildRecallQueue, missedRecallItems, startRecallRound, updateRecallRoun
 export function RecallPractice({ rows }: { rows: PracticeRow[] }) {
   const [round, setRound] = useState<RecallRound | null>(null);
   const send = (action: RecallAction) => setRound((current) => current ? updateRecallRound(current, action) : null);
+
+  const current = round?.items[round.index];
+  useLessonEvidence(current?.lessonId, undefined, round?.choice, current?.question.id);
 
   if (!round) {
     const remaining = buildRecallQueue(rows);

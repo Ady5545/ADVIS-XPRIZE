@@ -1,0 +1,10 @@
+.jr-world-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jr-world-tip .jr-mascot { flex: 0 0 42px; width: 42px; }
+.jr-inline-guide .jr-bench-guide { grid-template-columns: 48px minmax(0, 1fr); }
+.jr-inline-guide .jr-bench-guide .jr-mascot { width: 100%; }
+.jr-inline-guide .jr-actions > button { flex: 1 1 auto; }

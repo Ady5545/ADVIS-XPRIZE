@@ -56,14 +56,18 @@ const entry = async () => {
 }
 
 const mount = await entry()
-ReactDOM.createRoot(rootElement).render(<Ready>{mount}{mode !== 'junior' && <QuarkCompanion mode={mode} />}</Ready>)
+ReactDOM.createRoot(rootElement).render(<Ready>{mount}{mode !== 'junior' && mode !== 'workstation' && <QuarkCompanion mode={mode} />}</Ready>)
 
 // Keep the old warm-offline contract for the pre-existing modes. Do not install its
 // heavyweight worker from Home/Learn. Already-controlled clients can share its scope.
 if ((mode === 'workstation' || mode === 'junior') && import.meta.env.PROD && 'serviceWorker' in navigator) {
   const register = () => {
     const swUrl = `${import.meta.env.BASE_URL}advis-learning-sw.js`
-    navigator.serviceWorker.register(swUrl, { scope: import.meta.env.BASE_URL }).catch(() => {})
+    const warm = () => navigator.serviceWorker.ready.then(registration => {
+      registration.active?.postMessage({ type: 'advis:warm', mode })
+    })
+    navigator.serviceWorker.addEventListener('controllerchange', () => { void warm() })
+    navigator.serviceWorker.register(swUrl, { scope: import.meta.env.BASE_URL }).then(warm).catch(() => {})
   }
   if (document.readyState === 'complete') register()
   else window.addEventListener('load', register, { once: true })

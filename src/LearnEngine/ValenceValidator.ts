@@ -262,3 +262,23 @@ export function validateMolecularGraph(molecule: MoleculeData): MolecularAnalysi
     educationalSummary
   };
 }
+
+/** Check a detached edit before publishing it to the canvas or history.
+ * Under-coordinated intermediates remain possible during construction. */
+export function molecularEditError(before: MoleculeData, after: MoleculeData): string | null {
+  const previous = validateMolecularGraph(before).atomAnalyses;
+  const next = validateMolecularGraph(after).atomAnalyses;
+  for (const atom of after.atoms) {
+    const count = next[atom.id].totalBondOrder;
+    if (count <= (previous[atom.id]?.totalBondOrder ?? 0)) continue;
+    const symbol = atom.element;
+    const data = ELEMENT_VALENCE_DATA[symbol];
+    if (!data) return 'No educational valence profile for ' + symbol + '. Choose a supported atom.';
+    const neutralLimit = symbol === 'O' ? 2 : symbol === 'N' ? 3 : data.maxBonds;
+    const limit = atom.charge ? data.maxBonds : neutralLimit;
+    if (count > limit) {
+      return symbol + ' (' + atom.id + ') would have ' + count + ' bond-order units. The builder limit for this charge is ' + limit + '. Lower a bond order or select another atom. Nothing changed.';
+    }
+  }
+  return null;
+}

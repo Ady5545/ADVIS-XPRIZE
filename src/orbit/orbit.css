@@ -1,0 +1,359 @@
+.core-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #103b59;
+  font: 600 12px/1.25 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .01em;
+}
+.core-feedback[data-state="LISTENING"] { color: #096250; }
+.core-feedback[data-state="SPEAKING"] { color: #433875; }
+.core-feedback[data-state="ERROR"] { color: #932e22; }
+@media (prefers-reduced-motion: reduce) {
+  .orb-workspace ~ div:has(.core-feedback) .animate-pulse { animation: none; }
+}
+
+.orb-workspace {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--advis-text);
+}
+
+/* First Light releases the root before this one-shot reveal. Removing the
+   attribute restores the ordinary, interactive dashboard immediately. */
+.orb-target[data-forming] { pointer-events: none; visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-dashboard-entrance] .orb-path ellipse {
+    animation: orbit-reveal var(--dashboard-duration) both;
+  }
+  html[data-dashboard-entrance] .orb-target:not(.orb-moon) .orb-caption {
+    animation: orbit-label var(--dashboard-duration) both;
+  }
+  html[data-dashboard-entrance] :is(.advis-wh, .orb-pause, .quark-companion) {
+    animation: orbit-controls var(--dashboard-duration) both;
+  }
+  html[data-dashboard-entrance] .absolute:has(> .group > .advis-command-shell) {
+    animation: orbit-controls var(--dashboard-duration) both, orbit-dock var(--dashboard-duration) both;
+  }
+}
+@keyframes orbit-reveal {
+  0%, 10% { opacity: 0; }
+  50%, 100% { opacity: 1; }
+}
+@keyframes orbit-label {
+  0%, 61% { opacity: 0; translate: 0 4px; }
+  84%, 100% { opacity: 1; translate: 0 0; }
+}
+@keyframes orbit-controls {
+  0%, 68% { opacity: 0; }
+  98%, 100% { opacity: 1; }
+}
+@keyframes orbit-dock {
+  0%, 68% { transform: translateY(10px); }
+  100% { transform: translateY(0); }
+}
+
+.orb-fallback-core {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 24%, #e1f7ff, #60c3f6 28%, #0f5192 62%, #97e3ff);
+  box-shadow: inset 0 0 18px #ecfbff, 0 0 0 12px #ffffff22, 0 0 35px #b4faff;
+}
+
+.orb-environment { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.orb-shadow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -24px 0 0 -64px;
+  width: 128px;
+  height: 48px;
+  transform: scale(0);
+  background: radial-gradient(ellipse closest-side, #123e5c55, #245a7f26 48%, #245a7f00);
+}
+.orb-core-light {
+  position: absolute;
+  left: 50%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(ellipse 31% 8% at 54% 71%, #1b517344, #408eb51a 54%, transparent),
+    radial-gradient(closest-side, #a6e1ffcc 28%, #b4e6ff99 44%, #eafaff40 72%, transparent);
+}
+.orb-path {
+  position: absolute;
+  left: 50%;
+  overflow: visible;
+  color: #23557752;
+  mask-image: linear-gradient(to bottom, #0006, #000a 50%, #000);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orb-core-light { transition: opacity .38s ease; }
+  .orb-path { transition: transform .6s cubic-bezier(.4,0,.2,1); }
+  .orb-path ellipse { transition: ry .6s cubic-bezier(.4,0,.2,1); }
+}
+
+.orb-workspace [data-family="explore"] { --ink: #185587; }
+.orb-workspace [data-family="learn"] { --ink: #12634f; }
+.orb-workspace [data-family="create"] { --ink: #904323; }
+.orb-workspace [data-family="technology"] { --ink: #544989; }
+
+.orb-track {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.orb-track svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.orb-track path { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* The far half disappears behind its planet. */
+.orb-track-far {
+  opacity: .55;
+  --cut: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 1px));
+  -webkit-mask-image: var(--cut);
+  mask-image: var(--cut);
+}
+
+.orb-target {
+  --orb: #2d678f;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  aspect-ratio: 1;
+  display: block;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.25;
+  transition: none;
+  box-shadow: 0 0 0 1px #ffffffc2;
+}
+
+.orb-target::after {
+  content: "";
+  position: absolute;
+  inset: 90% 10% -10px;
+}
+
+.orb-target[data-entering] { pointer-events: none; opacity: 0; }
+/* Home moons paint over their planet and its caption, and stay reachable while tiny. */
+.orb-moon { z-index: 1; }
+.orb-moon:is(:hover,:focus-visible) { z-index: 3; }
+.orb-moon::after { display: none; }
+.orb-moon::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+.orb-moon[data-behind] { pointer-events: none; }
+.orb-target:disabled { visibility: hidden; pointer-events: none; }
+.orb-target:focus-visible {
+  outline: 2px solid #12517d;
+  outline-offset: 4px;
+}
+
+.orb-placeholder {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: radial-gradient(circle at 45% 35%, var(--orb), #082346 75%);
+  box-shadow: inset 0 0 10px #dcffffcb;
+}
+.orb-placeholder svg { width: 45%; height: 45%; }
+.orb-target[data-loaded] { box-shadow: none; }
+.orb-target[data-loaded] .orb-placeholder { visibility: hidden; }
+
+.orb-caption {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: min(180px, 28vw);
+  padding: 5px 10px;
+  color: #092c46;
+  letter-spacing: .025em;
+  text-shadow: 0 1px 3px #e2f6ff;
+}
+
+.orb-target:is(:hover,:focus-visible) .orb-caption {
+  color: #001b34;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.orb-target:not(.orb-moon) .orb-caption {
+  flex-direction: column;
+  top: calc(100% + var(--label-gap, 4px));
+  left: calc(50% + var(--label-shift, 0px));
+  padding: 2px 0;
+  font: 500 21px/1.1 Cambria, Georgia, serif;
+  letter-spacing: -.015em;
+}
+.orb-subject, .orb-return {
+  font: 450 12px/1.35 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .01em;
+  color: #36556b;
+}
+.orb-subject { display: none; color: var(--ink); }
+@media (min-width: 1000px) and (min-height: 700px) and (pointer: fine) {
+  .orb-subject { display: block; margin-top: 2px; white-space: nowrap; }
+}
+.orb-moon .orb-caption { font: 550 14px/1.28 "Segoe UI", system-ui, sans-serif; letter-spacing: .005em; }
+.orb-target.orb-selected .orb-caption { font-size: 23px; gap: 4px; }
+/* Moon names show on inspection, or once their family is focused. */
+.orb-moon .orb-caption { visibility: hidden; opacity: 0; text-shadow: 0 0 4px #eef5fa, 0 0 8px #eef5fa; }
+.orb-workspace:not([data-focused]) .orb-moon .orb-caption { pointer-events: none; }
+@media (max-width: 719px) and (min-height: 510px) {
+  /* Keep keyboard labels inside the screen on the two outer arcs. */
+  .orb-workspace:not([data-focused]) .orb-moon .orb-caption {
+    transform: none;
+    left: 0;
+    background: #eef7fcf2;
+    border-radius: 4px;
+  }
+  .orb-workspace:not([data-focused]) .orb-moon:is([data-orb="learn"],[data-orb="create"]) .orb-caption {
+    left: auto;
+    right: 0;
+  }
+}
+.orb-suggestion-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.orb-guide { position: absolute; fill: none; stroke: #167896; stroke-width: 1.6; }
+.orb-guide path {
+  stroke-dasharray: .36 1;
+  animation: guide-trace .65s ease-in-out both;
+}
+.orb-guide path + path { animation-delay: .48s; animation-duration: .42s; }
+@keyframes guide-trace {
+  from { stroke-dashoffset: .36; opacity: 0; }
+  35%, 75% { opacity: .85; }
+  to { stroke-dashoffset: -1; opacity: 0; }
+}
+.orb-target[data-guided]:not(.orb-moon) .orb-caption { text-decoration: underline; text-underline-offset: 4px; }
+.orb-moon[data-guided] { z-index: 2; }
+.orb-moon:is(:hover,:focus-visible,[data-guided]) .orb-caption,
+.orb-workspace[data-focused] .orb-moon .orb-caption { visibility: visible; opacity: 1; }
+.orb-workspace:not([data-focused]):has(.orb-moon:is(:hover,:focus-visible)) .orb-target:not(.orb-moon) .orb-caption { opacity: .35; }
+.orb-workspace .orb-target.orb-moon .orb-caption.moon-preview {
+  inset: 50% auto auto 50%;
+  display: grid;
+  justify-content: stretch;
+  gap: 3px;
+  width: min(242px, 62vw);
+  max-width: none;
+  padding: 10px 14px;
+  border-radius: 4px;
+  border-inline-start: 3px solid var(--ink);
+  background: #f7fcfffa;
+  box-shadow: 0 4px 18px #153f581c;
+  color: #183b52;
+  text-align: left;
+  font: 400 14px/1.4 "Segoe UI", system-ui, sans-serif;
+  text-shadow: none;
+  text-decoration: none;
+  pointer-events: none;
+  letter-spacing: normal;
+  visibility: visible;
+  opacity: 1;
+}
+.moon-preview strong { color: var(--ink); font: 600 17px/1.2 Cambria, Georgia, serif; }
+@media (max-width: 799px), (max-height: 599px) {
+  .orb-workspace .orb-target.orb-moon .orb-caption.moon-preview {
+    width: min(184px, 35vw);
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .moon-preview strong { font-size: 15px; }
+}
+@media (max-height: 509px) and (min-width: 520px) {
+  .orb-workspace .orb-target.orb-moon .orb-caption.moon-preview {
+    display: block;
+    width: min(340px, 56vw);
+    padding: 3px 8px;
+  }
+  .moon-preview strong { margin-right: .5em; }
+}
+@media (forced-colors: active) {
+  .orb-environment { display: none; }
+  .orb-path { mask-image: none; }
+  .moon-preview { border: 1px solid CanvasText; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orb-moon .orb-caption, .orb-target:not(.orb-moon) .orb-caption { transition: opacity .2s ease, visibility .2s; }
+}
+.orb-return { display: flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 500; }
+
+.orb-pause {
+  pointer-events: auto;
+  position: absolute;
+  bottom: 32px;
+  left: 24px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid white;
+  background: var(--advis-frost-light);
+  box-shadow: var(--advis-depth-card);
+}
+.orb-pause:hover { background-image: linear-gradient(white, #daf4ff); }
+
+html:has(.orb-workspace) .quark-companion {
+  inset-block-start: auto;
+  inset-block-end: 24px;
+  inset-inline-end: 24px;
+}
+html:has(.orb-workspace) .quark-panel {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + .65rem);
+}
+html:has(.orb-workspace[inert]) .quark-companion { visibility: hidden; }
+@media (max-width: 1050px) {
+  html:has(.orb-workspace) .quark-companion { inset-inline-end: max(62px, calc(50% - 320px)); inset-block-end: 12px; }
+  html:has(.orb-workspace) .quark-launcher { padding: 0; min-height: 40px; }
+  html:has(.orb-workspace) .quark-launcher span { position: absolute; clip-path: inset(100%); }
+  .orb-pause { left: 12px; bottom: 110px; }
+}
+
+@media (max-width: 639px) {
+  html:has(.orb-workspace) .quark-companion { inset-block-end: 3px; }
+}
+@media (max-width: 719px), (max-height: 509px) {
+  .orb-caption, .orb-moon .orb-caption {
+    font-size: 12px;
+    top: calc(100% + 6px);
+    padding: 4px 6px;
+    max-width: min(140px, 30vw);
+  }
+  .orb-target:not(.orb-moon) .orb-caption { font-size: 17px; }
+  .orb-return { font-size: 11px; }
+  .orb-path { opacity: .6; }
+}
+@media (max-height: 509px) {
+  .orb-path { display: none; }
+  .orb-moon .orb-caption { max-width: 17vw; }
+}
+@media (forced-colors: active) {
+  .orb-track { color: GrayText; }
+  .orb-target[data-loaded] .orb-placeholder { visibility: visible; border: 1px solid ButtonText; }
+  .orb-caption { color: ButtonText; background: Canvas; text-shadow: none; }
+}
+
+@media (max-width: 350px) {
+  .orb-moon .orb-caption { font-size: 11px; padding-inline: 3px; }
+  .orb-selected .orb-caption { padding-inline: 4px; }
+}

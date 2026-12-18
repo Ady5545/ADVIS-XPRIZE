@@ -1,12 +1,13 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { Mic, MicOff, Send, Paperclip, Settings, X } from 'lucide-react';
 import { SystemState } from './App';
 import { AudioSpectrumBar } from './AudioSpectrumBar';
 
 import { HandTrackingData } from './useHandTracking';
 
-export function InputArea({ onSend, systemState, setSystemState, setView, currentView, audioLevel = 0, wakeWordEnergy = 0, handTracking, micEnabled = false, onToggleMic, voiceError }: { 
-  onSend: (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string} | null) => void, 
+export function InputArea({ onSend, systemState, setSystemState, setView, currentView, audioLevel = 0, wakeWordEnergy = 0, handTracking, micEnabled = false, onToggleMic, voiceError, dashboardStatus }: {
+  dashboardStatus?: React.ReactNode,
+  onSend: (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string, raw?: File} | null) => void,
   systemState: SystemState,
   setSystemState: (state: SystemState) => void,
   setView: (v: string) => void,
@@ -19,50 +20,11 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
   voiceError?: string | null
 }) {
   const [input, setInput] = useState('');
-  const [attachedFile, setAttachedFile] = useState<{name: string, content: string, isImage?: boolean, mimeType?: string} | null>(null);
+  const [attachedFile, setAttachedFile] = useState<{name: string, content: string, isImage?: boolean, mimeType?: string, raw?: File} | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const textInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if ((systemState === 'ONLINE' || systemState === 'SPEAKING' || systemState === 'LISTENING') && textInputRef.current) {
-      setTimeout(() => {
-        textInputRef.current?.focus();
-      }, 10);
-    }
-  }, [systemState]);
-
-  useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        if (e.target !== textInputRef.current) {
-          return;
-        }
-      }
-
-      if (e.key === '/' || (e.key === 'Enter' && e.target !== textInputRef.current)) {
-        if (e.key === '/') {
-          e.preventDefault();
-        }
-        textInputRef.current?.focus();
-      }
-    };
-
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
-
   const handleSend = () => {
-    let finalMessage = input.trim();
+    const finalMessage = input.trim();
     if (finalMessage || attachedFile) {
-      try {
-        if (window.speechSynthesis) {
-          const unlockUtterance = new SpeechSynthesisUtterance('');
-          unlockUtterance.volume = 0;
-          window.speechSynthesis.speak(unlockUtterance);
-        }
-      } catch(e) {
-        // Ignore unlock errors
-      }
       onSend(finalMessage, attachedFile);
       setInput('');
       setAttachedFile(null);
@@ -73,7 +35,9 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      if (file.type.startsWith('image/')) {
+      if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+        setAttachedFile({ name: file.name, content: '', raw: file, mimeType: 'application/pdf' });
+      } else if (file.type.startsWith('image/')) {
         reader.onload = (event) => {
           setAttachedFile({
             name: file.name,
@@ -89,6 +53,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
             name: file.name,
             content: event.target?.result as string || '',
             isImage: false,
+            raw: file,
             mimeType: file.type
           });
         };
@@ -100,24 +65,24 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
   };
 
   return (
-    <div className="absolute bottom-2 sm:bottom-4 lg:bottom-7 left-1/2 -translate-x-1/2 w-full max-w-3xl px-3 sm:px-4 pointer-events-auto flex flex-col gap-2 z-20">
+    <div className="w-full min-w-0 pointer-events-auto flex flex-col gap-2">
       {voiceError && (
-        <div role="status" className="advis-dock-voice-error self-end max-w-full">
+        <div role="status" aria-live="polite" aria-atomic="true" className="advis-dock-voice-error self-end max-w-full">
           {voiceError}
         </div>
       )}
       {attachedFile && (
-        <div className="self-start flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-xs text-blue-800 shadow-sm">
-          <Paperclip size={12} />
+        <div role="status" aria-live="polite" aria-atomic="true" className="self-start flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-xs text-blue-800 shadow-sm">
+          <Paperclip size={12} aria-hidden="true" />
           <span>{attachedFile.name}</span>
-          <button onClick={() => setAttachedFile(null)} className="hover:text-red-400 ml-2">
-            <X size={14} />
+          <button type="button" aria-label={`Remove attachment ${attachedFile.name}`} onClick={() => setAttachedFile(null)} className="hover:text-red-400 ml-2">
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
       )}
       <div className="relative group">
         <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500/20 via-cyan-400/10 to-cyan-500/20 rounded-xl blur opacity-50 group-hover:opacity-75 transition duration-500"></div>
-        <div className="advis-command-shell relative flex items-center gap-2 bg-white/88 backdrop-blur-2xl border border-blue-100 rounded-2xl p-2 shadow-[0_18px_55px_rgba(45,87,147,0.14)]">
+        <div className="advis-command-shell relative flex items-center gap-2 bg-white/88 backdrop-blur-2xl border rounded-2xl p-2 shadow-[0_18px_55px_rgba(45,87,147,0.14)]">
           
           <button type="button" aria-label="Attach a file" title="Attach a file"
             onClick={() => fileInputRef.current?.click()}
@@ -130,19 +95,24 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
             ref={fileInputRef} 
             onChange={handleFileSelect} 
             className="hidden" 
-            accept=".txt,.md,.json,.csv,.js,.ts,.html,.css,image/*"
+            accept=".txt,.md,.pdf,.json,.csv,.js,.ts,.html,.css,image/*"
           />
           
           <input
             type="text"
-            ref={textInputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-            aria-label="Ask ADVIS" placeholder="Ask ADVIS to explore, explain, or investigate…"
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+              // A command can focus a button. Don't also activate it with this Enter.
+              event.preventDefault();
+              handleSend();
+            }}
+            aria-label="Ask ADVIS" aria-describedby="advis-command-hint" placeholder="Ask ADVIS to explore, explain, or investigate…"
             className="min-w-0 flex-1 bg-transparent border-none outline-none advis-command-input text-slate-800 placeholder-slate-400 text-sm font-mono font-medium"
             disabled={systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING'}
           />
+          <span id="advis-command-hint" className="sr-only">Type a question or command. Press Enter to send. Use Attach a file to include a document or image.</span>
           
           <div className="relative flex shrink-0 items-center justify-center">
             {systemState === 'ONLINE' && wakeWordEnergy > 5 && (
@@ -172,11 +142,12 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
         </div>
       </div>
       
-      <AudioSpectrumBar audioLevel={audioLevel} systemState={systemState} />
+      {!dashboardStatus && <AudioSpectrumBar audioLevel={audioLevel} systemState={systemState} />}
             <div className="flex justify-between items-center mt-2 px-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-[10px] font-mono tracking-widest">
-          <div className="advis-dock-chip flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
-             {systemState === 'ONLINE' && <><div className={`w-1.5 h-1.5 rounded-full ${micEnabled ? 'bg-cyan-400 animate-pulse' : 'bg-slate-500'}`}></div><span className="text-slate-300">{micEnabled ? 'WAKE WORD ARMED' : 'MIC OFF'}</span></>}
+          <div role="status" aria-live="polite" aria-atomic="true" className="advis-dock-chip flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
+            {dashboardStatus ?? <>
+            {systemState === 'ONLINE' && <><div aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${micEnabled ? 'bg-cyan-400 animate-pulse' : 'bg-slate-500'}`}></div><span className="text-slate-700">{micEnabled ? 'WAKE WORD ARMED' : 'MIC OFF'}</span></>}
              {systemState === 'LISTENING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(0,125,166,0.45)] animate-pulse"></div><span className="text-blue-700 font-bold">SAY COMMAND...</span></>}
              {systemState === 'THINKING' && <><div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-bounce"></div><span className="text-amber-700">PROCESSING...</span></>}
              {systemState === 'SEARCHING' && <><div className="w-1.5 h-1.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)] animate-pulse"></div><span className="text-blue-700 font-bold">SEARCHING...</span></>}
@@ -185,6 +156,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
              {systemState === 'ERROR' && <><div className="w-1.5 h-1.5 rounded-full bg-red-500"></div><span className="text-red-500">ERROR</span></>}
              {systemState === 'BOOTING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-800"></div><span className="text-cyan-800">BOOTING...</span></>}
              {systemState === 'CONNECTING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-800"></div><span className="text-cyan-800">CONNECTING...</span></>}
+             </>}
           </div>
           {handTracking && handTracking.state !== 'OFF' && (
             <div className="advis-dock-chip flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">

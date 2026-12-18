@@ -4,7 +4,8 @@
 
 const fs = require("fs");
 const path = require("path");
-const { isKnowledgeQuestion, getLocalKnowledgeReply, shouldSearchWeb, searchWeb, formatWebSearchReply } = require("./KnowledgeEngine");
+const { isKnowledgeQuestion, getLocalKnowledgeReply, getContextualKnowledgeReply, shouldSearchWeb, searchWeb, formatWebSearchReply } = require("./KnowledgeEngine");
+const { readQuarkQuestion } = require("./shared/quark-question.mjs");
 
 // Scientific Educational Insights Database
 const SCIENTIFIC_EXPLANATIONS = {
@@ -535,6 +536,12 @@ async function processButlerTurn(params) {
   } = params;
 
   const lowerMessage = message.toLowerCase().trim();
+  const hasAttachment = Boolean(image) || /\n\n\[Attached File: /i.test(message);
+  const { question, answerOnly: isQuestion, isFollowUp, depth } = readQuarkQuestion(message);
+  const answerOnly = hasAttachment || isQuestion;
+  const formatLocalAnswer = reply => depth === "quick answer"
+    ? [...new Intl.Segmenter("en", { granularity: "sentence" }).segment(reply)].slice(0, 2).map(({ segment }) => segment).join("").trim()
+    : reply;
 
   // Basic conversational turns are deterministic and never require a Gemini API key.
   const hardcodedReply = !image ? getHardcodedConversationReply(message) : null;
@@ -618,10 +625,12 @@ async function processButlerTurn(params) {
   }
 
   // Step 4: Handle "let's work on the engine" / Engineering Switch
-  if (lowerMessage.match(/(let's|lets|switch to|work on|open).*(engine|v12|3d model)/i)) {
-    const targetObj = resolvedRef.resolvedTarget || "v12_engine";
+  const engineRequest = /^(?:(?:can|could|would|will) you\s+)?(?:please\s+)?(?:open|show|load|display|switch to|(?:let's |lets )?work on)\s+(?:me\s+)?(?:(?:a|the)\s+)?(?:(v8|v12)\s*)?(?:engine(?: model)?|3d model)?(?:,?\s+please)?[.?!]*$/i.exec(lowerMessage);
+  if (!answerOnly && engineRequest && /\b(v8|v12|engine)\b/.test(lowerMessage)) {
+    const targetObj = engineRequest[1] ? `${engineRequest[1].toLowerCase()}_engine` : resolvedRef.resolvedTarget || "v12_engine";
+    const modelName = targetObj === "v8_engine" ? "V8 engine" : targetObj === "v12_engine" ? "V12 engine" : "engine";
     return {
-      reply: "Displaying the V12 engine model in Engineering workspace.",
+      reply: `Displaying the ${modelName} model in the Engineering workspace.`,
       mode: mode || "normal",
       status: "online",
       spatialAction: { type: 'DISPLAY', objectId: targetObj, mode: 'INSPECTION' },
@@ -637,18 +646,18 @@ async function processButlerTurn(params) {
   }
 
   // Step 4.5: Interactive Conversational Molecular Action Routing
-  const molecularAction = detectMolecularAction(message, butlerContext);
-  if (molecularAction) {
+  const molecularAction = hasAttachment ? null : detectMolecularAction(question, butlerContext);
+  if (molecularAction && (!answerOnly || molecularAction.type === "EXPLAIN_GEOMETRY")) {
     if (!chatHistories[deviceId]) chatHistories[deviceId] = [];
     chatHistories[deviceId].push({ role: "user", content: message });
     chatHistories[deviceId].push({ role: "assistant", content: molecularAction.reply });
     saveData();
 
     return {
-      reply: molecularAction.reply,
+      reply: formatLocalAnswer(molecularAction.reply),
       mode: mode || "normal",
       status: "online",
-      molecularAction: {
+      molecularAction: answerOnly ? undefined : {
         type: molecularAction.type,
         targetElement: molecularAction.targetElement,
         targetParent: molecularAction.targetParent,
@@ -662,7 +671,7 @@ async function processButlerTurn(params) {
         isAnaphoric: resolvedRef.isAnaphoric || false,
         resolvedReference: molecularAction.targetElement || molecularAction.type,
         targetSubsystem: "CHEMISTRY_BUILDER",
-        responseMode: "BOTH"
+        responseMode: answerOnly ? "VERBAL_ONLY" : "BOTH"
       }
     };
   }
@@ -680,7 +689,7 @@ async function processButlerTurn(params) {
   const isDisplayIntent = displayVerbs.test(lowerMessage);
   const isQuestioningActive = /(why|how|what|explain|tell me|reason)/i.test(lowerMessage);
 
-  if (resolvedEntity && isDisplayIntent && !isQuestioningActive) {
+  if (!answerOnly && resolvedEntity && isDisplayIntent && !isQuestioningActive) {
     const requiresExplanation = /(explain|functional groups|structure|bonding|hybridization|how is it)/i.test(lowerMessage);
     const replyText = requiresExplanation
       ? `Displaying ${resolvedEntity.name}. Retrieving structural analysis.`
@@ -709,13 +718,16 @@ async function processButlerTurn(params) {
   }
 
   // Step 6: Master Brain & Agent Routing
-  let spatialAction = detectSpatialAction(message, butlerContext);
-  let assignedAgent = masterBrainRoute(message, !!image);
+  let spatialAction = answerOnly ? null : detectSpatialAction(message, butlerContext);
+  let assignedAgent = answerOnly ? null : masterBrainRoute(message, !!image);
 
   // Check if user is asking about active selected component or part explanation
-  if ((lowerMessage.includes('what does this do') || lowerMessage.includes('what is this part') || lowerMessage.includes('explain this component') || lowerMessage.includes('tell me about this') || lowerMessage.includes('what does it do') || lowerMessage.includes('explain this part') || lowerMessage === 'explain') && butlerContext && (butlerContext.selectedComponentId || butlerContext.hoveredComponentId)) {
+  if (!hasAttachment && /^(?:what does (?:this|that|it)(?: part| component)? do|what is this part|explain(?: this (?:part|component))?|tell me about this)[?.!]*$/i.test(question) && butlerContext && (butlerContext.selectedComponentId || butlerContext.hoveredComponentId)) {
     const compId = butlerContext.selectedComponentId || butlerContext.hoveredComponentId;
-    const compExpl = COMPONENT_EXPLANATIONS[compId];
+    const selected = butlerContext.activeModelEvidence?.selectedComponent;
+    const compExpl = selected?.id === compId && selected.name && selected.description
+      ? `${selected.name}: ${selected.description}`
+      : COMPONENT_EXPLANATIONS[compId];
     if (compExpl) {
       if (!chatHistories[deviceId]) chatHistories[deviceId] = [];
       chatHistories[deviceId].push({ role: "user", content: message });
@@ -723,7 +735,7 @@ async function processButlerTurn(params) {
       saveData();
 
       return {
-        reply: compExpl,
+        reply: formatLocalAnswer(compExpl),
         mode: mode || "normal",
         status: "online",
         butlerDecision: {
@@ -741,12 +753,13 @@ async function processButlerTurn(params) {
   // Step 6.5: Use curated local knowledge before invoking a paid reasoning model.
   // Explicit web lookups and current-information requests go to the independent search layer.
   const geminiIsConfigured = Boolean(process.env.GEMINI_API_KEY && String(process.env.GEMINI_API_KEY).trim());
-  const shouldUseWeb = !image && (shouldSearchWeb(message) || isKnowledgeQuestion(message));
+  const wantsWeb = !hasAttachment && shouldSearchWeb(question);
+  const shouldUseWeb = !hasAttachment && !isFollowUp && isKnowledgeQuestion(question);
 
-  if (shouldUseWeb && shouldSearchWeb(message)) {
-    const searchResult = await searchWeb(message);
+  if (wantsWeb) {
+    const searchResult = await searchWeb(question);
     return {
-      reply: formatWebSearchReply(message, searchResult),
+      reply: formatWebSearchReply(question, searchResult),
       mode: mode || "normal",
       status: "online",
       aiProviderStatus: geminiIsConfigured ? "configured" : "not_configured",
@@ -765,10 +778,16 @@ async function processButlerTurn(params) {
     };
   }
 
-  const localKnowledge = !image ? getLocalKnowledgeReply(message) : null;
-  if (localKnowledge) {
+  const contextualReply = isQuestion && !hasAttachment
+    ? getContextualKnowledgeReply(question, butlerContext, chatHistories[deviceId])
+    : null;
+  const localKnowledge = !hasAttachment ? getLocalKnowledgeReply(depth ? `Explain ${question}` : question) : null;
+  if (contextualReply) {
+    return { reply: formatLocalAnswer(contextualReply), mode: mode || "normal", status: "online", responseSource: "local_knowledge" };
+  }
+  if (localKnowledge && !(geminiIsConfigured && (depth === "technical detail" || depth === "teach me"))) {
     return {
-      reply: localKnowledge.reply,
+      reply: formatLocalAnswer(localKnowledge.reply),
       mode: mode || "normal",
       status: "online",
       aiProviderStatus: geminiIsConfigured ? "configured" : "not_configured",
@@ -789,7 +808,7 @@ async function processButlerTurn(params) {
 
   // Unmatched factual questions use live retrieval as a no-Gemini fallback.
   // Creative, opinion, project-planning, and deeper synthesis requests can still use Gemini.
-  if (!image && shouldUseWeb) {
+  if (!image && shouldUseWeb && !geminiIsConfigured) {
     const searchResult = await searchWeb(message);
     return {
       reply: formatWebSearchReply(message, searchResult),
@@ -811,7 +830,7 @@ async function processButlerTurn(params) {
     };
   }
 
-  if (lowerMessage.match(/(teach|show|explain|visualize|make|draw|display).*(bf3|h2o|water|co2|nacl|ch4|methane|ammonia|nh3|lewis|hybridization|bonding|structure|molecule|h2so4|glucose|benzene|c6h12o6|c6h6|ethanol|c2h5oh|boron trifluoride)/i)) {
+  if (!answerOnly && lowerMessage.match(/(teach|show|visualize|make|draw|display).*(bf3|h2o|water|co2|nacl|ch4|methane|ammonia|nh3|lewis|hybridization|bonding|structure|molecule|h2so4|glucose|benzene|c6h12o6|c6h6|ethanol|c2h5oh|boron trifluoride)/i)) {
     assignedAgent = "LEARN_AGENT";
   }
 
@@ -880,12 +899,15 @@ async function processButlerTurn(params) {
   // Step 7: Gemini Conversation Core with Educational Scientific Assistant Instructions
   const client = getGeminiClient();
   if (!client) {
+    if (localKnowledge) {
+      return { reply: formatLocalAnswer(localKnowledge.reply), mode: mode || "normal", status: "online", responseSource: "local_knowledge" };
+    }
     const geminiConfigured = Boolean(
       process.env.GEMINI_API_KEY && String(process.env.GEMINI_API_KEY).trim()
     );
-    let fallbackReply = geminiConfigured
-      ? "Gemini is configured, but the server could not initialize its client. Check the deployment function logs and SDK configuration."
-      : "I can still handle basic messages and local workspace commands, but advanced Gemini reasoning is not connected yet. Add GEMINI_API_KEY to this Vercel project's server-side environment variables and redeploy.";
+    let fallbackReply = isFollowUp
+      ? "I need a little more context to answer that. Which model, part, or earlier point do you mean?"
+      : "I don’t have enough information to answer that right now. Try a more specific science question or ask me to look up sources.";
     if (spatialAction) {
       if (spatialAction.type === "EXPLODE") {
         fallbackReply = spatialAction.value ? "Separating components." : "Reassembling model.";
@@ -967,6 +989,9 @@ RESPONSE STYLE & TONE DIRECTIVES:
    - NEVER use "Sir", "My lord", "At your service", "Certainly, Sir", "Understood, Sir", or "As an AI..."
    - Do NOT use cinematic assistant jargon, exaggerated sci-fi military terms, or movie butler dialogue.
 5. Sound natural, confident, and educational without being robotic or theatrical.
+6. Start with the answer, then explain the reasoning. For follow-ups, use the conversation and current selection. Ask one specific question if the reference is ambiguous.
+${answerOnly ? "7. This is an answer-only turn. Explain or describe the requested action without claiming it was performed." : ""}
+${depth ? `8. Requested depth: ${depth}. Keep a quick answer to two sentences, teach with an example, or give technical reasoning and assumptions for technical detail.` : ""}
 
 SCIENTIFIC ACCURACY & HONESTY:
 1. Maintain high scientific fidelity (VSEPR theory, hybridization sp/sp²/sp³, bond orders, molecular geometry, mechanical engine kinematics).
@@ -1092,7 +1117,13 @@ ${contextSummary}
     const errorMessage = String(error && error.message ? error.message : error);
     console.error("Scientific AI Core Gemini Error:", errorMessage);
 
-    let userMessage = "The Gemini service could not complete that request. Please retry; if the issue continues, check the Vercel function logs.";
+    if (answerOnly && localKnowledge) {
+      return {
+        reply: formatLocalAnswer(localKnowledge.reply), mode: mode || "normal", status: "online",
+        aiProviderStatus: "request_failed", reasoningAvailable: false, responseSource: "local_knowledge"
+      };
+    }
+    let userMessage = "I couldn’t complete that answer. Try asking again in a moment.";
     if (/api key|unauthorized|permission denied|\b401\b|\b403\b|invalid.*key/i.test(errorMessage)) {
       userMessage = "Gemini rejected the server credential. Check that GEMINI_API_KEY is valid and enabled for the Gemini Developer API in the Vercel production environment.";
     } else if (/quota|resource exhausted|rate limit|\b429\b/i.test(errorMessage)) {

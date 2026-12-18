@@ -11,7 +11,7 @@ import {
   setBondOrderInMolecule,
   cloneMoleculeData
 } from './MolecularEngine';
-import { validateMolecularGraph, MolecularAnalysisResult } from './ValenceValidator';
+import { molecularEditError, validateMolecularGraph, MolecularAnalysisResult } from './ValenceValidator';
 import { resolveChemistryStructure, ChemistryResolutionError } from './ChemistryResolver';
 
 export type MolecularSourceType = 'EMPTY' | 'CUSTOM_BUILDER' | 'LIBRARY_DERIVATIVE' | 'REMOTE_REFERENCE';
@@ -62,6 +62,10 @@ export interface SessionMoleculeState {
 }
 
 export interface SessionMoleculeContextType extends SessionMoleculeState {
+  undoEdit: () => boolean;
+  coordinateSource: React.MutableRefObject<string>;
+  editError: string | null;
+  loadFailure: React.MutableRefObject<{message: string; ambiguous: boolean} | null>;
   initializeBuilder: (element?: string) => void;
   loadCanonical: (formula: string) => Promise<boolean>;
   addAtom: (element: string, parentAtomId?: string, bondOrder?: number) => string;
@@ -90,6 +94,41 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
   const [moleculeLoadStatus, setMoleculeLoadStatus] = useState<MoleculeLoadStatus>('IDLE');
   const [moleculeLoadError, setMoleculeLoadError] = useState<string | null>(null);
   const [actionHistory, setActionHistory] = useState<Array<{ action: string; snapshot: MoleculeData; timestamp: number }>>([]);
+  const loadFailure = useRef<{message: string; ambiguous: boolean} | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const coordinateSource = useRef('');
+  const undoEdit = () => {
+    if (!molecule || actionHistory.length < 2) return false;
+    const previous = cloneMoleculeData(actionHistory[actionHistory.length - 2].snapshot);
+    const provider = previous.metadata?.source;
+    setSource(provider === 'advis-local-registry' ? 'LIBRARY_DERIVATIVE' : provider === 'pubchem' ? 'REMOTE_REFERENCE' : 'CUSTOM_BUILDER');
+    setActionHistory(actionHistory.slice(0,-1));
+    setSelectedAtomId(null);
+    setSelectedBondId(null);
+    setLastAddedAtomId(null);
+    setLastRemovedAtom(null);
+    setEditError(null);
+    setMolecule(previous);
+    return true;
+  };
+  const rejected = useRef<string | null>(null);
+  const reject = (reason: string) => {
+    rejected.current = reason;
+    setEditError(reason);
+    return '';
+  };
+  const acceptEdit = (draft: MoleculeData) => {
+    const error = molecule && molecularEditError(molecule, draft);
+    if (error) return reject(error);
+    rejected.current = null;
+    setEditError(null);
+    // Source identity, validation and geometry describe only the unmodified graph.
+    draft.metadata = { source: 'builder', coordinateType: 'edited_3d' };
+    draft.geometry = undefined;
+    setSource('CUSTOM_BUILDER');
+    setMolecule(draft);
+    return true;
+  };
   const moleculeLoadRequestRef = useRef(0);
 
   // Compute live real-time analysis whenever molecule changes
@@ -107,6 +146,8 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
    */
   const initializeBuilder = useCallback((element: string = 'C') => {
     moleculeLoadRequestRef.current += 1;
+    loadFailure.current = null;
+    setEditError(null);
     const initial = createSingleAtomMolecule(element);
     setMolecule(initial);
     setSelectedAtomId('atom_0');
@@ -127,6 +168,8 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
    */
   const loadCanonical = useCallback(async (query: string): Promise<boolean> => {
     const requestId = ++moleculeLoadRequestRef.current;
+    loadFailure.current = null;
+    setEditError(null);
     const requested = query.trim();
     if (!requested) {
       setMoleculeLoadStatus('ERROR');
@@ -202,6 +245,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
         animationProfile: 'NORMAL'
       };
 
+      coordinateSource.current = [structure.coordinates.kind.replace(/_/g,' '), structure.provenance.provider, structure.provenance.sourceUrl].filter(Boolean).join(' · ');
       setMolecule(data);
       setSelectedAtomId(null);
       setSelectedBondId(null);
@@ -237,6 +281,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
       setLastRemovedAtom(null);
       setIsSessionActive(false);
       setMoleculeLoadStatus('ERROR');
+      loadFailure.current = {message: baseMessage + candidates, ambiguous: Boolean(candidates) || (error instanceof ChemistryResolutionError && error.status === 409)};
       setMoleculeLoadError(baseMessage + candidates);
       return false;
     }
@@ -245,7 +290,8 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
    * Adds an atom to the active graph.
    */
   const addAtom = useCallback((element: string, parentAtomId?: string, bondOrder: number = 1): string => {
-    let currentMolecule = molecule;
+    if (![1,2,3].includes(bondOrder)) return reject('Choose a single, double or triple bond.');
+    const currentMolecule = molecule;
     if (!currentMolecule || currentMolecule.atoms.length === 0) {
       const newMol = createSingleAtomMolecule(element);
       setMolecule(newMol);
@@ -260,21 +306,24 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
     // Determine target parent if not explicitly provided
     let target = parentAtomId || selectedAtomId;
     if (target) {
-      const matched = currentMolecule.atoms.find(a => a.id === target || a.element.toUpperCase() === target!.toUpperCase());
-      if (matched) target = matched.id;
+      const exact = currentMolecule.atoms.find(a => a.id === target);
+      const matches = exact ? [exact] : currentMolecule.atoms.filter(a => a.element.toUpperCase() === target!.toUpperCase());
+      if (matches.length > 1) return reject('Several atoms match. Select the exact atom first.');
+      const [matched] = matches;
+      if (!matched) return reject('Select an atom in the current molecule first.');
+      target = matched.id;
     }
     if (!target) {
-      // Find highest priority non-H atom, else first atom
-      const nonH = currentMolecule.atoms.find(a => a.element !== 'H');
-      target = nonH ? nonH.id : currentMolecule.atoms[0].id;
+      const centers = currentMolecule.atoms.filter(a => a.element !== 'H');
+      if (centers.length !== 1 && currentMolecule.atoms.length > 1) return reject('Select which atom should receive the new bond first.');
+      target = centers[0]?.id || currentMolecule.atoms[0].id;
     }
 
     const { updatedMolecule, addedAtomId, addedBondId } = addAtomToMolecule(currentMolecule, element, target, bondOrder);
-    setMolecule(updatedMolecule);
+    if (!acceptEdit(updatedMolecule)) return '';
     setSelectedAtomId(addedAtomId);
     if (addedBondId) setSelectedBondId(addedBondId);
     setLastAddedAtomId(addedAtomId);
-    setSource(prev => (prev === 'LIBRARY_DERIVATIVE' ? 'LIBRARY_DERIVATIVE' : 'CUSTOM_BUILDER'));
     setIsSessionActive(true);
     pushHistory(`ADD_${element}`, updatedMolecule);
     return addedAtomId;
@@ -296,14 +345,11 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
 
     const { updatedMolecule, removedAtom: removed, removedBonds } = removeAtomFromMolecule(molecule, targetId);
     
-    if (removed) {
-      setLastRemovedAtom({ atom: removed, bonds: removedBonds });
-    }
-
-    setMolecule(updatedMolecule);
+    if (!removed) return;
+    setLastRemovedAtom({ atom: removed, bonds: removedBonds });
+    acceptEdit(updatedMolecule);
     setSelectedAtomId(null);
     setSelectedBondId(null);
-    setSource(prev => (prev === 'LIBRARY_DERIVATIVE' ? 'LIBRARY_DERIVATIVE' : 'CUSTOM_BUILDER'));
     pushHistory(`REMOVE_${targetId}`, updatedMolecule);
   }, [molecule, selectedAtomId, lastAddedAtomId]);
 
@@ -315,8 +361,16 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
     newOrder: number
   ) => {
     if (!molecule) return;
+    if (![1,2,3].includes(newOrder)) {
+      reject('Choose a single, double or triple bond.');
+      return;
+    }
     const updated = setBondOrderInMolecule(molecule, target, newOrder);
-    setMolecule(updated);
+    if (!updated.bonds.some((bond, index) => bond.order !== molecule.bonds[index].order)) {
+      reject('No matching bond needs this change. Select a different bond or order.');
+      return;
+    }
+    if (!acceptEdit(updated)) return;
     pushHistory(`CHANGE_BOND_ORDER_${newOrder}`, updated);
   }, [molecule]);
 
@@ -326,6 +380,10 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
   const restoreLastRemoved = useCallback((): boolean => {
     if (!lastRemovedAtom || !molecule) return false;
 
+    if (molecule.atoms.some(a => a.id === lastRemovedAtom.atom.id)) {
+      reject('That atom identifier has been reused. Restore is unavailable.');
+      return false;
+    }
     const updated = cloneMoleculeData(molecule);
     // Add atom back
     updated.atoms.push({
@@ -342,7 +400,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
       }
     });
 
-    setMolecule(updated);
+    if (!acceptEdit(updated)) return false;
     setSelectedAtomId(lastRemovedAtom.atom.id);
     setLastAddedAtomId(lastRemovedAtom.atom.id);
     setLastRemovedAtom(null);
@@ -355,6 +413,8 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
    */
   const clearBuilder = useCallback(() => {
     moleculeLoadRequestRef.current += 1;
+    loadFailure.current = null;
+    setEditError(null);
     setMolecule(null);
     setSelectedAtomId(null);
     setSelectedBondId(null);
@@ -395,6 +455,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
    * Executes a structured molecular action from conversational AI.
    */
   const executeStructuredAction = useCallback((action: StructuredMolecularAction): { success: boolean; message?: string; analysis?: MolecularAnalysisResult } => {
+    rejected.current = null;
     switch (action.type) {
       case 'INITIALIZE_BUILDER': {
         const el = action.targetElement || 'C';
@@ -415,6 +476,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
         const parent = action.parentAtomId || selectedAtomId;
         const bondOrder = action.bondOrder || 1;
         const addedId = addAtom(el, parent || undefined, bondOrder);
+        if (!addedId) return { success: false, message: rejected.current ?? 'Select an atom first.' };
         return { success: true, message: `Added ${el.toUpperCase()} atom (${addedId}).` };
       }
 
@@ -425,6 +487,8 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
         if (!targetId && action.targetElement && molecule) {
           // Find matching atoms by element
           const matching = molecule.atoms.filter(a => a.element.toUpperCase() === action.targetElement!.toUpperCase());
+          if (matching.length > 1 && !action.ordinal) return {success:false, message:'More than one atom matches. Specify which one to remove.'};
+          if (!matching.length || (action.ordinal && action.ordinal > matching.length)) return {success:false, message:'No matching atom.'};
           if (matching.length > 0) {
             if (action.ordinal && action.ordinal <= matching.length) {
               targetId = matching[action.ordinal - 1].id;
@@ -434,32 +498,19 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
           }
         }
 
+        targetId ??= selectedAtomId ?? undefined;
+        if (!targetId || !molecule?.atoms.some(atom => atom.id === targetId)) return {success:false, message:'Select an atom to remove first.'};
         removeAtom(targetId);
         return { success: true, message: `Removed atom.` };
       }
 
       case 'CHANGE_BOND_ORDER': {
-        const newOrder = action.bondOrder || 2;
-        if (action.ordinal && molecule && molecule.bonds.length >= action.ordinal) {
-          const targetBond = molecule.bonds[action.ordinal - 1];
-          changeBondOrder({ bondId: targetBond.id }, newOrder);
-          return { success: true, message: `Changed bond ${action.ordinal} order to ${newOrder}.` };
-        } else if (action.allBonds) {
-          changeBondOrder({ allBonds: true }, newOrder);
-          return { success: true, message: `Changed all bonds to order ${newOrder}.` };
-        } else if (action.elementPair) {
-          changeBondOrder({ elementPair: action.elementPair }, newOrder);
-          return { success: true, message: `Changed ${action.elementPair.join('-')} bonds to order ${newOrder}.` };
-        } else if (action.targetBondId) {
-          changeBondOrder({ bondId: action.targetBondId }, newOrder);
-          return { success: true, message: `Changed bond order to ${newOrder}.` };
-        } else if (molecule && molecule.bonds.length > 0) {
-          changeBondOrder({ bondId: molecule.bonds[0].id }, newOrder);
-          return { success: true, message: `Changed bond order to ${newOrder}.` };
-        } else {
-          changeBondOrder({ allBonds: true }, newOrder);
-          return { success: true, message: `Changed bonds to double bonds.` };
-        }
+        const newOrder = action.bondOrder ?? 2;
+        const bondId = action.ordinal ? molecule?.bonds[action.ordinal - 1]?.id : action.targetBondId || selectedBondId;
+        if (!molecule || (!action.allBonds && !action.elementPair && !bondId)) return {success:false, message:'Select a bond first.'};
+        if (![1, 2, 3].includes(newOrder)) return {success:false, message:'Choose a single, double or triple bond.'};
+        changeBondOrder({bondId: action.elementPair ? undefined : bondId || undefined, allBonds: action.allBonds, elementPair: action.elementPair}, newOrder);
+        return rejected.current ? {success:false, message:rejected.current} : {success:true, message:'Bond order set to ' + newOrder + '.'};
       }
 
       case 'RESTORE_LAST': {
@@ -499,7 +550,7 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
       default:
         return { success: false, message: `Unknown action: ${(action as any).type}` };
     }
-  }, [initializeBuilder, loadCanonical, addAtom, removeAtom, changeBondOrder, restoreLastRemoved, selectAtom, clearBuilder, molecule, selectedAtomId]);
+  }, [initializeBuilder, loadCanonical, addAtom, removeAtom, changeBondOrder, restoreLastRemoved, selectAtom, clearBuilder, molecule, selectedAtomId, selectedBondId]);
 
   /**
    * Produces a rich, concise molecular context object to send to the server/Gemini.
@@ -553,6 +604,10 @@ export const SessionMoleculeProvider: React.FC<{ children: React.ReactNode }> = 
         moleculeLoadStatus,
         moleculeLoadError,
         actionHistory,
+        editError,
+        undoEdit,
+        coordinateSource,
+        loadFailure,
         initializeBuilder,
         loadCanonical,
         addAtom,

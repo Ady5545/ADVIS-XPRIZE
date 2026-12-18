@@ -1,3 +1,4 @@
+import { listenForBenchQuestions } from '../companion/benchGuide';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { Circuit } from './CircuitModel';
@@ -55,6 +56,16 @@ export function ProgramPanel({ circuit }: { circuit: Circuit }) {
     if (!coupled.circuit) return { ok: false as const, error: coupled.errors[0].message };
     return { ok: true as const, pending: false as const, pins, serial: compiled.serialAt(timeMs).slice(-6), limit: compiled.limitMs, result: solveCircuit(coupled.circuit) };
   }, [compiled, connections, circuit, timeMs, ready]);
+  useEffect(() => listenForBenchQuestions(text => {
+    if (!/\b(program|sketch|pins?|hex|robot|playback|arduino)\b/i.test(text)) return null;
+    if (!view.ok) return view.error;
+    if (view.pending) return 'Preparing the program frame. No pin readings yet.';
+    if (!view.result.solved) return view.result.diagnostics.map(item => item.message).join(' ') || 'Circuit unsolved.';
+    const states = Object.entries(view.pins).map(([pin,high]) => pin + (high ? ' HIGH' : ' LOW'));
+    return 'Bounded digital playback at ' + timeMs + ' ms · ' + (states.join(', ') || 'No pin activity') +
+      '. Use “Send signals to Robot Templates” for up to 10 seconds of wired outputs, sampled every ' + ROBOT_PIN_HISTORY_STEP_MS +
+      ' ms. Short pulses can be missed. Robot motion is illustrative. This does not emulate all hardware peripherals.' + (sendMessage ? ' ' + sendMessage : '');
+  }), [view, timeMs, sendMessage]);
   const canPlay = view.ok && (view.pending || view.result.solved) && activeLimit > 0;
   const showPending = useDelayedFlag(view.ok && view.pending);
 

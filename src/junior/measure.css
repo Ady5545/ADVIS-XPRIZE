@@ -1,0 +1,164 @@
+.jr-measure {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  color: #1d3152;
+  text-align: center;
+}
+
+.jr-measure-svg {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  margin-inline: auto;
+}
+
+.jr-measure-svg text {
+  font-family: var(--advis-font-sans, system-ui);
+}
+
+.jr-measure-readout {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.jr-measure-readout output {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #1d3152;
+  line-height: 1.3;
+}
+
+.jr-measure[data-revealed] .jr-measure-readout output {
+  font-size: .95rem;
+  font-weight: 800;
+  color: #195232;
+  background: #e4f6ea;
+  border: 1.5px solid #59a476;
+  border-radius: 12px;
+  padding: 5px 10px;
+  justify-self: center;
+}
+
+.jr-measure-controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.jr-measure-convert-controls {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.junior-root .jr-measure-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 6px 10px;
+  border-radius: 13px;
+  border: 2px solid #284b96;
+  background: #fff;
+  color: #1d3a78;
+  font-size: .9rem;
+  font-weight: 780;
+  text-align: center;
+  line-height: 1.2;
+  box-shadow: 0 2px 0 #d4dceb;
+}
+
+.junior-root .jr-measure-btn-primary {
+  background: #174fc1;
+  border-color: #123e99;
+  color: #fff;
+  box-shadow: 0 2px 0 #0e3078;
+}
+
+.junior-root .jr-measure-btn:disabled {
+  opacity: .55;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .junior-root .jr-measure-btn:not(:disabled):hover {
+    background: #edf3ff;
+    border-color: #174fc1;
+  }
+  .junior-root .jr-measure-btn-primary:not(:disabled):hover {
+    background: #1342a6;
+    border-color: #0e3078;
+  }
+}
+
+.jr-projection .jr-measure {
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+.jr-projection .jr-measure-svg {
+  max-width: 560px;
+  max-height: 245px;
+}
+
+@media (min-width: 900px) and (max-height: 760px) {
+  .jr-classroom-lesson .jr-activity .jr-projection:has(.jr-measure) h1 {
+    font-size: 2rem;
+  }
+  .jr-classroom-lesson .jr-projection .jr-measure[data-revealed] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .jr-classroom-lesson .jr-projection .jr-measure {
+    gap: 5px;
+  }
+  .jr-classroom-lesson .jr-projection .jr-measure-svg {
+    max-width: 500px;
+    max-height: 195px;
+  }
+  .jr-classroom-lesson .jr-projection .jr-measure-readout {
+    gap: 4px;
+  }
+  .jr-classroom-lesson .jr-projection .jr-measure-readout output {
+    font-size: .95rem;
+  }
+}
+
+@media (max-width: 450px) {
+  .jr-measure-controls {
+    gap: 4px;
+  }
+  .jr-measure-convert-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .junior-root .jr-measure-btn {
+    font-size: .82rem;
+    padding: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jr-measure-block {
+    animation: jr-measure-pop .18s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-measure-block {
+    animation: none !important;
+  }
+}
+
+@keyframes jr-measure-pop {
+  from {
+    opacity: .45;
+    transform: translateY(-3px);
+  }
+}

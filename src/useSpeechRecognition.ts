@@ -1,13 +1,13 @@
-import { useEffect, useRef } from 'react';
-import { SystemState } from './App';
+import { useEffect, useRef, useState } from 'react';
+import type { SystemState } from './App';
 
 type SpeechRecognitionResult = {
   transcript: string;
 };
 
 const extractWakeCommand = (value: string): { activated: boolean; command: string } => {
-  const normalized = value.toLowerCase().trim();
-  const match = normalized.match(/^(?:hey\s+)?(?:a\s*\.\s*d\s*\.\s*v\s*\.\s*i\s*\.\s*s\.?|a\s+d\s+v\s+i\s+s|advis|advice|advise|add\s+voice|a\s+device)\b[\s,.:;!?-]*(.*)$/i);
+  const normalized = value.trim();
+  const match = normalized.match(/^(?:hey\s+)?(?:quark|a\s*\.\s*d\s*\.\s*v\s*\.\s*i\s*\.\s*s\.?|a\s+d\s+v\s+i\s+s|advis|advice|advise|add\s+voice|a\s+device)\b[\s,.:;!?-]*(.*)$/i);
   return match
     ? { activated: true, command: (match[1] || '').trim() }
     : { activated: false, command: '' };
@@ -21,7 +21,8 @@ export function useSpeechRecognition(
   setWakeWordEnergy: (val: number) => void,
   micEnabled: boolean,
   setMicEnabled: (enabled: boolean) => void,
-  setVoiceError: (message: string | null) => void
+  setVoiceError: (message: string | null) => void,
+  suspended = false
 ) {
   const recognitionRef = useRef<any>(null);
   const isListeningRef = useRef(false);
@@ -37,6 +38,8 @@ export function useSpeechRecognition(
   const setMicEnabledRef = useRef(setMicEnabled);
   const setVoiceErrorRef = useRef(setVoiceError);
   const setWakeWordEnergyRef = useRef(setWakeWordEnergy);
+  const onlineRef = useRef(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const [online, setOnline] = useState(onlineRef.current);
 
   useEffect(() => { handleSendMessageRef.current = handleSendMessage; }, [handleSendMessage]);
   useEffect(() => { setSystemStateRef.current = setSystemState; }, [setSystemState]);
@@ -44,10 +47,67 @@ export function useSpeechRecognition(
   useEffect(() => { setVoiceErrorRef.current = setVoiceError; }, [setVoiceError]);
   useEffect(() => { setWakeWordEnergyRef.current = setWakeWordEnergy; }, [setWakeWordEnergy]);
 
+  // Keep recognition lifecycle aligned with connectivity without requesting
+  // permission. A reconnect is allowed to resume an already-enabled mic;
+  // opening/closing the Quark panel never reaches this path.
+  useEffect(() => {
+    const handleOnline = () => {
+      onlineRef.current = true;
+      setOnline(true);
+    };
+    const handleOffline = () => {
+      onlineRef.current = false;
+      setOnline(false);
+      sessionActiveRef.current = false;
+      setWakeWordEnergyRef.current(0);
+      if (stateRef.current === 'LISTENING') setSystemStateRef.current('ONLINE');
+      if (isListeningRef.current) {
+        isListeningRef.current = false;
+        try { recognitionRef.current?.stop(); } catch {}
+      }
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [sessionActiveRef]);
+
+  useEffect(() => {
+    if (!micEnabled || !navigator.permissions?.query) return;
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+    void navigator.permissions.query({ name: 'microphone' as PermissionName }).then(permission => {
+      if (cancelled) return;
+      const update = () => {
+        if (permission.state === 'denied') {
+          setMicEnabledRef.current(false);
+          setVoiceErrorRef.current('Microphone permission was denied. Allow microphone access in the browser, then enable Wake Word again.');
+        } else if (permission.state === 'granted') {
+          setVoiceErrorRef.current(null);
+        }
+      };
+      permission.addEventListener?.('change', update);
+      unsubscribe = () => permission.removeEventListener?.('change', update);
+      update();
+    }).catch(() => { /* Permissions API is optional; recognition reports errors. */ });
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, [micEnabled]);
+
   useEffect(() => {
     stateRef.current = systemState;
     micEnabledRef.current = micEnabled;
-    shouldRunRef.current = micEnabled && !['OFFLINE', 'ERROR', 'BOOTING', 'CONNECTING'].includes(systemState);
+    shouldRunRef.current = onlineRef.current && micEnabled && !suspended && !['OFFLINE', 'ERROR', 'BOOTING', 'CONNECTING'].includes(systemState);
+
+    if (!micEnabled) {
+      sessionActiveRef.current = false;
+      setWakeWordEnergyRef.current(0);
+      if (systemState === 'LISTENING') setSystemStateRef.current('ONLINE');
+    }
 
     if (systemState !== 'LISTENING' && listeningTimeoutRef.current) {
       clearTimeout(listeningTimeoutRef.current);
@@ -64,10 +124,10 @@ export function useSpeechRecognition(
       } catch {
         isListeningRef.current = false;
         // Some browsers reject start() if a previous session is still winding down.
-        if (micEnabledRef.current && !restartTimeoutRef.current) {
+        if (onlineRef.current && micEnabledRef.current && !restartTimeoutRef.current) {
           restartTimeoutRef.current = setTimeout(() => {
             restartTimeoutRef.current = null;
-            if (shouldRunRef.current && !isListeningRef.current) {
+            if (onlineRef.current && shouldRunRef.current && !isListeningRef.current) {
               try { isListeningRef.current = true; recognition.start(); }
               catch { isListeningRef.current = false; }
             }
@@ -78,7 +138,7 @@ export function useSpeechRecognition(
       isListeningRef.current = false;
       try { recognition.stop(); } catch {}
     }
-  }, [systemState, micEnabled]);
+  }, [systemState, micEnabled, suspended, online]);
 
   useEffect(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -117,6 +177,7 @@ export function useSpeechRecognition(
       lastCommandRef.current = cleaned;
       lastCommandAtRef.current = now;
       sessionActiveRef.current = false;
+      shouldRunRef.current = false;
       if (listeningTimeoutRef.current) {
         clearTimeout(listeningTimeoutRef.current);
         listeningTimeoutRef.current = null;
@@ -125,6 +186,7 @@ export function useSpeechRecognition(
     };
 
     recognition.onresult = (event: any) => {
+      if (!shouldRunRef.current || !onlineRef.current) return;
       let finalTranscript = '';
       let interimTranscript = '';
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
@@ -139,14 +201,16 @@ export function useSpeechRecognition(
       }
 
       if (!finalTranscript.trim()) return;
-      const finalText = finalTranscript.toLowerCase().trim();
+      // Preserve the browser's original casing and punctuation for the
+      // existing spoken-command callback; only wake-word matching is folded.
+      const finalText = finalTranscript.trim();
       const currentState = stateRef.current;
 
       if (currentState === 'ONLINE') {
         const wake = extractWakeCommand(finalText);
         if (!wake.activated) return;
-        openCommandWindow();
         if (wake.command) submitCommand(wake.command);
+        else openCommandWindow();
         return;
       }
 
@@ -174,6 +238,8 @@ export function useSpeechRecognition(
             : 'Microphone permission was denied. Allow microphone access in the browser, then enable Wake Word again.'
         );
         if (stateRef.current === 'LISTENING') setSystemStateRef.current('ONLINE');
+      } else if (error === 'network' && onlineRef.current) {
+        setVoiceErrorRef.current('The speech recognition service is unavailable. You can still type.');
       } else if (error !== 'no-speech' && error !== 'aborted' && error !== 'network') {
         console.warn('ADVIS speech recognition issue:', error);
       }
@@ -184,7 +250,7 @@ export function useSpeechRecognition(
       if (restartTimeoutRef.current) clearTimeout(restartTimeoutRef.current);
       restartTimeoutRef.current = setTimeout(() => {
         restartTimeoutRef.current = null;
-        if (shouldRunRef.current && micEnabledRef.current &&
+        if (onlineRef.current && shouldRunRef.current && micEnabledRef.current &&
             !['OFFLINE', 'ERROR', 'BOOTING', 'CONNECTING'].includes(stateRef.current) &&
             !isListeningRef.current) {
           try {
@@ -206,4 +272,6 @@ export function useSpeechRecognition(
       recognitionRef.current = null;
     };
   }, [sessionActiveRef]);
+
+  return { online };
 }

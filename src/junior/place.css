@@ -1,0 +1,212 @@
+.jr-place {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  color: #1d3152;
+  text-align: center;
+}
+
+.jr-place-svg {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  margin-inline: auto;
+}
+
+.jr-place-svg text {
+  font-family: var(--advis-font-sans, system-ui);
+}
+
+.jr-place-readout {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.jr-place-readout output {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #1d3152;
+  line-height: 1.3;
+}
+
+.jr-place[data-revealed] .jr-place-readout output {
+  font-size: .95rem;
+  font-weight: 800;
+  color: #195232;
+  background: #e4f6ea;
+  border: 1.5px solid #59a476;
+  border-radius: 12px;
+  padding: 6px 10px;
+  justify-self: center;
+}
+
+.jr-place-controls {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.jr-place-tabs,
+.jr-place-actions,
+.jr-place-exchange {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.jr-place[data-cols="2"] .jr-place-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.jr-place[data-cols="3"] .jr-place-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.jr-place[data-cols="4"] .jr-place-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.jr-place-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.jr-place-exchange {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.junior-root .jr-place-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 6px 10px;
+  border-radius: 13px;
+  border: 2px solid #284b96;
+  background: #fff;
+  color: #1d3a78;
+  font-size: .9rem;
+  font-weight: 780;
+  text-align: center;
+  line-height: 1.15;
+  box-shadow: 0 2px 0 #d4dceb;
+}
+
+.junior-root .jr-place-tab {
+  justify-content: space-between;
+  padding-inline: 10px;
+  background: #f6f9ff;
+}
+
+.junior-root .jr-place-tab strong {
+  font-size: .95rem;
+  font-weight: 900;
+}
+
+.junior-root .jr-place-tab[aria-pressed="true"] {
+  background: #284b96;
+  border-color: #163069;
+  color: #fff;
+  box-shadow: 0 2px 0 #122654;
+}
+
+.junior-root .jr-place-btn-primary {
+  background: #174fc1;
+  border-color: #123e99;
+  color: #fff;
+  box-shadow: 0 2px 0 #0e3078;
+}
+
+.junior-root .jr-place-btn-trade {
+  background: #eff7f6;
+  border-color: #186b64;
+  color: #114e48;
+  box-shadow: 0 2px 0 #c8e3df;
+}
+
+.junior-root .jr-place-btn:disabled {
+  opacity: .52;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .junior-root .jr-place-btn:not(:disabled):hover {
+    background: #edf3ff;
+    border-color: #174fc1;
+  }
+  .junior-root .jr-place-tab[aria-pressed="true"]:hover {
+    background: #203f80;
+    border-color: #122654;
+  }
+  .junior-root .jr-place-btn-primary:not(:disabled):hover {
+    background: #1342a6;
+    border-color: #0e3078;
+  }
+  .junior-root .jr-place-btn-trade:not(:disabled):hover {
+    background: #ddf2ef;
+    border-color: #114e48;
+  }
+}
+
+.jr-projection .jr-place {
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+.jr-projection .jr-place-svg {
+  max-width: 540px;
+  max-height: 230px;
+}
+
+@media (min-width: 900px) and (max-height: 760px) {
+  .jr-classroom-lesson .jr-activity .jr-projection:has(.jr-place) h1 {
+    font-size: 2rem;
+  }
+  .jr-classroom-lesson .jr-projection .jr-place[data-revealed] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .jr-classroom-lesson .jr-projection .jr-place {
+    gap: 5px;
+  }
+  .jr-classroom-lesson .jr-projection .jr-place-svg {
+    max-width: 480px;
+    max-height: 188px;
+  }
+  .jr-classroom-lesson .jr-projection .jr-place-readout {
+    gap: 4px;
+  }
+  .jr-classroom-lesson .jr-projection .jr-place-readout output {
+    font-size: .95rem;
+  }
+}
+
+@media (max-width: 450px) {
+  .jr-place-tabs,
+  .jr-place-actions,
+  .jr-place-exchange {
+    gap: 4px;
+  }
+  .jr-place[data-cols="4"] .jr-place-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .junior-root .jr-place-btn {
+    font-size: .82rem;
+    padding: 6px 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-place * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { listenForBenchQuestions, usePublishBenchState } from '../companion/benchGuide';
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useReducedMotion } from 'framer-motion';
@@ -121,6 +122,22 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
   const showPending = useDelayedFlag(pending);
   const pose: Pose | null = manualMode ? { ...manualJoints, x: 0, z: 0, heading: 0, pins: {} } : signalPose;
   const canPlay = signalPose !== null && activeLimit > 0 && !manualMode;
+  const source = driveFromBench ? 'Bench trace' : hex ? 'HEX program' : 'Arduino sketch';
+  const robotGuidance = manualMode ? 'Manual arm controls drive the pose. Reset to return to the program.' :
+    showPending ? `${source} is preparing the requested frame.` :
+      !driveFromBench && compiled.error ? `The program cannot run: ${compiled.error}` :
+        !canPlay ? 'There is no playable signal. Load a valid program or send a trace from the Electronics bench.' :
+          `${source} drives this example. Use Step to watch how the pin signals change the robot’s pose.`;
+
+  usePublishBenchState(manualMode ? 'manual' : canPlay && !pending ? 'playable' : 'blocked');
+  useEffect(() => listenForBenchQuestions(text => {
+    if (!dialogRef.current?.open || !/\b(?:robot|arm|rover|drone|motor|pins?|arduino|sketch|hex|motion|trace|program|playback|error)\b/i.test(text)) return null;
+    if (/\bpins?\b/i.test(text) && pose && !manualMode && !pending) {
+      const pins = Object.entries(pose.pins).map(([number, value]) => `pin ${number}: ${value}`).join(', ');
+      if (pins) return `${source} at ${timeMs} ms: ${pins}.`;
+    }
+    return robotGuidance + ' The pose illustrates template motion driven by digital signals. It does not verify hardware or simulate loads.';
+  }), [manualMode, pending, pose, robotGuidance, source, timeMs]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -165,6 +182,10 @@ export function RobotTemplates({ onClose }: { onClose: () => void }) {
           <button type="button" className="advis-button min-h-11" onClick={onClose}>Close</button>
         </header>
         <p className="text-xs">Illustrative signal-level animation only. No motor electronics, propulsion, flight dynamics or real hardware are simulated.</p>
+        <details className="advis-surface p-2">
+          <summary className="cursor-pointer font-semibold">Quark robotics guide</summary>
+          <p className="mt-1">{robotGuidance}</p>
+        </details>
         <section className="advis-panel-subtle space-y-2 p-3" aria-label="Electronics Bench connection">
           <label className="flex min-h-11 items-center gap-2 font-semibold">
             <input

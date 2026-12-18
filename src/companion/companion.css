@@ -16,20 +16,6 @@
   letter-spacing: 0;
 }
 
-.quark-companion[data-junior="true"] {
-  --quark-surface: #fff8e8;
-  --quark-surface-raised: #fff0cc;
-  --quark-ink: #283457;
-  --quark-muted: #5c6480;
-  --quark-edge: #9c82cd;
-  --quark-accent: #7760ad;
-  position: relative;
-  inset: auto;
-  margin-inline-start: auto;
-  width: max-content;
-  max-width: 100%;
-}
-
 .quark-companion button {
   box-sizing: border-box;
   color: inherit;
@@ -193,4 +179,51 @@ html:fullscreen .quark-companion { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .quark-launcher, .quark-companion .quark-action { transition: none; }
+}
+
+/* Leave the Junior destination clear of the fixed companion. */
+@media (min-width: 791px) {
+  .advis-home__bar nav, .advis-learn__header nav {
+    margin-inline-end: clamp(0px, calc(10rem - (100vw - 1184px) / 2), 8rem);
+  }
+}
+@media (max-width: 790px) {
+  .advis-home__bar nav, .advis-learn__header nav { flex-basis: 100%; }
+  .advis-home__bar .advis-home__brand, .advis-learn__header .advis-learn__brand { min-height: 3.75rem; }
+}
+
+/* Use the Learning Desk palette without restyling Quark in other modes. */
+.quark-companion[data-mode="home"] {
+  --quark-surface: #fffbf5;
+  --quark-surface-raised: #f7eee7;
+  --quark-ink: #242129;
+  --quark-muted: #574f57;
+  --quark-edge: #cbbab0;
+  --quark-accent: #a3103b;
+}
+
+.quark-companion[data-mode="home"] .quark-panel {
+  background: color-mix(in srgb, var(--quark-surface) 97%, transparent);
+  box-shadow: 0 14px 40px #5d283828, inset 0 1px #fff;
+  max-height: min(25rem, calc(100dvh - 6.25rem - env(safe-area-inset-top)));
+  overscroll-behavior: contain;
+}
+
+.quark-companion[data-mode="home"] :is(.quark-close, .quark-action) {
+  min-height: 44px;
+}
+
+.quark-companion[data-mode="home"] .quark-close { width: 44px; }
+.quark-companion[data-mode="home"] .quark-action span { color: var(--quark-accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .quark-companion[data-mode="home"] .quark-panel:not([hidden]) {
+    transform-origin: top right;
+    animation: quark-home-unfold 170ms ease-out;
+  }
+}
+
+@keyframes quark-home-unfold {
+  from { opacity: 0; transform: translateY(-6px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }

@@ -1,8 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { drawsAcrossFrames, readCanvasDraws, trackCanvasDraws } from './rendering';
+import { openWorkspaceTool } from './navigation';
 
 async function openWorkspace(page: Page, name: string) {
-  await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name, exact: true }).click();
+  await openWorkspaceTool(page, name);
 }
 
 test('Innovation Lab retains a deliberately chosen baseline when saving and reopening a study', async ({ page }, info) => {

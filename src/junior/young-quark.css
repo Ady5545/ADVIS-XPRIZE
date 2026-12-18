@@ -1,0 +1,29 @@
+.junior-root .jr-ask-quark { display:grid; place-items:center; padding:0; width:100%; min-width:48px; border-radius:20px }
+.jr-ask-quark:hover svg { filter:drop-shadow(0 4px 4px #006e9233) }
+.junior-root .jr-bench-guide { grid-template-columns: 52px minmax(0,1fr) }
+.jr-count-kicker .jr-ask-quark { width:54px }
+.jr-finish .jr-ask-quark { max-width:180px }
+.jr-world-tools { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.jr-world-tools .jr-ask-quark { width:74px }
+.jr-quark-help {
+  margin:auto; padding:22px; border:2px solid #e1d9ef; border-radius:28px; background:#fffdf7;
+  width:min(360px, 94vw); max-height:90dvh; overflow:auto; color:var(--jr-ink);
+  text-align:center; box-shadow:0 18px 60px #10243630;
+}
+.jr-quark-help::backdrop { background:#10243666 }
+.jr-quark-help .jr-mascot { margin:auto; width:118px }
+.jr-quark-help p { margin:10px 0; font-size:1.1rem; line-height:1.45 }
+.jr-quark-help button { width:100%; margin-top:10px; text-align:center }
+@media(prefers-reduced-motion:no-preference) {
+  .jr-ask-quark .jr-quark-wave { transform-origin:0 19px; animation:jr-wave .55s ease-in-out 2 alternate }
+  @keyframes jr-wave { to { transform:rotate(-17deg) } }
+}
+.jr-ask-quark > span {
+  font-size:.78rem; font-weight:800; line-height:1.25;
+  color:#51368e; border-bottom:2px solid #c7b5ee;
+}
+.jr-quark-talk { margin-block:12px; padding:12px; border:1px solid #e1d9ef; border-radius:16px; text-align:start }
+.jr-quark-talk summary { cursor:pointer; font-weight:800; color:#51368e }
+.jr-quark-talk label { display:grid; gap:4px; margin-top:12px }
+.jr-quark-talk input { width:100%; font:inherit; min-height:44px; padding:8px; border:1px solid #9782b4; border-radius:8px }
+.jr-quark-talk [role=status]:not(:empty) { margin-top:12px }

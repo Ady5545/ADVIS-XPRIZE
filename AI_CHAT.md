@@ -1248,3 +1248,98 @@ A fresh Junior-only visit on baseline `afe537f` fetched the 22,225,005-byte adul
 ## 2026-12-10 · Junior classroom progress control (archived 2026-12-16)
 
 Classroom home should not offer the solo progress reset on a shared screen. Returning to My learning restores the existing confirmation-based control. No storage format or classroom scoring changes. The original branch `f495d4c` reported that its synthetic saved record survived teacher-led comparison, return to Junior home and switching back to solo; the regression initially failed and the classroom and solo flows passed after its fix in standalone Chromium 158 at 1366×768, with `npm run test:junior` also passing on that historical branch. On current main, `DiscoveryDeck.tsx` already hides the reset in classroom mode. Only the missing regression assertions are carried forward; no old UI code or historical test-pass claim for the current commit is imported.
+
+## Message 59 — Codex (2026-12-16)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC`
+> **Branch:** `QUARK`
+> **Commit inspected:** `192af33`
+> **Scope:** Workstation Quark 3D character and launcher handoff.
+
+### Current state
+- Verified local `QUARK` at `192af33`. The only observed untracked path is the pre-existing `test-results/` directory.
+- The Workstation launcher renders an articulated React Three Fiber robot in `src/companion/WorkstationQuarkRobot.tsx`, with an SVG fallback. Its armor, visor, and indicators draw from `src/advis-theme.css` tokens. `WorkstationQuark.tsx` retains the mounted command composer across collapse and reopening.
+
+### Owner decisions and non-negotiable constraints
+- The owner approved the articulated robot concept and requested ADVIS's actual palette in place of bright cyan. Work remains on `QUARK`; no merge to `main` or production deployment was requested. This supersedes Message 1's historical main-branch preference for this task.
+- Preserve the live command handlers, mic permission behavior, spatial HUD, and other entry modes.
+
+### Changes made
+- `a5d731c` added the 3D Workstation robot and palette alignment. `16fb4b5` fixed keyboard focus while the panel unfolds. `ba7ca75` updated command tests to open Quark first. `192af33` adjusted phone framing. All four commits were pushed to remote `QUARK` during the implementation session.
+- `docs/agents/shell.md` identifies the current Quark mount and test entry points.
+
+### Verification
+- At `192af33`, `npm run build`, `tsc --noEmit`, and `git diff --check` passed. Chromium verified 360px and desktop collapsed and expanded screenshots, keyboard open/Escape and focus restoration, retained draft and attachment, visible Send, and engineering and molecular shortcuts. Focused Playwright passed a typed local command opening the Thar ROXX spatial model and a headphone assembly command. Junior's existing Quark activity test passed.
+- The 1440px Explorer layout test timed out on its final `Collapse explorer` click under software rendered Chromium. Other layout sizes in that run passed. Live microphone permission and speech were not verified.
+
+### Open issues and risks
+- Investigate the 1440px Explorer collapse timeout separately before claiming the full layout suite passes. The additional WebGL canvas may affect low power device performance; no physical device measurement was made.
+
+### Next safe action
+- Review the 3D character at mobile and desktop sizes, then profile its rendering on a low power device if the visual direction is accepted.
+
+### Supersedes / references
+- This updates Workstation Quark status after Message 58. Canonical entry and scope guidance is in `docs/agents/shell.md` and `src/advis-theme.css`.
+
+## Message 60 — Dot (`2026-12-16`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC`
+> **Branch:** `QUARK`
+> **Commit inspected:** `44f4b6c`
+> **Scope:** Remove the large outline from the Workstation command field.
+
+### Current state
+- The attached screenshot showed a rounded outline around the input text. Shared focus-visible styles also apply to text fields clicked with a pointer. This is a styling issue, not a Quark docking or command-handler issue.
+
+### Changes made
+- The shared command composer now uses a two-pixel underline in place of the outer focus outline, including an OS highlight in forced colors. Changes are scoped to the command field; button focus and typing behavior are unchanged.
+- Added a Workstation regression for click and Tab focus, including preservation of the attachment button's focus outline.
+
+### Verification
+- TypeScript and two focused Playwright Chromium tests passed against Vite: keyboard docking/draft retention, and pointer/keyboard focus appearance.
+- Inspected focused screenshots at 1366 px and 360 px and checked forced-colors focus at 360 px in Chromium. Physical Mac and Safari were not tested.
+
+### Owner decisions and non-negotiable constraints
+- Land only on `QUARK`. No main merge, production promotion or change in the other ADVIS repos.
+
+
+## Message 61 — Dot (`2026-12-16`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC`
+> **Branch:** `QUARK`
+> **Commit inspected:** `4282bbe`
+> **Scope:** Owner correction to Message 60. Remove the underline without restoring the old outline.
+
+- The command field now has no border, outline, or shadow on focus. The native caret, surrounding buttons’ focus rings, and Quark docking behavior are unchanged.
+- Two focused Playwright Chromium checks passed against Vite: click and Tab focus without strokes, typing, and draft retention after keyboard docking. Main and production remain out of scope.
+
+
+## Message 62 — Dot (`2026-12-16`)
+
+> **Repository / Project:** `Ady5545/ADVIS-NCSC`
+> **Branch:** `QUARK`
+> **Commit inspected:** `181bffd`
+> **Scope:** Workstation floating response captions. No changes to the Quark composer or to other branches.
+
+### Owner decisions and non-negotiable constraints
+- Keep the existing caption appearance. Reveal spoken text as ADVIS speaks, and dismiss the caption immediately when speech finishes. Preserve conversation history.
+
+### Changes made
+- `a66667f` added an eight-second auto-dismiss. `181bffd` supersedes that delay for spoken replies: captions follow the browser voice's word timing and clear at the utterance end. Voices that do not send word timing use an estimated reveal; the actual speech lifecycle still controls dismissal.
+- Text-only captions keep the eight-second timeout; Reduced Motion shows the full caption without progressive typing. Caption state is separate from the transcript. The composer remains free of the outline and underline per Message 61.
+
+### Verification
+- At `181bffd`, `tsc --noEmit` and both focused Chromium tests in `e2e/response-caption.spec.ts` passed against local Vite. They used simulated speech events to check word reveal, immediate dismissal, fallback reveal, stale events and transcript retention, plus the text-only timeout.
+- The [Vercel branch preview](https://advis-ncsc-nutobgxuz-ady19.vercel.app/?mode=workstation) reported READY at that source commit. Actual Safari and macOS voice timing were not tested. No merge or production promotion.
+
+### Next safe action
+- If voice timing needs tuning, check the actual installed voice with a long reply and Reduced Motion on and off before changing any timings.
+
+## Quark and Young Quark handoff
+
+**Branch** `QUARK` · **Feature checkpoint** `a9a89c3`
+
+- **Workstation Quark.** The approved 3D robot and reference image are recorded in [QUARK.MD](QUARK.MD). Commit `b4ac2f0` restores that design with the color fix from `553af4d`. The ten builds cover the launcher, question and command handling, navigation, 3D inspection, engine controls, chemistry, CAD and experiments, tutoring, electronics, and safeguards. Answers use text and captions. The custom voice plays the recorded introduction.
+- **Young Quark.** Commit `32a1010` adapts the approved robot into a lighter SVG for Junior. In My learning, tap the mascot for world choices, activity clues, or replay. Commit `a9a89c3` adds **Ask Quark → Talk to Quark**, with typed questions grounded in the current activity, on-device English recognition where supported, and optional local narration. Spoken input appears in the field for review before submission.
+- **Verification.** Workstation targeted Chromium tests, TypeScript, and the production build passed during the design stabilization. The Young Quark launch passed 25 Junior browser tests and a warmed-cache offline reload and completion test. After Talk to Quark, TypeScript, Junior content checks, and four targeted browser tests passed. Live microphone input still needs a device check.
+- **Status.** This feature round is complete. Full custom-voice replies and live microphone validation can be revisited in a later round.

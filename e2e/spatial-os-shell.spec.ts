@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { drawsAcrossFrames, trackCanvasDraws } from './rendering';
+import { homeWorkspace, openHomeModule, openQuickStart, revealAllTools, workspaceNav } from './navigation';
 
 test('home presents the ADVIS shell without stale catalog-count claims', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -9,22 +10,21 @@ test('home presents the ADVIS shell without stale catalog-count claims', async (
   await expect(page.getByRole('navigation', { name: 'Workspace navigation' })).toBeVisible();
   await expect(page.getByText('18 Verified Molecules', { exact: true })).toHaveCount(0);
   await expect(page.getByText('14 Mechanical Systems', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /learning studio/i })).toBeVisible();
+  await expect(homeWorkspace(page).getByRole('button', { name: 'Learn', exact: true })).toBeVisible();
 });
 
 test('mobile navigation keeps Home visible and secondary destinations discoverable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?mode=workstation');
 
-  const navigation = page.getByRole('navigation', { name: 'Mobile primary navigation' });
+  const navigation = workspaceNav(page);
   await expect(navigation).toBeVisible();
   await expect(navigation.getByRole('link', { name: 'ADVIS Home' })).toBeVisible();
 
-  const more = navigation.getByRole('button', { name: 'More destinations' });
-  await expect(more).toBeVisible();
-  await more.click();
-  await expect(page.getByRole('button', { name: /CAD Reference Lab/i })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Gesture Control/i })).toBeVisible();
+  await revealAllTools(page);
+  await expect(navigation.getByRole('button', { name: 'CAD Reference Lab', exact: true })).toBeVisible();
+  await navigation.getByRole('button', { name: 'System', exact: true }).click();
+  await expect(navigation.getByRole('button', { name: 'Gesture Control', exact: true })).toBeVisible();
 
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
@@ -34,10 +34,12 @@ test('all current destinations remain available to desktop navigation', async ({
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
 
-  const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
+  const navigation = workspaceNav(page);
   await expect(navigation.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('button', { name: 'Dashboard', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('button', { name: 'ADVIS Junior', exact: true })).toBeVisible();
+  await revealAllTools(page);
   for (const label of [
-    'Dashboard',
     'Molecules',
     'Engineering',
     'CAD Reference Lab',
@@ -45,11 +47,12 @@ test('all current destinations remain available to desktop navigation', async ({
     'Compare',
     'Demonstrations',
     'Lessons',
-    'Gesture Control',
-    'Telemetry',
-    'Settings',
   ]) {
-    await expect(navigation.getByRole('button', { name: new RegExp(label, 'i') })).toBeVisible();
+    await expect(navigation.getByRole('button', { name: label, exact: true })).toBeVisible();
+  }
+  await navigation.getByRole('button', { name: 'System', exact: true }).click();
+  for (const label of ['Gesture Control', 'Telemetry', 'Settings', 'About ADVIS']) {
+    await expect(navigation.getByRole('button', { name: label, exact: true })).toBeVisible();
   }
 });
 
@@ -57,6 +60,7 @@ test('all current destinations remain available to desktop navigation', async ({
 test('command dock exposes meaningful names for its primary controls', async ({ page }) => {
   await page.goto('/?mode=workstation');
 
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   await expect(page.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Attach a file' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Turn on ADVIS wake word', exact: true })).toBeVisible();
@@ -65,27 +69,266 @@ test('command dock exposes meaningful names for its primary controls', async ({ 
 });
 
 
-test('Learning Studio opens the existing interactive lessons module', async ({ page }) => {
+test('Quark opens its command composer and quick actions launch real Workstation tools', async ({ page }) => {
   await page.goto('/?mode=workstation');
-  await page.getByRole('button', { name: 'Learning Studio' }).click();
+
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  const quark = page.getByRole('region', { name: 'Quark commands' });
+  await expect(quark).toBeVisible();
+  const composer = quark.getByRole('textbox', { name: 'Ask ADVIS' });
+  await expect(composer).toBeFocused();
+
+  await quark.getByRole('button', { name: 'Open molecular library' }).click();
+  await expect(page.getByRole('dialog', { name: /molecular library/i })).toBeVisible();
+});
+
+test('Quark restores focus and retains the composer draft across keyboard docking', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?mode=workstation');
+  const launcher = page.getByRole('button', { name: 'Open Quark' });
+  await expect(launcher).toBeVisible();
+  await launcher.focus();
+  await launcher.press('Enter');
+  const composer = page.getByRole('textbox', { name: 'Ask ADVIS' });
+  await expect(composer).toBeFocused();
+  await composer.fill('Inspect the V8 crankshaft');
+  await composer.press('Escape');
+  await expect(launcher).toBeFocused();
+  await expect(composer).toHaveCount(0);
+  await launcher.press('Enter');
+  await expect(composer).toHaveValue('Inspect the V8 crankshaft');
+});
+
+test('engine capability questions do not open spatial models', async ({ page }) => {
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  const composer = page.getByRole('textbox', { name: 'Ask ADVIS' });
+  for (const question of ['what all can v12 engine do?', 'how does the v8 engine work?']) {
+    if (question.startsWith('how')) {
+      await page.goto('/?mode=workstation');
+      await page.getByRole('button', { name: 'Open Quark' }).click();
+    }
+    await composer.fill(question);
+    await page.getByRole('button', { name: 'Send command' }).click();
+    await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+    await expect(composer).toBeVisible();
+  }
+});
+
+test('Quark answers an RPM question without running it as a command', async ({ page }) => {
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('What would happen if I set the engine to 3,000 RPM?');
+  await page.getByRole('button', { name: 'Send command' }).click();
+  await expect(page.getByRole('region', { name: 'Recent conversation' }).getByText(/50 revolutions per second/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+});
+
+test('Quark reviews voice input, captions answers and plays only the recorded intro', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    let starts = 0;
+    let spokenAnswers = 0;
+    let paused = 0;
+    const recordings: string[] = [];
+    let emit: (text: string) => void;
+    Object.defineProperty(navigator, 'permissions', {
+      value: { query: async () => new EventTarget() },
+    });
+    Object.defineProperty(window, 'SpeechRecognition', {
+      value: class {
+        onresult?: (event: unknown) => void;
+        onstart?: () => void;
+        onend?: () => void;
+        start() { starts++; this.onstart?.(); }
+        stop() { this.onend?.(); }
+        abort() { this.stop(); }
+        constructor() {
+          emit = text => this.onresult?.({
+            resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal: true })],
+          });
+        }
+      },
+    });
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        getVoices: () => [],
+        speak: () => { spokenAnswers++; },
+        cancel: () => {},
+      },
+    });
+    Object.defineProperty(window, 'Audio', {
+      value: class {
+        onplaying?: () => void;
+        constructor(source: string) { recordings.push(source); }
+        async play() { this.onplaying?.(); }
+        pause() { paused++; }
+      },
+    });
+    Object.assign(window, {
+      voiceTest: {
+        starts: () => starts, emit: (text: string) => emit(text),
+        spokenAnswers: () => spokenAnswers,
+        recordings: () => recordings,
+        paused: () => paused,
+      },
+    });
+  });
+  let requestCount = 0;
+  await page.route('**/api/advis', async route => {
+    requestCount++;
+    expect(route.request().postDataJSON().message).toBe('Why does sunlight look white?');
+    await route.fulfill({ json: { reply: 'Sunlight combines many visible wavelengths.', status: 'online' } });
+  });
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  expect(await page.evaluate('window.voiceTest.starts()')).toBe(0);
+  await page.getByRole('button', { name: 'Turn on ADVIS wake word' }).click();
+  await expect.poll(() => page.evaluate('window.voiceTest.starts()')).toBe(1);
+  await page.evaluate('window.voiceTest.emit("Hey Quark, Open the V8 engine.")');
+  const review = page.getByRole('textbox', { name: 'Quark heard' });
+  await expect(review).toHaveValue('Open the V8 engine.');
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+  expect(requestCount).toBe(0);
+  await review.fill('Why does sunlight look white?');
+  await page.getByRole('button', { name: 'Send transcript' }).click();
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+  const stop = page.getByRole('button', { name: 'Stop speaking' });
+  const caption = page.getByRole('status', { name: 'ADVIS spoken response' });
+  await expect(caption.locator('p')).toHaveText('Sunlight combines many visible wavelengths.');
+  await expect(stop).toHaveCount(0);
+  await page.locator('.wq-audio summary').click();
+  await page.getByRole('button', { name: 'Show latest answer' }).click();
+  await expect(caption.locator('p')).toHaveText('Sunlight combines many visible wavelengths.');
+  expect(await page.evaluate('window.voiceTest.spokenAnswers()')).toBe(0);
+  expect(await page.evaluate('window.voiceTest.recordings()')).toEqual([]);
+
+  const intro = page.getByRole('button', { name: 'Hear Quark’s intro' });
+  await intro.click();
+  await expect(stop).toBeVisible();
+  expect(await page.evaluate('window.voiceTest.recordings()')).toEqual([expect.stringMatching(/audio\/quark-intro\.mp3$/)]);
+  await stop.click();
+  await expect(stop).toHaveCount(0);
+  expect(await page.evaluate('window.voiceTest.paused()')).toBe(1);
+  await intro.click();
+  await expect(stop).toBeVisible();
+  const mute = page.getByRole('button', { name: 'Mute Quark' });
+  await mute.click();
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await expect(stop).toHaveCount(0);
+  await mute.click();
+  const captions = page.getByRole('button', { name: 'Captions only' });
+  await captions.click();
+  await expect(captions).toHaveAttribute('aria-pressed', 'true');
+  await intro.click();
+  await expect(caption.locator('p')).toContainText('Hi, I’m Quark.');
+  expect(await page.evaluate('window.voiceTest.recordings()')).toHaveLength(2);
+  expect(await page.evaluate('window.voiceTest.spokenAnswers()')).toBe(0);
+  await expect(stop).toHaveCount(0);
+  expect(requestCount).toBe(1);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await expect(page.getByText(/Wake word listening is paused/)).toBeVisible();
+});
+
+test('Quark navigates actual Workstation modules and goes back from a native dialog', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  const composer = page.getByRole('textbox', { name: 'Ask ADVIS' });
+  const send = async (command: string) => {
+    await composer.fill(command);
+    await page.getByRole('region', { name: 'Quark commands' }).getByRole('button', { name: 'Send command', exact: true }).click();
+  };
+  await send('Open CAD Reference Lab');
+  const cad = page.getByRole('dialog', { name: /CAD Reference Lab/i });
+  await expect(cad.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
+  await expect(cad.getByText('CAD Reference Lab is open.', { exact: false })).toBeVisible();
+  await send('Could you open Electronics Bench?');
+  const bench = page.getByRole('dialog', { name: /Electronics Bench/i });
+  await expect(bench.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
+  await expect(bench.getByRole('button', { name: 'Wire an LED', exact: true })).toBeVisible();
+  await expect(bench.getByRole('button', { name: 'Load a V8 engine' })).toHaveCount(0);
+  await send('go back');
+  await expect(cad.getByRole('textbox', { name: 'Ask ADVIS' })).toBeVisible();
+  await send('close this');
+  await expect(cad).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+  await send('search the catalog for engines');
+  const choices = page.getByRole('region', { name: 'Catalog matches' });
+  await expect(choices.getByRole('button', { name: /V8/i }).first()).toBeVisible();
+  await choices.getByRole('button', { name: /More/ }).click();
+  await expect(choices.getByRole('button', { name: /V12/i }).first()).toBeVisible();
+  await choices.getByRole('button', { name: /More/ }).click();
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+  await choices.getByRole('button', { name: /Cross-Plane V8 Powertrain/i }).click();
+  await expect(page.getByRole('region', { name: 'Suggested next steps' }).getByRole('button', { name: 'Close model' })).toBeVisible();
+  await send('return home');
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+  await send('find water');
+  await expect(choices.getByRole('button', { name: /^Water\b/i }).first()).toBeVisible();
+});
+
+test('an offline question about a V12 does not open the model', async ({ page }) => {
+  await page.route('**/api/advis', route => route.abort());
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('What can the V12 engine do?');
+  await page.getByRole('button', { name: 'Send command' }).click();
+  await expect(page.getByRole('region', { name: 'Recent conversation' }).getByText(/couldn’t reach the answer service/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'ADVIS home workspace' })).toBeVisible();
+});
+
+
+test('Quark’s command field stays unadorned for pointer and keyboard focus', async ({ page }) => {
+  await page.goto('/?mode=workstation');
+  await expect(page.locator('#root')).not.toHaveAttribute('inert', '');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
+  const quark = page.getByRole('region', { name: 'Quark commands' });
+  const composer = quark.getByRole('textbox', { name: 'Ask ADVIS' });
+  await expect(composer).toBeFocused();
+
+  await composer.press('Shift+Tab');
+  const attach = quark.getByRole('button', { name: 'Attach a file' });
+  await expect(attach).toBeFocused();
+  await expect(attach).toHaveCSS('outline-style', 'solid');
+  await composer.click();
+  await expect(composer).toBeFocused();
+  await expect(composer).toHaveCSS('outline-style', 'none');
+  await expect(composer).toHaveCSS('box-shadow', 'none');
+  await expect(composer).toHaveCSS('border-bottom-width', '0px');
+
+  await composer.press('Shift+Tab');
+  await attach.press('Tab');
+  await expect(composer).toBeFocused();
+  await expect(composer).toHaveCSS('outline-style', 'none');
+  await expect(composer).toHaveCSS('border-bottom-width', '0px');
+  await composer.press('A');
+  await expect(composer).toHaveValue(/a/i);
+});
+
+test('Lessons opens the existing interactive lessons module', async ({ page }) => {
+  await page.goto('/?mode=workstation');
+  await openHomeModule(page, 'Learn', 'Lessons');
   await expect(page.getByRole('heading', { name: 'INTERACTIVE LESSONS', exact: true })).toBeVisible();
 });
 
 
 test('module views use an accessible dialog shell and return home on close', async ({ page }) => {
   await page.goto('/?mode=workstation');
-  await page.getByRole('button', { name: 'Molecular library' }).click();
+  await openHomeModule(page, 'Explore', 'Molecules');
 
   const dialog = page.getByRole('dialog', { name: /molecular library/i });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading', { name: /molecular library/i })).toBeVisible();
   await dialog.getByRole('button', { name: 'Close module' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Learning Studio' })).toBeVisible();
+  await expect(homeWorkspace(page).getByRole('button', { name: 'Molecules', exact: true })).toBeVisible();
+  await homeWorkspace(page).getByRole('button', { name: 'Back to Core' }).click();
+  await expect(homeWorkspace(page).getByRole('button', { name: 'Learn', exact: true })).toBeVisible();
 });
 
 
-test('ADVIS shell uses the Rittal-inspired industrial black and red theme', async ({ page }) => {
+test('ADVIS shell uses the ice-blue workstation theme', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
 
@@ -94,29 +337,29 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
 
   const theme = await page.evaluate(() => ({
     canvas: getComputedStyle(document.documentElement).getPropertyValue('--advis-canvas').trim().toLowerCase(),
-    primary: getComputedStyle(document.documentElement).getPropertyValue('--primary').trim().toLowerCase(),
+    primary: getComputedStyle(document.documentElement).getPropertyValue('--advis-red').trim().toLowerCase(),
     pageBackground: getComputedStyle(document.body).backgroundColor,
   }));
-  expect(theme.canvas).toBe('#08090c');
-  expect(theme.primary).toBe('#e20246');
+  expect(theme.canvas).toBe('#a9cce5');
+  expect(theme.primary).toBe('#006e92');
   expect(theme.pageBackground).not.toBe('rgb(0, 0, 0)');
-  await expect(page.getByRole('heading', { name: /one core\. every scientific world\./i })).toHaveCSS('color', 'rgb(243, 243, 245)');
+  await expect(workspaceNav(page)).toHaveCSS('color', 'rgb(16, 36, 54)');
 
   const launchpadBox = await launchpad.boundingBox();
   expect(launchpadBox).not.toBeNull();
-  expect(launchpadBox!.x).toBeGreaterThan(1366 * 0.58);
-  expect(launchpadBox!.width).toBeLessThanOrEqual(450);
+  expect(launchpadBox!.x).toBeGreaterThanOrEqual(0);
+  expect(launchpadBox!.x + launchpadBox!.width).toBeLessThanOrEqual(1366 + 1);
 
-  const explorerSurface = await launchpad.evaluate((element) => {
+  const homeSurface = await launchpad.evaluate((element) => {
     const style = getComputedStyle(element);
     return { background: style.backgroundColor, text: style.color };
   });
-  expect(explorerSurface.background).not.toContain('255, 255, 255');
-  const explorerTextChannels = explorerSurface.text.match(/\d+/g)?.map(Number) ?? [];
-  expect(explorerTextChannels).toHaveLength(3);
-  expect(Math.min(...explorerTextChannels)).toBeGreaterThan(160);
+  expect(homeSurface.background).not.toContain('255, 255, 255');
+  const homeTextChannels = homeSurface.text.match(/\d+/g)?.map(Number) ?? [];
+  expect(homeTextChannels).toHaveLength(3);
+  expect(Math.max(...homeTextChannels)).toBeLessThan(80);
 
-  const primaryCard = page.getByRole('button', { name: 'Explore systems' });
+  const primaryCard = launchpad.getByRole('button', { name: 'Explore', exact: true });
   const cardStyle = await primaryCard.evaluate((element) => {
     const style = getComputedStyle(element);
     return { radius: style.borderTopLeftRadius, borderColor: style.borderTopColor, background: style.backgroundColor };
@@ -125,9 +368,7 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
   expect(cardStyle.borderColor).not.toBe('rgba(0, 0, 0, 0)');
   expect(cardStyle.background).not.toContain('255, 255, 255');
 
-  const quickStarts = page.getByRole('button', { name: /quick starts/i });
-  await expect(quickStarts).toBeVisible();
-  await quickStarts.click();
+  await revealAllTools(page);
   await expect(page.getByRole('button', { name: 'V8 Engine', exact: true })).toBeVisible();
   await expect(page.locator('canvas').first()).toBeVisible();
 });
@@ -137,8 +378,7 @@ test('the home methane quick start resolves through its canonical compound name 
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
 
-  await page.getByRole('button', { name: /quick starts/i }).click();
-  await page.getByRole('button', { name: 'Methane · CH₄', exact: true }).click();
+  await openQuickStart(page, 'Methane · CH₄');
 
   await expect(page.getByRole('heading', { name: 'Molecular Builder' })).toBeVisible();
   await expect(page.getByText(/matches multiple compounds/i)).toHaveCount(0);
@@ -153,7 +393,7 @@ test('Molecular Library includes methane and routes its 3D action through the sh
   test.slow();
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
-  await page.getByRole('button', { name: 'Molecular library' }).click();
+  await openHomeModule(page, 'Explore', 'Molecules');
 
   const dialog = page.getByRole('dialog', { name: /molecular library/i });
   await expect(dialog.getByRole('button', { name: /Inspect .* 3D model/ })).toHaveCount(18);
@@ -177,7 +417,7 @@ test('molecular comparison reports full angles and names both controls', async (
   await trackCanvasDraws(page);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
-  await page.getByRole('button', { name: 'Compare systems', exact: true }).click();
+  await openHomeModule(page, 'Explore', 'Compare');
   const dialog = page.getByRole('dialog', { name: /scientific comparator/i });
   const a = dialog.getByRole('combobox', { name: /select specimen a/i });
   const b = dialog.getByRole('combobox', { name: /select specimen b/i });
@@ -221,6 +461,7 @@ test('closing an in-flight chemistry lookup suppresses late resolver errors', as
   });
 
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('show me the molecular structure of caffeine');
   await page.getByRole('button', { name: 'Send command' }).click();
 
@@ -244,8 +485,7 @@ test('Engineering catalog displays every spatial model and its derived disciplin
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
 
-  const navigation = page.getByRole('navigation', { name: 'Workspace navigation' });
-  await navigation.getByRole('button', { name: 'Engineering', exact: true }).click();
+  await openHomeModule(page, 'Explore', 'Engineering');
 
   const dialog = page.getByRole('dialog', { name: /engineering catalog/i });
   await expect(dialog.getByRole('heading', { name: 'ENGINEERING CATALOG', exact: true })).toBeVisible();
@@ -260,6 +500,7 @@ test('headphone model requests construct a local assembly without hosted reasoni
     return route.abort();
   });
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   const command = page.getByRole('textbox', { name: 'Ask ADVIS' });
   await command.fill('show me JBL 500 Pro headphones');
   await page.getByRole('button', { name: 'Send command' }).click();
@@ -277,6 +518,7 @@ test('show me Thar Roxx opens the dedicated model without hosted reasoning', asy
     return route.abort();
   });
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   await page.getByRole('textbox', { name: 'Ask ADVIS' }).fill('SHOW ME THAR ROXX');
   await page.getByRole('button', { name: 'Send command' }).click();
   await expect(page.getByText('Mahindra Thar ROXX', { exact: true }).first()).toBeVisible();
@@ -299,6 +541,7 @@ test('arbitrary model requests are handled locally and accept explicit assembly 
     return route.abort();
   });
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   const command = page.getByRole('textbox', { name: 'Ask ADVIS' });
   const send = page.getByRole('button', { name: 'Send command' });
   await command.fill('show me the Zytheron Pro Mk 7');
@@ -318,15 +561,18 @@ test('natural language local design generates shaped geometry and retains inspec
   await page.route(/\/api\/(?:advis|chemistry|generate-structure)(?:\?|$)/,route=>{remote++;return route.abort();});
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   const command=page.getByRole('textbox',{name:'Ask ADVIS'});
   const send=page.getByRole('button',{name:'Send command',exact:true});
   await command.fill('build a blue ceramic mug');await send.click();
+  await page.getByRole('button',{name:'Confirm build',exact:true}).click();
   await expect(page.getByText('Ceramic Mug',{exact:true}).first()).toBeVisible();
   await page.waitForTimeout(1800);
   await page.screenshot({path:info.outputPath('audit-local-mug.png'),timeout:30000});
   await page.getByRole('button',{name:'Exploded View',exact:true}).first().click();
   await expect(page.getByText('EXPLODED',{exact:true}).first()).toBeVisible();
   await command.fill('generate a table lamp');await send.click();
+  await page.getByRole('button',{name:'Confirm build',exact:true}).click();
   await expect(page.getByText('Table Lamp',{exact:true}).first()).toBeVisible();
   await page.waitForTimeout(1800);
   await page.screenshot({path:info.outputPath('audit-local-lamp.png'),timeout:30000});
@@ -339,8 +585,10 @@ test('generated model editor supports reversible dimensions and part appearance'
   await page.setViewportSize({width:1440,height:900});
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   await page.getByRole('textbox',{name:'Ask ADVIS'}).fill('build a blue ceramic mug');
   await page.getByRole('button',{name:'Send command'}).click();
+  await page.getByRole('button',{name:'Confirm build',exact:true}).click();
   await expect(page.getByText('Ceramic Mug',{exact:true}).first()).toBeVisible();
   await page.getByRole('button',{name:'Edit model',exact:true}).click();
   const panel=page.getByRole('region',{name:'Model editor'});
@@ -378,6 +626,7 @@ test('dimension-aware local model generation remains editable', async ({page},in
   test.setTimeout(120000);
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   const command=page.getByRole('textbox',{name:'Ask ADVIS'});
   await command.fill('build a blue ceramic mug 12 cm tall');
   await page.getByRole('button',{name:'Send command'}).click();
@@ -398,6 +647,7 @@ test('explicit pipe constraints and surface presets work in the model editor',as
   await page.route(/\/api\/(?:advis|chemistry|generate-structure)(?:\?|$)/,route=>{remote++;return route.abort();});
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/?mode=workstation');
+  await page.getByRole('button', { name: 'Open Quark' }).click();
   const command=page.getByRole('textbox',{name:'Ask ADVIS'});
   const send=page.getByRole('button',{name:'Send command',exact:true});
   await command.fill('build a copper pipe with outer diameter 40 mm, length 200 mm, wall thickness 3 mm');
@@ -421,4 +671,27 @@ test('explicit pipe constraints and surface presets work in the model editor',as
   await page.getByRole('button',{name:'Edit model',exact:true}).click();
   await expect.poll(async()=>Number(await panel.getByLabel('Height (Y)',{exact:true}).inputValue())).toBeCloseTo(.25,4);
   expect(remote).toBe(0);expect(errors).toEqual([]);
+});
+
+test('Quark pages long replies without nested scrolling or losing Send', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.route('**/api/advis', route => route.fulfill({json: {reply: 'Light travels through space. '.repeat(80)}}));
+  await page.goto('/?mode=workstation');
+  await page.getByRole('button', {name:'Open Quark'}).click();
+  const panel = page.locator('.wq-panel');
+  const input = panel.getByRole('textbox', {name:'Ask ADVIS'});
+  await input.fill('Hello');
+  await input.press('Enter');
+  const next = panel.getByRole('button', {name:'Next page'});
+  await next.click();
+  await expect(panel.getByRole('button', {name:'Previous page'})).toBeEnabled();
+  for (const [width, height] of [[320,568], [360,640], [640,320], [1280,720]]) {
+    await page.setViewportSize({width,height});
+    await expect(next).toBeVisible();
+    await expect.poll(() => panel.evaluate(node => {
+      const send = node.querySelector('.advis-command-send')!.getBoundingClientRect();
+      return send.bottom <= node.getBoundingClientRect().bottom && node.scrollHeight <= node.clientHeight + 1 &&
+        !Array.from(node.querySelectorAll('*')).some(el => el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY));
+    })).toBe(true);
+  }
 });

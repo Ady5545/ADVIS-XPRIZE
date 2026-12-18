@@ -964,6 +964,7 @@ export const SPATIAL_LIBRARY: Record<string, ObjectMetadata> = {
     },
     capabilities: {
       inspect: true, componentHierarchy: true, hideShow: true, isolate: true, explode: true,
+      transparency: true, blueprint: true, kinematics: true,
       validatedSimulation: false, parameterEditing: false, guidedLessons: false, saveProject: false,
       exportGlb: false, exportStep: false, measure: false, deepZoom: false, interiorGeometry: false
     },

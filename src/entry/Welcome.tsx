@@ -5,9 +5,13 @@ import './welcome.css';
 type Direction = 'workstation' | 'junior';
 
 const paths = [
-  { direction: 'workstation', label: 'The science lab', name: 'Science Workstation', description: 'Simulate and inspect 3D models.', action: 'Enter the lab' },
-  { direction: 'junior', label: 'The playground', name: 'ADVIS Junior', description: 'Explore maths and stories through play.', action: 'Start exploring' },
+  { direction: 'workstation', label: '01 / Model room', name: 'Science Workstation', description: 'Take a 3D model apart. See how it works.', action: 'Enter the lab' },
+  { direction: 'junior', label: '02 / Play room', name: 'ADVIS Junior', description: 'Count, match, and tell stories with Quark.', action: 'Start exploring' },
 ] as const;
+
+function Arrow({ size = 18 }: { size?: number }) {
+  return <svg className="qw-arrow" aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 12h15m-6-6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+}
 
 function Quark() {
   return (
@@ -57,26 +61,59 @@ function Quark() {
   );
 }
 
+// Two original field illustrations: exploded optical lens and counting garden.
 function PortalArt({ direction }: { direction: Direction }) {
   return (
-    <svg className="qw-portal-art" viewBox="0 0 210 146" fill="none" aria-hidden="true" focusable="false">
+    <svg className="qw-portal-art" viewBox="0 0 176 122" fill="none" aria-hidden="true" focusable="false">
       {direction === 'workstation' ? <>
-        <path d="M17 117h176M31 126h148M50 135h110M24 125l62-32m-41 37 58-35m-33 40 53-38m-29 42 47-40m-23 40 38-39m-14 35 29-31m-6 24 19-24" stroke="currentColor" opacity=".27"/>
-        <g stroke="currentColor" strokeLinejoin="round">
-          <path d="M58 60l43-25 43 25-43 26Z" fill="#123b55" strokeWidth="1.3"/>
-          <path d="M58 60v27l43 26 43-26V60m-43 26v27" fill="#15334a"/>
-          <path className="qw-art-piece" d="M66 34l35-20 35 20-35 21Z M66 34v7l35 21 35-21v-7m-35 21v7" fill="#2d6a87" strokeWidth="1.4"/>
-          <path d="M43 47V35h13m102 49v17h-15M43 87v14h13m102-54V35h-13" opacity=".66"/>
-          <path d="M169 35v64m-5-64h10m-10 64h10m-8-42h7m-7 20h7" opacity=".56"/>
+        <path d="M10 103h147M18 111h133M34 87l81 28M38 75l113 37m-21-32-96 31m68-36-89 28" stroke="#89d1db" opacity=".25"/>
+        <path d="M47 21v-8h13m69 69v10h-11M22 73v7h8m118-53v-8h-11" stroke="#b7e6e3" opacity=".7"/>
+        <g transform="rotate(-24 89 57)" strokeLinejoin="round">
+          <path d="M80 15v94" stroke="#f2aa75" strokeDasharray="3 4"/>
+          <g stroke="#84cbd2" fill="#1a444c">
+            <path d="M48 74c0-6 14-11 32-11s32 5 32 11v11c0 6-14 11-32 11s-32-5-32-11Z"/>
+            <ellipse cx="80" cy="74" rx="32" ry="11" fill="#38707a"/><ellipse cx="80" cy="74" rx="19" ry="5" fill="#132e39"/>
+            <path d="M51 81c5 5 18 8 28 8m7-1 10-1"/>
+          </g>
+          <g className="qw-art-piece" stroke="#9ee1e1" fill="#448a93">
+            <path d="M53 45c0-5 12-9 27-9s27 4 27 9v8c0 5-12 9-27 9s-27-4-27-9Z"/>
+            <ellipse cx="80" cy="45" rx="27" ry="9" fill="#65a7ac"/>
+            <ellipse cx="80" cy="45" rx="17" ry="5" fill="#183f4d"/>
+            <path d="M58 51v5m6-3v6m6-5v6m25-7v5m6-7v5"/>
+          </g>
+          <g className="qw-art-cap" fill="#d9ebe0" stroke="#e1fbf1"><path d="M59 23c0-5 9-10 21-12 12 2 21 7 21 12-2 8-38 8-42 0Z"/><ellipse cx="80" cy="23" rx="21" ry="6" fill="#7caeab"/></g>
         </g>
       </> : <>
-        <path d="M23 119c31 17 127 23 163-6M34 110c27 19 111 22 152 0" stroke="currentColor" opacity=".22"/>
-        <path d="M52 70q27-10 53 9 25-19 53-9v37q-28-4-53 11-27-14-53-11Z" fill="#593c35" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
-        <path d="M105 80v38m-44-36q21-3 36 7m-36 3q21-2 36 6m16-9q14-10 35-7m-35 16q17-8 35-6" stroke="currentColor" opacity=".76" strokeLinecap="round"/>
-        <path className="qw-art-piece" d="m104 19 5 14 14 5-14 5-5 14-5-14-14-5 14-5Z" fill="currentColor"/>
-        <path d="m144 31 3 7 7 3-7 3-3 7-3-7-7-3 7-3Zm-76 4 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="currentColor" opacity=".66"/>
-        <circle cx="167" cy="60" r="2.5" fill="currentColor"/><circle cx="51" cy="56" r="2.5" fill="currentColor" opacity=".73"/>
+        <path d="M10 97q32-14 58 0t47-2 48-5" stroke="#59826f" strokeWidth="2.5" strokeLinecap="round"/>
+        <g stroke="#475f64" strokeWidth="2.1" strokeLinejoin="round">
+          <path d="m28 78 24-10 20 10-23 11Z" fill="#a5dbb9"/><path d="m28 78 21 11v20l-21-11Z" fill="#6db498"/><path d="m49 89 23-11v20l-23 11Z" fill="#abdcc3"/>
+          <path d="m61 65 29-12 24 12-29 12Z" fill="#ffc998"/><path d="m61 65 24 12v27L61 93Z" fill="#edab7a"/><path d="m85 77 29-12v27l-29 12Z" fill="#ffd2ac"/>
+          <g className="qw-art-piece"><path d="m87 25 29 8-13 29-27-9Z" fill="#b6a5d9"/><path d="m87 25 5-5 28 8-4 5Z" fill="#e2d4f2"/><path d="m116 33 4-5-12 28-5 6Z" fill="#997fbc"/></g>
+          <path d="M123 89c0-11 7-18 15-18s14 7 14 18Z" fill="#f3c756"/>
+        </g>
+        <g fill="none" stroke="#517175" strokeWidth="2.3" strokeLinecap="round"><path d="M48 43v10m-5-5h10M132 33v7m-3.5-3.5h7"/><path d="m72 31-4-5m-3 10-5-1"/></g>
+        <g fill="#c97e6c"><circle cx="37" cy="64" r="3"/><circle cx="139" cy="57" r="3"/></g>
       </>}
+    </svg>
+  );
+}
+
+const contour = 'M-49 171C-4 107 119 82 188 28 254-23 327-48 420-15c101 35 66 106 15 159-52 53-126 41-154 119-21 58 50 88 5 142-44 53-160 44-244-8C-37 348-97 244-49 171Z';
+
+function AtlasChart() {
+  return (
+    <svg className="qw-atlas-chart" viewBox="0 0 900 640" fill="none" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <g stroke="currentColor" strokeWidth="1.15" opacity=".53">
+        {[0, 1, 2, 3, 4, 5, 6].map(i => (
+          <path key={i} d={contour} transform={`translate(${140 + i * 21} ${12 + i * 20}) scale(${1.2 - i * .13} ${.96 - i * .105})`}/>
+        ))}
+        {[0, 1, 2, 3, 4, 5, 6].map(i => (
+          <path key={i} d={contour} transform={`translate(${922 - i * 25} ${615 - i * 18}) rotate(173) scale(${1.37 - i * .13} ${1.1 - i * .10})`}/>
+        ))}
+      </g>
+      <path className="qw-atlas-route" d="M440 247C575 274 500 322 426 357s-43 81 32 102" strokeWidth="2"/>
+      <circle className="qw-atlas-point qw-atlas-point-west" cx="440" cy="247" r="8"/>
+      <circle className="qw-atlas-point qw-atlas-point-east" cx="458" cy="459" r="8"/>
     </svg>
   );
 }
@@ -85,47 +122,55 @@ export default function Welcome({ homeHref, workstationHref, juniorHref }: { hom
   const [hovered, setHovered] = useState<Direction | null>(null);
   const [focused, setFocused] = useState<Direction | null>(null);
   const [paused, setPaused] = useState(false);
+  const [entrySettled, setEntrySettled] = useState(false);
+
+  function toggleMotion() {
+    if (!paused) setEntrySettled(true);
+    setPaused(value => !value);
+  }
 
   return (
-    <main className="qw-shell" data-direction={focused ?? hovered ?? undefined} data-paused={paused || undefined}>
+    <main className="qw-shell" data-direction={focused ?? hovered ?? undefined} data-paused={paused || undefined} data-entry-settled={entrySettled || undefined}>
       <div className="qw-frame">
         <header className="qw-mast">
           <Wordmark />
-          <div className="qw-mast-actions">
-            <span className="qw-mast-caption">Explore · Experiment · Learn</span>
-            <a className="qw-home-link" href={homeHref}>Home</a>
-          </div>
+          <span className="qw-mast-caption" aria-hidden="true">Science observatory</span>
         </header>
         <div className="qw-main">
           <section className="qw-greeting" aria-labelledby="qw-title">
-            <p className="qw-kicker">A welcome from Quark</p>
-            <h1 id="qw-title">Welcome to ADVIS.<br/><span>What are we exploring today?</span></h1>
-            <p className="qw-intro">Two worlds. Pick where you’d like to start.</p>
+            <p className="qw-kicker"><span aria-hidden="true"/> A welcome from Quark</p>
+            <h1 id="qw-title"><span className="qw-sr">Welcome to ADVIS. </span><span className="qw-title-line">Where does</span>{' '}<span className="qw-title-line">curiosity</span>{' '}<span className="qw-title-line qw-heading-accent">lead?</span></h1>
+            <p className="qw-intro">Step inside a working model, or play through a story. Pick a door. I’ll meet you there.</p>
           </section>
-          <figure className="qw-character">
-            <Quark />
-            <figcaption><span/> Quark <i/> <span className="qw-role">Your science guide</span></figcaption>
-          </figure>
-          <nav className="qw-paths" aria-label="Choose an ADVIS workspace">
-            {paths.map(({ direction, label, name, description, action }) => (
-              <a key={direction} className={'qw-path qw-' + direction} href={direction === 'junior' ? juniorHref : workstationHref}
-                aria-labelledby={'qw-title-' + direction} aria-describedby={'qw-desc-' + direction}
-                onPointerEnter={event => { if (event.pointerType !== 'touch') setHovered(direction); }}
-                onPointerLeave={() => setHovered(null)} onFocus={() => setFocused(direction)} onBlur={() => setFocused(null)}>
-                <span className="qw-card-label">{label}</span>
-                <span className="qw-card-name" id={'qw-title-' + direction}>{name}</span>
-                <span className="qw-card-description" id={'qw-desc-' + direction}>{description}</span>
-                <span className="qw-action" aria-hidden="true">{action}
-                  <svg className="qw-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
-                </span>
-                <PortalArt direction={direction} />
-              </a>
-            ))}
-          </nav>
+          <div className="qw-atlas">
+            <AtlasChart/>
+            <figure className="qw-character">
+              <div className="qw-orb-window"><Quark/></div>
+              <figcaption><b>Quark</b><span aria-hidden="true"> / </span><span className="qw-role">Your science guide</span></figcaption>
+            </figure>
+            <nav className="qw-paths" aria-label="Choose an ADVIS workspace">
+              {paths.map(({ direction, label, name, description, action }) => (
+                <a key={direction} className={'qw-path qw-' + direction} href={direction === 'junior' ? juniorHref : workstationHref}
+                  aria-labelledby={'qw-title-' + direction} aria-describedby={'qw-desc-' + direction}
+                  onPointerEnter={event => { if (event.pointerType !== 'touch') setHovered(direction); }}
+                  onPointerLeave={() => setHovered(null)} onFocus={() => setFocused(direction)} onBlur={() => setFocused(null)}>
+                  <div className="qw-card-copy">
+                    <span className="qw-card-label">{label}</span>
+                    <span className="qw-card-name" id={'qw-title-' + direction}>{name}</span>
+                    <span className="qw-card-description" id={'qw-desc-' + direction}>{description}</span>
+                    <span className="qw-action" aria-hidden="true">{action} <Arrow size={15}/></span>
+                  </div>
+                  <div className="qw-portal-tile" aria-hidden="true"><PortalArt direction={direction}/></div>
+                </a>
+              ))}
+            </nav>
+          </div>
         </div>
+        <a className="qw-home-link" href={homeHref}>Home <Arrow size={14}/></a>
         <footer className="qw-footer">
-          <button className="qw-pause" type="button" onClick={() => setPaused(value => !value)}>
-            {paused ? 'Resume motion' : 'Pause motion'}
+          <span aria-hidden="true"><i/> ADVIS Observatory</span>
+          <button className="qw-pause" type="button" onClick={toggleMotion}>
+            <svg aria-hidden="true" width="13" height="13" viewBox="0 0 12 12" fill="currentColor">{paused ? <path d="m3 1 7 5-7 5Z"/> : <path d="M2 1h2v10H2zm6 0h2v10H8z"/>}</svg> {paused ? 'Resume motion' : 'Pause motion'}
           </button>
         </footer>
       </div>

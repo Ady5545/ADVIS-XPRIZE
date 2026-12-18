@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import './learn.css';
 import BudgetPractice from './BudgetPractice';
+import Wordmark from '../../brand/Wordmark';
 
 type LearnProps = {
   homeHref: string;
@@ -10,6 +11,14 @@ type LearnProps = {
 
 const lightAngles = [30, 45, 60] as const;
 type LightAngle = (typeof lightAngles)[number];
+
+const referenceAngle = 45;
+function shadowLength(angle: LightAngle) {
+  return 1 / Math.tan(angle * Math.PI / 180);
+}
+
+const referenceLength = shadowLength(referenceAngle);
+const comparisonScale = 2; // Metres, shared by both bars.
 
 const choices = [
   { id: 'lower', label: 'The post under the lower Sun has a longer shadow.', explanation: 'Exactly. A shallower ray reaches the ground farther from the post, so the shadow is longer.' },
@@ -24,7 +33,7 @@ function ShadowDiagram({ angle }: { angle: LightAngle }) {
   const floorY = 180;
   const topY = floorY - scale;
   const slope = Math.tan(angle * Math.PI / 180);
-  const length = 1 / slope;
+  const length = shadowLength(angle);
   const endX = poleX + scale * length;
   const lightX = poleX - 45;
   const lightY = topY - (poleX - lightX) * slope;
@@ -53,7 +62,13 @@ function ShadowDiagram({ angle }: { angle: LightAngle }) {
 }
 
 export default function Learn({ homeHref, workstationHref, juniorHref }: LearnProps) {
-  const [angle, setAngle] = useState<LightAngle>(45);
+  const [angle, setAngle] = useState<LightAngle>(referenceAngle);
+  const [comparing, setComparing] = useState(false);
+  const length = shadowLength(angle);
+  const difference = length - referenceLength;
+  const comparison = angle === referenceAngle
+    ? 'The shadows are the same length.'
+    : `The ${angle}° shadow is ${Math.abs(difference).toFixed(2)} m ${difference > 0 ? 'longer' : 'shorter'} than at 45°.`;
   const [choice, setChoice] = useState<ChoiceId | null>(null);
   const [checked, setChecked] = useState<ChoiceId | null>(null);
   const result = choices.find(item => item.id === checked);
@@ -61,7 +76,10 @@ export default function Learn({ homeHref, workstationHref, juniorHref }: LearnPr
     <div className="advis-learn">
       <a className="advis-learn__skip" href="#advis-learn-main">Skip to lesson</a>
       <header className="advis-learn__header advis-learn__wrap">
-        <a className="advis-learn__brand" href={homeHref}><span aria-hidden="true">A</span> ADVIS <small>LEARN</small></a>
+        <a className="advis-learn__brand" href={homeHref} aria-label="ADVIS Home">
+          <Wordmark className="advis-learn__wordmark" />
+          <small aria-hidden="true">LEARN</small>
+        </a>
         <nav aria-label="ADVIS destinations">
           <a href={homeHref}>Home</a>
           <a href={workstationHref}>Spatial Workstation</a>
@@ -73,19 +91,23 @@ export default function Learn({ homeHref, workstationHref, juniorHref }: LearnPr
           <div className="advis-learn__intro">
             <p className="advis-learn__label">GUIDED LESSON / PHYSICS</p>
             <h1>Why do shadows change?</h1>
-            <p>A low sun makes a long shadow. Use a simple model to see why.<br /><a href="#advis-learn-budget">Jump to budgeting practice</a></p>
+            <p>A low sun makes a long shadow. Use a simple model to see why.</p>
+            <nav className="advis-learn__shortcuts" aria-label="Lesson activities">
+              <a href="#advis-learn-observe"><span aria-hidden="true">01</span> Explore shadows</a>
+              <a href="#advis-learn-budget"><span aria-hidden="true">02</span> Jump to budgeting practice</a>
+            </nav>
           </div>
           <section className="advis-learn__card" aria-labelledby="advis-learn-observe">
             <div className="advis-learn__card-heading">
               <p className="advis-learn__label">01 / EXPLORE</p>
-              <h2 id="advis-learn-observe">Move the light</h2>
+              <h2 id="advis-learn-observe" tabIndex={-1}>Move the light</h2>
               <p>Keep the pole still and change the height of the light in the sky. Notice where the dashed ray meets the ground.</p>
             </div>
             <figure className="advis-learn__model">
               <ShadowDiagram angle={angle} />
               <figcaption aria-live="polite" aria-atomic="true">
                 <span>Light angle <strong>{angle}°</strong></span>
-                <span>Shadow length <strong>{(1 / Math.tan(angle * Math.PI / 180)).toFixed(2)} m</strong></span>
+                <span>Shadow length <strong>{length.toFixed(2)} m</strong></span>
               </figcaption>
             </figure>
             <fieldset className="advis-learn__angles">
@@ -99,6 +121,24 @@ export default function Learn({ homeHref, workstationHref, juniorHref }: LearnPr
                 ))}
               </div>
             </fieldset>
+            <button type="button" className="advis-learn__compare-toggle"
+              aria-expanded={comparing} aria-controls="advis-shadow-comparison" onClick={() => setComparing(value => !value)}>
+              Compare with 45° <span aria-hidden="true">{comparing ? '−' : '+'}</span>
+            </button>
+            <div id="advis-shadow-comparison" className="advis-learn__comparison" hidden={!comparing}>
+              <div className="advis-learn__comparison-bars">
+                {[{ label: `Your setting · ${angle}°`, metres: length, kind: 'current' },
+                  { label: 'Reference · 45°', metres: referenceLength, kind: 'reference' }].map(row => (
+                  <div className="advis-learn__comparison-row" key={row.kind}>
+                    <span>{row.label}</span><strong>{row.metres.toFixed(2)} m</strong>
+                    <div className="advis-learn__comparison-track" aria-hidden="true">
+                      <span data-shadow-bar={row.kind} style={{ width: `${row.metres / comparisonScale * 100}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p>{comparison}</p>
+            </div>
           </section>
           <section className="advis-learn__card" aria-labelledby="advis-learn-check">
             <div className="advis-learn__card-heading">

@@ -34,6 +34,7 @@ export function MolecularBuilderHUD({ measurementMode, onToggleMeasurement, visi
     isSessionActive,
     moleculeLoadStatus,
     moleculeLoadError,
+    editError,
     addAtom,
     removeAtom,
     changeBondOrder,
@@ -104,7 +105,9 @@ export function MolecularBuilderHUD({ measurementMode, onToggleMeasurement, visi
   const currentAtomId = selectedAtomId || lastAddedAtomId;
   const structureResult = molecule.metadata?.structureResult;
   const coordinateKind = structureResult?.coordinates?.kind;
-  const coordinateLabel = coordinateKind === 'source_3d'
+  const coordinateLabel = molecule.metadata?.coordinateType === 'edited_3d'
+    ? 'EDITED GRAPH · ILLUSTRATIVE COORDINATES'
+    : coordinateKind === 'source_3d'
     ? 'SOURCE-SUPPLIED 3D CONFORMER'
     : coordinateKind === 'generated_3d'
       ? 'GENERATED 3D CONFORMER'
@@ -274,13 +277,14 @@ export function MolecularBuilderHUD({ measurementMode, onToggleMeasurement, visi
         </section>
       )}
 
-      {analysis && analysis.warnings.length === 0 && (
+      {!editError && analysis && analysis.warnings.length === 0 && (
         <div className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 p-2 font-mono text-[10px] text-blue-800">
           <Info className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" />
           <span>No warnings from the educational valence analyzer.</span>
         </div>
       )}
 
+      {editError && <p role="alert" className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-950">{editError}</p>}
       {/* Quick Interactive Construction Actions */}
       <footer className={`mt-3 border-t pt-2 ${CHEMISTRY_UI.divider}`}>
         <span className={`mb-1.5 block ${CHEMISTRY_UI.label}`}>

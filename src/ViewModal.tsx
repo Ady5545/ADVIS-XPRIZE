@@ -833,9 +833,11 @@ export function ViewModal({
     switch (currentView) {
       case 'molecules': return 'MOLECULAR LIBRARY';
       case 'engineering': return 'ENGINEERING CATALOG';
+      case 'cad-lab': return 'CAD REFERENCE LAB';
       case 'compare': return 'SCIENTIFIC COMPARATOR';
       case 'demonstration': return 'SCIENTIFIC DEMONSTRATIONS';
       case 'lessons': return 'INTERACTIVE LESSONS';
+      case 'cad-lab': return 'CAD REFERENCE LAB';
       case 'innovation-lab': return 'INNOVATION LAB';
       case 'gestures': return 'GESTURE CONTROL';
       case 'telemetry': return 'SCIENTIFIC TELEMETRY';
@@ -894,7 +896,7 @@ export function ViewModal({
                   exit={{ opacity: 0, y: -5 }}
                   transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                 >
-                  <React.Suspense fallback={<div className="py-12 text-center text-xs font-mono text-slate-400">Loading module…</div>}>
+                  <React.Suspense fallback={<div data-quark-loading="true" className="py-12 text-center text-xs font-mono text-slate-400">Loading module…</div>}>
                     {renderContent()}
                   </React.Suspense>
                 </motion.div>

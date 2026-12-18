@@ -1,0 +1,185 @@
+.jr-blocks {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  color: #1e3a5f;
+  font-weight: 750;
+  text-align: center;
+}
+
+.jr-blocks > svg {
+  display: block;
+  width: min(100%, 340px);
+  height: auto;
+  border-radius: 18px;
+  border: 2px solid #c9dff0;
+  background: #eff8ff;
+  touch-action: manipulation;
+}
+
+.jr-blocks > svg.jr-blocks-wide {
+  width: min(100%, 460px);
+}
+
+.jr-blocks-cell {
+  cursor: pointer;
+}
+
+.jr-blocks-status {
+  display: block;
+  max-width: 42ch;
+  min-height: 1.35em;
+  font-size: 0.94rem;
+  line-height: 1.35;
+  color: #1c3d5a;
+}
+
+.jr-blocks-controls {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.jr-blocks-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--jr-cols, 2), minmax(48px, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.jr-blocks-actions {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+}
+
+.junior-root .jr-blocks-col,
+.junior-root .jr-blocks-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 2px solid #2b548f;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #1b3d70;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 780;
+  line-height: 1.15;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+.junior-root .jr-blocks-col b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e6f0fa;
+  color: #1d3557;
+  font-size: 0.85rem;
+}
+
+.junior-root .jr-blocks-col[aria-pressed='true'] {
+  background: #1d4e89;
+  border-color: #12335c;
+  color: #ffffff;
+}
+
+.junior-root .jr-blocks-col[aria-pressed='true'] b {
+  background: #ffffff;
+  color: #12335c;
+}
+
+.junior-root .jr-blocks-actions button.jr-blocks-add {
+  background: #175c47;
+  border-color: #0e3d2f;
+  color: #ffffff;
+}
+
+.junior-root .jr-blocks-col:disabled,
+.junior-root .jr-blocks-actions button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+
+.jr-projection .jr-blocks {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.jr-projection .jr-blocks > svg {
+  width: min(100%, 42vh);
+  max-height: 225px;
+}
+
+.jr-projection .jr-blocks > svg.jr-blocks-wide {
+  width: min(100%, 66vh);
+  max-height: 215px;
+}
+
+@media (hover: hover) {
+  .junior-root .jr-blocks-col:not(:disabled):not([aria-pressed='true']):hover,
+  .junior-root .jr-blocks-actions button:not(:disabled):not(.jr-blocks-add):hover {
+    background: #eef5ff;
+    border-color: #1d4e89;
+  }
+
+  .junior-root .jr-blocks-actions button.jr-blocks-add:not(:disabled):hover {
+    background: #124a39;
+  }
+
+  .jr-blocks-cell:hover {
+    filter: brightness(1.04);
+  }
+}
+
+@media (max-width: 380px) {
+  .jr-blocks-controls,
+  .jr-blocks-cols,
+  .jr-blocks-actions {
+    gap: 5px;
+  }
+
+  .junior-root .jr-blocks-col,
+  .junior-root .jr-blocks-actions button {
+    gap: 4px;
+    padding: 5px 6px;
+    font-size: 0.82rem;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 820px) {
+  .jr-projection .jr-blocks > svg {
+    width: min(100%, 36vh);
+    max-height: 190px;
+  }
+
+  .jr-projection .jr-blocks > svg.jr-blocks-wide {
+    width: min(100%, 56vh);
+    max-height: 180px;
+  }
+
+  .jr-classroom-lesson .jr-activity .jr-projection:has(.jr-blocks) h1 {
+    font-size: clamp(1.7rem, 2.8vw, 2rem);
+    margin-bottom: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-blocks * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

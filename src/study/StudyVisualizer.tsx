@@ -7,6 +7,7 @@ import { findNoteSequences, type NoteSequence } from './sequences';
 import { StudySequence } from './StudySequence';
 
 interface Props {
+  initialFile?: File | null;
   onClose: () => void;
   onOpenPhysics: (initial: { modelId: string; parameters: Record<string, number> }) => void;
   onOpenFlow: (scenarioId: string) => void;
@@ -69,7 +70,7 @@ function Match({ match, onOpen }: { match: StudyMatch; onOpen: (parameters: Reco
   );
 }
 
-export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
+export function StudyVisualizer({ initialFile, onClose, onOpenPhysics, onOpenFlow }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState('');
   const [matches, setMatches] = useState<StudyMatch[] | null>(null);
@@ -205,6 +206,14 @@ export function StudyVisualizer({ onClose, onOpenPhysics, onOpenFlow }: Props) {
       if (isCurrent()) setReadingFile(false);
     }
   };
+
+  useEffect(() => {
+    if (!initialFile) return;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setRecognising(false);
+    void loadFile(initialFile);
+  }, [initialFile]);
 
   return (
     <dialog
