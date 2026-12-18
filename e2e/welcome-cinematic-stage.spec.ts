@@ -46,11 +46,14 @@ test('desktop: a left-aligned heading opens a staggered atlas with opposing 37°
     return {
       count: rects.length, left: Math.min(...rects.map(r => r.left)), right: Math.max(...rects.map(r => r.right)),
       bottom: Math.max(...rects.map(r => r.bottom)),
-      allAdvisMedium: styles.every(s => s.fontStyle === 'normal' && s.fontWeight === '500' && s.fontFamily.startsWith('Inter,')),
+      allAtlasDisplay: styles.every(s => s.fontStyle === 'normal' && s.fontWeight === '700' && s.fontFamily.startsWith('"Chakra Petch",')),
     };
   });
   expect(text.count).toBeGreaterThan(0);
-  expect(text.allAdvisMedium).toBe(true);
+  expect(text.allAtlasDisplay).toBe(true);
+  expect(await title.evaluate(() => Array.from(document.fonts).some(face =>
+    face.family.replace(/"/g, '') === 'Chakra Petch' && face.status === 'loaded'
+  ))).toBe(true);
   expect(text.right).toBeLessThan(atlas.x);
   expect(cx(west)).toBeLessThan(cx(east));
   expect(cy(west)).toBeLessThan(cy(east) - 60);

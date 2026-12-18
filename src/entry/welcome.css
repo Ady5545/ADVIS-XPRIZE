@@ -1,3 +1,11 @@
+/* Chakra Petch, SIL OFL 1.1, Fontsource 5.3.1. Display-only; no external request. */
+@font-face {
+  font-family:"Chakra Petch";
+  src:url("./fonts/chakra-petch-latin-700-normal.woff2") format("woff2");
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+}
 html[data-advis-entry='welcome'],
 html[data-advis-entry='welcome'] > body,
 html[data-advis-entry='welcome'] #root { overflow: hidden; overscroll-behavior: none; }
@@ -29,9 +37,9 @@ html[data-advis-entry='welcome'] #root { overflow: hidden; overscroll-behavior: 
 .qw-kicker { display:flex; justify-content:center; gap:10px; align-items:center; margin:0 0 clamp(8px,1.7dvh,18px); color:var(--qw-small-accent); }
 .qw-kicker > span { height:1px; width:28px; background:var(--ice); }
 .qw-greeting h1 {
-  margin:0; font-family:var(--advis-font-sans); font-style:normal; font-weight:500;
-  line-height:1.02; letter-spacing:-.049em; font-size:clamp(2.4rem,6.1vw,6.35rem); text-wrap:balance;
-  text-shadow:0 1px 0 #f5fdff, 0 .035em .075em #183b6230;
+  margin:0; font-family:"Chakra Petch", var(--advis-font-sans); font-style:normal; font-weight:700;
+  line-height:1.02; letter-spacing:-.027em; font-size:clamp(2.4rem,6.1vw,6.35rem); text-wrap:balance;
+  text-shadow:0 1px 0 #f5fdff, 0 .04em .09em #183b6233;
 }
 .qw-heading-accent { color:var(--qw-small-accent); }
 .qw-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -146,7 +154,7 @@ html:has(#advis-intro:not([hidden])) .qw-shell .qw-character::after,
   .qw-greeting { text-align:left; padding-block:1.2rem; }
   .qw-greeting::before { inset:-15% -12%; background:radial-gradient(ellipse at 30% 42%,#f1faffc9,transparent 71%); }
   .qw-kicker { justify-content:flex-start; margin-bottom:clamp(17px,4dvh,42px); }
-  .qw-greeting h1 { font-size:clamp(2.75rem,5.1vw,6.15rem); line-height:1.005; text-wrap:initial; }
+  .qw-greeting h1 { font-size:clamp(2.75rem,4.94vw,6.15rem); line-height:1.005; text-wrap:initial; }
   .qw-title-line { display:block; }
   .qw-intro { margin:clamp(18px,4dvh,40px) 0 0; max-width:34ch; text-wrap:pretty; }
   .qw-greeting::after { content:""; display:block; width:44px; height:1px; margin-top:clamp(18px,4dvh,41px); background:var(--ice); }
