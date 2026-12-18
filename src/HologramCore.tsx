@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { planetFragment, planetVertex } from './orbit/corePlanet';
 import * as THREE from 'three';
 import type { SystemState } from './App';
@@ -37,6 +37,10 @@ export function HologramCore({
   isHome = false
 }: HologramProps) {
   const gestureState = useGestureEngine();
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => {
+    if (still) invalidate();
+  }, [still, systemState, invalidate]);
   const theatrePresentationRef = useTheatreOrbPresentation(!isSpatial);
 
   const groupRef = useRef<THREE.Group>(null);
@@ -114,7 +118,7 @@ export function HologramCore({
     const curBass = Math.max(idleBass, smoothedBassRef.current + momentum * 0.55);
     const curTreble = Math.max(idleTreble, smoothedTrebleRef.current + momentum * 0.35);
 
-    const micVoice = THREE.MathUtils.smoothstep(audioLevel, 0.02, 0.35);
+    const micVoice = still ? 0 : THREE.MathUtils.smoothstep(audioLevel, 0.02, 0.35);
     const voice = THREE.MathUtils.clamp(
       Math.max(micVoice, systemState === 'SPEAKING' ? 0.55 : systemState === 'LISTENING' ? 0.18 : 0),
       0,
@@ -135,16 +139,16 @@ export function HologramCore({
     uniforms.cycle.value = still ? 0 : rhythm.cycle;
     const amplitude = planet ? .008 : state.size.width < 720 ? .085 : .125;
     const expansion = 1 + breath*amplitude*(.88 + .2*theatre.breathing);
-    const authoredCore = (still ? 1 : THREE.MathUtils.lerp(1, theatre.coreScale, .25))
+    const authoredCore = still ? 1 : THREE.MathUtils.lerp(1, theatre.coreScale, .25)
       * (1 + curBass*.16 + voice*.055);
     bootProgressRef.current = THREE.MathUtils.damp(bootProgressRef.current, systemState === 'BOOTING' ? 0 : 1, 4.5, delta);
-    const boot = bootProgressRef.current;
+    const boot = still ? 1 : bootProgressRef.current;
 
     if (groupRef.current) {
       groupRef.current.position.set(isHome ? 0 : gestureState.pos.x, isHome ? 0 : gestureState.pos.y, 0);
       groupRef.current.rotation.set(gestureState.rot.x, gestureState.rot.y, gestureState.rot.z);
       groupRef.current.scale.setScalar(
-        Math.max(0.001, 1.4 * boot * hologramIntensity * gestureState.scale.current * expansion * (1 + curBass * 0.08))
+        Math.max(0.001, 1.4 * boot * hologramIntensity * gestureState.scale.current * expansion * (still ? 1 : 1 + curBass * 0.08))
       );
     }
 
@@ -155,7 +159,9 @@ export function HologramCore({
     const speed = rhythm.speed * theatre.ringSpeed;
     uniforms.globe.value = planet ? 1 : 0;
     const processing = systemState === 'THINKING' || systemState === 'SEARCHING' || systemState === 'ANALYZING';
-    const aperture = systemState === 'LISTENING' ? .092 : processing ? -.095 : 0;
+    // The opening and inclination distinguish states even in a frozen frame.
+    const aperture = systemState === 'LISTENING' ? .145 : processing ? -.135
+      : systemState === 'SPEAKING' ? .045 : systemState === 'ERROR' ? -.17 : 0;
     uniforms.aperture.value = still ? aperture : THREE.MathUtils.damp(uniforms.aperture.value, aperture, 5, dt);
     if (lattice.current) {
       if (planet) {
@@ -168,7 +174,11 @@ export function HologramCore({
       }
     }
     body.rotation.y += dt * (planet ? .034 : .14 + speed*.24);
-    if (planet) body.rotation.set(.015, body.rotation.y, .38, 'ZXY');
+    if (planet) {
+      const tilt = systemState === 'LISTENING' ? .12 : systemState === 'SPEAKING' ? -.29
+        : systemState === 'ERROR' ? 0 : processing ? .60 : .38;
+      body.rotation.set(.015, body.rotation.y, still ? tilt : THREE.MathUtils.damp(body.rotation.z, tilt, 7, dt), 'ZXY');
+    }
     else {
       if (body.rotation.order !== 'XYZ') body.rotation.set(0, body.rotation.y, 0, 'XYZ');
       body.rotation.x += dt * (.074 + curTreble*.17);
@@ -177,9 +187,10 @@ export function HologramCore({
     uniforms.phase.value += dt * (.9 + speed*1.18);
     uniforms.voice.value = still ? 0 : THREE.MathUtils.damp(uniforms.voice.value, voice, 9, delta);
     const flash = transfer ? Math.sin(Math.PI * Math.min(1, transfer.zoom / .36)) : 0;
-    uniforms.energy.value = activity + .92*flash + eventPulseRef.current*.4 + theatre.particleEnergy*.15;
+    uniforms.energy.value = still ? .25 + stateActivity*.5 : activity + .92*flash + eventPulseRef.current*.4 + theatre.particleEnergy*.15;
     uniforms.opacity.value = Math.min(1, hologramIntensity) * opacityFactor;
-    uniforms.errorMix.value = THREE.MathUtils.damp(uniforms.errorMix.value, systemState === 'ERROR' ? 1 : 0, 4, delta);
+    const error = systemState === 'ERROR' ? 1 : 0;
+    uniforms.errorMix.value = still ? error : THREE.MathUtils.damp(uniforms.errorMix.value, error, 5, delta);
     uniforms.pointScale.value = Math.min(1.4, state.size.height/780, state.size.width/750);
   });
 

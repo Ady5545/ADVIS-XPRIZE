@@ -4,6 +4,82 @@ import { homeWorkspace } from './navigation';
 import { drawsAcrossFrames, trackCanvasDraws } from './rendering';
 
 const VIEWPORT = { width: 1440, height: 900 };
+
+test('compact dashboard reports mic denial and keeps recovery instructions after returning to idle', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    class DeniedRecognition {
+      onerror?: (event: { error: string }) => void;
+      start() { this.onerror?.({ error: 'not-allowed' }); }
+      stop() {}
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { value: DeniedRecognition });
+  });
+  await page.goto('/?mode=workstation');
+  const status = page.locator('.core-feedback[role="status"]');
+  await expect(status).toHaveText('Mic off');
+  await page.getByRole('button', { name: 'Turn on ADVIS wake word' }).click();
+  await expect(status).toHaveText('Mic unavailable');
+  await expect(status).toBeInViewport();
+  await expect(status).toHaveAttribute('data-state', 'ERROR');
+  await expect(status).toHaveText('Mic off');
+  await expect(page.getByText(/Microphone permission was denied/)).toBeVisible();
+  await expect(page.getByLabel('Ask ADVIS', { exact: true })).toBeEnabled();
+});
+
+test('the dashboard shows distinct static listening, thinking and speaking states and recovers from a failed command', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    window.speechSynthesis.speak = utterance => {
+      window.setTimeout(() => utterance.dispatchEvent(new Event('end')), 1800);
+    };
+    class Recognition {
+      onstart?: () => void;
+      onresult?: (event: unknown) => void;
+      start() {
+        this.onstart?.();
+        window.addEventListener('test-wake', () => this.onresult?.({
+          resultIndex: 0, results: [{ 0: { transcript: 'Hey ADVIS' }, isFinal: true }],
+        }), { once: true });
+      }
+      stop() {}
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { value: Recognition });
+  });
+  await page.route('**/api/advis', route => route.fulfill({ json: { reply: 'Here is a short test response.' } }));
+  await openWorkstationCore(page);
+  const status = page.locator('.core-feedback[role="status"]');
+  const capture = async (label: string) => {
+    await expect(status).toHaveText(label);
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    return page.screenshot({ clip: coreCropBox() });
+  };
+  const idle = await capture('Mic off');
+  await page.getByRole('button', { name: 'Turn on ADVIS wake word' }).click();
+  await expect(status).toHaveText('Wake word armed');
+  await page.evaluate(() => window.dispatchEvent(new Event('test-wake')));
+  const listening = await capture('Listening');
+  await page.getByRole('button', { name: 'Turn off ADVIS wake word' }).click();
+  await expect(status).toHaveText('Mic off');
+  const input = page.getByLabel('Ask ADVIS', { exact: true });
+  await input.fill('Why is the sky blue?');
+  await input.press('Enter');
+  const thinking = await capture('Thinking');
+  const speaking = await capture('Speaking');
+  await expect(status).toHaveText('Mic off');
+  await page.route('**/api/advis', route => route.abort());
+  await input.fill('Why do stars shine?');
+  await input.press('Enter');
+  const failed = await capture('Request failed');
+  await expect(status).toHaveText('Mic off');
+  const states = [idle, listening, thinking, speaking, failed];
+  for (const [i, frame] of states.entries()) {
+    for (const earlier of states.slice(0, i)) {
+      expect((await measureCoreCropDiff(page, earlier, frame)).changedRatio).toBeGreaterThan(.05);
+    }
+  }
+});
 const SHADER_ERROR_RE = /THREE\.WebGLProgram|Shader Error|GLSL|INVALID_OPERATION|compileShader|linkProgram|Program Info Log/i;
 
 // Frame strictly inside the Core silhouette so orbiting planets stay outside the crop.

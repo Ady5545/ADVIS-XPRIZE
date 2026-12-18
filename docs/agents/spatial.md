@@ -12,6 +12,8 @@ Follow the live input path in `src/` in this order.
 
 ### Dashboard rendering
 
+`src/orbit/CoreFeedback.tsx` presents the dashboard's assistant state through the existing dock chip and the Core's cutaway. Microphone failures and commands without a usable offline fallback show an error for four seconds. New activity clears this display without touching recognition or the underlying assistant state. The dock retains detailed microphone guidance. Reduced motion uses fixed inclinations and openings, with on-demand updates for state changes. Run `npx playwright test e2e/core-behavior.spec.ts` for simulated voice, command failures and rendered state comparisons.
+
 Adaptive layout in `src/orbit/layout.ts` reserves each moon track's projected extent for planet captions. Narrow, short, touch and constrained near-square windows use stationary families. Their displayed angle is zero while the animation clock retains the desktop angle. Keep button, WebGL and Core transfer projections aligned. Run `npx playwright test e2e/home-moons.spec.ts e2e/moon-previews.spec.ts --workers=1` for orbital clearance, resize, preview placement and pause checks.
 
 Each moon's `description` in `src/navigation.ts` supplies its accessible description, dashboard preview and touch directory copy. `src/orbit/MoonPreview.tsx` chooses a side on display and resize, then follows the existing native button transform. Hover waits 260 ms and keyboard focus is immediate. Escape dismisses the preview before backing out of a planet. On touch, use All tools for descriptions, with the focused family first. Tapping a moon still opens it directly. Check `e2e/moon-previews.spec.ts`.
