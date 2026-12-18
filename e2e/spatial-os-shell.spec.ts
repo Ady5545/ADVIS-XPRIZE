@@ -159,14 +159,19 @@ test('Molecular Library includes methane and routes its 3D action through the sh
 
   const dialog = page.getByRole('dialog', { name: /molecular library/i });
   await expect(dialog.getByRole('button', { name: /Inspect .* 3D model/ })).toHaveCount(18);
-  await expect(dialog.getByText('Methane', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Preview Methane', exact: true })).toBeVisible();
   await expect(dialog.getByRole('article', { name: 'Water' }).getByText('104.5°', { exact: true })).toBeVisible();
-  await expect(dialog.getByRole('article', { name: 'Methane' }).getByText('109.5°', { exact: true })).toBeVisible();
-  await expect(dialog.getByRole('article', { name: 'Sulfur Hexafluoride' }).getByText('90.0°, 180.0°', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('article', { name: 'Water' }).getByText('Polar (1.85 D)', { exact: true })).toBeVisible();
+  const space = dialog.getByRole('button', { name: 'Space-Fill' });
+  await space.click();
+  await expect(space).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('button', { name: 'Preview Methane', exact: true }).click();
+  await expect(dialog.getByRole('article', { name: 'Methane' }).getByText('109.5°', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Preview Sulfur Hexafluoride' }).click();
+  await expect(dialog.getByRole('article', { name: 'Sulfur Hexafluoride' }).getByText('90.0°, 180.0°', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Common compounds', exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Common compounds', exact: true }).click();
-  await expect(dialog.getByText('NaCl', { exact: true })).toBeVisible();
+  await expect(dialog.locator('.ac-index').getByText('NaCl', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'ALL', exact: true }).click();
 
   await dialog.getByRole('button', { name: 'Inspect Methane 3D model' }).click();
@@ -252,6 +257,19 @@ test('Engineering catalog displays every spatial model and its derived disciplin
   await expect(dialog.getByRole('heading', { name: 'ENGINEERING CATALOG', exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: /Inspect .* 3D model/ })).toHaveCount(53);
   await expect(dialog.getByRole('button', { name: 'Astronomy', exact: true })).toBeVisible();
+  await expect(dialog.locator('canvas')).toBeVisible();
+  const blueprint = dialog.getByRole('button', { name: 'Toggle blueprint wireframe' });
+  await blueprint.click();
+  await expect(blueprint).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const search = dialog.getByRole('searchbox');
+  await search.fill('Arduino UNO');
+  await expect(dialog.locator('figcaption')).toContainText('Arduino UNO');
+  await expect(dialog.locator('canvas')).toBeVisible();
+  expect(await dialog.locator('.academic').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await search.fill('absent-model-xyz');
+  await dialog.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(dialog.getByRole('button', { name: /Inspect .* 3D model/ })).toHaveCount(53);
 });
 
 test('headphone model requests construct a local assembly without hosted reasoning', async ({ page }) => {
