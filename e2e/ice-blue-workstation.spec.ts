@@ -16,6 +16,38 @@ test('ice-blue adult workstation retains workspace navigation and readable palet
 });
 
 
+test('dashboard environment follows planets through focus without intercepting input', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?mode=workstation');
+  await expect(page.locator('#advis-intro')).toBeHidden();
+  const environment = page.locator('.orb-environment[aria-hidden="true"]');
+  await expect(environment).toHaveCSS('pointer-events', 'none');
+  await expect(environment.locator('.orb-shadow')).toHaveCount(18);
+  await expect(page.locator('.orb-path')).not.toHaveCSS('mask-image', 'none');
+  const light = environment.locator('.orb-core-light');
+  const learn = page.locator('[data-target="learn"][data-loaded]');
+  const shadow = environment.locator('[data-shadow="learn"]');
+  async function checkProjection() {
+    const body = (await learn.boundingBox())!;
+    const footprint = (await shadow.boundingBox())!;
+    const dx = footprint.x + footprint.width / 2 - body.x - body.width / 2;
+    const dy = footprint.y + footprint.height / 2 - body.y - body.height / 2;
+    expect(dx).toBeGreaterThan(0);
+    expect(dx).toBeLessThan(body.width * .25);
+    expect(dy).toBeGreaterThan(body.height * .3);
+    expect(dy).toBeLessThan(body.height * .55);
+  }
+  await expect(light).toHaveCSS('opacity', '1');
+  await checkProjection();
+  await learn.click();
+  await expect(light).toHaveCSS('opacity', '0');
+  await checkProjection();
+  await page.keyboard.press('Escape');
+  await expect(light).toHaveCSS('opacity', '1');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(environment).toBeHidden();
+});
+
 test('planet terrain retains distinct family colors in the rendered dashboard', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });

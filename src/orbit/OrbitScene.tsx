@@ -146,6 +146,10 @@ function Bodies({ dashboard }: { dashboard: Dashboard }) {
       if (button && model && !button.hasAttribute('data-loaded')) button.setAttribute('data-loaded','')
       if (!model) continue
       model.visible = point.size > 1
+      // View-space direction to the Core and signed depth, shared by both LODs.
+      const dy = point.y + layout.height/2 - layout.centerY
+      const falloff = (1 - zoom) / Math.max(layout.coreRadius, Math.hypot(point.x, dy))
+      model.userData.coreLight.set(-point.x*falloff, dy*falloff, point.z/(layout.distance*.29))
       // Undo the shared projection for WebGL. The native buttons use the
       // screen coordinates directly, including during a zoom or resize.
       model.position.set(point.x/point.scale, -point.y/point.scale, point.z)
@@ -163,9 +167,9 @@ export function OrbitScene({ dashboard }: { dashboard: Dashboard }) {
   const fov = THREE.MathUtils.radToDeg(2*Math.atan(height/(2*distance)))
   return <Hud>
     <PerspectiveCamera makeDefault position={[0,0,distance]} fov={fov} near={1} far={distance*2}/>
-    <hemisphereLight args={['#eaf5ff', '#7894c2', 1.3]} />
-    <directionalLight position={[-4, 7, 5]} color="#fff0d9" intensity={3.15} />
-    <directionalLight position={[3, 2, -4]} color="#88dfff" intensity={2.2} />
+    <hemisphereLight args={['#eaf5ff', '#829ac3', 1.22]} />
+    <directionalLight position={[-5, 7, 4]} color="#fff2de" intensity={3.35} />
+    <directionalLight position={[3, 2, -4]} color="#a4deff" intensity={1.85} />
     <Bodies dashboard={dashboard}/>
     <CoreTransfer dashboard={dashboard}/>
   </Hud>

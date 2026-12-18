@@ -64,13 +64,35 @@
   box-shadow: inset 0 0 18px #ecfbff, 0 0 0 12px #ffffff22, 0 0 35px #b4faff;
 }
 
+.orb-environment { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.orb-shadow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -24px 0 0 -64px;
+  width: 128px;
+  height: 48px;
+  transform: scale(0);
+  background: radial-gradient(ellipse closest-side, #123e5c55, #245a7f26 48%, #245a7f00);
+}
+.orb-core-light {
+  position: absolute;
+  left: 50%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(ellipse 31% 8% at 54% 71%, #1b517344, #408eb51a 54%, transparent),
+    radial-gradient(closest-side, #a6e1ffcc 28%, #b4e6ff99 44%, #eafaff40 72%, transparent);
+}
 .orb-path {
   position: absolute;
   left: 50%;
   overflow: visible;
-  color: #23557735;
+  color: #23557752;
+  mask-image: linear-gradient(to bottom, #0006, #000a 50%, #000);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .orb-core-light { transition: opacity .38s ease; }
   .orb-path { transition: transform .6s cubic-bezier(.4,0,.2,1); }
   .orb-path ellipse { transition: ry .6s cubic-bezier(.4,0,.2,1); }
 }
@@ -91,6 +113,7 @@
 .orb-track path { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
 /* The far half disappears behind its planet. */
 .orb-track-far {
+  opacity: .55;
   --cut: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 1px));
   -webkit-mask-image: var(--cut);
   mask-image: var(--cut);
@@ -250,6 +273,8 @@
   .moon-preview strong { margin-right: .5em; }
 }
 @media (forced-colors: active) {
+  .orb-environment { display: none; }
+  .orb-path { mask-image: none; }
   .moon-preview { border: 1px solid CanvasText; }
 }
 @media (prefers-reduced-motion: no-preference) {
