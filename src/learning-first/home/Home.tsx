@@ -87,7 +87,7 @@ export default function Home({ learnHref, workstationHref, juniorHref }: HomePro
         </section>
         <section className="advis-home__more advis-home__wrap" aria-label="Other ways to use ADVIS">
           <div><strong>Spatial Workstation</strong><p>Open the existing modelling, simulation and scientific tools.</p><a href={workstationHref}>Open Spatial Workstation <ForwardArrow /></a></div>
-          {juniorHref && <div><strong>ADVIS Junior</strong><p>Find the separate Grade 1 learning space and teacher tools.</p><a href={juniorHref}>Open ADVIS Junior <ForwardArrow /></a></div>}
+          {juniorHref && <div><strong>ADVIS Junior</strong><p>Explore five learning worlds for Classes 1–5, with teacher tools.</p><a href={juniorHref}>Open ADVIS Junior <ForwardArrow /></a></div>}
         </section>
       </main>
       <footer className="advis-home__footer advis-home__wrap"><span>ADVIS · Created by Aadyant Bansal</span><span>Guided lessons do not send a prompt to an AI service.</span></footer>

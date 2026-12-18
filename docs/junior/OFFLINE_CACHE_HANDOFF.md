@@ -1,5 +1,29 @@
 # Junior offline cache: measured cost and acceptance gates
 
+## Current implementation
+
+Vite locates the Junior root by finding the chunk that contains `src/junior/JuniorApp.tsx`. Lazy boards share helpers with the app, so the chunk can lack a facade module ID. The map, pipe, scene, magnet, comic, balance, weaving, light, railway, pixel, calendar, float, woodland story, melody, plot, picnic, track, ramp, mosaic, juice, poem, water state, lift, puppet, token bag, post office, wind, sorting, pottery, fairground, poster, sound, canal lock, printmaking, marble machine, acting, material, belt drive, paper folding, pegboard, dictionary, animal cycle, lighthouse, camera, bus, editing, river, crane, dance, biscuit, kitten, Moon, maze, bouquet, digit lock, spelling, seed travel, drawbridge, kite, pyramid, vocabulary, pond, waterwheel and glass boards load on demand and must remain available after a warm offline reload. The offline check also opens the next Maths activity from the counting recap.
+
+Vite follows the entry's static dependencies and the Junior root's static and dynamic dependencies including CSS. It writes `junior-manifest.json`, preserves the full `precache-manifest.json` for compatibility and embeds disjoint asset lists in the built service worker. No client supplies URLs. Junior warms only its pack. Workstation warms Junior first and then its additional files.
+
+The worker groups cache entries by registration path, build and pack. It reuses concurrent warm jobs and writes the shell last. Incomplete downloads can retry on the next visit. If an older build is open, its exact asset URLs remain available. Cleanup preserves the previous complete generation of each mode and skips multi-client sessions. The two pre-split caches remain read-only fallbacks. The first visit needs a connection.
+
+Run `npm run test:offline` for isolated failure, retry, concurrency and scope checks. After a Pages build, run `node scripts/measure-junior.mjs /ADVIS-NCSC/` and `node scripts/test-junior-offline.mjs /ADVIS-NCSC/`. Repeat with `/` after building with VERCEL=1. Use fresh browser contexts. The measurement sums on-disk sizes of requested manifest paths, including repeat requests. It is not compressed network transfer.
+
+### Local Chromium measurements, 17 December 2026
+
+| Production build | Manifest requests | Unique files | Uncompressed requested bytes |
+| --- | ---: | ---: | ---: |
+| Root before split | 79 | 70 | 67,031,977 |
+| Root with globe | 20 | 11 | 740,512 |
+| Pages with globe | 20 | 11 | 740,546 |
+
+The full build now lists 72 assets. These figures count manifest files only, including separate page and worker requests. The root comparison represents about 98.9% fewer requested bytes. The globe is cached for offline use, but its JavaScript runs only on request.
+
+Run `node scripts/test-workstation-warm.mjs /ADVIS-NCSC/` or `node scripts/test-workstation-warm.mjs /` against the matching build. This checks the Junior to Workstation transition, a 10 × 20 × 30 mm BREP box, synthetic text recognized by the cached OCR library, and offline return to Junior. It does not test scanned PDF import. The concurrency, fallback and scope checks use mocked service-worker events. A live two-scope deployment upgrade and physical-device storage-pressure checks remain field tests.
+
+## Historical baseline and original acceptance criteria
+
 Historical evidence (2026-12-10): diagnosis and proposal, not an implemented fix. These measurements describe the named baseline, not the current main branch. Baseline: `afe537f6824ef967b6cba638fc67012bc2b8ec31`. Junior renders without loading the adult UI, but its service worker still warms the adult asset pack.
 
 ## What a Junior-only visit requested
@@ -33,4 +57,4 @@ Namespace cache keys and readiness by **scope path + build + pack**: Cache Stora
 - **Workstation first and Junior → Workstation:** allow full Workstation warm, disconnect and reload. Exercise local CAD on a simple box and offline OCR on a synthetic printed word; compare results to the existing baseline, not merely presence of asset files. Reopen Junior offline and complete a lesson. No calls to remote generation or recognition.
 - **Concurrent tabs, upgrade and failure:** start both modes together; do not redownload the shared pack or lose offline features. On a shared origin, warm old/root and old/Pages scopes, leave an old tab open, update one scope, then test online/offline reload in both. Simulate interrupted warming and retry without clearing existing working caches. No readiness claim for incomplete packs. No accounts, telemetry or real classroom material.
 
-No service-worker, application, cache configuration or deployment change is included in this handoff.
+The original report predates the pack split described above.

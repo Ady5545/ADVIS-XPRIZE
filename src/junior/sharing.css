@@ -1,0 +1,36 @@
+.jr-grades, .jr-share-controls, .jr-friends {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.jr-grades { margin: 16px auto; }
+.jr-grades button, .jr-share-controls button {
+  min-height: 46px;
+  border-radius: 18px;
+  border: 2px solid #7895af;
+  color: #22394d;
+  background: white;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.jr-grades button[aria-pressed=true], .jr-share-controls button:first-child {
+  color: white;
+  background: #265a72;
+  border-color: #265a72;
+}
+.jr-share-controls button:disabled { opacity: .65; cursor: default; }
+.jr-share { display: grid; justify-items: center; gap: 12px; min-width: 0; }
+.jr-share svg { width: 100%; max-width: 360px; height: 200px; max-height: 27vh; }
+.jr-share text { font: bold 20px system-ui; fill: #192d41; text-anchor: middle; }
+.jr-friends > div { display: grid; text-align: center; padding: 6px 10px; border-radius: 14px; color: #192d41; font-weight: 700; }
+.jr-friends strong { font-size: 1.3em; }
+.jr-share-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.jr-projection .jr-share svg { max-height: 19vh; }
+@media (max-width: 500px) {
+  .jr-friends { gap: 4px; }
+  .jr-friends > div { padding: 5px; font-size: 14px; }
+  .jr-grades button { padding-inline: 9px; }
+}

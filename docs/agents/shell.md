@@ -10,7 +10,7 @@
 | `?mode=home` | `learning-first/home/Home.tsx` | Separate learning landing page |
 | `?mode=learn` | `learning-first/learn/Learn.tsx`, `BudgetPractice.tsx` | Light angle and shadow length, answer check and budgeting practice |
 | `?mode=workstation` | `AdultAppEntry.tsx` → `App.tsx` | Spatial workspace and tools |
-| `?junior=1` | `junior/JuniorApp.tsx` | Grade 1 solo and classroom activities |
+| `?junior=1` | `junior/JuniorApp.tsx` | Classes 1–5 solo and classroom pilot |
 
 The first junior value wins. A value of 1 overrides mode. With no mode, junior=0 opens Workstation. Unknown modes including mode=junior fall back to Workstation. Test `e2e/learning-first-entry.spec.ts`, `e2e/startup-intro.spec.ts` and the Learn keyboard and budget specs.
 
@@ -20,7 +20,51 @@ The Workstation mounts one `WorkstationQuark` from `App.tsx`, including during s
 
 ### Junior
 
-Within `src/junior/`, `learning.mts` owns ten three-step lessons. Maths covers counting, comparison, matching, patterns, ordering, addition and subtraction. Story covers pictures, words and retelling. Start at `DiscoveryDeck.tsx`, then inspect `CountWatch.tsx`, `PairingHint.tsx`, `StoryOrder.tsx`, `Art.tsx` or `FinishSummary.tsx` for a step.
+In solo Junior, the existing Young Quark mascot opens one local help dialog through `AskQuark` in `JuniorApp.tsx`. It lists all five worlds, suggests an unfinished activity in the selected class and uses authored hints until reveal. `QuarkTalk.tsx` offers typed questions and optional on-device dictation on request. Classroom omits the dialog and its controls. Check `e2e/junior-discovery-deck.spec.ts` and `e2e/junior-quark.spec.ts`.
+
+Junior scrolls inside `.junior-root`. The sticky header uses its measured height for focus clearance. `JuniorScroll.tsx` owns the firefly rail, wheel scaling and short navigation sparkles. `ScrollSprite.tsx` supplies the artwork and `discoveryMotion.css` controls card motion. `SkyMotion.tsx` adds pausable solo scenery. Shuffle via `answerOrder` once per question and keep original indices for grading and retries. Run `npx playwright test junior-motion junior-scroll junior-discovery-deck junior-learning.spec junior-classroom-desktop junior-next`. Keep the projection surface independent.
+
+Within `src/junior/`, `learning.mts` assembles 434 three-step lessons. Maths includes five clock lessons in `time.mts`. Keep `ClockBoard.tsx` on the start time until teacher reveal. Run `npx playwright test junior-clock`. Each world covers Classes 1–5. The seven garden picture strips live in `garden.mts` and share SVG art with the home screen via `Butterfly.tsx`. Run `npx playwright test junior-garden` for their phone flows. See the [Junior product plan](../junior/PRODUCT_PLAN.md). Each world has a class filter in `JuniorApp.tsx` that resets on entry. `SharingBoard.tsx` handles the three sharing lessons by visual kind. Test `e2e/junior-sharing.spec.ts`. Maths covers counting, comparison, matching, patterns, ordering, addition, subtraction, sharing and rupee change. `shop.mts` and `ShopBoard.tsx` implement Market Shop. `science.mts` and `ScienceBoard.tsx` implement four SVG experiments. The other four science lessons use `life.mts` with `LifeBoard.tsx` (plants and organs) and `explore.mts` with `ExploreBoard.tsx` (geography and machines). Earth Day & Night can import `EarthGlobe.tsx` on request in solo mode. Keep the same quarter-turn state when switching views. Solo feedback lives in `src/companion/JuniorGuide.tsx`, separate from the adult launcher. Run `npx playwright test junior-science junior-life junior-explore junior-shop junior-quark junior-discovery-deck`. Story covers pictures, words and retelling. Start at `DiscoveryDeck.tsx`, then inspect `CountWatch.tsx`, `PairingHint.tsx`, `StoryOrder.tsx`, `Art.tsx` or `FinishSummary.tsx` for a step.
+
+The measurement, sentence and habitat lessons each have one record per class. Start with `measure.mts`, `sentences.mts` or `habitats.mts` and their corresponding boards in `Art.tsx`. For sentence tiles, keep narration and projection in the same mixed order until reveal. Run `npx playwright test junior-measure junior-sentences junior-habitats junior-projector-desktop`.
+
+The five world IDs and labels live in `worlds.mts`. Build & Invent uses `invent.mts` and `InventBoard.tsx`. Creative World uses `creative.mts` and `CreativeBoard.tsx`. Both share their illustrated icons through `WorkshopArt.tsx`. Run `npx playwright test junior-invent junior-creative junior-discovery-deck junior-projector-desktop` and keep all five worlds visible on fresh 360×800 entry.
+
+For weather observations, robot coding and rhythm, open `weather.mts`, `robot.mts` or `rhythm.mts` and their corresponding boards. Keep weather readings unmarked until teacher reveal. Rhythm must work without sound, and playing sounds must never request microphone access. Verify with `npx playwright test junior-weather junior-robot junior-rhythm junior-projector-desktop`.
+
+Picture mysteries in Story, cube models in Build & Invent and flipbooks in Creative World each span Classes 1–5. Use `clues.mts`, `blocks.mts` and `flipbook.mts` with the matching visual dispatch in `Art.tsx`. Test with `npx playwright test junior-clues junior-blocks junior-flipbook junior-projector-desktop`. Keep clue pinning optional and the source pictures visible before teacher reveal.
+
+For Classes 1–5, pair `place.mts` with `PlaceBoard.tsx`, `maps.mts` with `MapBoard.tsx` and `wordLab.mts` with `WordBoard.tsx`. Keep experimental changes temporary and classroom solutions hidden until reveal. Word playback uses the existing local voice in solo mode. Run `npx playwright test junior-place junior-maps junior-word junior-projector-desktop`.
+
+For the garden charts, water pipes and picture composition sets, use `charts.mts`, `pipes.mts` and `scenes.mts` with `ChartBoard.tsx`, `PipeBoard.tsx` and `SceneBoard.tsx`. Pipe tests trace connected ports from the source. Check every flower and every leak. `Art.tsx` loads maps, pipes and scenes on demand. Keep these chunks in the Junior offline pack. Run `npx playwright test junior-charts junior-pipes junior-scenes junior-maps junior-projector-desktop`.
+
+Number-line hops, magnet investigations and comic dialogue span Classes 1–5. Pair `hops.mts` with `HopBoard.tsx`, `magnets.mts` with `MagnetBoard.tsx` and `comics.mts` with `ComicBoard.tsx`. Use integer pad indices, one changed variable in each fair comparison, and authored responses for the comic characters. Keep experiment state local to the current step. Run `npx playwright test junior-hops junior-magnets junior-comics junior-projector-desktop`.
+
+For picture shelf directions, beam balance and paper weaving, start with `shelf.mts`, `balance.mts` and `weave.mts` and the corresponding boards. Preserve adjacent shelf moves and track the turning effect of each weight at its position. Check the starting state before teacher reveal. Run `npx playwright test junior-shelf junior-balance junior-weave junior-projector-desktop`.
+
+For light, toy trains and pixel art, pair `light.mts`, `trains.mts` and `pixels.mts` with their boards. Keep mirror paths, switch routes and tile transformations consistent with the revealed answer. Run `npx playwright test junior-light junior-trains junior-pixels junior-projector-desktop`.
+
+For calendar jumps, floating objects, branching stories and birdsong, see `calendar.mts`, `float.mts`, `endings.mts` and `melody.mts`. Their lazy boards share the Junior offline pack. Date math uses UTC. Only Hear tune starts audio. Run `npx playwright test junior-discoveries junior-projector-desktop` for interaction and projection.
+
+For garden plots, picnic packing, animal tracks, ramps and mosaics, open `plots.mts`, `picnic.mts`, `tracks.mts`, `ramps.mts` or `tiles.mts` with the matching singular board in `src/junior/`. These five boards use the shared `daytrip.css` imported by `Art.tsx`. Keep the import there so the offline pack contains the styles. Run `npm run test:junior` and `npx playwright test junior-discoveries junior-projector-desktop`.
+
+For juice measures, poetry, water states, cargo lifts and puppet theatre, see `juice.mts`, `poems.mts`, `states.mts`, `lifts.mts`, `puppets.mts` and their singular board components. `JuniorApp.readStep` leaves gaps in unfinished poems. Hear poem uses the current trial and only an available local voice. `e2e/junior-discoveries.spec.ts` enumerates legal crate orders and tests a minimum-move delivery.
+
+For the token bag, post office, wind lab, toy sorter and pottery wheel see `chance.mts`, `mail.mts`, `wind.mts`, `sorter.mts`, `pots.mts` and their boards. The bag draws with replacement from a fixed pool after any required removal. Keep random picks independent of grading. Run `npm run test:junior` and `npx playwright test junior-discoveries junior-projector-desktop`.
+
+For the fairground, poster studio, sound lab, canal locks and printmaking see `tickets.mts`, `posters.mts`, `sound.mts`, `locks.mts`, `prints.mts` and their boards. Keep experiments separate from scored choices. Run `npm run test:junior` and `npx playwright test junior-discoveries junior-projector-desktop`.
+
+Marble machines, Pip’s stage, material tests, belt drives and paper folds live in `marbles.mts`, `acting.mts`, `materials.mts`, `belts.mts`, `folds.mts` and their lazy boards. Keep the tray within 24 marbles at every step, including wrong guesses. Test the fan direction after a handle turn and the hidden state before teacher reveal with `npx playwright test junior-discoveries junior-projector-desktop`.
+
+Number pyramids, vocabulary, pond ecology, waterwheels and stained glass use `pyramids.mts`, `meaning.mts`, `pond.mts`, `wheels.mts` and `glass.mts` in Junior. The vocabulary lessons share SpellingBoard with spelling. Keep the missing word hidden during narration until reveal. The discovery, projector and next-activity specs cover the five boards.
+
+For digit locks, spelling, seed dispersal, drawbridges and kite design, use the Junior files named `dials.mts`, `spelling.mts`, `seeds.mts`, `bridges.mts` and `kites.mts`. Check all five classes with `npm run test:junior` and the discovery, projector and next-activity specs. Match the exact card heading when names overlap.
+
+For biscuit packing, Mili’s story strip, Moon phases, tilt mazes and flower arrangements, start at `cookies.mts`, `kitten.mts`, `moon.mts`, `mazes.mts` and `bouquets.mts` in the Junior directory. Each has a lazy board in `Art.tsx`. Narration reads all three pictures in order. Check maze routes with `npm run test:junior` and the phone, projector and navigation specs below.
+
+Bus routes, editing, rivers, cranes and dance use the matching files in `src/junior/` named `bus.mts`, `edits.mts`, `rivers.mts`, `cranes.mts` and `dance.mts`. Keep the editor narration on the draft until reveal. The crane tests compute minimum moves independently and play them through the controls.
+
+The pegboard, dictionary shelf, animal cycles, lighthouse signals and illustrated camera live in `pegs.mts`, `dictionary.mts`, `cycles.mts`, `signals.mts`, `framing.mts` and their lazy boards. For direct activity changes, start at `playNext` and `saveStep` in `JuniorApp.tsx` and the next card in `FinishSummary.tsx`. Keep the same world and class even in All. Run `npx playwright test junior-next junior-learning.spec junior-discoveries junior-projector-desktop`.
 
 Solo uses `advanceProgress` and sanitized local storage under `advis.junior.progress.v1`. Replays retain completion. Classroom starts fresh and skips solo persistence. `ClassroomActivity.tsx` handles teacher prep, projection and fullscreen fallback. Preserve pagehide/pageshow handling so restored pages do not expose answers. Narration needs a local English voice. Keep adult wake recognition disabled on entry and return through `navigation.ts`. Run `npm run test:junior` and relevant `npx playwright test junior-` specs.
 

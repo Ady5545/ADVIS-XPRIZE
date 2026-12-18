@@ -1,0 +1,9 @@
+.jr-verse { display:flex; align-items:center; gap:12px; justify-content:center; border:3px solid #854391; border-radius:20px 12px 12px 20px; padding:14px 8px; background:linear-gradient(100deg,#ffe2ec 0%,#fff8dc 50%); box-shadow:0 4px #bf7a9b; line-height:1.65; font-size:1.15rem; margin-bottom:10px; }
+.jr-verse mark { display:inline-block; line-height:1.3; min-width:2em; padding:0 5px; color:#481961; background:#ffda58; border-bottom:2px dashed #843a70; border-radius:6px; }
+.jr-verse .jr-art { width:70px; height:70px; }
+.jr-poems output span { color:#942164; }
+@media(max-width:540px) {
+  .jr-verse { flex-direction:column; gap:4px; font-size:1rem; padding:8px 3px; }
+  .jr-verse .jr-art { width:52px; height:52px; margin:auto; }
+}
+.jr-projection .jr-verse { padding-block:6px; line-height:1.5; margin-bottom:6px; }

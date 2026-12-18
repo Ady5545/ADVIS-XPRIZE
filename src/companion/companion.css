@@ -16,20 +16,6 @@
   letter-spacing: 0;
 }
 
-.quark-companion[data-junior="true"] {
-  --quark-surface: #fff8e8;
-  --quark-surface-raised: #fff0cc;
-  --quark-ink: #283457;
-  --quark-muted: #5c6480;
-  --quark-edge: #9c82cd;
-  --quark-accent: #7760ad;
-  position: relative;
-  inset: auto;
-  margin-inline-start: auto;
-  width: max-content;
-  max-width: 100%;
-}
-
 .quark-companion button {
   box-sizing: border-box;
   color: inherit;
@@ -193,4 +179,15 @@ html:fullscreen .quark-companion { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .quark-launcher, .quark-companion .quark-action { transition: none; }
+}
+
+/* Leave the Junior destination clear of the fixed companion. */
+@media (min-width: 791px) {
+  .advis-home__bar nav, .advis-learn__header nav {
+    margin-inline-end: clamp(0px, calc(10rem - (100vw - 1184px) / 2), 8rem);
+  }
+}
+@media (max-width: 790px) {
+  .advis-home__bar nav, .advis-learn__header nav { flex-basis: 100%; }
+  .advis-home__bar .advis-home__brand, .advis-learn__header .advis-learn__brand { min-height: 3.75rem; }
 }

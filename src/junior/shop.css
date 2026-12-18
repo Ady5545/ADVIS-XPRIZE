@@ -1,0 +1,298 @@
+.jr-shop {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  color: #1d3152;
+}
+
+.jr-shop-counter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.jr-shop-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 10px;
+  background: #fffdf8;
+  border: 1.5px solid #dfd3bd;
+  border-radius: 13px;
+}
+
+.jr-shop-item-art {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  display: block;
+}
+
+.jr-shop-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.jr-shop-label {
+  font-size: .8125rem;
+  font-weight: 700;
+  color: #4b5d73;
+  line-height: 1.2;
+}
+
+.jr-shop-price,
+.jr-shop-paid-total {
+  font-size: 1.125rem;
+  font-weight: 850;
+  color: #1d3152;
+  line-height: 1.2;
+}
+
+.jr-shop-paid {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 5px;
+}
+
+.jr-shop-paid-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.jr-shop-paid-coins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.jr-shop-coin {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: block;
+}
+
+.jr-shop-coin text {
+  font-family: var(--advis-font-sans, system-ui);
+}
+
+.jr-shop-tray {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: #fffcf4;
+  border: 2px dashed #c8b89a;
+  border-radius: 14px;
+}
+
+.jr-shop-tray-revealed {
+  background: #e9f6ec;
+  border: 2px solid #5d9f74;
+}
+
+.jr-shop-tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.jr-shop-tray-head strong {
+  font-size: 1.2rem;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f0e8fa;
+  color: #4b347a;
+}
+
+.jr-shop-tray-revealed .jr-shop-tray-head strong {
+  background: #cdecd6;
+  color: #1e5938;
+}
+
+.jr-shop-equation {
+  font-size: .95rem;
+  font-weight: 780;
+  color: #1e5938;
+}
+
+.jr-shop-tray-coins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+
+.jr-shop-tray-coins .jr-shop-coin {
+  width: 40px;
+  height: 40px;
+}
+
+.jr-shop-empty {
+  font-size: .9rem;
+  color: #4d5f75;
+  padding-block: 6px;
+}
+
+.jr-shop-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.jr-shop-controls {
+  display: grid;
+  gap: 8px;
+}
+
+.jr-shop-coin-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.junior-root .jr-shop-coin-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: 6px 4px;
+  border-radius: 13px;
+  border: 2px solid #9ab4ca;
+  background: #fff;
+  color: #1d3152;
+  font-size: .875rem;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 2px 0 #d5dee8;
+}
+
+.junior-root .jr-shop-coin-btn .jr-shop-coin {
+  width: 30px;
+  height: 30px;
+}
+
+.jr-shop-edit-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.junior-root .jr-shop-undo,
+.junior-root .jr-shop-clear {
+  flex: 1 1 90px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 13px;
+  border: 2px solid #7895af;
+  background: #fff;
+  color: #22394d;
+  font-weight: 780;
+  text-align: center;
+}
+
+.junior-root .jr-shop-coin-btn:disabled,
+.junior-root .jr-shop-undo:disabled,
+.junior-root .jr-shop-clear:disabled {
+  opacity: .55;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .junior-root .jr-shop-coin-btn:not(:disabled):hover,
+  .junior-root .jr-shop-undo:not(:disabled):hover,
+  .junior-root .jr-shop-clear:not(:disabled):hover {
+    border-color: #5a3f85;
+    background: #f5effc;
+  }
+}
+
+.jr-projection .jr-shop {
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+.jr-projection .jr-shop-item-art {
+  width: 54px;
+  height: 54px;
+}
+
+.jr-projection .jr-shop-coin {
+  width: 44px;
+  height: 44px;
+}
+
+.jr-projection .jr-shop-tray-coins .jr-shop-coin {
+  width: 48px;
+  height: 48px;
+}
+
+@media (min-width: 900px) and (max-height: 760px) {
+  .jr-classroom-lesson .jr-projection .jr-shop {
+    gap: 8px;
+  }
+  .jr-classroom-lesson .jr-projection .jr-shop-card,
+  .jr-classroom-lesson .jr-projection .jr-shop-tray {
+    padding: 7px 10px;
+  }
+  .jr-classroom-lesson .jr-projection .jr-shop-item-art {
+    width: 42px;
+    height: 42px;
+  }
+  .jr-classroom-lesson .jr-projection .jr-shop-coin,
+  .jr-classroom-lesson .jr-projection .jr-shop-tray-coins .jr-shop-coin {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-width: 420px) {
+  .jr-shop-card {
+    padding: 8px;
+    gap: 6px;
+  }
+  .jr-shop-item-art {
+    width: 38px;
+    height: 38px;
+  }
+  .jr-shop-price,
+  .jr-shop-paid-total {
+    font-size: 1rem;
+  }
+  .jr-shop-coin {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jr-shop-tray-coins .jr-shop-coin {
+    animation: jr-coin-drop .2s ease-out;
+  }
+}
+
+@keyframes jr-coin-drop {
+  from {
+    opacity: .4;
+    transform: translateY(-4px) scale(.86);
+  }
+}

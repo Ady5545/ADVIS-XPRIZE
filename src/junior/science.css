@@ -1,0 +1,47 @@
+.jr-science {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: #224862;
+  font-weight: 700;
+  text-align: center;
+}
+.jr-science > svg {
+  width: min(100%, 480px);
+  border-radius: 18px;
+  background: linear-gradient(#bce9fa, #fff6dc);
+}
+.jr-projection .jr-science { width: 100%; }
+.jr-projection .jr-science > svg { width: min(100%, 46vh); }
+.jr-experiment-controls {
+  width: 100%;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.jr-experiment-controls button {
+  flex: 1 1 4rem;
+  max-width: 14rem;
+  border: 2px solid #618399;
+  border-radius: 16px;
+  padding: 6px;
+  min-height: 48px;
+  font: inherit;
+  color: #214b64;
+  background: white;
+  cursor: pointer;
+}
+.jr-experiment-controls button[aria-pressed=true] {
+  background: #20566e;
+  border-color: #163c4e;
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.jr-experiment-controls button:disabled { opacity: .55; cursor: default; }
+@media (min-width: 900px) and (max-height: 820px) {
+  .jr-projection .jr-science > svg { width: 31vh; }
+  .jr-classroom-lesson .jr-activity .jr-projection:has(.jr-science) h1 { font-size: 2rem; }
+}

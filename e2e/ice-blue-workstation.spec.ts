@@ -76,7 +76,7 @@ test('frosted explorer keeps stronger texture and crisp readable labels', async 
   await expect(title).toHaveCSS('font-weight', '700');
   const card = page.locator('.advis-launchpad-card').first();
   const material = await card.evaluate(node => getComputedStyle(node).backgroundImage);
-  const decoded = decodeURIComponent(material);
+  const decoded = decodeURIComponent(material.match(/data:image\/svg\+xml,[^"]+/)?.[0] ?? "");
   expect(decoded).toContain('feTurbulence');
   expect(decoded).toContain('baseFrequency=".065"');
   expect(decoded).toContain('opacity=".15"');

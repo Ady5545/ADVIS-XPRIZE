@@ -63,7 +63,11 @@ ReactDOM.createRoot(rootElement).render(<Ready>{mount}{mode !== 'junior' && mode
 if ((mode === 'workstation' || mode === 'junior') && import.meta.env.PROD && 'serviceWorker' in navigator) {
   const register = () => {
     const swUrl = `${import.meta.env.BASE_URL}advis-learning-sw.js`
-    navigator.serviceWorker.register(swUrl, { scope: import.meta.env.BASE_URL }).catch(() => {})
+    const warm = () => navigator.serviceWorker.ready.then(registration => {
+      registration.active?.postMessage({ type: 'advis:warm', mode })
+    })
+    navigator.serviceWorker.addEventListener('controllerchange', () => { void warm() })
+    navigator.serviceWorker.register(swUrl, { scope: import.meta.env.BASE_URL }).then(warm).catch(() => {})
   }
   if (document.readyState === 'complete') register()
   else window.addEventListener('load', register, { once: true })

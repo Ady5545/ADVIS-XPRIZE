@@ -1,0 +1,41 @@
+/* Tasteful, finite CSS motion for solo Junior home worlds and activity art. */
+@media (prefers-reduced-motion: no-preference) {
+  .junior-root:not(.jr-classroom) .jr-deck :is(.jr-plate, .jr-deck-guide .jr-garden, .jr-continue button > span:first-child) {
+    animation: jr-home-enter .42s var(--atlas-ease, cubic-bezier(.2, .77, .3, 1)) backwards;
+  }
+  .junior-root:not(.jr-classroom) .jr-deck .jr-destination:nth-child(2) .jr-plate { animation-delay: 40ms; }
+  .junior-root:not(.jr-classroom) .jr-deck .jr-destination:nth-child(3) .jr-plate { animation-delay: 80ms; }
+  .junior-root:not(.jr-classroom) .jr-deck .jr-destination:nth-child(4) .jr-plate { animation-delay: 120ms; }
+  .junior-root:not(.jr-classroom) .jr-deck .jr-destination:nth-child(5) .jr-plate { animation-delay: 160ms; }
+
+  .junior-root:not(.jr-classroom) .jr-deck .jr-plate {
+    transition: transform .36s cubic-bezier(.34, 1.56, .64, 1);
+  }
+  .junior-root:not(.jr-classroom) .jr-destination-maths { --jr-y: -5px; --jr-r: 0deg; --jr-s: 1.05; }
+  .junior-root:not(.jr-classroom) .jr-destination-story { --jr-y: -6px; --jr-r: -1.5deg; --jr-s: 1.045; }
+  .junior-root:not(.jr-classroom) .jr-destination-science { --jr-y: -2px; --jr-r: -3.5deg; --jr-s: 1.05; }
+  .junior-root:not(.jr-classroom) .jr-destination-invent { --jr-y: -3px; --jr-r: 2.8deg; --jr-s: 1.045; }
+  .junior-root:not(.jr-classroom) .jr-destination-creative { --jr-y: -4px; --jr-r: -2.8deg; --jr-s: 1.05; }
+
+  .junior-root:not(.jr-classroom) .jr-deck .jr-destination:is(:hover, :focus-visible) .jr-plate {
+    transform: translateY(var(--jr-y, -4px)) rotate(var(--jr-r, 0deg)) scale(var(--jr-s, 1.045));
+  }
+
+  .junior-root:not(.jr-classroom) :is(.jr-lesson-art, .jr-continue, .jr-up-art) .jr-art {
+    transition: transform .34s cubic-bezier(.34, 1.56, .64, 1);
+  }
+  .junior-root:not(.jr-classroom) .jr-library.jr-library-maths { --jr-art-y: -4px; --jr-art-r: 0deg; }
+  .junior-root:not(.jr-classroom) .jr-library.jr-library-story { --jr-art-y: -5px; --jr-art-r: -3deg; }
+  .junior-root:not(.jr-classroom) .jr-library.jr-library-science { --jr-art-y: -2px; --jr-art-r: -6deg; }
+  .junior-root:not(.jr-classroom) .jr-library.jr-library-invent { --jr-art-y: -3px; --jr-art-r: 5deg; }
+  .junior-root:not(.jr-classroom) .jr-library.jr-library-creative { --jr-art-y: -4px; --jr-art-r: -5deg; }
+
+  .junior-root:not(.jr-classroom) :is(.jr-lesson, .jr-continue button, .jr-up-next):is(:hover, :focus-visible) .jr-art {
+    transform: translateY(var(--jr-art-y, -3px)) rotate(var(--jr-art-r, 4deg)) scale(1.07);
+  }
+}
+
+@keyframes jr-home-enter {
+  from { opacity: 0; transform: translateY(7px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}

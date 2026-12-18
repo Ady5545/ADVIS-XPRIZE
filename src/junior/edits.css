@@ -1,0 +1,15 @@
+.jr-edits figure {
+  position:relative; display:grid; grid-template-columns:58px 1fr; align-items:center;
+  margin:5px auto 12px; padding:10px 14px; border:3px solid #4d396b; border-radius:16px;
+  background:linear-gradient(115deg,#ffdda0,#ff9f82); box-shadow:0 4px #673768;
+}
+.jr-trip.jr-edits figure svg { margin:0; width:53px; height:53px; }
+.jr-edits figcaption { text-transform:uppercase; font-size:.82rem; letter-spacing:.08em; }
+.jr-trip.jr-edits figure p {
+  grid-column:1/-1; margin:5px 0 0; padding:9px 7px; border-radius:10px;
+  background:repeating-linear-gradient(#fffef7 0 1.5em,#c9e0f6 1.5em 1.56em);
+  color:#332452; font-size:clamp(18px,4vw,23px); line-height:1.56;
+}
+.jr-edits mark { background:#fae670; color:inherit; text-decoration:underline; }
+.jr-projection .jr-edits figure { padding-block:5px; }
+.jr-projection .jr-edits figure svg { height:38px; }

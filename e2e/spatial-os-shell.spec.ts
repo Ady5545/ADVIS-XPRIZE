@@ -323,7 +323,7 @@ test('module views use an accessible dialog shell and return home on close', asy
 });
 
 
-test('ADVIS shell uses the Rittal-inspired industrial black and red theme', async ({ page }) => {
+test('ADVIS shell uses the ice-blue theme', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/?mode=workstation');
 
@@ -335,10 +335,10 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
     primary: getComputedStyle(document.documentElement).getPropertyValue('--primary').trim().toLowerCase(),
     pageBackground: getComputedStyle(document.body).backgroundColor,
   }));
-  expect(theme.canvas).toBe('#08090c');
-  expect(theme.primary).toBe('#e20246');
+  expect(theme.canvas).toBe('#a9cce5');
+  expect(theme.primary).toBe('#006e92');
   expect(theme.pageBackground).not.toBe('rgb(0, 0, 0)');
-  await expect(page.getByRole('heading', { name: /one core\. every scientific world\./i })).toHaveCSS('color', 'rgb(243, 243, 245)');
+  await expect(page.getByRole('heading', { name: /one core\. every scientific world\./i })).toHaveCSS('color', 'rgb(16, 36, 54)');
 
   const launchpadBox = await launchpad.boundingBox();
   expect(launchpadBox).not.toBeNull();
@@ -350,9 +350,7 @@ test('ADVIS shell uses the Rittal-inspired industrial black and red theme', asyn
     return { background: style.backgroundColor, text: style.color };
   });
   expect(explorerSurface.background).not.toContain('255, 255, 255');
-  const explorerTextChannels = explorerSurface.text.match(/\d+/g)?.map(Number) ?? [];
-  expect(explorerTextChannels).toHaveLength(3);
-  expect(Math.min(...explorerTextChannels)).toBeGreaterThan(160);
+  expect(explorerSurface.text).toBe('rgb(16, 36, 54)');
 
   const primaryCard = page.getByRole('button', { name: 'Explore systems' });
   const cardStyle = await primaryCard.evaluate((element) => {

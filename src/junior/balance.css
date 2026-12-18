@@ -1,0 +1,134 @@
+.jr-balance {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(100%, 490px);
+  margin: auto;
+  min-width: 0;
+  color: #16375c;
+  font-weight: 700;
+  text-align: center;
+}
+
+.jr-balance-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 16px;
+  border: 2px solid #c5dcf2;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.jr-balance-beam {
+  transform-box: view-box;
+  transform-origin: 180px 114px;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jr-balance-status {
+  display: block;
+  max-width: 44ch;
+  min-height: 1.35em;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #eef6ff;
+  border: 1.5px solid #b6d0eb;
+  color: #193b5c;
+  font-size: 0.92rem;
+  font-weight: 760;
+  line-height: 1.3;
+}
+
+.jr-balance-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.junior-root .jr-balance-controls button {
+  flex: 1 1 76px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 2px solid #255482;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #183a5c;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  box-shadow: 0 2px 0 #c5d9ec;
+  touch-action: manipulation;
+}
+
+.junior-root .jr-balance-controls button.jr-balance-reset {
+  background: #f4f8fc;
+}
+
+.junior-root .jr-balance-controls button:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: default;
+}
+
+.jr-projection .jr-balance {
+  width: 100%;
+  max-width: 620px;
+  margin-inline: auto;
+}
+
+.jr-projection .jr-balance-svg {
+  width: auto;
+  max-width: 100%;
+  max-height: 225px;
+}
+
+@media (hover: hover) {
+  .junior-root .jr-balance-controls button:not(:disabled):hover {
+    background: #eef6ff;
+    border-color: #1b4b7a;
+  }
+}
+
+@media (max-width: 380px) {
+  .jr-balance .jr-balance-svg { width:calc(100% + 28px); max-width:none; }
+  .jr-balance-controls {
+    gap: 5px;
+  }
+
+  .junior-root .jr-balance-controls button {
+    flex: 1 1 72px;
+    font-size: 0.84rem;
+    padding: 6px 5px;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 820px) {
+  .jr-classroom-lesson .jr-activity .jr-projection:has(.jr-balance) h1 {
+    font-size: clamp(1.6rem, 2.5vw, 2rem);
+    margin-bottom: 6px;
+  }
+
+  .jr-classroom-lesson .jr-projection .jr-balance-svg {
+    max-height: 195px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-balance *,
+  .jr-balance *::before,
+  .jr-balance *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
