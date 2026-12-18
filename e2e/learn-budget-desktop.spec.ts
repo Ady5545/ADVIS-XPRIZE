@@ -4,6 +4,7 @@ test('desktop budgeting practice distinguishes spending from the remaining balan
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./?mode=learn');
   await expect(page.getByRole('heading', { name: 'Why do shadows change?' })).toBeVisible();
+  await expect(page.locator('#advis-intro')).toBeHidden();
   const jump = page.getByRole('link', { name: 'Jump to budgeting practice' });
   await jump.focus();
   await page.keyboard.press('Enter');

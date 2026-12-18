@@ -11,9 +11,11 @@ async function tabTo(page: import('@playwright/test').Page, target: import('@pla
 test('desktop keyboard navigation exposes the complete shadow measurement as a live update', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./?mode=home');
+  await expect(page.locator('#advis-intro')).toBeHidden();
   await tabTo(page, page.getByRole('link', { name: 'Start learning', exact: true }));
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Why do shadows change?' })).toBeVisible();
+  await expect(page.locator('#advis-intro')).toBeHidden();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to lesson' })).toBeFocused();
   await page.keyboard.press('Enter');
