@@ -83,10 +83,11 @@ export function orbitPoint(layout: Layout, target: Target, angle: number, focus:
 }
 
 export type Point = ReturnType<typeof orbitPoint>
-export type Pose = Point & { behind?: boolean; base?: number }
+export type Pose = Point & { behind?: boolean; base?: number; deployment?: number }
 
 // Live per-frame state shared by the DOM fallback pass and the WebGL frame loop.
 export interface MoonState {
+  entrance?: number
   time: Record<OrbId, number>   // seconds of drift per family
   open: Record<OrbId, number>   // 0..1 family expansion
   hot: Record<string, number>   // 0..1 per-moon hover/focus level
@@ -141,11 +142,18 @@ export function orbitPoses(layout: Layout, targets: readonly Target[], angle: nu
     zoom: number, state: MoonState, out = new Map<string, Pose>()) {
   let parent: Point = { x: 0, y: 0, z: 0, scale: 1, size: 0 }
   let base = 0
+  const progress = state.entrance ?? 1
+  let deployment = 1
   for (const target of targets) {
     if (!target.moon) {
-      parent = orbitPoint(layout, target, angle, focus, zoom)
+      const delay = target.index * .06
+      const arrival = smooth((progress - .15 - delay) / .4)
+      deployment = smooth((progress - .42 - delay) / .30)
+      // Approach on the live ellipse so position and velocity match at handoff.
+      parent = orbitPoint(layout, target, angle - (1 - arrival)*.28, focus, zoom)
+      parent.size *= arrival
       base = orbitPoint(layout, target, angle, null, 0).size
-      out.set(target.id, { ...parent, base })
+      out.set(target.id, { ...parent, base, deployment })
       continue
     }
     const hot = state.hot[target.id] ?? 0
@@ -168,13 +176,19 @@ export function orbitPoses(layout: Layout, targets: readonly Target[], angle: nu
       // A moon behind its parent can't be reached; let the parent take the pointer.
       behind = depth < 0 && hot < .05 && Math.hypot(x - parent.x, y - parent.y) < parent.size/2 + size*.3
     }
+    if (deployment < 1) {
+      x = parent.x + (x - parent.x) * deployment
+      y = parent.y + (y - parent.y) * deployment
+      z = parent.z - base + (z - parent.z + base) * deployment
+      behind = z < parent.z && Math.hypot(x-parent.x, y-parent.y) < parent.size/2 + size*.3
+    }
     const rest = orbitPoint(layout, target, 0, focus, 1)
     const e = target.parent === focus ? smooth((zoom - .26 - .035*target.index)/(.74 - .035*target.index)) : 0
     const lerp = (a: number, b: number) => a + (b - a)*e
     z = lerp(z, rest.z)
     out.set(target.id, {
       x: lerp(x, rest.x), y: lerp(y, rest.y), z, scale: 1 / (1 - z/layout.distance),
-      size: lerp(size, rest.size), behind: behind && e === 0,
+      size: lerp(size * deployment, rest.size), behind: behind && e === 0,
     })
   }
   return out
