@@ -1,3 +1,4 @@
+import { LESSONS } from '../src/junior/learning.mts';
 import { test, expect } from '@playwright/test';
 
 test('Junior direct entry has no adult sensors, preserves light theme and works at narrow width',async({page})=>{
@@ -58,10 +59,10 @@ test('count activity gives feedback, saves and resumes without claiming mastery'
   await expect(page.getByRole('heading',{name:'Look what you learned!'})).toBeVisible();
   await expect(page.getByText(/Count the buttons on a shirt/)).toBeVisible();
   await page.getByRole('button',{name:'Junior home'}).click();
-  await expect(page.getByText('1 of 10 activities practised')).toBeVisible();
+  await expect(page.getByText(1+' of '+LESSONS.length+' activities practised')).toBeVisible();
   page.once('dialog',dialog=>dialog.accept());
   await page.getByRole('button',{name:'Clear local progress'}).click();
-  await expect(page.getByText('0 of 10 activities practised')).toBeVisible();
+  await expect(page.getByText(0+' of '+LESSONS.length+' activities practised')).toBeVisible();
 });
 test('teacher-led comparison reveals pairs and does not save child records',async({page})=>{
   await page.goto('/?junior=1');

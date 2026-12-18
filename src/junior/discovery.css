@@ -25,14 +25,14 @@
 .jr-deck-heading p,.jr-library-header p { color: var(--atlas-muted); margin-top: 11px; }
 .jr-deck-guide { width: 100%; max-width: 132px; justify-self: end; }
 .jr-deck-label { margin-block: 16px 11px !important; font-size: .875rem !important; letter-spacing: .1em !important; text-transform: uppercase; color: var(--atlas-plum); }
-.jr-destinations { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(14px, 2.2vw, 24px); }
+.jr-destinations { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(14px, 2.2vw, 24px); }
 .junior-root button.jr-destination {
   --scene: #c8e7f2;
   --scene-paper: #f5fcff;
   --scene-line: #90bbce;
   --scene-ink: #244e68;
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto 1fr;
   padding: 0;
   border: 1px solid var(--scene-line);
   border-radius: var(--atlas-radius);
@@ -48,6 +48,16 @@
   --scene-line: #ca9eb6;
   --scene-ink: #684163;
 }
+.junior-root button.jr-destination-science {
+  --scene: #d2f2e9;
+  --scene-paper: #f5fff8;
+  --scene-line: #80bba9;
+  --scene-ink: #205c51;
+}
+.jr-library-science .jr-library-header, .jr-library-science .jr-lesson-art {
+  background: #dcf4e9;
+  border-color: #80bba9;
+}
 .jr-destination-scene {
   position: relative;
   display: grid;
@@ -60,20 +70,8 @@
 }
 .jr-plate { display: block; max-width: 100%; height: auto; width: 100%; }
 .jr-destination-scene .jr-plate { width: 100%; max-height: 240px; transition: transform .32s var(--atlas-ease); }
-.jr-destination-scene > span {
-  position: absolute;
-  top: 13px;
-  left: 13px;
-  color: var(--scene-ink);
-  background: var(--scene-paper);
-  border: 1px solid var(--scene-line);
-  border-radius: 30px;
-  padding: 4px 10px;
-  font-weight: 760;
-  font-size: .75rem;
-}
 .jr-destination-copy { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; padding: clamp(13px, 2vw, 23px); }
-.jr-destination-copy h3 { font-size: clamp(1.45rem, 3vw, 2.25rem); font-weight: 820; letter-spacing: -.05em; }
+.jr-destination-copy h3 { font-size: clamp(1.3rem, 2.1vw, 1.85rem); font-weight: 820; letter-spacing: -.05em; }
 .jr-destination-copy p { margin-top: 5px; color: var(--atlas-muted); font-size: 1rem; }
 .jr-destination-arrow { background: var(--scene); color: var(--scene-ink); width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; font-size: 1.28rem; }
 @media (hover:hover) {
@@ -178,7 +176,6 @@
   .junior-root button.jr-destination { grid-template-columns: 34% minmax(0,1fr); grid-template-rows:auto; min-height:104px; }
   .jr-destination-scene { border-bottom:0; border-right:1px solid var(--scene-line); }
   .jr-destination-scene .jr-plate { max-width:none;width:156%;max-height:none; }
-  .jr-destination-scene > span { display:none; }
   .jr-destination-copy { padding:10px; gap:5px; }
   .jr-destination-copy h3 { font-size:1.25rem; }
   .jr-destination-copy p { font-size:.8125rem; line-height:1.3; margin-top:3px; }
@@ -249,4 +246,18 @@
   .jr-header .jr-brand { padding-inline: 0; gap: 6px; }
   .jr-lockup { gap: 4px; }
   .jr-lockup .qw-wordmark { width: 54px; }
+}
+
+/* Show the eight science activities in reading order with a large visual target. */
+@media (min-width: 900px) {
+  .jr-library-science .jr-lesson-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .jr-library-science .jr-lesson {
+    grid-template-columns: 70px minmax(0,1fr) 22px;
+    height: 100%;
+    gap: 4px 12px;
+    text-align: left;
+  }
+  .jr-library-science .jr-lesson-art { grid-row: 1 / 3; width: 70px; height: 70px; background: #dcf4e9; }
+  .jr-library-science .jr-lesson-art .jr-art { width: 58px; height: 58px; }
+  .jr-library-science .jr-arrow { grid-column: 3; grid-row: 1 / 3; }
 }

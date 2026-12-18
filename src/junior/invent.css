@@ -1,0 +1,139 @@
+.jr-invent {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  color: #1d3557;
+  font-weight: 700;
+  text-align: center;
+}
+
+.jr-invent > svg {
+  display: block;
+  width: min(100%, 480px);
+  height: auto;
+  border-radius: 18px;
+  border: 2px solid #c9dff0;
+  background: #eff8ff;
+  touch-action: manipulation;
+}
+
+.jr-invent-anim {
+  transition: transform 0.28s ease-out;
+}
+
+.jr-invent-hotspot {
+  cursor: pointer;
+}
+
+.jr-invent-status {
+  max-width: 44ch;
+  min-height: 1.4em;
+  font-size: 0.96rem;
+  line-height: 1.35;
+  color: #1c3d5a;
+}
+
+.jr-invent-controls {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.junior-root .jr-invent-controls button {
+  flex: 1 1 6.75rem;
+  max-width: 13.5rem;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 6px 10px;
+  border: 2px solid #2b548f;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #1b3d70;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.junior-root .jr-invent-controls button[aria-pressed='true'] {
+  background: #1d4e89;
+  border-color: #12335c;
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.junior-root .jr-invent-controls button.jr-invent-test {
+  background: #175c47;
+  border-color: #0e3d2f;
+  color: #ffffff;
+}
+
+.junior-root .jr-invent-controls button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+
+.jr-projection .jr-invent {
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+.jr-projection .jr-invent > svg {
+  width: min(100%, 46vh);
+  max-height: 245px;
+}
+
+@media (hover: hover) {
+  .junior-root .jr-invent-controls button:not(:disabled):not([aria-pressed='true']):not(.jr-invent-test):hover {
+    background: #eef5ff;
+    border-color: #1d4e89;
+  }
+
+  .junior-root .jr-invent-controls button.jr-invent-test:not(:disabled):hover {
+    background: #124a39;
+  }
+
+  .jr-invent-hotspot:hover {
+    filter: brightness(1.04);
+  }
+}
+
+@media (max-width: 360px) {
+  .jr-invent-controls {
+    gap: 6px;
+  }
+
+  .junior-root .jr-invent-controls button {
+    flex: 1 1 5.5rem;
+    padding: 6px 8px;
+    font-size: 0.84rem;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 820px) {
+  .jr-projection .jr-invent > svg {
+    width: min(100%, 38vh);
+    max-height: 195px;
+  }
+
+  .jr-classroom-lesson .jr-activity .jr-projection:has(.jr-invent) h1 {
+    font-size: clamp(1.7rem, 2.8vw, 2rem);
+    margin-bottom: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-invent * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

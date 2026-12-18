@@ -1,0 +1,121 @@
+.jr-explore {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  color: #204560;
+  font-weight: 700;
+  text-align: center;
+}
+
+.jr-explore > svg {
+  display: block;
+  width: min(100%, 480px);
+  height: auto;
+  border-radius: 18px;
+  border: 2px solid #cbe0ec;
+  background: #e9f6fd;
+  touch-action: manipulation;
+}
+
+.jr-explore-beam {
+  transition: transform 0.25s ease-out;
+}
+
+.jr-explore-hotspot {
+  cursor: pointer;
+}
+
+.jr-explore-status {
+  max-width: 44ch;
+  font-size: 0.96rem;
+  line-height: 1.4;
+  color: #1f445e;
+}
+
+.jr-explore-controls {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.jr-explore-controls button {
+  flex: 1 1 7.25rem;
+  max-width: 13.5rem;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 2px solid #618399;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #214b64;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.jr-explore-controls button[aria-pressed='true'] {
+  background: #20566e;
+  border-color: #163c4e;
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.jr-explore-controls button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.jr-projection .jr-explore {
+  width: 100%;
+}
+
+.jr-projection .jr-explore > svg {
+  width: min(100%, 46vh);
+}
+
+@media (hover: hover) {
+  .jr-explore-controls button:not(:disabled):not([aria-pressed='true']):hover {
+    background: #eff7fb;
+    border-color: #366885;
+  }
+
+  .jr-explore-hotspot:hover {
+    filter: brightness(1.04);
+  }
+}
+
+@media (max-width: 360px) {
+  .jr-explore-controls {
+    gap: 6px;
+  }
+
+  .jr-explore-controls button {
+    flex: 1 1 5.75rem;
+    padding: 6px 8px;
+    font-size: 0.88rem;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 820px) {
+  .jr-projection .jr-explore > svg {
+    width: min(100%, 33vh);
+  }
+
+  .jr-classroom-lesson .jr-activity .jr-projection:has(.jr-explore) h1 {
+    font-size: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-explore-beam {
+    transition: none;
+  }
+}

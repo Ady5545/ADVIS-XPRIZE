@@ -1,22 +1,29 @@
+import { LESSONS } from '../src/junior/learning.mts';
+import { worlds } from '../src/junior/worlds.mts';
 import { test, expect } from '@playwright/test';
 
-test('the Junior atlas shows both working worlds before scrolling on a phone', async ({ page }) => {
+test('the Junior atlas shows all five worlds before scrolling on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?junior=1');
+  await expect(page.locator('#root')).toHaveJSProperty('inert', false);
   const maths = page.getByRole('button', { name: 'Maths World', exact: true });
   const story = page.getByRole('button', { name: 'Story World', exact: true });
   await expect(maths).toBeInViewport({ ratio: 1 });
   await expect(story).toBeInViewport({ ratio: 1 });
+  for (const name of ['Science & Our World','Build & Invent','Creative World']) {
+    await expect(page.getByRole('button',{name,exact:true})).toBeInViewport({ratio:1});
+  }
   expect(await page.locator('.jr-deck').evaluate(node => getComputedStyle(node).animationName)).toBe('none');
   await maths.focus();
+  await expect(maths).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Maths World' })).toBeFocused();
-  await expect(page.getByRole('list', { name: 'Activities' }).getByRole('listitem')).toHaveCount(7);
+  await expect(page.getByRole('list', { name: 'Activities' }).getByRole('listitem')).toHaveCount(LESSONS.filter(l=>l.world==='maths').length);
   await page.getByRole('button', { name: /All worlds/ }).click();
   await story.click();
   await expect(page.getByRole('heading', { name: 'Story World' })).toBeFocused();
-  await expect(page.getByRole('list', { name: 'Activities' }).getByRole('listitem')).toHaveCount(3);
+  await expect(page.getByRole('list', { name: 'Activities' }).getByRole('listitem')).toHaveCount(LESSONS.filter(l=>l.world==='story').length);
 });
 
 test('practice stage and classroom preparation have separate learning surfaces', async ({ page }) => {
@@ -63,3 +70,40 @@ test('Junior uses Quark and the original ADVIS mark through a completed activity
   await expect(page.locator('.jr-finish [data-mascot=quark][data-mood=finish]')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Try it away from the screen' })).toBeVisible();
 });
+
+test('all five worlds fit across phone and tablet sizes',async({page})=>{
+  await page.goto('/?junior=1');
+  const cards=page.locator('.jr-destination');
+  await expect(cards).toHaveCount(5);
+  for(const width of [320,390,540,768,1024]){
+    await page.setViewportSize({width,height:800});
+    await expect(cards.last()).toBeInViewport({ratio:1});
+    expect(await page.getByTestId('junior-root').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  }
+});
+
+for(const world of worlds){
+  test(world.title+' filters by class and resets on re-entry',async({page})=>{
+    await page.setViewportSize({width:360,height:800});
+    await page.goto('/?junior=1');
+    const button=(name:string)=>page.getByRole('button',{name,exact:true});
+    const lessons=LESSONS.filter(l=>l.world===world.id);
+    const titles=page.getByRole('list',{name:'Activities'}).locator('h2');
+    const all=lessons.map(l=>l.title);
+    await button(world.title).click();
+    await expect(titles).toHaveText(all);
+    await expect(page.getByRole('group',{name:'Choose a class'}).getByRole('button'))
+      .toHaveText(['All','Class 1','Class 2','Class 3','Class 4','Class 5']);
+    for(const grade of [1,2,3,4,5]){
+      await button('Class '+grade).click();
+      await expect(titles).toHaveText(lessons.filter(l=>l.grade===grade).map(l=>l.title));
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    }
+    await button('All').click();
+    await expect(titles).toHaveText(all);
+    await button('Class 3').click();
+    await page.getByRole('button',{name:/All worlds/}).click();
+    await button(world.title).click();
+    await expect(titles).toHaveText(all);
+  });
+}

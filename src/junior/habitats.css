@@ -1,0 +1,133 @@
+.jr-habitat {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  color: #1f4158;
+  font-weight: 700;
+  text-align: center;
+}
+
+.jr-habitat > svg {
+  display: block;
+  width: min(100%, 480px);
+  height: auto;
+  border-radius: 18px;
+  border: 2px solid #b9d8ce;
+  background: #e9f7fc;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.jr-habitat-status {
+  max-width: 44ch;
+  min-height: 1.4em;
+  font-size: 0.94rem;
+  line-height: 1.38;
+  color: #1d445d;
+}
+
+.jr-habitat-controls {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.junior-root .jr-habitat-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 6.4rem;
+  max-width: 13.5rem;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 2px solid #5f8699;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #1e465f;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  box-shadow: 0 2px 0 #d1e0e8;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.junior-root .jr-habitat-controls button[aria-pressed='true'] {
+  background: #1f5c6e;
+  border-color: #143f4d;
+  color: #ffffff;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .junior-root .jr-habitat-controls button[aria-pressed='false']:hover {
+    border-color: #29667d;
+    background: #eef8fb;
+  }
+}
+
+.jr-habitat-interactive .jr-habitat-zone {
+  cursor: pointer;
+}
+
+.jr-habitat-callout rect {
+  fill: #e3f7e8;
+  stroke: #1e6e43;
+  stroke-width: 2.2;
+}
+
+.jr-habitat-callout text {
+  fill: #15492c;
+  font-family: var(--advis-font-sans, system-ui, sans-serif);
+  font-size: 12.5px;
+  font-weight: 850;
+}
+
+.jr-habitat-pulse {
+  transition: opacity 0.2s ease, transform 0.25s ease;
+}
+
+.jr-projection .jr-habitat {
+  width: 100%;
+}
+
+.jr-projection .jr-habitat > svg {
+  width: min(100%, 46vh);
+}
+
+@media (max-width: 360px) {
+  .jr-habitat-controls button {
+    flex: 1 1 5.6rem;
+    padding: 6px 8px;
+    font-size: 0.86rem;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 820px) {
+  .jr-projection .jr-habitat > svg {
+    width: min(100%, 31vh);
+  }
+
+  .jr-classroom-lesson .jr-activity .jr-projection:has(.jr-habitat) h1 {
+    font-size: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-habitat *,
+  .jr-habitat *::before,
+  .jr-habitat *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

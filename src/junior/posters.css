@@ -1,0 +1,12 @@
+.jr-posters figure {
+  display:grid; grid-template-columns:29% 1fr; align-items:center; gap:5px;
+  padding:9px; border:3px solid #473875; border-radius:16px; margin:6px auto;
+  background:repeating-linear-gradient(-45deg,#ffd675 0 12px,#ffe59a 12px 24px);
+  box-shadow:0 4px #b66f4b;
+}
+.jr-posters figure span { grid-row:span 2; }
+.jr-trip.jr-posters figure svg { width:100%; max-height:110px; margin:auto; }
+.jr-posters b { background:#fffdf1; border-radius:7px; padding:4px; font-size:clamp(1rem,4vw,1.35rem); }
+.jr-posters b:last-child { background:#d5fcff; }
+.jr-posters [role=group] { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.jr-projection .jr-posters figure { max-width:370px; }
