@@ -1,6 +1,6 @@
 # ADVIS orbital dashboard roadmap
 
-**Next milestone — Core feedback.** Make assistant activity easier to recognize at small sizes and with reduced motion.
+**Next milestone — Command dock.** Offer actions related to the focused planet while protecting the user's draft.
 
 This roadmap covers the Workstation dashboard and its side of navigation. It ends at the handoff to a workspace and resumes when the user returns. The public Home, Welcome, Junior, First Light branding, workspace interiors and assistant backend are outside scope.
 
@@ -36,13 +36,18 @@ A short hover or keyboard focus expands a moon caption with one sentence about t
 - [x] Preserve the paused orbital angle through compact layouts and restore it when the window expands.
 - [x] Check a full orbit and test an effective 640 × 360 viewport for 200% zoom on a 1280 × 720 display.
 
+## Implemented locally — Core feedback
+
+- [x] Pair the Core's opening and tilt with a readable icon and live status in the dock.
+- [x] Preserve static state differences with reduced motion and show temporary errors without changing assistant behavior.
+- [x] Test cancellation, successful responses, failed commands and microphone denial using local simulations.
+
 ## Following milestones
 
 Work in priority order. Check the outcome of each milestone before adding another layer of motion or controls.
 
 | Priority | Dashboard change | Completion check |
 | --- | --- | --- |
-| 3 | **Core feedback** — refine how listening, thinking, speaking and errors read at small sizes. Pair each visual state with an accessible status. | Each state can be identified with sound off and motion reduced. The Core returns to idle after cancellation or failure. |
 | 4 | **Command dock** — offer short, relevant actions for the focused planet using commands ADVIS already supports. | Suggestions never overwrite a draft or send on focus. The dock stays usable with the phone keyboard open. |
 | 5 | **Environmental depth** — evaluate subtle contact shadows and directional light against the current drafting field. | Keep the change only if it improves separation without reducing label contrast, adding idle animation or obscuring the Core. |
 | 6 | **Optional personalization** — explore pinned destinations and recent tools in the existing navigation menu. | Students can remove pins and clear recents. The default four-planet layout, moon positions and tab order stay predictable. |

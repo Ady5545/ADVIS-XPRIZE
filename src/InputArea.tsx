@@ -5,7 +5,8 @@ import { AudioSpectrumBar } from './AudioSpectrumBar';
 
 import { HandTrackingData } from './useHandTracking';
 
-export function InputArea({ onSend, systemState, setSystemState, setView, currentView, audioLevel = 0, wakeWordEnergy = 0, handTracking, micEnabled = false, onToggleMic, voiceError }: { 
+export function InputArea({ onSend, systemState, setSystemState, setView, currentView, audioLevel = 0, wakeWordEnergy = 0, handTracking, micEnabled = false, onToggleMic, voiceError, dashboardStatus }: {
+  dashboardStatus?: React.ReactNode,
   onSend: (text: string, file?: {name: string, content: string, isImage?: boolean, mimeType?: string} | null) => void, 
   systemState: SystemState,
   setSystemState: (state: SystemState) => void,
@@ -179,10 +180,11 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
         </div>
       </div>
       
-      <AudioSpectrumBar audioLevel={audioLevel} systemState={systemState} />
+      {!dashboardStatus && <AudioSpectrumBar audioLevel={audioLevel} systemState={systemState} />}
             <div className="flex justify-between items-center mt-2 px-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-[10px] font-mono tracking-widest">
           <div className="advis-dock-chip flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
+             {dashboardStatus ?? <>
              {systemState === 'ONLINE' && <><div className={`w-1.5 h-1.5 rounded-full ${micEnabled ? 'bg-cyan-400 animate-pulse' : 'bg-slate-500'}`}></div><span className="text-slate-300">{micEnabled ? 'WAKE WORD ARMED' : 'MIC OFF'}</span></>}
              {systemState === 'LISTENING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(0,125,166,0.45)] animate-pulse"></div><span className="text-blue-700 font-bold">SAY COMMAND...</span></>}
              {systemState === 'THINKING' && <><div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-bounce"></div><span className="text-amber-700">PROCESSING...</span></>}
@@ -192,6 +194,7 @@ export function InputArea({ onSend, systemState, setSystemState, setView, curren
              {systemState === 'ERROR' && <><div className="w-1.5 h-1.5 rounded-full bg-red-500"></div><span className="text-red-500">ERROR</span></>}
              {systemState === 'BOOTING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-800"></div><span className="text-cyan-800">BOOTING...</span></>}
              {systemState === 'CONNECTING' && <><div className="w-1.5 h-1.5 rounded-full bg-cyan-800"></div><span className="text-cyan-800">CONNECTING...</span></>}
+             </>}
           </div>
           {handTracking && handTracking.state !== 'OFF' && (
             <div className="advis-dock-chip flex items-center gap-2 border border-blue-100 px-2.5 py-1.5 rounded-full bg-white/85">
