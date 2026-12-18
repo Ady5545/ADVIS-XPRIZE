@@ -1,0 +1,109 @@
+[data-academic].advis-surface {
+  --ink: #142f49;
+  --accent: #076981;
+  --rule: #cedce4;
+  --muted: #50687a;
+  --paper: #fcfcfa;
+  max-width: 1440px;
+  height: 92dvh;
+  max-height: 960px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #b7cfdf;
+  border-radius: 14px;
+  box-shadow: 0 18px 70px #113b5b38;
+}
+[data-academic="engineering"].advis-surface { --accent: #484f92; }
+[data-academic] > div:first-child { padding: 13px 24px; border-bottom: 1px solid var(--rule); }
+.academic-mast { display: flex; align-items: center; gap: 20px; font: 28px/1.1 Georgia, serif; }
+.academic-mast span { border-right: 1px solid var(--rule); padding-right: 20px; }
+[data-academic] [data-advis-module-body] { padding: 0; overflow: hidden; }
+[data-academic] [data-advis-module-content] { height: 100%; }
+.academic {
+  height: 100%;
+  display: grid;
+  grid-template-columns: clamp(237px, 21vw, 310px) minmax(0,1fr) clamp(270px, 24vw, 352px);
+  grid-template-rows: auto minmax(0,1fr);
+  font: 14px/1.5 system-ui, sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: #b3c8d6 transparent;
+}
+.academic * { scrollbar-width: thin; }
+.academic button, .academic select, .ac-notes summary { cursor: pointer; }
+.academic button:disabled { opacity: .5; cursor: default; }
+.academic :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ac-filters { grid-column: 1/-1; display: flex; align-items: center; gap: 18px; padding: 0 21px; border-bottom: 1px solid var(--rule); }
+.ac-filters label { display: flex; align-items: center; gap: 9px; color: var(--muted); }
+.ac-filters input { width: 185px; height: 38px; padding: 5px; }
+.ac-filters > div { display: flex; flex: 1; gap: 18px; overflow-x: auto; }
+.ac-filters button, .ac-filters select { color: var(--muted); white-space: nowrap; font-size: 13px; font-weight: 550; padding: 14px 2px; border-bottom: 2px solid transparent; }
+.ac-filters select { max-width: 155px; }
+.ac-filters button:is(:hover,[aria-pressed=true]) { color: var(--accent); border-color: currentColor; }
+.ac-index { display: grid; grid-template: auto minmax(0,1fr) / 1fr auto; align-items: center; border-right: 1px solid var(--rule); }
+.ac-index > div { overflow-y: auto; grid-column: 1/-1; height: 100%; }
+.academic-mast span, .ac-index h2, .ac-plate figcaption > span, .ac-notes h3 {
+  font: 650 11px/1.45 system-ui, sans-serif;
+  letter-spacing: .105em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.ac-index h2 { padding: 18px 0 18px 18px; }
+.ac-index > span { font: 12px monospace; color: var(--muted); margin-right: 14px; }
+.ac-row { display: flex; border-top: 1px solid #e2e9ec; border-left: 3px solid transparent; }
+.ac-row:hover { background: #f1f6f8; }
+.ac-row[data-active=true] { border-left-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, white); }
+.ac-row button:first-child { flex: 1; padding: 11px 0 11px 15px; text-align: left; font-weight: 600; overflow-wrap: anywhere; }
+.ac-row small { display: block; color: var(--muted); margin-top: 2px; font-weight: 450; }
+.ac-row button + button { padding: 0 13px; color: var(--muted); }
+.ac-row button + button:hover { background: #dfebf1; color: var(--accent); }
+.ac-plate {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(#426a8810 1px, transparent 1px) center / 32px 32px,
+    linear-gradient(90deg,#426a8810 1px, transparent 1px) center / 32px 32px,
+    radial-gradient(ellipse, #fff, #ebf3f7);
+}
+.ac-plate figcaption { padding: 24px 6% 0; }
+.ac-plate h3 { font: clamp(26px, 2.55vw, 42px)/1.15 Georgia, serif; margin-top: 6px; overflow-wrap: anywhere; }
+.ac-stage { flex: 1; min-height: 0; position: relative; }
+.ac-stage > p, .ac-empty { text-align: center; padding: 32px; }
+.ac-empty { grid-column: 2/-1; }
+.ac-empty button { color: var(--accent); text-decoration: underline; }
+.ac-notes { min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--rule); }
+.ac-notes > div { flex: 1; overflow-y: auto; padding: 25px 21px; overflow-wrap: anywhere; }
+.ac-notes h3 { margin-bottom: 12px; }
+.ac-notes h3:not(:first-child) { margin-top: 27px; }
+.ac-notes dl { display: grid; grid-template-columns: auto minmax(0,1fr); font-size: 13px; }
+.ac-notes dt, .ac-notes dd, .ac-notes details { border-top: 1px solid var(--rule); padding: 9px 0; }
+.ac-notes dt { color: var(--muted); max-width: 120px; }
+.ac-notes dd { text-align: right; padding-left: 8px; font-weight: 550; }
+.ac-notes p { font: 15px/1.55 Georgia, serif; margin: 6px 0; }
+.ac-notes pre { white-space: pre-wrap; font-size: 13px; }
+.ac-notes footer { padding: 16px; border-top: 1px solid var(--rule); }
+.ac-notes footer button { display: flex; width: 100%; justify-content: center; align-items: center; gap: 10px; padding: 12px 4px; color: white; background: var(--accent); border-radius: 6px; font-weight: 550; }
+.ac-notes footer button + button { background: transparent; color: var(--accent); padding-bottom: 2px; }
+.ac-notes footer button:hover { text-decoration: underline; }
+@media (max-width: 980px), (max-height: 580px) {
+  .academic { overflow-y: auto; grid-template-columns: 235px minmax(0,1fr); grid-template-rows: auto 445px auto; }
+  .ac-index { grid-row: 2/4; max-height: 75dvh; position: sticky; top: 0; align-self: start; }
+  .ac-notes { grid-column: 2; }
+  .ac-notes > div { overflow: visible; }
+}
+@media (max-width: 720px) {
+  [data-academic] > div:first-child { padding: 8px 12px; }
+  .academic-mast { font-size: 22px; }
+  .academic-mast span { display: none; }
+  .academic { display: block; }
+  .ac-filters { padding: 3px 12px 0; gap: 0; flex-wrap: wrap; }
+  .ac-filters > div { order: 3; flex-basis: 100%; }
+  .ac-filters label { flex: 1; min-width: 0; }
+  .ac-filters input { width: 100%; min-width: 0; font-size: 16px; }
+  .ac-filters select { max-width: 37%; }
+  .ac-filters button, .ac-filters select { padding: 9px 0; }
+  .ac-index { position: static; height: 154px; border: 0; }
+  .ac-index h2 { padding: 9px 13px; }
+  .ac-row button:first-child { padding: 8px 0 8px 10px; }
+  .ac-plate { height: max(365px, 46dvh); border-block: 1px solid var(--rule); }
+  .ac-plate figcaption { padding: 12px 14px 0; }
+  .ac-notes { border: 0; }
+}
