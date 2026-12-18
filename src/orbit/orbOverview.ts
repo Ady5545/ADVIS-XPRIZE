@@ -28,11 +28,13 @@ export const worldFinish = `
     outgoingLight += vec3(.026,.098,.16) * inward * (.25 + horizon*horizon);
     float air = smoothstep(.0, 1., -coreLight.z);
     outgoingLight = mix(outgoingLight, vec3(.53,.72,.84), .047 * air);
+    outgoingLight *= 1. + coreLight.w;
+    outgoingLight += max(coreLight.w, 0.) * vec3(.045,.11,.14) * (.25 + edge);
   }
   #include <opaque_fragment>
 `
 
-export function createOverviewMaterial(id: OrbId, coreLight: THREE.Vector3): THREE.MeshStandardMaterial {
+export function createOverviewMaterial(id: OrbId, coreLight: THREE.Vector4): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({
     vertexColors: true,
     metalness: 0.22,
@@ -46,7 +48,7 @@ export function createOverviewMaterial(id: OrbId, coreLight: THREE.Vector3): THR
       '#include <color_vertex>',
       '#include <color_vertex>\nvSurface = _surface;\n'
     )
-    shader.fragmentShader = 'uniform vec3 pigment, coreLight;\nvarying float vSurface;\n' + shader.fragmentShader
+    shader.fragmentShader = 'uniform vec3 pigment; uniform vec4 coreLight;\nvarying float vSurface;\n' + shader.fragmentShader
       .replace(
         '#include <roughnessmap_fragment>',
         `
