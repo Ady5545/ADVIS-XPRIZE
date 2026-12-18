@@ -2333,7 +2333,7 @@ function AppContent() {
 
       {/* 3D Canvas Layer */}
       <div className="absolute inset-0 z-0 pointer-events-none">
-        {dashboardVisible && <OrbitPath focused={!!focusedOrb} layout={dashboard.layout} showFallbackCore={!webgl && !focusedOrb} />}
+        {dashboardVisible && <OrbitPath dashboard={dashboard} showFallbackCore={!webgl && !focusedOrb} />}
         {webgl && <Canvas
           frameloop="demand"
           dpr={1}

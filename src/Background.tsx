@@ -35,9 +35,9 @@ export function Background({ active, systemState, dashboard = false }: { active:
         bgGrad.addColorStop(0.5, 'rgba(35, 8, 17, 0.92)');
         bgGrad.addColorStop(1, '#a9cce5');
       } else if (drafting) {
-        bgGrad.addColorStop(0, '#c8e5f7');
-        bgGrad.addColorStop(.37, '#edf4f7');
-        bgGrad.addColorStop(1, '#fffaf1');
+        bgGrad.addColorStop(0, '#d8edfa');
+        bgGrad.addColorStop(.38, '#edf5fa');
+        bgGrad.addColorStop(1, '#bed7e8');
       } else {
         bgGrad.addColorStop(0, 'rgba(47, 160, 225, 0.22)'); // Cyan focal glow
         bgGrad.addColorStop(0.34, 'rgba(91, 186, 233, 0.34)');
@@ -46,6 +46,16 @@ export function Background({ active, systemState, dashboard = false }: { active:
       }
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
+
+      if (drafting) {
+        // Same upper-left key as the planets. Paint once, behind the grid.
+        const daylight = ctx.createLinearGradient(0, 0, w * .74, h);
+        daylight.addColorStop(0, 'rgba(255,253,245,.52)');
+        daylight.addColorStop(.55, 'rgba(245,251,255,0)');
+        daylight.addColorStop(1, 'rgba(79,139,179,.17)');
+        ctx.fillStyle = daylight;
+        ctx.fillRect(0, 0, w, h);
+      }
 
       if (!error && !drafting) {
         const aperture = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.min(w, h) * 0.38);

@@ -1,6 +1,6 @@
 # ADVIS orbital dashboard roadmap
 
-**Next milestone — Command dock.** Offer actions related to the focused planet while protecting the user's draft.
+**Next proposal — Optional personalization.** The command dock redesign is on hold.
 
 This roadmap covers the Workstation dashboard and its side of navigation. It ends at the handoff to a workspace and resumes when the user returns. The public Home, Welcome, Junior, First Light branding, workspace interiors and assistant backend are outside scope.
 
@@ -42,14 +42,16 @@ A short hover or keyboard focus expands a moon caption with one sentence about t
 - [x] Preserve static state differences with reduced motion and show temporary errors without changing assistant behavior.
 - [x] Test cancellation, successful responses, failed commands and microphone denial using local simulations.
 
+## Implemented locally — Environmental depth
+
+The drafting field, planets and moons share a warm upper-left light. Soft shadows follow the projected models, distant orbits recede and the Core casts a cool reflection that fades on focus. Reduced motion retains the same depth cues in a still composition.
+
 ## Following milestones
 
 Work in priority order. Check the outcome of each milestone before adding another layer of motion or controls.
 
 | Priority | Dashboard change | Completion check |
 | --- | --- | --- |
-| 4 | **Command dock** — offer short, relevant actions for the focused planet using commands ADVIS already supports. | Suggestions never overwrite a draft or send on focus. The dock stays usable with the phone keyboard open. |
-| 5 | **Environmental depth** — evaluate subtle contact shadows and directional light against the current drafting field. | Keep the change only if it improves separation without reducing label contrast, adding idle animation or obscuring the Core. |
 | 6 | **Optional personalization** — explore pinned destinations and recent tools in the existing navigation menu. | Students can remove pins and clear recents. The default four-planet layout, moon positions and tab order stay predictable. |
 
 ## Checks for every milestone

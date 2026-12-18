@@ -22,10 +22,17 @@ export const worldFinish = `
   outgoingLight += rim * (.035 * horizon + .21 * pow(horizon, 4.)) * terrainWeight;
   float edge = pow(1. - abs(dot(eye, normal)), 3.);
   outgoingLight += vec3(.83,.87,.91) * edge * (.06 + metalnessFactor * .43) * (1. - terrainWeight);
+  // The transition portrait uses an orthographic camera and its own studio.
+  if (!isOrthographic) {
+    float inward = max(0., dot(normal.xy, coreLight.xy));
+    outgoingLight += vec3(.026,.098,.16) * inward * (.25 + horizon*horizon);
+    float air = smoothstep(.0, 1., -coreLight.z);
+    outgoingLight = mix(outgoingLight, vec3(.53,.72,.84), .047 * air);
+  }
   #include <opaque_fragment>
 `
 
-export function createOverviewMaterial(id: OrbId): THREE.MeshStandardMaterial {
+export function createOverviewMaterial(id: OrbId, coreLight: THREE.Vector3): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({
     vertexColors: true,
     metalness: 0.22,
@@ -34,11 +41,12 @@ export function createOverviewMaterial(id: OrbId): THREE.MeshStandardMaterial {
   material.customProgramCacheKey = () => 'orb-overview'
   material.onBeforeCompile = shader => {
     shader.uniforms.pigment = { value: new THREE.Color(ORB_PIGMENTS[id]) }
+    shader.uniforms.coreLight = { value: coreLight }
     shader.vertexShader = 'attribute float _surface;\nvarying float vSurface;\n' + shader.vertexShader.replace(
       '#include <color_vertex>',
       '#include <color_vertex>\nvSurface = _surface;\n'
     )
-    shader.fragmentShader = 'uniform vec3 pigment;\nvarying float vSurface;\n' + shader.fragmentShader
+    shader.fragmentShader = 'uniform vec3 pigment, coreLight;\nvarying float vSurface;\n' + shader.fragmentShader
       .replace(
         '#include <roughnessmap_fragment>',
         `

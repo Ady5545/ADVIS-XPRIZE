@@ -12,6 +12,8 @@ Follow the live input path in `src/` in this order.
 
 ### Dashboard rendering
 
+The dashboard drafting field in `Background.tsx` shares the upper-left light direction of `OrbitScene.tsx`. The existing pose pass projects decorative shadows behind the canvas. The two model detail levels share a view-space `coreLight` vector for cool reflected light and distance shading. Orthographic transition portraits bypass this effect. Keep the environment pointer-transparent and free of independent animation loops. Check projection, focus and forced colors with the `dashboard environment` test in `e2e/ice-blue-workstation.spec.ts`.
+
 `src/orbit/CoreFeedback.tsx` presents the dashboard's assistant state through the existing dock chip and the Core's cutaway. Microphone failures and commands without a usable offline fallback show an error for four seconds. New activity clears this display without touching recognition or the underlying assistant state. The dock retains detailed microphone guidance. Reduced motion uses fixed inclinations and openings, with on-demand updates for state changes. Run `npx playwright test e2e/core-behavior.spec.ts` for simulated voice, command failures and rendered state comparisons.
 
 Adaptive layout in `src/orbit/layout.ts` reserves each moon track's projected extent for planet captions. Narrow, short, touch and constrained near-square windows use stationary families. Their displayed angle is zero while the animation clock retains the desktop angle. Keep button, WebGL and Core transfer projections aligned. Run `npx playwright test e2e/home-moons.spec.ts e2e/moon-previews.spec.ts --workers=1` for orbital clearance, resize, preview placement and pause checks.

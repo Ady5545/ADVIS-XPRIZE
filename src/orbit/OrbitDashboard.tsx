@@ -47,6 +47,7 @@ export function useOrbitDashboard(focused: OrbId | null, reduced: boolean, track
     entrance: null as Entrance | null,
     portrait: undefined as ((id: string) => HTMLCanvasElement | undefined) | undefined,
     tracks: new Map<OrbId, HTMLDivElement>(),
+    shadows: new Map<string, HTMLSpanElement>(),
   }).current
   useEffect(() => {
     function resize() {
@@ -98,6 +99,19 @@ function positionTrack(element: HTMLDivElement, orb: OrbId, parent: Pose, open: 
   element.style.opacity = fade.toFixed(2)
 }
 
+// Project onto the drafting field, behind the WebGL layer. A fixed-size
+// gradient changes footprint with depth using only transform and opacity.
+function positionShadow(node: HTMLSpanElement, point: Pose, distance: number, moon: boolean) {
+  const depth = Math.max(-1, Math.min(1, point.z / (distance * .29)))
+  const size = point.size
+  const x = point.x + size * (.14 - .04*depth)
+  const y = point.y + size * (.42 - .025*depth)
+  const transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${(size*(1.45-.18*depth)/128).toFixed(3)},${(size*(.48-.1*depth)/48).toFixed(3)})`
+  if (node.style.transform !== transform) node.style.transform = transform
+  const opacity = point.behind ? '0' : String(Math.round((moon ? 55 : 88) + depth*11)/100)
+  if (node.style.opacity !== opacity) node.style.opacity = opacity
+}
+
 /** One pose pass: places every button and family track, returns the poses. */
 export function placeDashboard(dashboard: Dashboard, angle: number, zoom: number, poses?: Map<string, Pose>) {
   const { motion, layout, targets, focused } = dashboard
@@ -106,6 +120,8 @@ export function placeDashboard(dashboard: Dashboard, angle: number, zoom: number
     const element = motion.buttons.get(target.id)
     if (!element) continue
     const point = poses.get(target.id)!
+    const shadow = motion.shadows.get(target.id)
+    if (shadow) positionShadow(shadow, point, layout.distance, target.moon)
     positionButton(element, point)
     element.toggleAttribute('data-forming', !!motion.entrance && point.size < 12)
     element.toggleAttribute('data-entering', entering(target, focused, zoom))
@@ -117,8 +133,16 @@ export function placeDashboard(dashboard: Dashboard, angle: number, zoom: number
   return poses
 }
 
-export function OrbitPath({ layout, focused, showFallbackCore }: { layout: Dashboard['layout']; focused: boolean; showFallbackCore: boolean }) {
+export function OrbitPath({ dashboard, showFallbackCore }: { dashboard: Dashboard; showFallbackCore: boolean }) {
+  const { layout, focused, motion, targets } = dashboard
   return <>
+    <div className="orb-environment" aria-hidden="true">
+      <div className="orb-core-light" style={{ top: layout.centerY, width: layout.coreRadius * 4.6, opacity: focused ? 0 : 1 }} />
+      {targets.map(({ id }) => <span key={id} data-shadow={id} className="orb-shadow" ref={node => {
+        if (node) motion.shadows.set(id, node)
+        else motion.shadows.delete(id)
+      }} />)}
+    </div>
     <svg className="orb-path" aria-hidden="true" width={layout.rx*2} height={layout.ry*2}
       style={{ top: layout.centerY, transform: `translate(-50%, calc(-50% - ${focused ? 0 : layout.lift}px)) rotate(${focused ? 0 : layout.bank}rad)` }}>
       <ellipse cx={layout.rx} cy={layout.ry} rx={layout.rx} ry={focused ? layout.ry : layout.orbitY}
