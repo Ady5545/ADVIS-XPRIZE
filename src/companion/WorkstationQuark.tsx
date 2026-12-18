@@ -8,11 +8,12 @@ type Props = {
   micArmed: boolean;
   reviewTranscript?: boolean;
   layered?: boolean;
-  shortcuts: { label: string; run: () => void }[];
+
 };
 
-export function WorkstationQuark({ children, status, micArmed, reviewTranscript, layered, shortcuts }: Props) {
+export function WorkstationQuark({ children, status, micArmed, reviewTranscript, layered }: Props) {
   const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const panelId = useId();
   const panel = useRef<HTMLElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -53,23 +54,23 @@ export function WorkstationQuark({ children, status, micArmed, reviewTranscript,
         inert={!open} aria-hidden={!open}>
         <header className="wq-header">
           <div><strong>Quark</strong><span role="status">{status}{micArmed ? ' · Wake mic armed' : ''}</span></div>
-          <button type="button" className="wq-collapse" onClick={close}>Collapse Quark</button>
+          <button type="button" className="wq-collapse" aria-label="Collapse Quark" onClick={close}><span>Collapse Quark</span></button>
         </header>
         <div className="wq-content">
-          <div className="wq-shortcuts" role="group" aria-label="Quick commands">
-            {shortcuts.map(({ label, run }) => <button key={label} type="button" onClick={run}>{label}</button>)}
-          </div>
           {children}
         </div>
       </section>
       <button type="button" className="wq-launcher" ref={launcher} aria-expanded={open} aria-controls={panelId}
         aria-label={open ? 'Undock Quark' : 'Open Quark'}
         aria-describedby={open ? undefined : `${panelId}-state`}
+        onPointerEnter={event => setHovered(event.pointerType !== 'touch')}
+        onPointerLeave={() => setHovered(false)}
+        onPointerCancel={() => setHovered(false)}
         onClick={() => {
           if (open) close();
           else { focusOnOpen.current = true; setOpen(true); }
         }}>
-        <WorkstationQuarkRobot docked={open} status={status}/>
+        <WorkstationQuarkRobot hovered={hovered} docked={open} status={status}/>
         <span className="wq-status" id={`${panelId}-state`}>{status}{micArmed ? ' · Wake mic armed' : ''}</span>
       </button>
     </aside>

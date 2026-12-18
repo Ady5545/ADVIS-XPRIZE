@@ -16,7 +16,7 @@ The first junior value wins. A value of 1 overrides mode. With no mode, junior=0
 
 ### Quark
 
-The Workstation mounts one `WorkstationQuark` from `App.tsx`, including during spatial inspection. `QuarkSurface.tsx` moves its stable portal into the foreground dialog so the composer remains available and retains drafts and attachments. `navigationIntent.ts` uses the Sidebar inventory and available models from `SPATIAL_LIBRARY`. Typed commands and reviewed voice transcripts use the same App handler. App waits for destination surfaces before confirming an open. Check `e2e/spatial-os-shell.spec.ts` for Workstation interactions and `e2e/advis-entry-navigation.spec.ts` for public entry navigation.
+The Workstation mounts one `WorkstationQuark` from `App.tsx`, including during spatial inspection. `QuarkSurface.tsx` moves its stable portal into the foreground dialog so the composer remains available and retains drafts and attachments. `navigationIntent.ts` uses the Sidebar inventory and available models from `SPATIAL_LIBRARY`. The launcher stays at the bottom right across model and tool changes. Hover triggers one articulated wave unless motion is reduced. The Voice disclosure shares space with suggestions. Long replies, recent messages and catalog results use page buttons so the composer stays in view. `contextSuggestions.ts` derives actions from App state and the bench states in `benchGuide.ts`. Keep home shortcuts on home only. Typed commands and reviewed voice transcripts use the same App handler. App waits for destination surfaces before confirming an open. Check `e2e/spatial-os-shell.spec.ts` for Workstation interactions and `e2e/advis-entry-navigation.spec.ts` for public entry navigation.
 
 ### Junior
 

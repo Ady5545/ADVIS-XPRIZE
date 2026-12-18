@@ -5,7 +5,7 @@ import { useReducedMotion } from 'framer-motion';
 import { MathUtils, type Group } from 'three';
 
 type Palette = { armor: string; ice: string; ink: string; blue: string };
-type RobotProps = { docked: boolean; status: string };
+type RobotProps = { docked: boolean; status: string; hovered?: boolean };
 type XYZ = [number, number, number];
 const sides = [-1, 1] as const;
 
@@ -26,9 +26,10 @@ function Joint({ at, size, color }: { at: XYZ; size: number; color: string }) {
   </mesh>;
 }
 
-function QuarkModel({ docked, status, palette, reduced }: RobotProps & { palette: Palette; reduced: boolean }) {
+function QuarkModel({ docked, status, palette, reduced, hovered }: RobotProps & { palette: Palette; reduced: boolean }) {
   const { armor, ice, ink, blue } = palette;
   const fold = useRef(0);
+  const wave = useRef({ time: 0, amount: 0, started: false });
   const arms = useRef<(Group | null)[]>([]);
   const forearms = useRef<(Group | null)[]>([]);
   const legs = useRef<(Group | null)[]>([]);
@@ -40,18 +41,37 @@ function QuarkModel({ docked, status, palette, reduced }: RobotProps & { palette
   const projecting = status === 'Thinking' || status === 'Searching' || status === 'Analyzing';
   const invalidate = useThree(state => state.invalidate);
   const canvasHeight = useThree(state => state.size.height);
-  useEffect(() => { invalidate(); }, [docked, invalidate, reduced, status]);
+  useEffect(() => { invalidate(); }, [docked, hovered, invalidate, reduced, status]);
   useFrame(({ clock, invalidate }, delta) => {
     const target = Number(docked);
     const settled = Math.abs(fold.current - target) < .002;
     const tucked = reduced || settled ? target : MathUtils.damp(fold.current, target, 14, Math.min(delta, .05));
     fold.current = tucked;
     const time = reduced ? 0 : clock.elapsedTime;
+    const greeting = wave.current;
+    const canWave = hovered && !docked && !reduced;
+    if (!canWave) greeting.started = false;
+    if (canWave && !greeting.started) {
+      greeting.started = true;
+      greeting.time = 0;
+    }
+    const waving = canWave && greeting.time < 1.05;
+    if (waving) greeting.time += Math.min(delta, .05);
+    const lift = waving ? Math.min(1, greeting.time / .24, (1.05 - greeting.time) / .28) : 0;
+    const waveTarget = MathUtils.smoothstep(Math.max(0, lift), 0, 1);
+    greeting.amount = reduced || Math.abs(greeting.amount - waveTarget) < .002
+      ? waveTarget : MathUtils.damp(greeting.amount, waveTarget, 20, Math.min(delta, .05));
+    const wristSwing = Math.sin(greeting.time * Math.PI * 6) * .34 * greeting.amount;
     for (const [index, side] of sides.entries()) {
       const arm = arms.current[index]!;
       arm.rotation.z = side * ((side === 1 ? .34 : .20) - .46 * tucked);
       arm.rotation.x = -.16 - .45 * tucked;
       forearms.current[index]!.rotation.x = MathUtils.lerp(side === 1 ? -1.43 : -.18, -1.05, tucked);
+      forearms.current[index]!.rotation.z = side === 1 ? wristSwing : 0;
+      if (side === 1) {
+        arm.rotation.z += 1.55 * greeting.amount;
+        forearms.current[index]!.rotation.x += .95 * greeting.amount;
+      }
       const leg = legs.current[index]!;
       leg.position.y = -.53 + .25 * tucked;
       leg.rotation.x = .11 + .36 * tucked;
@@ -70,11 +90,11 @@ function QuarkModel({ docked, status, palette, reduced }: RobotProps & { palette
     helmet.rotation.x = approach(helmet.rotation.x, headPitch);
     helmet.rotation.z = approach(helmet.rotation.z, headTilt);
     voice.scale.y = approach(voice.scale.y, mouthHeight);
-    if (!reduced && (!settled || speaking || eye.scale.y !== eyeHeight ||
+    if (!reduced && (waving || greeting.amount > 0 || !settled || speaking || eye.scale.y !== eyeHeight ||
       helmet.rotation.x !== headPitch || helmet.rotation.z !== headTilt || voice.scale.y !== mouthHeight)) invalidate();
   });
 
-  return <group rotation={[0, -.20, 0]} position={[0, -.08, 0]} scale={Math.min(1, canvasHeight / 100)}>
+  return <group rotation={[0, -.20, 0]} position={[0, -.24, 0]} scale={canvasHeight / 112}>
     {/* Two offset gimbal arms attach to the backpack, behind the head. */}
     <Plate at={[-.22, .34, -.50]} size={[.68, .75, .28]} color={ink}/>
     {([-.54, .80]).map(angle => (
@@ -140,7 +160,8 @@ function RobotFallback() {
   return <svg className="wq-fallback" viewBox="0 0 112 112" aria-hidden="true">
     <path d="M24 57C8 40 26 12 58 8S100 28 86 50M25 25c7-17 53-16 64 2" fill="none" stroke="var(--advis-red)" strokeWidth="2"/>
     <path d="M35 58h42l-4 25H40Z" fill="var(--advis-text)"/>
-    <path d="M36 62l-9 4-4 17 10 3 7-20m35-4 9 4 4 17-10 3-7-20M39 83h10v14H34zm23 0h11l5 14H63z" fill="var(--advis-canvas)" stroke="var(--advis-text-secondary)" strokeWidth="2"/>
+    <path d="M36 62l-9 4-4 17 10 3 7-20M39 83h10v14H34zm23 0h11l5 14H63z" fill="var(--advis-canvas)" stroke="var(--advis-text-secondary)" strokeWidth="2"/>
+    <path className="wq-fallback-arm" d="M75 62l9 4 4 17-10 3-7-20" fill="var(--advis-canvas)" stroke="var(--advis-text-secondary)" strokeWidth="2"/>
     <path d="m27 32 9-10h41l9 10v21l-9 8H36l-9-8Z" fill="var(--advis-white)" stroke="var(--advis-text-secondary)" strokeWidth="2"/>
     <path d="m33 36 6-7h35l6 7v15l-6 4H39l-6-4Z" fill="var(--advis-text)"/>
     <path d="m48 39-3 7m20-7-3 7m-6 20v8" stroke="var(--advis-canvas)" strokeWidth="4" strokeLinecap="round"/>
@@ -150,7 +171,7 @@ function RobotFallback() {
 class RobotBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? <RobotFallback/> : this.props.children; }
+  render() { return this.state.failed ? null : this.props.children; }
 }
 
 export function WorkstationQuarkRobot(props: RobotProps) {
@@ -168,6 +189,7 @@ export function WorkstationQuarkRobot(props: RobotProps) {
     };
   });
   const reduced = Boolean(useReducedMotion());
+  const [ready, setReady] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const update = () => setHidden(document.hidden);
@@ -175,10 +197,15 @@ export function WorkstationQuarkRobot(props: RobotProps) {
     return () => document.removeEventListener('visibilitychange', update);
   }, []);
   return <span className="wq-robot" aria-hidden="true">
+    {!ready && <RobotFallback/>}
     <RobotBoundary>
-      <Canvas orthographic camera={{ position: [1.2, .82, 7], zoom: 29 }}
+      <Canvas onCreated={({gl}) => {
+          setReady(true);
+          gl.domElement.addEventListener('webglcontextlost', () => setReady(false));
+          gl.domElement.addEventListener('webglcontextrestored', () => setReady(true));
+        }} orthographic camera={{ position: [1.2, .82, 7], zoom: 29 }}
         dpr={navigator.hardwareConcurrency <= 4 ? 1 : [1, 1.5]} frameloop="demand"
-        gl={{ alpha: true, powerPreference: 'low-power' }} fallback={<RobotFallback/>}>
+        gl={{ alpha: true, powerPreference: 'low-power' }} fallback={null}>
         <ambientLight intensity={1.55}/>
         <directionalLight position={[-3, 5, 4]} intensity={2.1}/>
         <directionalLight position={[2, 1, -4]} intensity={1.7} color={palette.ice}/>

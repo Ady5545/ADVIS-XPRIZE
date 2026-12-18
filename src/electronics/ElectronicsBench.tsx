@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { listenForBenchQuestions } from '../companion/benchGuide';
+import { listenForBenchQuestions, usePublishBenchState } from '../companion/benchGuide';
 import {
   CIRCUIT_VALUE_LIMITS, MAX_CIRCUIT_IMPORT_CHARS, buildNetlist, netAtHole, parseCircuit, serializeCircuit, validateCircuit,
 } from './CircuitModel';
@@ -105,6 +105,9 @@ export function ElectronicsBench({ onClose }: { onClose: () => void }) {
       result.solved ? 'The DC solver found an operating point. Use the probes to compare two nodes.' :
         'The bench has no solved operating point. Check for a source and a closed loop.');
 
+  const hasIssue = error || !result.solved || result.diagnostics.length > 0;
+  usePublishBenchState(isEmpty(circuit) && !error ? 'empty'
+    : hasIssue ? (part ? 'selected-fault' : 'fault') : (part ? 'selected' : 'solved'));
   useEffect(() => listenForBenchQuestions(text => {
     if (!dialogRef.current?.open || /\b(program|sketch|pins?|hex|robot)\b/i.test(text)) return null;
     if (/\b(?:solver|assumptions?|limits?)\b/i.test(text)) return result.assumptions.join(' ');
