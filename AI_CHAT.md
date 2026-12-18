@@ -1334,3 +1334,12 @@ Classroom home should not offer the solo progress reset on a shared screen. Retu
 
 ### Next safe action
 - If voice timing needs tuning, check the actual installed voice with a long reply and Reduced Motion on and off before changing any timings.
+
+## Quark and Young Quark handoff
+
+**Branch** `QUARK` · **Feature checkpoint** `a9a89c3`
+
+- **Workstation Quark.** The approved 3D robot and reference image are recorded in [QUARK.MD](QUARK.MD). Commit `b4ac2f0` restores that design with the color fix from `553af4d`. The ten builds cover the launcher, question and command handling, navigation, 3D inspection, engine controls, chemistry, CAD and experiments, tutoring, electronics, and safeguards. Answers use text and captions. The custom voice plays the recorded introduction.
+- **Young Quark.** Commit `32a1010` adapts the approved robot into a lighter SVG for Junior. In My learning, tap the mascot for world choices, activity clues, or replay. Commit `a9a89c3` adds **Ask Quark → Talk to Quark**, with typed questions grounded in the current activity, on-device English recognition where supported, and optional local narration. Spoken input appears in the field for review before submission.
+- **Verification.** Workstation targeted Chromium tests, TypeScript, and the production build passed during the design stabilization. The Young Quark launch passed 25 Junior browser tests and a warmed-cache offline reload and completion test. After Talk to Quark, TypeScript, Junior content checks, and four targeted browser tests passed. Live microphone input still needs a device check.
+- **Status.** This feature round is complete. Full custom-voice replies and live microphone validation can be revisited in a later round.
