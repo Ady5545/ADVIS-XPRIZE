@@ -42,6 +42,7 @@ export function useOrbitDashboard(focused: OrbId | null, reduced: boolean, track
   const motion = useRef({
     filament: null as SVGPathElement | null,
     branch: null as SVGPathElement | null,
+    energy: [] as Array<SVGGElement | null>,
     buttons: new Map<string, HTMLButtonElement>(),
     angle: 0, zoom: focused ? 1 : 0, selected: focused,
     hover: '', keyboard: false, returnTo: '', wake: undefined as (() => void) | undefined,
@@ -120,6 +121,16 @@ function positionShadow(node: HTMLSpanElement, point: Pose, distance: number, mo
 export function placeDashboard(dashboard: Dashboard, angle: number, zoom: number, poses?: Map<string, Pose>) {
   const { motion, layout, targets, focused } = dashboard
   poses = orbitPoses(layout, targets, angle, focused ?? motion.selected, zoom, motionState(dashboard), poses)
+  // These small tracers ride the same orbit angle as the planet buttons. They
+  // therefore pause, settle, and respect compact/reduced-motion layouts with
+  // the existing dashboard clock instead of running a second animation.
+  for (const [index, node] of motion.energy.entries()) {
+    if (!node) continue
+    const theta = angle * 2.2 + index * Math.PI / 2
+    const x = layout.rx + Math.cos(theta) * layout.rx
+    const y = layout.ry + Math.sin(theta) * layout.orbitY
+    node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`)
+  }
   const guide = dashboard.guide
   if (guide) {
     const parent = poses.get(guide.parent)!
@@ -172,6 +183,11 @@ export function OrbitPath({ dashboard, showFallbackCore }: { dashboard: Dashboar
       style={{ top: layout.centerY, transform: `translate(-50%, calc(-50% - ${focused ? 0 : layout.lift}px)) rotate(${focused ? 0 : layout.bank}rad)` }}>
       <ellipse cx={layout.rx} cy={layout.ry} rx={layout.rx} ry={focused ? layout.ry : layout.orbitY}
         fill="none" stroke="currentColor" strokeWidth="1" />
+      {!layout.compact && !dashboard.reduced && !focused && Array.from({ length: 4 }, (_, index) =>
+        <g key={index} className="orb-energy" ref={node => { motion.energy[index] = node }}>
+          <circle r="4.1" fill="#f8fdff" stroke="#7dbbd8" strokeWidth="1.2"/>
+          <circle r="1.45" fill="#60b9e6"/>
+        </g>)}
     </svg>
     {showFallbackCore && <div className="orb-fallback-core" aria-hidden="true"
       style={{ top: layout.centerY, width: layout.coreRadius*2 }} />}

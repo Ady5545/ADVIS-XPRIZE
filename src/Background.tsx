@@ -5,6 +5,7 @@ export function Background({ active, systemState, dashboard = false }: { active:
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const lights = useRef<HTMLDivElement>(null);
+  const dust = useRef<HTMLDivElement>(null);
   const error = systemState === 'ERROR';
   const drafting = dashboard && !error;
 
@@ -82,6 +83,25 @@ export function Background({ active, systemState, dashboard = false }: { active:
           pool.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.fillStyle = pool;
           ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        }
+
+        // Fine ice filaments frame the drafting field at its outer edges.
+        // They are fixed, low-contrast strokes rather than landscape scenery.
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.moveTo(0, h * (.105 + i * .018));
+          ctx.bezierCurveTo(w * .055, h * (.075 + i * .024), w * .105, h * (.025 + i * .019), w * (.19 + i * .012), h * (.012 + i * .018));
+          ctx.strokeStyle = `rgba(255, 255, 255, ${.48 - i * .055})`;
+          ctx.lineWidth = i === 0 ? 1.45 : .8;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(w * (.54 + i * .025), h);
+          ctx.bezierCurveTo(w * (.70 + i * .022), h * (.955 - i * .006), w * (.80 + i * .018), h * (.89 - i * .012), w, h * (.82 - i * .016));
+          ctx.strokeStyle = `rgba(255, 255, 255, ${.23 - i * .035})`;
+          ctx.lineWidth = i === 0 ? 1.2 : .7;
+          ctx.stroke();
         }
       }
 
@@ -164,6 +184,36 @@ export function Background({ active, systemState, dashboard = false }: { active:
     return () => animations.forEach(animation => animation.cancel());
   }, []);
 
+  // A handful of compositor-only motes drift slowly through the dashboard.
+  // This shares the component lifecycle and pauses with hidden/reduced-motion
+  // states; no canvas repaint or JavaScript animation loop is added.
+  useEffect(() => {
+    const layer = dust.current;
+    if (!layer) return;
+    const animations = Array.from(layer.children, (node, i) => {
+      const x = (i * 37 + 11) % 94 + 3;
+      const y = (i * 53 + 19) % 88 + 6;
+      const dx = (i % 2 ? 1 : -1) * (1.1 + (i % 3) * .55);
+      const dy = (i % 3 ? -1 : 1) * (.8 + (i % 4) * .32);
+      return (node as HTMLElement).animate([
+        { transform: `translate3d(${x}vw,${y}vh,0) scale(.8)`, opacity: .31 },
+        { transform: `translate3d(${x + dx}vw,${y + dy}vh,0) scale(1.08)`, opacity: .72 },
+        { transform: `translate3d(${x + dx * 2}vw,${y + dy * 2}vh,0) scale(.84)`, opacity: .38 },
+      ], { duration: 33000 + i * 2100, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', delay: -i * 1700 });
+    });
+    const sync = () => {
+      const shouldRun = active && dashboard && !error && !document.hidden &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      for (const animation of animations) shouldRun ? animation.play() : animation.pause();
+    };
+    document.addEventListener('visibilitychange', sync);
+    sync();
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      animations.forEach(animation => animation.cancel());
+    };
+  }, [active, dashboard, error]);
+
   useEffect(() => {
     lights.current?.getAnimations({ subtree: true }).forEach(animation => {
       if (active && !drafting) animation.play();
@@ -179,5 +229,9 @@ export function Background({ active, systemState, dashboard = false }: { active:
           style={{ background: error ? '#ff5b754d' : '#f6fefff2', boxShadow: error ? 'none' : '0 0 10px #1eafec80' }} />
       ))}
     </div>
+    {dashboard && <div ref={dust} aria-hidden="true" className="dashboard-dust absolute inset-0 pointer-events-none overflow-hidden">
+        {Array.from({ length: 14 }, (_, i) => <span key={i} className="dashboard-dust-mote"
+        style={{ width: `${1.45 + (i % 3) * .45}px`, height: `${1.45 + (i % 3) * .45}px` }} />)}
+    </div>}
   </>;
 }
