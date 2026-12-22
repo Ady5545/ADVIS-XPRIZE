@@ -35,9 +35,9 @@ export function Background({ active, systemState, dashboard = false }: { active:
         bgGrad.addColorStop(0.5, 'rgba(35, 8, 17, 0.92)');
         bgGrad.addColorStop(1, '#a9cce5');
       } else if (drafting) {
-        bgGrad.addColorStop(0, '#d8edfa');
-        bgGrad.addColorStop(.38, '#edf5fa');
-        bgGrad.addColorStop(1, '#bed7e8');
+        bgGrad.addColorStop(0, '#dceefa');
+        bgGrad.addColorStop(.38, '#f1f7fb');
+        bgGrad.addColorStop(1, '#c5dced');
       } else {
         bgGrad.addColorStop(0, 'rgba(47, 160, 225, 0.22)'); // Cyan focal glow
         bgGrad.addColorStop(0.34, 'rgba(91, 186, 233, 0.34)');
@@ -55,6 +55,34 @@ export function Background({ active, systemState, dashboard = false }: { active:
         daylight.addColorStop(1, 'rgba(79,139,179,.17)');
         ctx.fillStyle = daylight;
         ctx.fillRect(0, 0, w, h);
+
+        // A small deterministic dust field adds depth without another clock,
+        // canvas, or per-frame paint. Keep it sparse and behind the scene.
+        for (let i = 0; i < 46; i++) {
+          const seed = (i * 137.508) % 360;
+          const x = ((seed * 0.61803398875) % 100) / 100 * w;
+          const y = ((i * 61.803398875 + 17) % 100) / 100 * h;
+          const radius = 0.45 + (i % 4) * 0.18;
+          const alpha = 0.10 + (i % 5) * 0.025;
+          ctx.beginPath();
+          ctx.fillStyle = `rgba(70, 130, 169, ${alpha})`;
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Soft localized light pools keep the atmosphere dimensional while
+        // leaving the white center and existing drafting grid legible.
+        for (const [x, y, radius, color] of [
+          [w * .5, h * .46, Math.min(w, h) * .25, 'rgba(123, 205, 243, .11)'],
+          [w * .22, h * .42, Math.min(w, h) * .18, 'rgba(255, 255, 255, .12)'],
+          [w * .78, h * .42, Math.min(w, h) * .18, 'rgba(255, 255, 255, .10)'],
+        ] as const) {
+          const pool = ctx.createRadialGradient(x, y, 0, x, y, radius);
+          pool.addColorStop(0, color);
+          pool.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = pool;
+          ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        }
       }
 
       if (!error && !drafting) {

@@ -73,7 +73,7 @@
   width: 128px;
   height: 48px;
   transform: scale(0);
-  background: radial-gradient(ellipse closest-side, #123e5c55, #245a7f26 48%, #245a7f00);
+  background: radial-gradient(ellipse closest-side, #123e5c66, #245a7f30 44%, #75b5d90d 72%, #245a7f00);
 }
 .orb-core-light {
   position: absolute;
@@ -110,7 +110,13 @@
   color: color-mix(in srgb, var(--ink) 28%, transparent);
 }
 .orb-track svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.orb-track path { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.orb-track path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.05;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 2px #fff9);
+}
 /* The far half disappears behind its planet. */
 .orb-track-far {
   opacity: .55;
@@ -157,6 +163,10 @@
   outline: 2px solid #12517d;
   outline-offset: 4px;
 }
+.orb-target:is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 42%, #fff);
+}
+.orb-target[data-loaded]:is(:hover, :focus-visible) { box-shadow: none; }
 
 .orb-placeholder {
   position: absolute;
