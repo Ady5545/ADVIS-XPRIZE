@@ -22,6 +22,13 @@ export const worldFinish = `
   outgoingLight += rim * (.035 * horizon + .21 * pow(horizon, 4.)) * terrainWeight;
   float edge = pow(1. - abs(dot(eye, normal)), 3.);
   outgoingLight += vec3(.83,.87,.91) * edge * (.06 + metalnessFactor * .43) * (1. - terrainWeight);
+  // A broad, low-energy studio reflection gives the existing sculpted surfaces depth.
+  vec3 studioLight = normalize(vec3(-.38,.54,.74));
+  vec3 reflected = reflect(-studioLight, normalize(vNormal));
+  float softSpecular = pow(max(dot(reflected, eye), 0.), 18.);
+  outgoingLight += vec3(.052,.086,.11) * softSpecular * (.55 + .45 * terrainWeight);
+  float mineralSheen = pow(max(dot(normalize(vNormal), studioLight), 0.), 5.);
+  outgoingLight += pigment * (.018 * mineralSheen) * terrainWeight;
   // The transition portrait uses an orthographic camera and its own studio.
   if (!isOrthographic) {
     float inward = max(0., dot(normal.xy, coreLight.xy));
