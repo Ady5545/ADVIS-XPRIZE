@@ -43,6 +43,9 @@ export const planetFragment = /* glsl */ `
     float grain = .032*sweep(flow,88.) + .024*sweep(flow,157.) + .017*sweep(flow,245.);
     vec3 satin = mix(vec3(.021,.056,.143), vec3(.10,.38,.62), day);
     satin += vec3(.29,.41,.46) * pow(max(0.,dot(n,normalize(sun+v))), 7.);
+    // Wide reflected light rolls across the shell as it turns, keeping the cutaway dominant.
+    float shellSheen = pow(max(0.,dot(n,normalize(sun+v))), 18.);
+    satin += vec3(.045,.078,.10) * shellSheen;
     satin += vec3(.06,.12,.16)*pow(max(0.,dot(n,normalize(vec3(.67,-.84,.12)))),4.);
     satin *= 1. + grain + .068*sweep(flow,24.);
     float strata = flow + .04*sin(5.*p.x+2.*p.z);
