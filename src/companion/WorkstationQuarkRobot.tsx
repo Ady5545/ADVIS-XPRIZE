@@ -14,7 +14,7 @@ function Plate({ at, size, color, radius = .08, rotation }: {
 }) {
   return (
     <RoundedBox args={size} position={at} rotation={rotation} radius={radius} smoothness={1} bevelSegments={1}>
-      <meshStandardMaterial color={color} roughness={.46} metalness={.12}/>
+      <meshPhysicalMaterial color={color} roughness={.38} metalness={.16} clearcoat={.22} clearcoatRoughness={.32}/>
     </RoundedBox>
   );
 }
@@ -108,9 +108,12 @@ function QuarkModel({ docked, status, palette, reduced, hovered }: RobotProps & 
     <Plate at={[0, -.23, .27]} size={[.77, .38, .26]} color={ice} radius={.12}/>
     <Plate at={[0, .04, .435]} size={[.24, .49, .1]} color={blue} radius={.07}/>
     <Plate at={[0, .06, .498]} size={[.09, .24, .04]} color={ice} radius={.02}/>
+    {/* Fine chest panel seams add scale without changing the approved silhouette. */}
+    {sides.map(side => <Plate key={side} at={[side * .23, .12, .425]} size={[.035, .19, .035]} color={blue} radius={.012}/>)}
     <Plate at={[0, .58, 0]} size={[.48, .36, .48]} color={ink} radius={.11}/>
     <group ref={head} position={[.04, .97, .035]}>
       <Plate at={[0, 0, 0]} size={[1.52, .78, .81]} color={armor} radius={.19}/>
+      <Plate at={[0, .32, .385]} size={[1.20, .035, .045]} color={ice} radius={.014}/>
       <Plate at={[0, .01, .37]} size={[1.40, .53, .21]} color={ink} radius={.14}/>
       <Plate at={[0, -.32, .31]} size={[.82, .15, .21]} color={ice} radius={.05}/>
       <group ref={eyes}>
