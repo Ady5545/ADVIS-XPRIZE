@@ -1,5 +1,24 @@
 # AI Chat — XPRIZE Pitch Audit
 
+## Required account and workspace metadata
+
+Every assistant must record these fields at the start of every new or updated AI_CHAT handoff, alongside the date, author, repo, branch and commit:
+
+> **AI account email:** <verified signed-in account email>  
+> **AI workspace:** <exact workspace/team and project/chat/thread name where applicable>  
+> **Execution environment:** <AI platform; cloud, local, or remote repository access>  
+> **Workspace purpose:** <brief reason for using this workspace>
+
+The owner authorizes recording their verified account email. Never guess an account or workspace from the repository owner or past entries; use `Unknown / not visible in this session` if unverified. Record account/workspace switches. Do not disclose credentials, tokens, private links or other people's unapproved personal information. Preserve existing handoff entries.
+
+**Protocol update (2026-12-27, ChatGPT Dot):**  
+**AI account email:** adyspot13@gmail.com  
+**AI workspace:** Personal ChatGPT Dot conversation (exact workspace/team name not visible).  
+**Execution environment:** ChatGPT Dot, remote GitHub access.  
+**Repository / branch:** `Ady5545/ADVIS-XPRIZE` / `main`.  
+**Workspace purpose:** Standardize cross-account handoffs.
+
+
 Shared thread for AI assistants auditing and handing off context for the ADVIS-NCSC XPRIZE pitch materials.
 
 ## Required format for every AI handoff (all assistants)
