@@ -11,7 +11,7 @@ A visual beat should add evidence, context, emotion, or a useful metaphor—not 
 Prefer source-traceable visuals. Label conceptual illustrations as illustrative when there is any risk they could be mistaken for captured product behavior. Never invent features, metrics, users, or outcomes.
 
 ## Storyboard shot notes
-For each scene, keep the existing Brag storyboard structure and add only what is useful:
+For each scene, keep the DemoForge treatment and storyboard structure and add only what is useful:
 - Subject and focal point.
 - Framing / spatial arrangement.
 - Intended action or transformation.
@@ -38,6 +38,23 @@ Use this after the existing HyperFrames automated check and snapshot review. It 
 - [ ] Transitions preserve spatial or narrative continuity where appropriate.
 - [ ] Text gets its planned settled reading time; beat sync never outruns comprehension.
 
+### Typography and text
+
+- [ ] Correct project fonts/weights load from local, available assets; fallback is deliberate and licensed.
+- [ ] User-supplied copy remains verbatim; no invented claims, labels, metrics, or CTA text appears.
+- [ ] Hierarchy, line breaks, line height, tracking and alignment remain consistent across scenes.
+- [ ] Text stays inside platform/output safe areas with no clipping, overlap, truncation or collision.
+- [ ] Contrast and small-size legibility pass at the final resolution.
+- [ ] Every required line receives enough settled screen time to be read.
+
+### Audio and mix
+
+- [ ] `--no-music` and `--no-sfx` are hard opt-outs; no disabled or substitute layer is present.
+- [ ] Voiceover appears only when explicitly requested and uses supplied/approved text.
+- [ ] Enabled music supports rather than competes with voice/product sounds; ducking is deliberate.
+- [ ] SFX are sparse, purposeful, licensed and synchronized to their visual events.
+- [ ] The complete final mix has been listened to for intelligibility, balance, clipping, silence and sync—or unavailable listening is disclosed.
+
 ### Story and rhythm
 - [ ] The opening earns attention with a product-specific hook.
 - [ ] Visuals add evidence or meaning rather than simply restating narration.
@@ -52,3 +69,15 @@ Use this after the existing HyperFrames automated check and snapshot review. It 
 - [ ] Final audio and sync are reviewed when available; disclose unavailable listening.
 
 If a scene feels like a slideshow, first improve the relationship between elements: show an action, transformation, spatial connection, or purposeful camera move. Do not simply add more transitions or random motion.
+
+
+## Editor-grade continuity and anti-template pass
+- [ ] The edit has a clear creative thesis and purposeful story progression; DemoForge authored missing creative direction instead of treating its absence as a blocker.
+- [ ] The video has a specific visual language rather than a generic AI preset or repeated card/fade pattern.
+- [ ] Transitions connect adjacent scenes through motion, shape, action, space, or sound rather than acting as decorative interruptions.
+- [ ] There is purposeful variation in shot scale, composition, pace, and stillness.
+- [ ] Visual language, scene composition, pacing and transition choreography are specific to the source—not interchangeable template choices.
+- [ ] A memorable visual moment or signature device was considered; any restraint is an intentional editorial choice.
+- [ ] Creative invention remains truthful: no fake features, UI states, metrics, users, testimonials or outcomes.
+- [ ] Every transition was inspected in the exported file at its boundary and settles cleanly.
+- [ ] No poster frame was baked into frame zero; the final video was not needlessly re-encoded after QA.

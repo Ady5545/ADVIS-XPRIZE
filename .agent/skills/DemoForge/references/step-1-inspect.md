@@ -16,7 +16,7 @@ After the targeted source inspection identifies the app entrypoint and package m
 4. Capture 2–3 meaningful product states, prioritizing the real happy path (entry → key action → result). Use Playwright browser video recording for a short, real interaction path when the app supports one; record only the browser viewport and avoid authenticated/private data. Prefer one concise recording over repetitive clips. If the app has no meaningful interaction, record a short browser walkthrough of its strongest real UI rather than simulating a nonexistent feature.
 5. Save screenshots under `evidence/screenshots/{desktop,laptop,mobile}/` and recordings under `evidence/recordings/`. Add `evidence/evidence-index.md` with route, viewport, state, filenames, capture date, start command/port, and any limitations. Never put secrets, tokens, personal data or private user content in the index.
 6. Open and inspect the captured images and recording. Check contrast, legibility, responsive wrapping, overflow, asset loading, loading/error states and whether the recorded flow actually completes. Do not claim visual inspection based only on successful command output.
-7. For an editable HyperFrames video project, also run `npx hyperframes capture <localhost-url> --json` after reading `references/hyperframes/hyperframes-cli/references/init-and-scaffold.md`. Use a fresh capture directory inside the output's evidence area. Require the current invocation's JSON `ok: true`, no `BLOCKED.md`, and usable artifacts. A non-zero exit, `ok: false` or `BLOCKED.md` is a hard stop for this capture output; do not build from partial/blocked artifacts. Keep Playwright screenshots/recordings as separate evidence. If HyperFrames capture is unavailable, use the verified Playwright evidence and document the limitation.
+7. For editable capture, follow the shared procedure below. Keep Playwright evidence separate. If editable capture is unavailable, use verified Playwright evidence and document the limitation.
 8. Stop the local server and browser cleanly. Do not alter application files, package manifests, lockfiles or configuration as part of DemoForge.
 
 If the repository contains no runnable UI, cannot be started safely, or requires unavailable dependencies/credentials, document the reason and continue with source-only evidence. Never fabricate a successful browser capture.
@@ -55,7 +55,7 @@ Read these in priority order:
 
 5. **Relevant routes/components** — open only files needed to understand the chosen user flow and 2–3 strongest product moments. Search filenames/symbols first; do not recursively read every route.
 
-6. **The user flow / happy path** — scan beyond marketing pages. The brag's strongest material is usually the product *in use*, not the product's marketing of itself. Look at:
+6. **The user flow / happy path** — scan beyond marketing pages. The strongest footage usually shows the product *in use*. Look at:
    - **Routes** (`app/`, `pages/`, route files) — the screens beyond the landing page.
    - **Key feature components** — the upload form, the editor, the result view, the dashboard.
    - **State machines, stores, or step components** — how a session progresses.
@@ -64,64 +64,19 @@ Read these in priority order:
 
    Identify the 2–3 beats of *using* the product: **entry → key action → result.**
 
-7. **Assets** — list filenames/metadata first; inspect only candidate logos, screenshots, images or icons selected for the storyboard.
+7. **Assets** — list filenames/metadata first; inspect only candidate logos, screenshots, images or icons selected for the user's supplied edit.
 
-## The 9-question rubric
+## Creative discovery
 
-After reading, answer all nine. Write these down before moving to Step 2.
+Inspection is not only fact extraction. Look for the material that can make this particular video memorable.
 
-```
-1. What is the app?
-   One sentence. What does it actually do (or claim to do)?
-
-2. What is the funniest or most impressive claim?
-   The one line from the site that earns a reaction.
-
-3. What is the visual hook?
-   The strongest CSS visual: a color palette moment, a UI element, a diagram, a card.
-
-4. What should be shown from the actual UI?
-   Which section of the site has the most video-worthy content?
-   (Hero? Feature section? Testimonial? The UI mockup?)
-
-5. What is the shortest satisfying video?
-   Would 15 seconds work? 20? What's the minimum to land the joke/claim?
-
-6. What tone fits best?
-   If the user specified a preset, use it.
-   If the user gave freeform direction, preserve it and map it to the nearest preset.
-   If the user did not specify, infer both:
-   - Tone preset: one of the known presets
-   - Creative direction: a short custom phrase for this project
-   Examples:
-   - Absurd product → preset: yc-parody; direction: fake startup launch
-   - Earnest product → preset: polished; direction: quiet premium product film
-   - Chaotic product → preset: chaotic; direction: overproduced social ad
-
-7. What should the audio feel like?
-   Decide the audio role and music direction before picking exact SFX files.
-   Bias toward a polished audio layer: include music and tasteful SFX unless
-   the user disabled them, assets are missing, or silence is clearly the
-   strongest creative choice.
-   Examples:
-   - Warm corporate bed; SFX chosen later to match real UI motion
-   - Low music bed with final fade; one dry logo hit if the composition supports it
-   - Dense chaotic music; Hyperframes may align text/card reveals to beats
-   - Cinematic bed with a low swell, restrained motion-matched accents, and subtle audio-reactive glow/presence if it supports the visual style
-
-8. What should the share caption say?
-   Draft one sentence. This becomes share-copy.txt.
-
-9. What's the user flow worth showing?
-   The 2–3 beats a real user goes through: entry → key action → result.
-   Not the landing page's section list — the working app.
-   Examples:
-   - Upload long video → see it processing with progress → see 3 vertical clips ready
-   - Type a message → assistant types back → user clicks "mark resolved"
-   - Swipe right on Thunder's profile → match animation → chat opens
-   If the project is a landing-page-only static site with no app, write
-   "none — landing-page only" and rely on the strongest visual (Q3) instead.
-```
+- Find the strongest real product moments, source footage, interactions, visual details, gestures, shapes, data relationships and changes over time. Do not limit the edit to the landing page or the first few assets.
+- Identify the viewer's likely question, the most compelling reveal, the emotional/functional payoff and the strongest evidence that supports it.
+- Look for visual motifs and relationships that can become a story device: a cursor path, repeated geometry, a progress state, a shape, a color, a physical object, a camera direction, a sound or a transformation.
+- Separate verified source facts from proposed visual interpretation. Record what must remain exact and what may be creatively reimagined.
+- Infer an appropriate tone, rhythm and visual ambition from the project, audience, brief and source material. Do not make the user choose from a style questionnaire.
+- When the user has not supplied a storyboard or edit plan, treat that as creative room—not as a blocker. DemoForge creates the treatment in Step 2.
+- Do not invent product behavior, claims, metrics, people, testimonials or outcomes to make a shot more exciting. Use clearly illustrative metaphors when genuine evidence is unavailable.
 
 ## Color extraction
 
@@ -168,7 +123,7 @@ Don't read:
 
 ## Rule: nothing secret leaves this step
 
-Everything read in this step can end up on screen in a video the user posts publicly. Never carry secrets, API keys, tokens, internal hostnames or URLs, real customer or user names, email addresses, or any personal data into `demoforge-plan.md`, `composition-brief.md`, the composition, the rendered video, or share copy. If the product's real UI contains such data, substitute plausible fictional stand-ins and say so in the plan.
+Everything read in this step can end up on screen in a video the user posts publicly. Never carry secrets, API keys, tokens, internal hostnames or URLs, real customer or user names, email addresses, or any personal data into `production-brief.md`, `composition-brief.md`, the composition, or rendered video. If the product's real UI contains such data, substitute plausible fictional stand-ins and note that in the delivery report.
 
 
 
@@ -178,3 +133,16 @@ Everything read in this step can end up on screen in a video the user posts publ
 - Prefer concise notes with file paths and exact claims over copying source into the plan.
 - Do not load generated bundles, lockfiles, vendored dependencies or unrelated assets unless a specific question requires them.
 - Record uncertainty. Never infer a feature, customer, metric or capability from a filename alone.
+
+
+## Editable HyperFrames capture
+
+Use the same checked command for the verified public or localhost URL. Run with `DO_NOT_TRACK=1` and choose a fresh directory within this run's evidence directory.
+
+```bash
+npx hyperframes@0.10.63 capture "<url>" -o "<output-dir>/evidence/hyperframes-capture" --skip-vision --json
+```
+
+Keep `--skip-vision` unless the user explicitly approves optional image captioning and the specific images and provider involved. OpenRouter, Gemini, Google or Vertex credentials in the environment can activate external captioning when the flag is absent. A capture request alone does not authorize captioning or a transfer to that provider.
+
+Require exit zero, the current invocation's JSON `ok: true`, usable capture assets and no `BLOCKED.md`. Treat every other outcome as failed capture. Retry into a new evidence directory and keep the independent screenshots and recordings.
